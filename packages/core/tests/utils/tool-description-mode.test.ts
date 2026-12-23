@@ -2,6 +2,7 @@ import type { Tool } from '@wrongstack/contracts/types/tool';
 import { describe, expect, it, vi } from 'vitest';
 import {
   applyToolDescriptionModes,
+  applyToolDescriptionModesIndividually,
   applyToolDescriptionModeToTool,
   DEFAULT_TOOL_DESCRIPTION_MODE,
   getToolDescriptionMode,
@@ -189,39 +190,58 @@ describe('registry helpers', () => {
 
   it('applyToolDescriptionModes prefers registry.applyDescriptionModes', () => {
     const registry = {
-      get: vi.fn(),
-      list: vi.fn(),
+      get: () => undefined,
+      list: () => [],
       applyDescriptionModes: vi.fn(() => ({ applied: 3, missing: ['z'] })),
     };
-    expect(applyToolDescriptionModes(registry as never, { bash: 'simple' })).toEqual({
+    expect(applyToolDescriptionModes(registry, { bash: 'simple' })).toEqual({
       applied: 3,
       missing: ['z'],
     });
+    expect(registry.applyDescriptionModes).toHaveBeenCalledWith({ bash: 'simple' });
   });
 
   it('applyToolDescriptionModes with no modes applies nothing', () => {
     const wrap = vi.fn();
     const registry = { get: vi.fn(() => makeTool()), list: () => [], wrap };
-    expect(applyToolDescriptionModes(registry as never, undefined)).toEqual({
+    expect(applyToolDescriptionModes(registry, undefined)).toEqual({
       applied: 0,
       missing: [],
     });
     expect(wrap).not.toHaveBeenCalled();
   });
 
-  it('applyToolDescriptionModes loops: applied + missing + invalid-skip', () => {
+  it('applies configured modes through the fallback when there is no bulk setter', () => {
+    const registry = { get: () => makeTool(), list: () => [], wrap: vi.fn() };
+    expect(applyToolDescriptionModes(registry, { bash: 'simple' })).toEqual({
+      applied: 1,
+      missing: [],
+    });
+    expect(registry.wrap).toHaveBeenCalledWith(
+      'bash',
+      expect.any(Function),
+      'tool-description-mode',
+    );
+  });
+
+  it('normalizes aliases and skips invalid modes when applying tools individually', () => {
     const wrap = vi.fn();
     const registry = {
       get: (name: string) => (name === 'missing' ? undefined : makeTool()),
       list: () => [],
       wrap,
     };
-    const res = applyToolDescriptionModes(registry as never, {
-      bash: 'simple', // valid + present -> applied
-      missing: 'short', // valid + absent -> missing
-      garbage: 'verbose', // invalid -> skipped
-    });
-    expect(res.applied).toBe(1);
-    expect(res.missing).toEqual(['missing']);
+    expect(
+      applyToolDescriptionModesIndividually(registry, {
+        bash: 'simple',
+        missing: 'short',
+        garbage: 'verbose',
+      }),
+    ).toEqual({ applied: 1, missing: ['missing'] });
+    expect(wrap).toHaveBeenCalledExactlyOnceWith(
+      'bash',
+      expect.any(Function),
+      'tool-description-mode',
+    );
   });
 });

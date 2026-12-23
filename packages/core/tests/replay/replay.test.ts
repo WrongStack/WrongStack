@@ -1,5 +1,6 @@
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { EventBus } from '@wrongstack/contracts/kernel/events';
 import type { Request, Response } from '@wrongstack/contracts/types/provider';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hashRequest, stableStringify } from '../../src/replay/hash.js';
@@ -33,8 +34,6 @@ vi.mock('node:fs/promises', async () => {
     readdir: real.readdir,
     rm: real.rm,
     open: real.open,
-    close: real.close,
-    fsync: real.fsync,
     chmod: real.chmod,
     copyFile: real.copyFile,
     stat: real.stat,
@@ -100,6 +99,9 @@ describe('hashRequest', () => {
         {
           name: 'read',
           description: 'Read a file',
+          permission: 'auto',
+          mutating: false,
+          execute: async () => '',
           inputSchema: { type: 'object', properties: { path: { type: 'string' } } },
         },
       ],
@@ -399,7 +401,8 @@ describe('ReplayLogStore', () => {
   // ── storage.* event emissions ───────────────────────────────────────────
 
   it('emits storage.write with operation record on successful record()', async () => {
-    const events: EventBus = { emit: vi.fn() } as never;
+    const events = new EventBus();
+    vi.spyOn(events, 'emit');
     const loggedStore = new ReplayLogStore({ dir, events });
     const req = makeRequest();
     const res = makeResponse();
@@ -417,7 +420,8 @@ describe('ReplayLogStore', () => {
   });
 
   it('emits storage.read with outcome failure when load() encounters an unreadable file', async () => {
-    const events: EventBus = { emit: vi.fn() } as never;
+    const events = new EventBus();
+    vi.spyOn(events, 'emit');
     const loggedStore = new ReplayLogStore({ dir, events });
     const realFs = await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises');
     await realFs.writeFile(
@@ -450,7 +454,8 @@ describe('ReplayLogStore', () => {
   });
 
   it('emits storage.write with operation compact when record() evicts oldest entries', async () => {
-    const events: EventBus = { emit: vi.fn() } as never;
+    const events = new EventBus();
+    vi.spyOn(events, 'emit');
     const smallStore = new ReplayLogStore({ dir, maxEntries: 3, events });
     for (let i = 0; i < 5; i++) {
       await smallStore.record({
@@ -461,12 +466,14 @@ describe('ReplayLogStore', () => {
         response: makeResponse(),
       });
     }
-    const compactCalls = (events.emit as ReturnType<typeof vi.fn>).mock.calls.filter(
-      ([event, payload]) =>
-        event === 'storage.write' &&
-        (payload as { operation: string }).operation === 'compact' &&
-        (payload as { sessionId: string }).sessionId === 's1',
-    );
+    const compactCalls = vi
+      .mocked(events.emit)
+      .mock.calls.filter(
+        ([event, payload]) =>
+          event === 'storage.write' &&
+          (payload as { operation: string }).operation === 'compact' &&
+          (payload as { sessionId: string }).sessionId === 's1',
+      );
     expect(compactCalls.length).toBeGreaterThanOrEqual(1);
     expect(compactCalls[0]![1]).toMatchObject({
       store: 'replay',
@@ -476,9 +483,10 @@ describe('ReplayLogStore', () => {
   });
 
   it('emits storage.error when record() encounters a write failure', async () => {
-    const events: EventBus = { emit: vi.fn() } as never;
+    const events = new EventBus();
+    vi.spyOn(events, 'emit');
     const loggedStore = new ReplayLogStore({ dir, events });
-    fs.appendFile.mockRejectedValueOnce(
+    vi.mocked(fs.appendFile).mockRejectedValueOnce(
       Object.assign(new Error('No space left on device'), { code: 'ENOSPC' }),
     );
     try {
@@ -496,17 +504,18 @@ describe('ReplayLogStore', () => {
         }),
       );
     } finally {
-      fs.appendFile.mockReset();
+      vi.mocked(fs.appendFile).mockReset();
     }
   });
 
   it('emits storage.read with outcome success when lookup() finds a matching entry', async () => {
-    const events: EventBus = { emit: vi.fn() } as never;
+    const events = new EventBus();
+    vi.spyOn(events, 'emit');
     const loggedStore = new ReplayLogStore({ dir, events });
     const req = makeRequest();
     const res = makeResponse();
     const hash = await loggedStore.record({ sessionId: 's1', request: req, response: res });
-    events.emit = vi.fn(); // clear record() emissions
+    vi.mocked(events.emit).mockClear(); // clear record() emissions
     await loggedStore.lookup('s1', hash);
     expect(events.emit).toHaveBeenCalledWith(
       'storage.read',
@@ -520,7 +529,8 @@ describe('ReplayLogStore', () => {
   });
 
   it('emits storage.read with outcome failure when lookup() encounters an unreadable file', async () => {
-    const events: EventBus = { emit: vi.fn() } as never;
+    const events = new EventBus();
+    vi.spyOn(events, 'emit');
     const loggedStore = new ReplayLogStore({ dir, events });
     const req = makeRequest();
     const hash = hashRequest(req);

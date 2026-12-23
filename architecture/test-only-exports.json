@@ -923,6 +923,9 @@
       "CONTEXT_PRICE_CLIFF_META",
       "readPriceCliffMeta"
     ],
+    "packages/core/src/utils/tool-description-mode.ts": [
+      "applyToolDescriptionModesIndividually"
+    ],
     "packages/core/src/utils/tool-output-renderers.ts": [
       "inputListSummary",
       "numberFromInput"

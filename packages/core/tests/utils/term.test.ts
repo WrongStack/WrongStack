@@ -104,8 +104,8 @@ describe('term helpers', () => {
       rows = 24,
       cols = 80,
     ): {
-      rows: number;
-      columns: number;
+      rows: number | null;
+      columns: number | null;
       on: (ev: string, h: (...a: unknown[]) => void) => unknown;
       off: (ev: string, h: (...a: unknown[]) => void) => unknown;
       _listeners: Map<string, Set<(...a: unknown[]) => void>>;
@@ -166,8 +166,8 @@ describe('term helpers', () => {
     it('falls back to 24x80 when the stream has no size info', () => {
       const stream = makeFakeStream();
       // null overrides simulate "not yet known"
-      stream.columns = null as never as number;
-      stream.columns = null as number;
+      stream.rows = null;
+      stream.columns = null;
       const cb = vi.fn();
       onResize(cb, stream as never as NodeJS.WriteStream);
 
@@ -202,8 +202,8 @@ describe('term helpers', () => {
     });
 
     it('returns false (no throw) when stream is null/undefined', () => {
-      expect(setRawMode(undefined as never as NodeJS.ReadStream, true)).toBe(false);
-      expect(setRawMode(undefined as NodeJS.ReadStream, true)).toBe(false);
+      expect(setRawMode(null, true)).toBe(false);
+      expect(setRawMode(undefined, true)).toBe(false);
     });
 
     it('returns false (no throw) when stream is not a TTY (piped/redirected)', () => {

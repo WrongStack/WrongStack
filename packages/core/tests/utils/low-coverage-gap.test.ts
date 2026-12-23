@@ -172,29 +172,29 @@ describe('mergeCustomModelDefs', () => {
   });
 
   it('should return provider models when no config models', () => {
-    const provider = { 'gpt-4': { model: 'gpt-4', provider: 'openai' } as any };
+    const provider = { 'gpt-4': { name: 'gpt-4', provider: 'openai' } };
     const result = mergeCustomModelDefs(provider, undefined);
     expect(result?.['gpt-4']).toBeDefined();
-    expect(result?.['gpt-4']?.model).toBe('gpt-4');
+    expect(result?.['gpt-4']?.name).toBe('gpt-4');
   });
 
   it('should return config models when no provider models', () => {
-    const config = { 'claude-3': { model: 'claude-3', provider: 'anthropic' } as any };
+    const config = { 'claude-3': { name: 'claude-3', provider: 'anthropic' } };
     const result = mergeCustomModelDefs(undefined, config);
     expect(result?.['claude-3']).toBeDefined();
   });
 
   it('should let config models override provider models', () => {
-    const provider = { 'gpt-4': { model: 'gpt-4', provider: 'openai' } as any };
-    const config = { 'gpt-4': { model: 'gpt-4-custom', provider: 'openai' } as any };
+    const provider = { 'gpt-4': { name: 'gpt-4', provider: 'openai' } };
+    const config = { 'gpt-4': { name: 'gpt-4-custom', provider: 'openai' } };
     const result = mergeCustomModelDefs(provider, config);
     // Config model wins (last writer wins in merge)
-    expect(result?.['gpt-4']?.model).toBe('gpt-4-custom');
+    expect(result?.['gpt-4']?.name).toBe('gpt-4-custom');
   });
 
   it('should combine distinct models from both sources', () => {
-    const provider = { 'gpt-4': { model: 'gpt-4', provider: 'openai' } as any };
-    const config = { 'claude-3': { model: 'claude-3', provider: 'anthropic' } as any };
+    const provider = { 'gpt-4': { name: 'gpt-4', provider: 'openai' } };
+    const config = { 'claude-3': { name: 'claude-3', provider: 'anthropic' } };
     const result = mergeCustomModelDefs(provider, config);
     expect(result?.['gpt-4']).toBeDefined();
     expect(result?.['claude-3']).toBeDefined();

@@ -99,3 +99,17 @@ export function coreAliases(corePackageDir) {
 
   return aliases;
 }
+
+/** Shared by the root and WebUI projects, not every package-local test suite.
+ * Keep browser-specific tool subpaths and root-only native modules local.
+ * @param {string} corePackageDir
+ */
+export function sharedTestAliases(corePackageDir) {
+  const aliases = coreAliases(corePackageDir);
+  for (const name of ['kanban', 'sdd', 'governance', 'webui-server']) {
+    const dir = resolve(corePackageDir, '..', name);
+    const manifest = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8'));
+    aliases[manifest.name] = resolve(dir, 'src');
+  }
+  return aliases;
+}

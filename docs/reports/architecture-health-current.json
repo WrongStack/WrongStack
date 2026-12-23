@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T16:30:11.227Z",
+  "generatedAt": "2026-12-23T16:34:33.158Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7113,
-    "sourceLines": 1454066,
+    "testFiles": 7130,
+    "sourceLines": 1454076,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1137
+    "testOnlyExports": 1138
   },
   "errors": [],
   "packageCycles": [],
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 675,
-      "testFiles": 903,
+      "testFiles": 920,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 903
+          "testFiles": 920
         }
       ]
     },
@@ -13498,7 +13498,19 @@
         ]
       },
       {
+        "file": "packages/core/tests/architecture/test-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/architecture/test-package-command.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/architecture/test-reliability.test.ts",
         "projects": [
           "root-node"
         ]
@@ -13852,6 +13864,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/core/agent-recovery.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/core/agent-required-skills.test.ts",
         "projects": [
           "root-node"
@@ -13888,7 +13906,19 @@
         ]
       },
       {
+        "file": "packages/core/tests/core/agent-stream-events.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/core/agent-tool-sage-event.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/core/agent-tools.test.ts",
         "projects": [
           "root-node"
         ]
@@ -14308,6 +14338,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/core/system-prompt-builder-plan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/core/system-prompt-builder-progressive.test.ts",
         "projects": [
           "root-node"
@@ -14477,6 +14513,12 @@
       },
       {
         "file": "packages/core/tests/env-typed-proto-ws.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/execution/auto-compaction-middleware-trimming.test.ts",
         "projects": [
           "root-node"
         ]
@@ -14704,7 +14746,19 @@
         ]
       },
       {
+        "file": "packages/core/tests/execution/council-orchestrator-deliberation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/execution/council-orchestrator-helpers-distinctness.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/execution/council-orchestrator-resolution.test.ts",
         "projects": [
           "root-node"
         ]
@@ -14926,6 +14980,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/execution/eternal-autonomy-backoff.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/execution/eternal-autonomy-extra.test.ts",
         "projects": [
           "root-node"
@@ -15130,6 +15190,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/execution/tool-error-classification.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/execution/tool-error-content-noise.test.ts",
         "projects": [
           "root-node"
@@ -15293,6 +15359,12 @@
       },
       {
         "file": "packages/core/tests/hooks/lifecycle-bridge.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/hooks/runner-declarations.test.ts",
         "projects": [
           "root-node"
         ]
@@ -15659,6 +15731,12 @@
       },
       {
         "file": "packages/core/tests/plugin/api-mutation-boundary.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/plugin/api-services.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16828,6 +16906,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/cloud-sync-paths.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/cloud-sync.test.ts",
         "projects": [
           "root-node"
@@ -16846,7 +16930,19 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/config-loader-defaults.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/config-loader-extra.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/config-loader-project-policy.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16931,6 +17027,12 @@
       },
       {
         "file": "packages/core/tests/storage/features-config.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/file-session-writer-callbacks.test.ts",
         "projects": [
           "root-node"
         ]
@@ -48041,6 +48143,10 @@
     {
       "file": "packages/core/src/utils/price-cliff.ts",
       "name": "readPriceCliffMeta"
+    },
+    {
+      "file": "packages/core/src/utils/tool-description-mode.ts",
+      "name": "applyToolDescriptionModesIndividually"
     },
     {
       "file": "packages/core/src/utils/tool-output-renderers.ts",

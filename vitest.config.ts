@@ -2,9 +2,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
-import { coreAliases } from './scripts/vitest-core-aliases.mjs';
+import { sharedTestAliases } from './scripts/vitest-core-aliases.mjs';
 import { deferSubprocessIntegration } from './scripts/vitest-test-order.js';
-import { getVitestMaxWorkers } from './vitest.workers.ts';
+import { getVitestMaxWorkers } from './vitest.workers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,7 +23,7 @@ export default defineConfig({
       // of going through the package's "exports" field which points to dist/.
       // The dist/ output is only needed for published consumers; local vitest
       // workers (fork pool) need to import from source directly.
-      ...coreAliases(path.resolve(__dirname, 'packages/core')),
+      ...sharedTestAliases(path.resolve(__dirname, 'packages/core')),
       // Same for @wrongstack/tools: CLI tests import wiring that reaches the
       // tools package, and root Vitest must not require a prebuilt dist/.
       '@wrongstack/tools': path.resolve(__dirname, './packages/tools/src'),
@@ -40,24 +40,13 @@ export default defineConfig({
         './packages/runtime/src/local-llm-probe.ts',
       ),
       '@wrongstack/runtime': path.resolve(__dirname, './packages/runtime/src'),
-      '@wrongstack/governance': path.resolve(__dirname, './packages/governance/src'),
       '@wrongstack/wrongtrace': path.resolve(__dirname, './packages/wrongtrace/src'),
-      // Packages extracted from core (sdd/kanban/security-scanner) — the core
-      // barrel re-exports from them, so every test importing core needs these
-      // resolved from source as well.
-      '@wrongstack/sdd': path.resolve(__dirname, './packages/sdd/src'),
-      '@wrongstack/kanban': path.resolve(__dirname, './packages/kanban/src'),
       '@wrongstack/loom': path.resolve(__dirname, './packages/loom/src'),
-      '@wrongstack/persistence': path.resolve(__dirname, './packages/persistence/src'),
       '@wrongstack/security-scanner': path.resolve(__dirname, './packages/security-scanner/src'),
       '@wrongstack/requirement-intake': path.resolve(
         __dirname,
         './packages/requirement-intake/src',
       ),
-      // CLI tests re-export and exercise the extracted WebUI server. Resolve
-      // it from source so a concurrent/stale package build cannot make the
-      // root suite test an older dist bundle.
-      '@wrongstack/webui-server': path.resolve(__dirname, './packages/webui-server/src'),
       // The plugins package's runtime shims re-export from the extracted SDK
       // (`@wrongstack/plugin-sdk/runtime`); resolve it from source the same
       // way so plugin tests exercise current SDK code, not a stale dist.
@@ -75,6 +64,7 @@ export default defineConfig({
     external: ['typescript', 'typescript/lib/typescript'],
   },
   test: {
+    reporters: ['default', path.resolve(__dirname, './scripts/vitest-reliability.ts')],
     sequence: { sequencer: BunGateSequencer },
     globals: false,
     environment: 'node',
@@ -210,44 +200,9 @@ export default defineConfig({
       // imports, surfacing as phantom Failed Suites. Unanchored on purpose —
       // mirrors live at `.temp_files/<scope>/packages/**/tests/**`.
       '**/.temp_files/**',
-      // WebUI tests need the jsdom project + globals:true — run separately:
-      //   cd packages/webui && pnpm test
-      // or: pnpm --filter webui test
-      //
-      // This was a blanket `packages/webui/**`. It is now enumerated per
-      // directory, because `exclude` is additive: a blanket entry can never be
-      // re-opened for one file, and the pure-module cases (the subagent
-      // transcript mapping below) were being dropped from the root gate with
-      // it.
-      //
-      // Exactly ONE directory is left collectible: `tests/pure/**`, which
-      // holds DOM-free, `globals`-free module tests. Measured, not assumed —
-      // re-enabling `tests/lib/**` here pulls in 7 files / 28 tests that
-      // genuinely need jsdom (favicon, terminal-dock, ws-client auth/URL) and
-      // they fail under the root `node` env.
-      //
-      // Contract for `tests/pure/**`: no React render, no store, no
-      // `window`/`document`, and explicit `import { describe } from 'vitest'`
-      // (the root runs with `globals: false`).
-      //
-      // Keep this list in sync when a new webui test directory is added — a
-      // new dir is NOT excluded by default, so it is collected by the root
-      // node env, which is the failure mode to watch for.
-      'packages/webui/tests/components/**',
-      'packages/webui/tests/hooks/**',
-      'packages/webui/tests/stores/**',
-      'packages/webui/tests/lib/**',
-      'packages/webui/tests/integration/**',
-      'packages/webui/tests/server/**',
-      'packages/webui/tests/i18n/**',
-      'packages/webui/tests/helpers/**',
-      'packages/webui/tests/fixtures/**',
-      'packages/webui/tests/setup/**',
-      'packages/webui/tests/types/**',
-      // Top-level `tests/*.test.{ts,tsx}` files (no subdirectory) are owned by
-      // the webui-jsdom project too; without this they were collected twice
-      // (root-node + webui-jsdom) and failed the test-inventory gate. `*`
-      // does not cross `/`, so `tests/pure/**` stays collectible here.
+      // Only pure WebUI tests belong to root Node. New sibling directories
+      // default to WebUI, where tests/server runs in Node and the rest in jsdom.
+      'packages/webui/tests/!(pure)/**',
       'packages/webui/tests/*.test.{ts,tsx}',
       // hq-dashboard.test.ts requires jsdom environment which the root
       // forks pool may fail to resolve from the global vitest binary.
@@ -287,10 +242,7 @@ export default defineConfig({
         '**/*.bench.ts',
         '**/tests/**',
         '**/dist/**',
-        // grep.ts — ripgrep-specific code (rg detection, runRgStream, parseRgCountLine).
-        // rg is not present on Windows by default; the entire rg path is unreachable
-        // in standard CI. The native walk() path is well-tested.
-        'packages/tools/src/grep.ts',
+
         // _env.ts — backward-compat re-export, no runnable code.
         'packages/tools/src/_env.ts',
         'packages/*/src/index.ts',

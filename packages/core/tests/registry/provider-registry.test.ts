@@ -12,8 +12,12 @@ const fakeProvider: Provider = {
     promptCache: false,
     systemPrompt: true,
     jsonMode: false,
+    reasoning: false,
     maxContext: 1000,
     cacheControl: 'none',
+  },
+  stream() {
+    throw new Error('Fake provider does not support streaming');
   },
   async complete() {
     return {

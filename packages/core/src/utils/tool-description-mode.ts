@@ -34,8 +34,10 @@ export function normalizeToolDescriptionMode(value: unknown): ToolDescriptionMod
   return undefined;
 }
 
+type RawDescriptionModes = Readonly<Record<string, unknown>>;
+
 export function resolveToolDescriptionMode(
-  modes: ToolDescriptionModeConfig | undefined,
+  modes: RawDescriptionModes | undefined,
   toolName: string,
 ): ToolDescriptionMode {
   return normalizeToolDescriptionMode(modes?.[toolName]) ?? DEFAULT_TOOL_DESCRIPTION_MODE;
@@ -131,6 +133,14 @@ export function applyToolDescriptionModes(
     return registry.applyDescriptionModes(modes);
   }
 
+  return applyToolDescriptionModesIndividually(registry, modes);
+}
+
+/** Registries without a bulk setter need each raw mode validated before it is applied. */
+export function applyToolDescriptionModesIndividually(
+  registry: ToolDescriptionRegistryLike,
+  modes?: RawDescriptionModes,
+): { applied: number; missing: string[] } {
   const entries = Object.entries(modes ?? {});
   const missing: string[] = [];
   let applied = 0;

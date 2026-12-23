@@ -1,4 +1,5 @@
 import { EventBus } from '@wrongstack/contracts/kernel/events';
+import type { Usage } from '@wrongstack/contracts/types/provider';
 import { describe, expect, it, vi } from 'vitest';
 import type { ModelsRegistry, ResolvedModel } from '../../src/index.js';
 import { ProviderCacheLedger } from '../../src/infrastructure/provider-cache-ledger.js';
@@ -164,8 +165,7 @@ describe('DefaultTokenCounter', () => {
 
   it('emits token.accounted even when pricing is unavailable', () => {
     const events = new EventBus();
-    const seen: Array<{ input: number; output: number; cacheRead?: number; cacheWrite?: number }> =
-      [];
+    const seen: Usage[] = [];
     events.on('token.accounted', (e) => seen.push(e.usage));
     const tc = new DefaultTokenCounter({ events });
 
@@ -176,7 +176,7 @@ describe('DefaultTokenCounter', () => {
 
   it('includes provider and model on token.accounted when known', () => {
     const events = new EventBus();
-    const seen: Array<{ provider?: string; model?: string }> = [];
+    const seen: Array<{ provider: string | undefined; model: string | undefined }> = [];
     events.on('token.accounted', (e) => seen.push({ provider: e.provider, model: e.model }));
     const tc = new DefaultTokenCounter({ events, providerId: 'anthropic' });
 
@@ -189,7 +189,7 @@ describe('DefaultTokenCounter', () => {
 
   it('omits provider/model when neither is configured', () => {
     const events = new EventBus();
-    const seen: Array<{ provider?: string; model?: string }> = [];
+    const seen: Array<{ provider: string | undefined; model: string | undefined }> = [];
     events.on('token.accounted', (e) => seen.push({ provider: e.provider, model: e.model }));
     const tc = new DefaultTokenCounter({ events });
 
@@ -227,8 +227,7 @@ describe('DefaultTokenCounter', () => {
 
   it('emits token.accounted when registry has no matching model', async () => {
     const events = new EventBus();
-    const seen: Array<{ input: number; output: number; cacheRead?: number; cacheWrite?: number }> =
-      [];
+    const seen: Usage[] = [];
     events.on('token.accounted', (e) => seen.push(e.usage));
     const registry = {
       getModel: vi.fn().mockResolvedValue(undefined),
@@ -322,8 +321,7 @@ describe('DefaultTokenCounter', () => {
 
   it('reset clears tokens and cost and emits a zero snapshot', () => {
     const events = new EventBus();
-    const seen: Array<{ input: number; output: number; cacheRead?: number; cacheWrite?: number }> =
-      [];
+    const seen: Usage[] = [];
     events.on('token.accounted', (e) => seen.push(e.usage));
     const tc = new DefaultTokenCounter({ events });
     tc.accountWithModel({ input: 1_000_000, output: 1_000_000, cacheRead: 50 }, m1);

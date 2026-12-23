@@ -507,7 +507,7 @@ describe('task-store', () => {
       let caught: unknown;
       try {
         await mutateTasks(fileAsDir, 'session-x', (f) => {
-          f.tasks.push({ id: 'x', content: 'should not save', status: 'pending' });
+          f.tasks.push(makeTask({ id: 'x', title: 'should not save', status: 'pending' }));
           return f;
         });
       } catch (err) {

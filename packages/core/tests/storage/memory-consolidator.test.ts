@@ -456,13 +456,11 @@ describe('SessionMemoryConsolidator operations', () => {
     });
     c.afterRun(ctx(), result());
     await vi.waitFor(() => {
-      expect(
-        (backendStore as { remember: ReturnType<typeof vi.fn> }).remember,
-      ).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(backendStore.remember)).toHaveBeenCalledTimes(1);
     });
     expect(deleteSage).not.toHaveBeenCalled();
     expect(listSage).not.toHaveBeenCalled();
-    expect((backendStore as { forget: ReturnType<typeof vi.fn> }).forget).not.toHaveBeenCalled();
+    expect(vi.mocked(backendStore.forget)).not.toHaveBeenCalled();
   });
 
   it('applies only the add ops from a mixed batch', async () => {
@@ -585,7 +583,7 @@ describe('SessionMemoryConsolidator operations', () => {
 
     // The LLM "helpfully" returns a full add/edit/delete batch — including
     // an edit that matches existing memory and a delete targeting real text.
-    (backendStore as { list: ReturnType<typeof vi.fn> }).list.mockResolvedValue([
+    vi.mocked(backendStore.list).mockResolvedValue([
       { scope: 'project-memory', text: 'old fact that should survive', ts: '2026-01-01T00:00:00Z' },
       { scope: 'project-memory', text: 'another fact', ts: '2026-01-01T00:00:00Z' },
     ] as never);
@@ -633,13 +631,11 @@ describe('SessionMemoryConsolidator operations', () => {
 
     // Wait for the background IIFE to settle.
     await vi.waitFor(() => {
-      expect(
-        (backendStore as { remember: ReturnType<typeof vi.fn> }).remember,
-      ).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(backendStore.remember)).toHaveBeenCalledTimes(2);
     });
 
     // 1. Only the two add ops reached store.remember()
-    const remember = (backendStore as { remember: ReturnType<typeof vi.fn> }).remember;
+    const remember = vi.mocked(backendStore.remember);
     expect(remember).toHaveBeenCalledWith(
       'ok: 12 passed in src/app.test.ts',
       undefined,
@@ -652,7 +648,7 @@ describe('SessionMemoryConsolidator operations', () => {
     );
 
     // 2. NO deletion surface was ever called — the core invariant
-    expect((backendStore as { forget: ReturnType<typeof vi.fn> }).forget).not.toHaveBeenCalled();
+    expect(vi.mocked(backendStore.forget)).not.toHaveBeenCalled();
     expect(deleteSage).not.toHaveBeenCalled();
     expect(listSage).not.toHaveBeenCalled();
 

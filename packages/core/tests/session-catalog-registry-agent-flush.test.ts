@@ -38,6 +38,7 @@ describe('ProjectSessionRegistry agent flush failure handling', () => {
 
   beforeEach(async () => {
     tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-reg-flush-'));
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     registry = new ProjectSessionRegistry(tempRoot);
     callMock.mockReset();
     callMock.mockImplementation(async (op: string) => {
@@ -57,7 +58,8 @@ describe('ProjectSessionRegistry agent flush failure handling', () => {
   });
 
   afterEach(async () => {
-    await registry.dispose().catch(() => undefined);
+    vi.useRealTimers();
+    await registry.dispose();
     await fs.rm(tempRoot, { recursive: true, force: true });
   });
 
@@ -76,8 +78,15 @@ describe('ProjectSessionRegistry agent flush failure handling', () => {
       // (`void this.flushAgents()`) — before the fix its rejection escaped
       // unhandled and killed the worker.
       await registry.updateAgents([{ id: 'a2', name: 'agent-2', status: 'active' }] as never);
-      // AGENT_WRITE_THROTTLE_MS is 300ms; let the timer fire and settle.
-      await new Promise((resolve) => setTimeout(resolve, 700));
+      // Exercise the scheduled path even when a loaded worker is descheduled.
+      const publishes = () => callMock.mock.calls.filter(([op]) => op === 'publish_agents');
+      await vi.advanceTimersByTimeAsync(299);
+      expect(publishes()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(publishes()).toHaveLength(2);
+      expect(publishes()[1]?.[1]).toMatchObject({ agents: [{ id: 'a2' }] });
+      // Let Node deliver any unhandled rejection before removing the listener.
+      await new Promise<void>((resolve) => setImmediate(resolve));
       expect(unhandled).toEqual([]);
     } finally {
       process.off('unhandledRejection', onUnhandled);
@@ -86,7 +95,7 @@ describe('ProjectSessionRegistry agent flush failure handling', () => {
 
   it('publishes a fresh snapshot on the next updateAgents after a blip', async () => {
     await registry.updateAgents([{ id: 'stale', name: 'stale-agent', status: 'idle' }] as never);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await vi.advanceTimersByTimeAsync(300);
 
     callMock.mockImplementation(async (op: string) => {
       if (op === 'claim_new' || op === 'heartbeat') return { token: 'cred' };

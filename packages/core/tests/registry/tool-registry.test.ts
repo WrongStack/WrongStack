@@ -429,7 +429,7 @@ describe('ToolRegistry registration + mode branches', () => {
   it('setDescriptionMode returns false for an invalid mode or a missing tool', () => {
     const r = new ToolRegistry();
     r.register(t('a'));
-    expect(r.setDescriptionMode('a', 'garbage')).toBe(false);
+    expect(Reflect.apply(r.setDescriptionMode, r, ['a', 'garbage'])).toBe(false);
     expect(r.setDescriptionMode('ghost', 'simple')).toBe(false);
     expect(r.setDescriptionMode('a', 'simple')).toBe(true);
   });
@@ -437,7 +437,10 @@ describe('ToolRegistry registration + mode branches', () => {
   it('applyDescriptionModes: invalid skip + applied (registered) + extend-on-missing', () => {
     const r = new ToolRegistry();
     r.register(t('a'));
-    expect(r.applyDescriptionModes({ a: 'garbage' })).toEqual({ applied: 0, missing: [] }); // 223 skip
+    expect(Reflect.apply(r.applyDescriptionModes, r, [{ a: 'garbage' }])).toEqual({
+      applied: 0,
+      missing: [],
+    }); // 223 skip
     expect(r.applyDescriptionModes({ a: 'simple' })).toEqual({ applied: 1, missing: [] }); // 225 applied
     expect(r.applyDescriptionModes({ ghost: 'extend' })).toEqual({
       applied: 0,

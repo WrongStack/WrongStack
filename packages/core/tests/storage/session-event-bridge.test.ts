@@ -13,6 +13,7 @@ function makeMockWriter() {
     flush: vi.fn().mockResolvedValue(undefined),
     close: vi.fn().mockResolvedValue(undefined),
     recordFileChange: vi.fn(),
+    recordSideEffect: vi.fn(),
     writeCheckpoint: vi.fn().mockResolvedValue(undefined),
     writeFileSnapshot: vi.fn().mockResolvedValue(undefined),
     truncateToCheckpoint: vi.fn().mockResolvedValue(0),

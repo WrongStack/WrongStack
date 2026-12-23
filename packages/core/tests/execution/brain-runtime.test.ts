@@ -244,7 +244,7 @@ describe('createBrainRuntime', () => {
   });
 
   it('persists the canonical compact config by default and reports persist failures without rollback', async () => {
-    const persist = vi.fn(async () => {});
+    const persist = vi.fn(async (_config: BrainConfig) => {});
     const rt = createBrainRuntime(baseOpts(undefined, { persist }));
 
     const { persisted } = rt.apply({
@@ -254,7 +254,8 @@ describe('createBrainRuntime', () => {
     });
     expect(await persisted).toEqual({ ok: true });
     expect(persist).toHaveBeenCalledTimes(1);
-    const written = persist.mock.calls[0]?.[0] as BrainConfig;
+    const written = persist.mock.calls[0]?.[0];
+    expect.assert(written);
     expect(written.models).toEqual(['prov-a/model-a', 'bare-model']);
     expect(written.council?.voters).toEqual([{ provider: 'b', model: 'y', veto: true }]);
     expect(written.council?.judge).toBe('prov-a/model-a');
@@ -268,7 +269,7 @@ describe('createBrainRuntime', () => {
   });
 
   it('skips persistence when persist:false or no callback is wired', async () => {
-    const persist = vi.fn(async () => {});
+    const persist = vi.fn(async (_config: BrainConfig) => {});
     const rt = createBrainRuntime(baseOpts(undefined, { persist }));
     expect(await rt.apply({ mode: 'headless' }, { persist: false }).persisted).toEqual({
       ok: true,

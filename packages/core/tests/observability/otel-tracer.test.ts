@@ -58,7 +58,7 @@ describe('OTelTracer adapter (L1-C)', () => {
   });
 
   it('NoopTracer remains zero-overhead and returns a no-op span', () => {
-    const tracer = new NoopTracer();
+    const tracer: import('@wrongstack/contracts/types/observability').Tracer = new NoopTracer();
     const span = tracer.startSpan('agent.run');
     // None of these throw or have observable side effects.
     expect(() => span.setAttribute('k', 'v')).not.toThrow();

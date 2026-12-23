@@ -124,13 +124,11 @@ describe('DefaultSkillLoader — extra', () => {
   let tmp: string;
   let projectRoot: string;
   let globalRoot: string;
-  let _bundled: string;
 
   beforeEach(async () => {
     tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-skills-extra-'));
     projectRoot = path.join(tmp, 'proj');
     globalRoot = path.join(tmp, 'global');
-    _bundled = path.join(tmp, 'bundled');
   });
 
   afterEach(async () => {

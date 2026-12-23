@@ -1,5 +1,5 @@
 import type { Tool } from '@wrongstack/contracts/types/tool';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ToolRegistry } from '../../src/registry/tool-registry.js';
 
 const makeTool = (name: string, description = `${name} tool`): Tool => ({
@@ -26,9 +26,12 @@ describe('ToolRegistry.applyDisabledMeta', () => {
       read: { reason: 'auto-thinned', at: 1234, caller: 'previous-boot' },
       bash: { reason: 'user', at: 5678 },
     });
-    expect(registry.disabledMeta('read')?.reason).toBe('auto-thinned');
-    expect(registry.disabledMeta('read')?.caller).toBe('previous-boot');
-    expect(registry.disabledMeta('bash')?.reason).toBe('user');
+    expect(registry.disabledMeta('read')).toStrictEqual({
+      reason: 'auto-thinned',
+      at: 1234,
+      caller: 'previous-boot',
+    });
+    expect(registry.disabledMeta('bash')).toStrictEqual({ reason: 'user', at: 5678 });
   });
 
   it('lets the user bring back a tool an earlier version thinned', () => {
@@ -55,12 +58,17 @@ describe('ToolRegistry.applyDisabledMeta', () => {
 describe('ToolRegistry.listDisabled with audit trail', () => {
   it('returns reason + at + caller for every disabled tool', () => {
     const registry = makeRegistry(['read', 'bash', 'grep']);
-    registry.disable('read', 'user');
-    registry.disable('bash', 'user', { caller: 'pipeline' });
-    const list = registry.listDisabled();
-    const byName = new Map(list.map((entry) => [entry.tool.name, entry]));
-    expect(byName.get('read')?.meta.reason).toBe('user');
-    expect(byName.get('bash')?.meta.reason).toBe('user');
-    expect(byName.get('bash')?.meta.caller).toBe('pipeline');
+    const now = vi.spyOn(Date, 'now');
+    try {
+      now.mockReturnValue(1000);
+      registry.disable('read', 'user');
+      now.mockReturnValue(2000);
+      registry.disable('bash', 'user', { caller: 'pipeline' });
+    } finally {
+      now.mockRestore();
+    }
+    const byName = new Map(registry.listDisabled().map(({ tool, meta }) => [tool.name, meta]));
+    expect(byName.get('read')).toStrictEqual({ reason: 'user', at: 1000 });
+    expect(byName.get('bash')).toStrictEqual({ reason: 'user', at: 2000, caller: 'pipeline' });
   });
 });

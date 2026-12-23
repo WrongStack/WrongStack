@@ -385,7 +385,9 @@ describe('normalizeTopLevelToolSchema', () => {
     // No top-level combinators, so returns same reference
     const result = normalizeTopLevelToolSchema(schema);
     expect(result).toBe(schema);
-    expect(result.properties.deep).toEqual({ anyOf: [{ type: 'string' }, { type: 'number' }] });
+    expect(result).toHaveProperty('properties.deep', {
+      anyOf: [{ type: 'string' }, { type: 'number' }],
+    });
   });
 
   it('handles schema with a non-array combinator value (e.g. null) — unchanged', () => {

@@ -11,6 +11,7 @@ import {
   parseContinueDirective,
   setAutonomousContinue,
 } from '../../src/core/continue-to-next-iteration.js';
+import { sessionWriter } from '../helpers/session-writer.js';
 
 // ---------------------------------------------------------------------------
 // parseContinueDirective()
@@ -155,14 +156,14 @@ describe('makeContinueToNextIterationTool', () => {
     const ctx = new Context({
       systemPrompt: [],
       provider: null as never,
-      session: { id: 'x', pendingToolUses: [], append: async () => {}, flush: async () => {} },
+      session: sessionWriter('x'),
       signal: new AbortController().signal,
       tokenCounter: { account: () => {} } as never,
       cwd: '/tmp',
       projectRoot: '/tmp',
       model: 'test',
     });
-    const result = await tool.execute({}, ctx);
+    const result = await tool.execute({}, ctx, { signal: ctx.signal });
     expect(result).toEqual({ continue: true });
   });
 
@@ -171,14 +172,14 @@ describe('makeContinueToNextIterationTool', () => {
     const ctx = new Context({
       systemPrompt: [],
       provider: null as never,
-      session: { id: 'x', pendingToolUses: [], append: async () => {}, flush: async () => {} },
+      session: sessionWriter('x'),
       signal: new AbortController().signal,
       tokenCounter: { account: () => {} } as never,
       cwd: '/tmp',
       projectRoot: '/tmp',
       model: 'test',
     });
-    await tool.execute({}, ctx);
+    await tool.execute({}, ctx, { signal: ctx.signal });
     expect(ctx.meta['_autonomousContinue']).toBe(true);
   });
 });
@@ -194,7 +195,7 @@ describe('autonomous continue meta helpers', () => {
     ctx = new Context({
       systemPrompt: [],
       provider: null as never,
-      session: { id: 'x', pendingToolUses: [], append: async () => {}, flush: async () => {} },
+      session: sessionWriter('x'),
       signal: new AbortController().signal,
       tokenCounter: { account: () => {} } as never,
       cwd: '/tmp',

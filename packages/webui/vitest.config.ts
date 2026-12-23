@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { coreAliases } from '../../scripts/vitest-core-aliases.mjs';
+import { sharedTestAliases } from '../../scripts/vitest-core-aliases.mjs';
 import { getVitestMaxWorkers } from '../../vitest.workers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,20 +23,7 @@ const sharedResolve = {
     '@': path.resolve(__dirname, './src'),
     // Project surfaces shared with the desktop app resolve from source, like in vite.config.ts.
     '@wrongstack/project-surfaces': path.resolve(__dirname, '../project-surfaces/src'),
-    // Force @wrongstack/core to resolve from source (packages/core/src) instead
-    // of going through the package's "exports" field which points to dist/.
-    ...coreAliases(path.resolve(__dirname, '../core')),
-    '@wrongstack/kanban': path.resolve(__dirname, '../../packages/kanban/src'),
-    '@wrongstack/sdd': path.resolve(__dirname, '../../packages/sdd/src'),
-    // governance: resolve from source like kanban/sdd. Through node_modules it
-    // reaches packages/governance/dist, whose `node:sqlite` import
-    // (event-store.ts) vite's jsdom client environment cannot bundle on CI.
-    '@wrongstack/governance': path.resolve(__dirname, '../../packages/governance/src'),
-    // Force @wrongstack/webui-server to resolve from source (its src/) instead
-    // of the published dist bundle, so per-module vi.mock() boundaries and
-    // partial @wrongstack/core / node:fs mocks work exactly as they did when
-    // these suites imported ../../src/server/* before the PR-018b extraction.
-    '@wrongstack/webui-server': path.resolve(__dirname, '../../packages/webui-server/src'),
+    ...sharedTestAliases(path.resolve(__dirname, '../core')),
     '@wrongstack/tools/tool-diff': path.resolve(__dirname, '../../packages/tools/src/tool-diff.ts'),
     '@wrongstack/tools/tool-summary': path.resolve(
       __dirname,
@@ -68,6 +55,7 @@ export default defineConfig({
   // drive root and dies on any stray entry there. Mirrors `vite.config.ts`.
   css: { postcss: {} },
   test: {
+    reporters: ['default', path.resolve(__dirname, '../../scripts/vitest-reliability.ts')],
     maxWorkers: getVitestMaxWorkers(),
     fsModuleCache: true,
     // Two projects split by environment. tests/server suites exercise the
@@ -105,13 +93,7 @@ export default defineConfig({
           setupFiles: ['tests/setup/i18n-deferred.ts'],
           include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
           // Keep the two projects disjoint: server suites belong to node.
-          exclude: [
-            'tests/server/**',
-            'tests/pure/agent-transcript-messages.test.ts',
-            'tests/pure/sandbox-status.test.ts',
-            '**/node_modules/**',
-            '**/dist/**',
-          ],
+          exclude: ['tests/server/**', 'tests/pure/**', '**/node_modules/**', '**/dist/**'],
           globals: true,
           testTimeout: 30_000,
           hookTimeout: 30_000,

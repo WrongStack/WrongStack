@@ -32,15 +32,10 @@ vi.mock('node:fs/promises', async () => {
     rename: real.rename,
     unlink: real.unlink,
     open: vi.fn(real.open),
-    close: real.close,
     readdir: real.readdir,
     chmod: real.chmod,
     copyFile: real.copyFile,
     stat: real.stat,
-    read: real.read,
-    write: real.write,
-    fd: real.fd,
-    fsync: real.fsync,
   };
   return mockFs;
 });

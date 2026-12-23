@@ -5,16 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { Context, resolveEventSessionId } from '../../src/core/context.js';
 import type { Provider, SessionWriter, TextBlock } from '../../src/index.js';
 import { DefaultTokenCounter } from '../../src/infrastructure/token-counter.js';
+import { sessionWriter } from '../helpers/session-writer.js';
 
 const fakeProvider = {} as Provider;
-const fakeSession: SessionWriter = {
-  id: 't',
-  pendingToolUses: [],
-  append: async () => undefined,
-  appendBatch: async () => undefined,
-  flush: async () => undefined,
-  close: async () => undefined,
-};
+const fakeSession = sessionWriter('t');
 
 function mkContext(): Context {
   return new Context({

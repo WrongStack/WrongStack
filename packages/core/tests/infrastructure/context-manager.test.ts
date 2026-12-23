@@ -58,7 +58,9 @@ describe('createContextManagerTool', () => {
   it('check action returns budget info', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([{ role: 'user', content: 'hello world' }]);
-    const result = await tool.execute({ action: 'check' }, ctx);
+    const result = await tool.execute({ action: 'check' }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.action).toBe('check');
     expect(result.messageCount).toBe(1);
     expect(result.beforeTokens).toBeGreaterThan(0);
@@ -76,7 +78,9 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'u1', content: 'late' }] },
     ]);
 
-    const result = await tool.execute({ action: 'repair' }, ctx);
+    const result = await tool.execute({ action: 'repair' }, ctx, {
+      signal: new AbortController().signal,
+    });
 
     expect(result.action).toBe('repair');
     expect(result.repaired?.removedToolUses).toEqual(['u1']);
@@ -91,7 +95,9 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'b' },
       { role: 'user', content: 'c' },
     ]);
-    const result = await tool.execute({ action: 'prune', from: 0, to: 1 }, ctx);
+    const result = await tool.execute({ action: 'prune', from: 0, to: 1 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.action).toBe('prune');
     expect(result.removedCount).toBe(2);
     expect(result.messageCount).toBe(1);
@@ -101,7 +107,9 @@ describe('createContextManagerTool', () => {
   it('prune rejects invalid range', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([{ role: 'user', content: 'a' }]);
-    const result = await tool.execute({ action: 'prune', from: 5, to: 10 }, ctx);
+    const result = await tool.execute({ action: 'prune', from: 5, to: 10 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.notes).toContain('Invalid range');
     expect(result.removedCount).toBeUndefined();
   });
@@ -112,14 +120,18 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'a' },
       { role: 'user', content: 'b' },
     ]);
-    const result = await tool.execute({ action: 'prune' }, ctx);
+    const result = await tool.execute({ action: 'prune' }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.removedCount).toBe(2);
   });
 
   it('add_note injects a note at beginning by default', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([{ role: 'user', content: 'a' }]);
-    const result = await tool.execute({ action: 'add_note', text: 'important!' }, ctx);
+    const result = await tool.execute({ action: 'add_note', text: 'important!' }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.action).toBe('add_note');
     expect(result.summary).toBe('important!');
     expect(ctx.messages).toHaveLength(2);
@@ -130,7 +142,9 @@ describe('createContextManagerTool', () => {
   it('add_note defaults text to (no summary)', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([{ role: 'user', content: 'a' }]);
-    const result = await tool.execute({ action: 'add_note' }, ctx);
+    const result = await tool.execute({ action: 'add_note' }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.summary).toBe('(no summary)');
   });
 
@@ -140,10 +154,9 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'a' },
       { role: 'user', content: 'b' },
     ]);
-    const _result = await tool.execute(
-      { action: 'add_note', text: 'inserted', afterIndex: 1 },
-      ctx,
-    );
+    await tool.execute({ action: 'add_note', text: 'inserted', afterIndex: 1 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(ctx.messages).toHaveLength(3);
     // afterIndex N inserts AFTER message N.
     expect(ctx.messages[2].content).toContain('inserted');
@@ -179,7 +192,11 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'hello' },
       { role: 'user', content: 'world' },
     ]);
-    const result = await tool.execute({ action: 'summary', from: 0, to: 1, text: 'greeting' }, ctx);
+    const result = await tool.execute(
+      { action: 'summary', from: 0, to: 1, text: 'greeting' },
+      ctx,
+      { signal: new AbortController().signal },
+    );
     expect(result.action).toBe('summary');
     expect(result.summary).toBe('greeting');
     expect(ctx.messages).toHaveLength(1);
@@ -202,7 +219,9 @@ describe('createContextManagerTool', () => {
       { role: 'user', content: 'continue' },
     ]);
 
-    const result = await tool.execute({ action: 'summary', from: 1, to: 2, text: 'middle' }, ctx);
+    const result = await tool.execute({ action: 'summary', from: 1, to: 2, text: 'middle' }, ctx, {
+      signal: new AbortController().signal,
+    });
 
     expect(result.repaired?.removedToolUses).toEqual(['u1']);
     expect(result.repaired?.removedToolResults).toEqual(['u2']);
@@ -214,21 +233,27 @@ describe('createContextManagerTool', () => {
   it('summary rejects invalid range', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([{ role: 'user', content: 'a' }]);
-    const result = await tool.execute({ action: 'summary', from: -1, to: 5 }, ctx);
+    const result = await tool.execute({ action: 'summary', from: -1, to: 5 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.notes).toContain('Invalid range');
   });
 
   it('summary uses placeholder when text not provided', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([{ role: 'user', content: 'a' }]);
-    const result = await tool.execute({ action: 'summary', from: 0, to: 0 }, ctx);
+    const result = await tool.execute({ action: 'summary', from: 0, to: 0 }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.summary).toContain('placeholder');
   });
 
   it('compact returns error when no compactor registered', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([]);
-    const result = await tool.execute({ action: 'compact' }, ctx);
+    const result = await tool.execute({ action: 'compact' }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.notes).toContain('No compactor registered');
     expect(result.afterTokens).toBeUndefined();
   });
@@ -250,7 +275,9 @@ describe('createContextManagerTool', () => {
       minCompactThreshold: 1,
     });
     const ctx = makeCtx([{ role: 'user', content: 'a'.repeat(1000) }]);
-    const result = await tool.execute({ action: 'compact' }, ctx);
+    const result = await tool.execute({ action: 'compact' }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.action).toBe('compact');
     expect(result.afterTokens).toBe(100);
   });
@@ -279,7 +306,9 @@ describe('createContextManagerTool', () => {
     });
     const ctx = makeCtx([{ role: 'user', content: 'before' }]);
 
-    const result = await tool.execute({ action: 'compact' }, ctx);
+    const result = await tool.execute({ action: 'compact' }, ctx, {
+      signal: new AbortController().signal,
+    });
 
     expect(result.action).toBe('compact');
     expect(result.repaired?.removedToolUses).toEqual(['cut']);
@@ -290,7 +319,9 @@ describe('createContextManagerTool', () => {
   it('returns unknown action for unrecognized actions', async () => {
     const tool = createContextManagerTool();
     const ctx = makeCtx([]);
-    const result = await tool.execute({ action: 'unknown' as any }, ctx);
+    const result = await tool.execute({ action: 'unknown' as any }, ctx, {
+      signal: new AbortController().signal,
+    });
     expect(result.notes).toContain('Unknown action');
   });
 

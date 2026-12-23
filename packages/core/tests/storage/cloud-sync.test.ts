@@ -1,47 +1,15 @@
 import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import type { SyncCategory, SyncConfig } from '@wrongstack/contracts/types/config';
 import { describe, expect, it, vi } from 'vitest';
 import { CloudSync } from '../../src/storage/cloud-sync.js';
 import type { WstackPaths } from '../../src/utils/wstack-paths.js';
-
-const mockSyncConfig: SyncConfig = {
-  enabled: true,
-  repo: 'testuser/testrepo',
-  categories: ['settings', 'prompts'],
-};
-
-const mockPaths: WstackPaths = {
-  globalRoot: '',
-  profileName: 'default',
-  profileDir: '',
-  configDir: '',
-  globalConfig: '',
-  globalSkills: '',
-  globalPrompts: '',
-  globalMemory: '',
-  historyFile: '',
-  sessionDir: '',
-  logsDir: '',
-  pluginsDir: '',
-};
-
-async function withTempDir(fn: (dir: string) => Promise<void>) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'cloudsync-test-'));
-  try {
-    mockPaths.configDir = dir;
-    await fn(dir);
-  } finally {
-    mockPaths.configDir = '';
-    await fs.rm(dir, { recursive: true, force: true });
-  }
-}
+import { mockSyncConfig, withTempDir } from './cloud-sync-fixture.js';
 
 describe('CloudSync', () => {
   describe('constructor', () => {
     it('stores paths and config callbacks without calling them', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const paths: WstackPaths = { ...mockPaths, globalRoot: dir };
         const getConfig = vi.fn<() => SyncConfig | null>(() => mockSyncConfig);
         const setConfig = vi.fn<(_: SyncConfig) => Promise<void>>();
@@ -57,7 +25,7 @@ describe('CloudSync', () => {
     });
 
     it('resolves the settings category to the active profile, not the root bootstrap', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const bootstrapPath = path.join(dir, 'config.json');
         const profilePath = path.join(dir, 'profiles', 'work', 'config.json');
         await fs.mkdir(path.dirname(profilePath), { recursive: true });
@@ -107,7 +75,7 @@ describe('CloudSync', () => {
 
   describe('status()', () => {
     it('returns disabled message when config is null', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync({ ...mockPaths, globalRoot: dir }, () => null, vi.fn());
         const result = await sync.status();
         expect(result).toContain('disabled');
@@ -115,7 +83,7 @@ describe('CloudSync', () => {
     });
 
     it('returns disabled message when enabled is false', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
           () => ({ ...mockSyncConfig, enabled: false }),
@@ -127,7 +95,7 @@ describe('CloudSync', () => {
     });
 
     it('includes repo and categories when enabled', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
           () => mockSyncConfig,
@@ -142,7 +110,7 @@ describe('CloudSync', () => {
     });
 
     it('shows "never" when no state file exists', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
           () => mockSyncConfig,
@@ -155,7 +123,7 @@ describe('CloudSync', () => {
     });
 
     it('shows time-ago string when state file exists', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const twoMinsAgo = new Date(Date.now() - 2 * 60_000).toISOString();
         await fs.writeFile(
           path.join(dir, 'sync-state.json'),
@@ -175,7 +143,7 @@ describe('CloudSync', () => {
 
   describe('loadState()', () => {
     it('loads and parses a valid state file', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         // Use a date computed relative to now so the day-count assertion does
         // not drift as wall-clock time advances.
         const daysAgo = 880;
@@ -196,7 +164,7 @@ describe('CloudSync', () => {
     });
 
     it('sets state to null when file does not exist', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
           () => mockSyncConfig,
@@ -209,7 +177,7 @@ describe('CloudSync', () => {
     });
 
     it('sets state to null when file is malformed JSON', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         await fs.writeFile(path.join(dir, 'sync-state.json'), 'not valid json');
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
@@ -225,7 +193,7 @@ describe('CloudSync', () => {
 
   describe('disable()', () => {
     it('calls setConfig with enabled: false', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const setConfig = vi.fn<(_: SyncConfig) => Promise<void>>();
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
@@ -243,7 +211,7 @@ describe('CloudSync', () => {
     });
 
     it('returns error message when config is null', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync({ ...mockPaths, globalRoot: dir }, () => null, vi.fn());
         const result = await sync.disable();
         expect(result).toContain('not configured');
@@ -253,14 +221,14 @@ describe('CloudSync', () => {
 
   describe('hasLocalChanges()', () => {
     it('returns false immediately after a successful push', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const promptsPath = path.join(dir, 'prompts');
         await fs.mkdir(promptsPath, { recursive: true });
         await fs.writeFile(path.join(promptsPath, 'note.txt'), 'hello');
         const paths = { ...mockPaths, configDir: dir, globalPrompts: promptsPath } as WstackPaths;
         const sync = new CloudSync(
           paths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['prompts'] }),
+          () => ({ ...mockSyncConfig, repo: 'testuser/testrepo', categories: ['prompts'] }),
           vi.fn(),
         );
         vi.spyOn(sync, 'githubFetch' as keyof CloudSync).mockImplementation((async (
@@ -284,7 +252,7 @@ describe('CloudSync', () => {
     });
 
     it('returns true when state is null', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const sync = new CloudSync({ ...mockPaths, globalRoot: dir }, () => null, vi.fn());
         await sync.loadState();
         expect(await sync.hasLocalChanges()).toBe(true);
@@ -292,7 +260,7 @@ describe('CloudSync', () => {
     });
 
     it('returns true when getConfig returns null even with existing state', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         await fs.writeFile(
           path.join(dir, 'sync-state.json'),
           JSON.stringify({
@@ -311,7 +279,7 @@ describe('CloudSync', () => {
 
   describe('push() — state file writing', () => {
     it('writes sync-state.json after a successful push', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const promptsPath = path.join(dir, 'prompts');
         await fs.mkdir(promptsPath, { recursive: true });
         await fs.writeFile(path.join(promptsPath, 'note.txt'), 'hello');
@@ -331,7 +299,7 @@ describe('CloudSync', () => {
         const sync = new CloudSync(
           paths,
           () => ({
-            enabled: true,
+            ...mockSyncConfig,
             repo: 'testuser/testrepo',
             categories: ['prompts'],
           }),
@@ -372,7 +340,7 @@ describe('CloudSync', () => {
     });
 
     it('never turns an unparsable settings file into a remote deletion', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const paths: WstackPaths = {
           ...mockPaths,
           globalRoot: dir,
@@ -429,7 +397,7 @@ describe('CloudSync', () => {
 
   describe('pull() — state file writing', () => {
     it('writes sync-state.json after a successful pull', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const promptsPath = path.join(dir, 'prompts');
         await fs.mkdir(promptsPath, { recursive: true });
         const paths: WstackPaths = {
@@ -447,7 +415,7 @@ describe('CloudSync', () => {
         const sync = new CloudSync(
           paths,
           () => ({
-            enabled: true,
+            ...mockSyncConfig,
             repo: 'testuser/testrepo',
             categories: ['prompts'],
           }),
@@ -486,7 +454,7 @@ describe('CloudSync', () => {
 
   describe('getConfig callback — called on every relevant operation', () => {
     it('is called by status()', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const getConfig = vi.fn<() => SyncConfig | null>(() => mockSyncConfig);
         const sync = new CloudSync({ ...mockPaths, globalRoot: dir }, getConfig, vi.fn());
         await sync.status();
@@ -495,7 +463,7 @@ describe('CloudSync', () => {
     });
 
     it('is called by disable()', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const getConfig = vi.fn<() => SyncConfig | null>(() => mockSyncConfig);
         const sync = new CloudSync({ ...mockPaths, globalRoot: dir }, getConfig, vi.fn());
         await sync.disable();
@@ -504,7 +472,7 @@ describe('CloudSync', () => {
     });
 
     it('is called by push()', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const promptsPath = path.join(dir, 'prompts');
         await fs.mkdir(promptsPath, { recursive: true });
         await fs.writeFile(path.join(promptsPath, 'note.txt'), 'hello');
@@ -522,7 +490,7 @@ describe('CloudSync', () => {
         await fs.writeFile(paths.historyFile, '[]');
 
         const getConfig = vi.fn<() => SyncConfig | null>(() => ({
-          enabled: true,
+          ...mockSyncConfig,
           repo: 'u/r',
           categories: ['prompts'],
         }));
@@ -552,10 +520,10 @@ describe('CloudSync', () => {
 
   describe('setConfig callback — called when config changes', () => {
     it('is called by disable() with enabled: false and preserved fields', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const setConfig = vi.fn<(_: SyncConfig) => Promise<void>>();
         const getConfig = vi.fn<() => SyncConfig | null>(() => ({
-          enabled: true,
+          ...mockSyncConfig,
           repo: 'my/repo',
           categories: ['memory'],
         }));
@@ -572,11 +540,11 @@ describe('CloudSync', () => {
     });
 
     it('preserves categories when disabling', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const setConfig = vi.fn<(_: SyncConfig) => Promise<void>>();
         const sync = new CloudSync(
           { ...mockPaths, globalRoot: dir },
-          () => ({ enabled: true, repo: 'a/b', categories: ['skills', 'history'] }),
+          () => ({ ...mockSyncConfig, repo: 'a/b', categories: ['skills', 'history'] }),
           setConfig,
         );
 
@@ -590,7 +558,7 @@ describe('CloudSync', () => {
 
   describe('timeAgo() formatting in status()', () => {
     it('returns "just now" for recent timestamps', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const justNow = new Date(Date.now() - 30_000).toISOString();
         await fs.writeFile(
           path.join(dir, 'sync-state.json'),
@@ -608,7 +576,7 @@ describe('CloudSync', () => {
     });
 
     it('returns Xh ago for hours-old timestamps', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
         await fs.writeFile(
           path.join(dir, 'sync-state.json'),
@@ -626,7 +594,7 @@ describe('CloudSync', () => {
     });
 
     it('returns Xd ago for day-old timestamps', async () => {
-      await withTempDir(async (dir) => {
+      await withTempDir(async (dir, mockPaths) => {
         const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60_000).toISOString();
         await fs.writeFile(
           path.join(dir, 'sync-state.json'),
@@ -640,296 +608,6 @@ describe('CloudSync', () => {
         await sync.loadState();
         const result = await sync.status();
         expect(result).toContain('5d ago');
-      });
-    });
-  });
-
-  describe('directory traversal safety', () => {
-    it('does not upload a category whose root is a symlink', async ({ skip }) => {
-      await withTempDir(async (dir) => {
-        const outsidePrompts = path.join(dir, 'outside-prompts');
-        const promptsLink = path.join(dir, 'prompts-link');
-        await fs.mkdir(outsidePrompts, { recursive: true });
-        await fs.writeFile(path.join(outsidePrompts, 'secret.txt'), 'secret outside the profile');
-        try {
-          await fs.symlink(outsidePrompts, promptsLink, 'junction');
-        } catch (err) {
-          if ((err as NodeJS.ErrnoException).code === 'EPERM') {
-            skip('symlink creation is not permitted on this platform');
-            return;
-          }
-          throw err;
-        }
-        const paths = { ...mockPaths, configDir: dir, globalPrompts: promptsLink } as WstackPaths;
-        const sync = new CloudSync(
-          paths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['prompts'] }),
-          vi.fn(),
-        );
-
-        const tree = await (
-          sync as unknown as {
-            buildLocalTree(categories: SyncCategory[]): Promise<{
-              treeEntries: Array<{ path: string; content: string; mode: string }>;
-            }>;
-          }
-        ).buildLocalTree(['prompts']);
-
-        expect(tree.treeEntries).toEqual([]);
-      });
-    });
-
-    it('does not upload files reached through symlinks', async ({ skip }) => {
-      await withTempDir(async (dir) => {
-        const promptsPath = path.join(dir, 'prompts');
-        const outsidePath = path.join(dir, 'outside.txt');
-        await fs.mkdir(promptsPath, { recursive: true });
-        await fs.writeFile(outsidePath, 'secret outside the profile');
-        try {
-          await fs.symlink(outsidePath, path.join(promptsPath, 'outside-link.txt'));
-        } catch (err) {
-          if ((err as NodeJS.ErrnoException).code === 'EPERM') {
-            skip('symlink creation is not permitted on this platform');
-            return;
-          }
-          throw err;
-        }
-        const paths = { ...mockPaths, configDir: dir, globalPrompts: promptsPath } as WstackPaths;
-        const sync = new CloudSync(
-          paths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['prompts'] }),
-          vi.fn(),
-        );
-
-        const tree = await (
-          sync as unknown as {
-            buildLocalTree(categories: SyncCategory[]): Promise<{
-              treeEntries: Array<{ path: string; content: string; mode: string }>;
-            }>;
-          }
-        ).buildLocalTree(['prompts']);
-
-        expect(tree.treeEntries).toEqual([]);
-      });
-    });
-  });
-
-  describe('pull() path safety', () => {
-    it('rejects a symlinked category root before downloading the blob', async ({ skip }) => {
-      await withTempDir(async (dir) => {
-        const outsideSkills = path.join(dir, 'outside-skills');
-        const skillsLink = path.join(dir, 'skills-link');
-        await fs.mkdir(outsideSkills, { recursive: true });
-        try {
-          await fs.symlink(outsideSkills, skillsLink, 'junction');
-        } catch (err) {
-          if ((err as NodeJS.ErrnoException).code === 'EPERM') {
-            skip('symlink creation is not permitted on this platform');
-            return;
-          }
-          throw err;
-        }
-        const sync = new CloudSync(
-          { ...mockPaths, globalRoot: dir, globalSkills: skillsLink } as WstackPaths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['skills'] }),
-          vi.fn(),
-        );
-        vi.spyOn(sync, 'getRef' as keyof CloudSync).mockResolvedValue({
-          object: { sha: 'commit' },
-        } as never);
-        vi.spyOn(sync, 'getCommit' as keyof CloudSync).mockResolvedValue({
-          tree: { sha: 'tree' },
-        } as never);
-        vi.spyOn(sync, 'getTreeEntries' as keyof CloudSync).mockResolvedValue([
-          { path: 'data/skills/a.txt', sha: 'blob', type: 'blob' },
-        ] as never);
-        const getBlob = vi
-          .spyOn(sync, 'getBlob' as keyof CloudSync)
-          .mockResolvedValue(Buffer.from('owned').toString('base64') as never);
-
-        await expect(sync.pull('fake-token')).rejects.toThrow(/symlink/i);
-        expect(getBlob).not.toHaveBeenCalled();
-        await expect(fs.readFile(path.join(outsideSkills, 'a.txt'), 'utf8')).rejects.toThrow();
-      });
-    });
-
-    it('rejects an existing symlink destination before downloading the blob', async ({ skip }) => {
-      await withTempDir(async (dir) => {
-        const skillsPath = path.join(dir, 'skills');
-        const outsideFile = path.join(dir, 'outside.txt');
-        await fs.mkdir(skillsPath, { recursive: true });
-        await fs.writeFile(outsideFile, 'safe');
-        try {
-          await fs.symlink(outsideFile, path.join(skillsPath, 'a.txt'));
-        } catch (err) {
-          if ((err as NodeJS.ErrnoException).code === 'EPERM') {
-            skip('symlink creation is not permitted on this platform');
-            return;
-          }
-          throw err;
-        }
-        const sync = new CloudSync(
-          { ...mockPaths, globalRoot: dir, globalSkills: skillsPath } as WstackPaths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['skills'] }),
-          vi.fn(),
-        );
-        vi.spyOn(sync, 'getRef' as keyof CloudSync).mockResolvedValue({
-          object: { sha: 'commit' },
-        } as never);
-        vi.spyOn(sync, 'getCommit' as keyof CloudSync).mockResolvedValue({
-          tree: { sha: 'tree' },
-        } as never);
-        vi.spyOn(sync, 'getTreeEntries' as keyof CloudSync).mockResolvedValue([
-          { path: 'data/skills/a.txt', sha: 'blob', type: 'blob' },
-        ] as never);
-        const getBlob = vi
-          .spyOn(sync, 'getBlob' as keyof CloudSync)
-          .mockResolvedValue(Buffer.from('owned').toString('base64') as never);
-
-        await expect(sync.pull('fake-token')).rejects.toThrow(/symlink/i);
-        expect(getBlob).not.toHaveBeenCalled();
-        expect(await fs.readFile(outsideFile, 'utf8')).toBe('safe');
-      });
-    });
-
-    it('rejects backslash traversal that reaches the final containment guard', async () => {
-      await withTempDir(async (dir) => {
-        const paths: WstackPaths = {
-          ...mockPaths,
-          globalRoot: dir,
-          globalSkills: path.join(dir, 'skills'),
-        };
-        const sync = new CloudSync(
-          paths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['skills'] }),
-          vi.fn(),
-        );
-
-        vi.spyOn(sync, 'getRef' as keyof CloudSync).mockResolvedValue({
-          object: { sha: 'commit' },
-        } as never);
-        vi.spyOn(sync, 'getCommit' as keyof CloudSync).mockResolvedValue({
-          tree: { sha: 'tree' },
-        } as never);
-        vi.spyOn(sync, 'getTreeEntries' as keyof CloudSync).mockResolvedValue([
-          { path: 'data/skills/..\\escape.txt', sha: 'blob', type: 'blob' },
-        ] as never);
-
-        await expect(sync.pull('fake-token')).rejects.toThrow(
-          /outside category root|path traversal/i,
-        );
-      });
-    });
-
-    it('rejects remote tree paths that escape a directory-backed category root', async () => {
-      await withTempDir(async (dir) => {
-        const paths: WstackPaths = {
-          ...mockPaths,
-          globalRoot: dir,
-          globalConfig: path.join(dir, 'config.json'),
-          globalSkills: path.join(dir, 'skills'),
-        };
-        const sync = new CloudSync(
-          paths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['skills'] }),
-          vi.fn(),
-        );
-
-        vi.spyOn(sync, 'getRef' as keyof CloudSync).mockResolvedValue({
-          object: { sha: 'commit' },
-        } as never);
-        vi.spyOn(sync, 'getCommit' as keyof CloudSync).mockResolvedValue({
-          tree: { sha: 'tree' },
-        } as never);
-        vi.spyOn(sync, 'getTreeEntries' as keyof CloudSync).mockResolvedValue([
-          { path: 'data/skills/../../config.json', sha: 'blob', type: 'blob' },
-        ] as never);
-        vi.spyOn(sync, 'getBlob' as keyof CloudSync).mockResolvedValue(
-          Buffer.from('owned').toString('base64') as never,
-        );
-
-        await expect(sync.pull('fake-token')).rejects.toThrow(/path traversal/i);
-        await expect(fs.readFile(path.join(dir, 'config.json'), 'utf8')).rejects.toThrow();
-      });
-    });
-
-    it('rejects nested remote paths for file-backed categories', async () => {
-      await withTempDir(async (dir) => {
-        const paths: WstackPaths = {
-          ...mockPaths,
-          globalRoot: dir,
-          globalConfig: path.join(dir, 'config.json'),
-        };
-        const sync = new CloudSync(
-          paths,
-          () => ({ enabled: true, repo: 'testuser/testrepo', categories: ['settings'] }),
-          vi.fn(),
-        );
-
-        vi.spyOn(sync, 'getRef' as keyof CloudSync).mockResolvedValue({
-          object: { sha: 'commit' },
-        } as never);
-        vi.spyOn(sync, 'getCommit' as keyof CloudSync).mockResolvedValue({
-          tree: { sha: 'tree' },
-        } as never);
-        vi.spyOn(sync, 'getTreeEntries' as keyof CloudSync).mockResolvedValue([
-          { path: 'data/settings/nested/config.json', sha: 'blob', type: 'blob' },
-        ] as never);
-
-        await expect(sync.pull('fake-token')).rejects.toThrow(/file category/i);
-      });
-    });
-  });
-
-  describe('history push', () => {
-    it('drops prompt-history lines that carry a recognisable credential', async () => {
-      // The history file is pushed verbatim to the sync repo; a pasted key in
-      // it (written before the REPL filtered its own file) used to leave the
-      // machine.
-      await withTempDir(async (dir) => {
-        const historyFile = path.join(dir, 'history');
-        await fs.writeFile(
-          historyFile,
-          [
-            'fix the token refresh bug',
-            'export OPENAI_API_KEY=sk-live-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c',
-            'add an API key field to settings',
-          ].join('\n'),
-        );
-        const sync = new CloudSync(
-          { ...mockPaths, globalRoot: dir, configDir: dir, historyFile },
-          () => null,
-          vi.fn(),
-        ) as unknown as {
-          buildLocalTree(
-            categories: SyncCategory[],
-          ): Promise<{ treeEntries: Array<{ path: string; content: string }> }>;
-        };
-        const { treeEntries } = await sync.buildLocalTree(['history']);
-        const pushed = treeEntries.find((entry) => entry.path === 'data/history')?.content;
-        expect(pushed).toBe('fix the token refresh bug\nadd an API key field to settings');
-      });
-    });
-
-    it('strips UTF-8 BOM in CloudSync.loadState (F494)', async () => {
-      await withTempDir(async (dir) => {
-        await fs.writeFile(
-          path.join(dir, 'sync-state.json'),
-          `\uFEFF${JSON.stringify({ lastSyncedAt: new Date().toISOString(), localRev: 'r1', remoteRev: 'r1', gistId: 'g1' })}`,
-          'utf8',
-        );
-        const sync = new CloudSync(
-          { ...mockPaths, globalRoot: dir, configDir: dir },
-          () => ({
-            enabled: true,
-            repo: 'owner/repo',
-            githubToken: 'test-token',
-            categories: ['prompts'],
-          }),
-          vi.fn(),
-        );
-        await sync.loadState();
-        expect(await sync.status()).not.toContain('never');
       });
     });
   });

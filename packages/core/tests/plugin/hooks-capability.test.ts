@@ -60,7 +60,9 @@ describe('loadPlugins — capabilities.hooks enforcement', () => {
     const plugin = p({
       name: 'a',
       capabilities: { hooks: true },
-      setup: (api: PluginAPI) => api.registerHook('PreToolUse', '*', () => undefined),
+      setup: (api: PluginAPI) => {
+        api.registerHook('PreToolUse', '*', () => undefined);
+      },
     });
     const warn = vi.fn();
     const { loaded, failed } = await loadPlugins([plugin], {
@@ -82,7 +84,9 @@ describe('loadPlugins — capabilities.hooks enforcement', () => {
     const plugin = p({
       name: 'a',
       capabilities: { hooks: false },
-      setup: (api: PluginAPI) => api.registerHook('Stop', undefined, () => undefined),
+      setup: (api: PluginAPI) => {
+        api.registerHook('Stop', undefined, () => undefined);
+      },
     });
     const warn = vi.fn();
     const { loaded } = await loadPlugins([plugin], {
@@ -109,7 +113,9 @@ describe('loadPlugins — capabilities.hooks enforcement', () => {
     const plugin = p({
       name: 'a',
       capabilities: { hooks: false },
-      setup: (api: PluginAPI) => api.registerHook('Stop', undefined, () => undefined),
+      setup: (api: PluginAPI) => {
+        api.registerHook('Stop', undefined, () => undefined);
+      },
     });
     const warn = vi.fn();
     const { loaded, failed } = await loadPlugins([plugin], {
@@ -137,7 +143,9 @@ describe('loadPlugins — capabilities.hooks enforcement', () => {
     const plugin = p({
       name: 'a',
       // capabilities omitted entirely
-      setup: (api: PluginAPI) => api.registerHook('SessionStart', undefined, () => undefined),
+      setup: (api: PluginAPI) => {
+        api.registerHook('SessionStart', undefined, () => undefined);
+      },
     });
     const warn = vi.fn();
     const { loaded } = await loadPlugins([plugin], {

@@ -2,18 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Context } from '../../src/core/context.js';
 import { ConversationState, wrapAsState } from '../../src/core/conversation-state.js';
 import { extractRunEnv } from '../../src/core/run-env.js';
-import type { Message, Provider, SessionWriter, TextBlock } from '../../src/index.js';
+import type { Message, Provider, TextBlock } from '../../src/index.js';
 import { DefaultTokenCounter } from '../../src/infrastructure/token-counter.js';
+import { sessionWriter } from '../helpers/session-writer.js';
 
 const fakeProvider = {} as Provider;
-const fakeSession: SessionWriter = {
-  id: 'sess-1',
-  pendingToolUses: [],
-  append: async () => undefined,
-  appendBatch: async () => undefined,
-  flush: async () => undefined,
-  close: async () => undefined,
-};
+const fakeSession = sessionWriter('sess-1');
 
 function mkContext(): Context {
   return new Context({

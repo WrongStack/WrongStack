@@ -40,7 +40,7 @@ const answer = (text: string, optionId?: string): BrainDecision => ({
 });
 
 const deny = (reason: string): BrainDecision => ({ type: 'deny', reason });
-const askHuman = (question: string): BrainDecision => ({ type: 'ask_human', question });
+const askHuman = (question: string): BrainDecision => ({ type: 'ask_human', prompt: question });
 
 // ---------------------------------------------------------------------------
 // Tier 1: Policy layer pass-through

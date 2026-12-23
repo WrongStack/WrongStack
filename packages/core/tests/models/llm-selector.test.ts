@@ -28,7 +28,7 @@ function mockProvider(responses: string[]): Provider {
       cacheControl: 'none' as const,
     } satisfies Capabilities,
     complete: vi.fn().mockImplementation(async () => ({
-      content: responses[idx++] ? [makeTextBlock(responses[idx - 1])] : [makeTextBlock('{}')],
+      content: [makeTextBlock(responses[idx++] || '{}')],
       stopReason: 'end_turn' as const,
       usage: { input: 10, output: 10 },
       model: 'test',
@@ -425,14 +425,16 @@ describe('LLMSelector with OneShotOrchestrator', () => {
   }
 
   it('calls orchestrator.call() when oneShotOrchestrator is set', async () => {
-    const call = vi.fn(async () => ({
-      text: '{"kept":[{"from":0,"to":2}],"collapsed":[{"from":3,"to":4}]}',
-      model: 'test',
-      provider: 'test',
-      tokens: { input: 50, output: 25, total: 75 },
-      durationMs: 100,
-      fromFallback: false,
-    }));
+    const call = vi.fn(
+      async (_input: import('@wrongstack/contracts/types/one-shot-llm').OneShotLLMInput) => ({
+        text: '{"kept":[{"from":0,"to":2}],"collapsed":[{"from":3,"to":4}]}',
+        model: 'test',
+        provider: 'test',
+        tokens: { input: 50, output: 25, total: 75 },
+        durationMs: 100,
+        fromFallback: false,
+      }),
+    );
     const selector = new LLMSelector({
       provider: {} as Provider,
       oneShotOrchestrator: { call } as never,

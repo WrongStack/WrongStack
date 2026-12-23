@@ -20,6 +20,7 @@ import {
   safeJsonOrRaw,
   streamProviderToResponse,
 } from '../../src/core/streaming-response-builder.js';
+import { createMockProvider } from '../helpers/test-harness.js';
 
 // Every agent event carries the session that owns the run; a context without
 // one is rejected at emit time.
@@ -43,7 +44,13 @@ const noopLogger = {
 function fakeProvider(events: Array<Record<string, unknown>>): Provider {
   return {
     id: 'fake',
-    capabilities: { streaming: true, tools: true, vision: false, reasoning: true },
+    capabilities: {
+      ...createMockProvider().capabilities,
+      streaming: true,
+      tools: true,
+      vision: false,
+      reasoning: true,
+    },
     async complete() {
       throw new Error('not used');
     },
@@ -388,7 +395,13 @@ describe('streamProviderToResponse', () => {
     const ctrl = new AbortController();
     const provider: Provider = {
       id: 'aborting',
-      capabilities: { streaming: true, tools: false, vision: false, reasoning: false },
+      capabilities: {
+        ...createMockProvider().capabilities,
+        streaming: true,
+        tools: false,
+        vision: false,
+        reasoning: false,
+      },
       async complete() {
         throw new Error('not used');
       },
@@ -418,7 +431,13 @@ describe('streamProviderToResponse', () => {
   it('rethrows non-abort stream errors', async () => {
     const provider: Provider = {
       id: 'crashy',
-      capabilities: { streaming: true, tools: false, vision: false, reasoning: false },
+      capabilities: {
+        ...createMockProvider().capabilities,
+        streaming: true,
+        tools: false,
+        vision: false,
+        reasoning: false,
+      },
       async complete() {
         throw new Error('not used');
       },

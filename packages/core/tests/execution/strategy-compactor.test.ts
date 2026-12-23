@@ -39,6 +39,7 @@ function makeProvider(): Provider {
       promptCache: false,
       systemPrompt: false,
       jsonMode: false,
+      reasoning: false,
       maxContext: 1000,
       cacheControl: 'none',
     },

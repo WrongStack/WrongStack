@@ -25,20 +25,27 @@ const delegateTool = (): Tool =>
     inputSchema: { type: 'object', properties: { role: { enum: ['planner', 'coder'] } } } as never,
   });
 
-const skillLoader = (over: Partial<SkillLoader> = {}): SkillLoader =>
-  ({
-    listEntries: async () => [
-      {
-        name: 'scan',
-        trigger:
-          'Use this skill when scanning code for bugs and anti-patterns across the whole tree exhaustively.',
-      },
-    ],
-    list: async () => [{ name: 'scan' }],
-    readBody: async () => '---\nname: scan\n---\n# Scan\nLook for bugs.',
-    readSaveBody: async () => '---\nname: scan\n---\n## Overview\nCompact scan.',
-    ...over,
-  }) as never as SkillLoader;
+const skillLoader = (over: Partial<SkillLoader> = {}): SkillLoader => ({
+  listEntries: async () => [
+    {
+      name: 'scan',
+      scope: [],
+      path: '/scan/SKILL.md',
+      source: 'bundled',
+      trigger:
+        'Use this skill when scanning code for bugs and anti-patterns across the whole tree exhaustively.',
+    },
+  ],
+  list: async () => [
+    { name: 'scan', description: 'Scan', path: '/scan/SKILL.md', source: 'bundled' },
+  ],
+  find: async () => undefined,
+  manifestText: async () => '',
+  invalidateCache() {},
+  readBody: async () => '---\nname: scan\n---\n# Scan\nLook for bugs.',
+  readSaveBody: async () => '---\nname: scan\n---\n## Overview\nCompact scan.',
+  ...over,
+});
 
 let tmp: string;
 beforeEach(async () => {
@@ -83,10 +90,19 @@ describe('DefaultSystemPromptBuilder — full configuration', () => {
         suggestedSkills: ['scan'],
       }),
     };
-    const onlineAgents = [
-      { name: 'Neo', source: 'tui', sessionId: 'abcdef123456' },
-      { name: 'Trinity' },
-    ];
+    const onlineAgents = ['Neo', 'Trinity'].map((name) => ({
+      name,
+      agentId: name,
+      sessionId: 'abcdef123456',
+      status: 'idle' as const,
+      iterations: 0,
+      toolCalls: 0,
+      lastActivityAt: '2026-06-15T00:00:00Z',
+      lastSeenAt: '2026-06-15T00:00:00Z',
+      online: true,
+      pid: 1,
+      source: 'cli' as const,
+    }));
 
     const b = new DefaultSystemPromptBuilder({
       todayIso: '2026-06-15',
@@ -115,7 +131,7 @@ describe('DefaultSystemPromptBuilder — full configuration', () => {
       provider: 'anthropic',
       model: 'claude',
       onlineAgents,
-    } as never;
+    };
 
     const blocks = await b.build(ctx);
     const all = blocks.map((bl) => bl.text).join('\n');
@@ -141,7 +157,7 @@ describe('DefaultSystemPromptBuilder — full configuration', () => {
     expect(all).toContain('anthropic/claude');
 
     // Second build → cached env/tools/plan/skills paths.
-    const blocks2 = await b.build({ ...ctx } as never);
+    const blocks2 = await b.build({ ...ctx });
     expect(blocks2.length).toBe(blocks.length);
     // Same onlineAgents ref → renderOnlineAgents cache hit.
     const blocks3 = await b.build(ctx);
@@ -158,11 +174,19 @@ describe('DefaultSystemPromptBuilder — full configuration', () => {
       listEntries: async () => [
         {
           name: 'scan',
+          scope: [],
+          path: '/scan/SKILL.md',
+          source: 'bundled',
           trigger:
             'Use this skill when scanning code for bugs and anti-patterns across the whole tree exhaustively.',
         },
       ],
-      list: async () => [{ name: 'scan' }],
+      list: async () => [
+        { name: 'scan', description: 'Scan', path: '/scan/SKILL.md', source: 'bundled' },
+      ],
+      find: async () => undefined,
+      manifestText: async () => '',
+      invalidateCache() {},
       readBody: async () => '---\nname: scan\n---\n# Scan\nLook for bugs.',
       readSaveBody: async () => '---\nname: scan\n---\n## Overview\nCompact scan.',
     };

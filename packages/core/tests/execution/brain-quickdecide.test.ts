@@ -21,7 +21,10 @@ describe('quickDecide — deadlock heuristic', () => {
     );
     expect(d).not.toBeNull();
     expect(d!.type).toBe('answer');
-    expect(d!.text).toContain('Skip deadlocked tasks');
+    expect(d).toMatchObject({
+      type: 'answer',
+      text: expect.stringContaining('Skip deadlocked tasks'),
+    });
   });
 
   it('matches plural work-unit nouns (failed tests, failed steps)', () => {
@@ -99,7 +102,7 @@ describe('quickDecide — retry exhaustion heuristic', () => {
     );
     expect(d).not.toBeNull();
     expect(d!.type).toBe('answer');
-    expect(d!.text).toContain('Mark as failed');
+    expect(d).toMatchObject({ type: 'answer', text: expect.stringContaining('Mark as failed') });
   });
 
   it('matches "N consecutive attempts" pattern', () => {
@@ -155,7 +158,7 @@ describe('quickDecide — blocked-resolved heuristic', () => {
     );
     expect(d).not.toBeNull();
     expect(d!.type).toBe('answer');
-    expect(d!.text).toContain('Blocker resolved');
+    expect(d).toMatchObject({ type: 'answer', text: expect.stringContaining('Blocker resolved') });
   });
 
   it('matches all resolution markers', () => {
@@ -249,7 +252,10 @@ describe('quickDecide — continue/proceed heuristic', () => {
     );
     expect(d).not.toBeNull();
     expect(d!.type).toBe('answer');
-    expect(d!.text).toContain('Continue execution');
+    expect(d).toMatchObject({
+      type: 'answer',
+      text: expect.stringContaining('Continue execution'),
+    });
   });
 
   it('auto-continues on "continue" keyword', () => {

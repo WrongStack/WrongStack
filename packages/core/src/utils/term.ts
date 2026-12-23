@@ -97,7 +97,7 @@ export function onResize(
  * Use this helper to drop the now-redundant
  * `if (input.isTTY) input.setRawMode(...)` ceremony at every call site.
  */
-export function setRawMode(input: NodeJS.ReadStream, mode: boolean): boolean {
+export function setRawMode(input: NodeJS.ReadStream | null | undefined, mode: boolean): boolean {
   if (input?.isTTY !== true) return false;
   if (typeof input.setRawMode !== 'function') return false;
   input.setRawMode(mode);

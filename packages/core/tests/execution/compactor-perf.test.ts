@@ -118,8 +118,6 @@ function makeAssistantText(text: string): Message {
     role: 'assistant',
     content: [{ type: 'text', text }],
     ts: new Date().toISOString(),
-    usage: { input: 80, output: 20 },
-    stopReason: 'end_turn',
   };
 }
 

@@ -288,7 +288,7 @@ describe('ToolExecutor — executeBatch', () => {
     // Verify it's an error-type result (exact shape varies by implementation)
     const out = result.outputs[0];
     expect(out).toBeDefined();
-    expect(out.result).toBeDefined();
+    expect(out?.result).toBeDefined();
   });
 });
 
@@ -517,7 +517,7 @@ describe('ToolExecutor scoped inline approval', () => {
       allowedCtx,
       'sequential',
     );
-    expect(allowedRes.outputs[0]?.result.content).toBe('SPAWNED');
+    expect(allowedRes.outputs[0]?.result).toHaveProperty('content', 'SPAWNED');
     expect(spawnCalls).toBe(1);
   });
 });

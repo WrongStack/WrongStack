@@ -50,6 +50,7 @@ afterEach(async () => {
 const cfg = (over: Partial<SyncConfig> = {}): SyncConfig => ({
   enabled: true,
   repo: 'me/data',
+  githubToken: '',
   categories: ['settings', 'prompts'],
   ...over,
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, afterEach } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isPidAlive } from '../../src/utils/pid.js';
 
 /**
@@ -46,7 +46,7 @@ describe('isPidAlive', () => {
   });
 
   it('reports a live pid as alive when the signal probe succeeds', () => {
-    vi.spyOn(process, 'kill').mockReturnValue(true as unknown as boolean);
+    vi.spyOn(process, 'kill').mockReturnValue(true);
     expect(isPidAlive(999_999)).toBe(true);
   });
 });

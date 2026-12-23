@@ -5,6 +5,8 @@ import { HybridCompactor } from '../../src/execution/compactor.js';
 import { IntelligentCompactor } from '../../src/execution/intelligent-compactor.js';
 import type { Message, Provider, SessionWriter, TextBlock } from '../../src/index.js';
 import { DefaultTokenCounter } from '../../src/infrastructure/token-counter.js';
+import { sessionWriter } from '../helpers/session-writer.js';
+import { createMockProvider } from '../helpers/test-harness.js';
 
 /**
  * L1-A regression: prove the reactive-state migration actually fires
@@ -14,14 +16,7 @@ import { DefaultTokenCounter } from '../../src/infrastructure/token-counter.js';
  */
 
 const fakeProvider = {} as Provider;
-const fakeSession: SessionWriter = {
-  id: 'sess-l1a',
-  pendingToolUses: [],
-  append: async () => undefined,
-  appendBatch: async () => undefined,
-  flush: async () => undefined,
-  close: async () => undefined,
-};
+const fakeSession = sessionWriter('sess-l1a');
 
 function mkContext(): Context {
   return new Context({
@@ -249,7 +244,7 @@ describe('L1-A: ctx.state is the single source of reactive truth', () => {
     const seen: StateChange[] = [];
     ctx.state.onChange((c) => seen.push(c));
 
-    const ic = new IntelligentCompactor({ preserveK: 3 });
+    const ic = new IntelligentCompactor({ provider: createMockProvider(), preserveK: 3 });
     await ic.compact(ctx, { aggressive: true });
 
     expect(seen.some((c) => c.kind === 'messages_replaced')).toBe(true);

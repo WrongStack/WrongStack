@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PlanFile } from '../../src/storage/plan-store.js';
 import {
   clearPlan,
   deriveTodosFromPlanItem,
@@ -12,15 +13,17 @@ import {
   savePlan,
   setPlanItemStatus,
 } from '../../src/storage/plan-store.js';
-import type { PlanFile } from '../../src/types/plan.js';
 
+const timestamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
 const mkPlan = (): PlanFile => ({
+  version: 1,
+  sessionId: 'sess-1',
   title: 'My plan',
   updatedAt: '2026-01-01T00:00:00.000Z',
   items: [
-    { id: 'a', title: 'First', status: 'pending', details: 'line1\nline2' },
-    { id: 'b', title: 'Second', status: 'in_progress' },
-    { id: 'c', title: 'Third', status: 'done' },
+    { ...timestamps, id: 'a', title: 'First', status: 'open', details: 'line1\nline2' },
+    { ...timestamps, id: 'b', title: 'Second', status: 'in_progress' },
+    { ...timestamps, id: 'c', title: 'Third', status: 'done' },
   ],
 });
 
@@ -44,24 +47,24 @@ describe('plan-store — extra coverage', () => {
     const plan = mkPlan();
     expect(removePlanItem(plan, '1').items).toHaveLength(2);
     expect(setPlanItemStatus(plan, 'b', 'done').items[1]?.status).toBe('done');
-    expect(setPlanItemStatus(plan, 'thir', 'pending').items[2]?.status).toBe('pending');
+    expect(setPlanItemStatus(plan, 'thir', 'open').items[2]?.status).toBe('open');
 
     const withDigitTitle: PlanFile = {
       ...plan,
       items: [
-        { id: 'item_a', title: 'Implement 2FA login', status: 'pending' },
-        { id: 'item_b', title: 'Write documentation', status: 'pending' },
+        { ...timestamps, id: 'item_a', title: 'Implement 2FA login', status: 'open' },
+        { ...timestamps, id: 'item_b', title: 'Write documentation', status: 'open' },
       ],
     };
     const updated = setPlanItemStatus(withDigitTitle, '2FA login', 'done');
     expect(updated.items[0]?.status).toBe('done');
-    expect(updated.items[1]?.status).toBe('pending');
+    expect(updated.items[1]?.status).toBe('open');
     expect(removePlanItem(withDigitTitle, '   ')).toBe(withDigitTitle);
   });
 
   it('clearPlan empties items; formatPlan renders title, marks and details', () => {
     expect(clearPlan(mkPlan()).items).toEqual([]);
-    expect(formatPlan({ items: [], updatedAt: '' } as PlanFile)).toBe('Plan is empty.');
+    expect(formatPlan({ ...mkPlan(), items: [] })).toBe('Plan is empty.');
     const out = formatPlan(mkPlan());
     expect(out).toContain('# My plan');
     expect(out).toContain('1. [ ] First');
@@ -89,7 +92,7 @@ describe('plan-store — extra coverage', () => {
     const updated = await mutatePlan(fp, 'sess-1', (p) => ({
       ...p,
       title: 'mutated',
-      items: [{ id: 'x', title: 'New', status: 'pending' }],
+      items: [{ ...timestamps, id: 'x', title: 'New', status: 'open' }],
       updatedAt: new Date().toISOString(),
     }));
     expect(updated.title).toBe('mutated');

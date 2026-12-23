@@ -70,7 +70,7 @@ export function createMockProvider(opts: MockProviderOptions = {}): Provider {
     {
       type: 'message_stop',
       stopReason: 'end_turn',
-      usage: { input: 10, output: 5 } as unknown as Usage,
+      usage: { input: 10, output: 5 },
     },
   ];
   const streamEvents = opts.streamEvents ?? defaultStream;
@@ -81,19 +81,24 @@ export function createMockProvider(opts: MockProviderOptions = {}): Provider {
       streaming: true,
       tools: true,
       vision: false,
-      thinking: false,
-      maxTokens: 4096,
-      contextWindow: 8192,
+      parallelTools: false,
+      reasoning: false,
+      promptCache: false,
+      systemPrompt: false,
+      jsonMode: false,
+      cacheControl: 'none',
+      maxContext: 8192,
+      maxOutput: 4096,
     },
     async *stream(_req: Request, _opts: { signal: AbortSignal }): AsyncIterable<StreamEvent> {
       if (opts.streamError) throw opts.streamError;
       for (const e of streamEvents) yield e;
     },
-    async complete(_req: Request, opts: { signal: AbortSignal }): Promise<Response> {
+    async complete(_req: Request, _opts: { signal: AbortSignal }): Promise<Response> {
       if (opts.completeResponse) return opts.completeResponse;
       // Build a response from the stream events
       let text = '';
-      let usage: Usage = { input: 0, output: 0 } as unknown as Usage;
+      let usage: Usage = { input: 0, output: 0 };
       let stopReason: StopReason = 'end_turn';
       for (const e of streamEvents) {
         if (e.type === 'text_delta') text += e.text;

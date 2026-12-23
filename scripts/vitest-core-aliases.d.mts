@@ -25,3 +25,4 @@
  *          spreading into a vitest config's `resolve.alias`.
  */
 export declare function coreAliases(corePackageDir: string): Record<string, string>;
+export declare const sharedTestAliases: typeof coreAliases;

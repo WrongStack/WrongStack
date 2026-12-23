@@ -8,6 +8,7 @@ import {
 } from '../../src/security/secret-vault.js';
 
 const makeVault = (): SecretVault => ({
+  keyVersion: 1,
   encrypt: (s) => `enc:${s}`,
   decrypt: (s) => (s.startsWith('enc:') ? s.slice(4) : s),
   isEncrypted: (s) => s.startsWith('enc:'),
@@ -100,6 +101,7 @@ describe('decryptConfigSecrets', () => {
 
   it('zeroes a field and warns on decrypt failure', () => {
     const vault: SecretVault = {
+      keyVersion: 1,
       encrypt: (s) => s,
       decrypt: () => {
         throw new Error('corrupt');
@@ -116,6 +118,7 @@ describe('decryptConfigSecrets', () => {
 
   it('continues walking after a decrypt failure', () => {
     const vault: SecretVault = {
+      keyVersion: 1,
       encrypt: (s) => s,
       decrypt: (s) => {
         if (s === 'bad') throw new Error('corrupt');

@@ -1,6 +1,7 @@
 import type { ProviderRunnerFn } from '@wrongstack/contracts/types/extension-points';
 import { describe, expect, it, vi } from 'vitest';
 import { ExtensionRegistry } from '../../src/extension/registry.js';
+import { createMockContext } from '../helpers/test-harness.js';
 
 const noopLogger = () => ({
   debug: vi.fn(),
@@ -91,13 +92,17 @@ describe('ExtensionRegistry — system prompt contributors', () => {
   });
 });
 
+function beforeRun(reg: ExtensionRegistry) {
+  const ctx = createMockContext();
+  return reg.runBeforeRun(ctx, { ctx, text: 'run', content: [{ type: 'text', text: 'run' }] });
+}
 describe('ExtensionRegistry — hook runners', () => {
   it('runBeforeRun calls all extensions in registration order', async () => {
     const reg = new ExtensionRegistry();
     const order: string[] = [];
     reg.register({ name: 'a', beforeRun: () => void order.push('a') });
     reg.register({ name: 'b', beforeRun: () => void order.push('b') });
-    await reg.runBeforeRun({} as never);
+    await beforeRun(reg);
     expect(order).toEqual(['a', 'b']);
   });
 
@@ -106,7 +111,7 @@ describe('ExtensionRegistry — hook runners', () => {
     const calls: string[] = [];
     reg.register({ name: 'a' }); // no hook
     reg.register({ name: 'b', beforeRun: () => void calls.push('b') });
-    await reg.runBeforeRun({} as never);
+    await beforeRun(reg);
     expect(calls).toEqual(['b']);
   });
 
@@ -121,7 +126,7 @@ describe('ExtensionRegistry — hook runners', () => {
       },
     });
     reg.register({ name: 'good', beforeRun: vi.fn() });
-    await expect(reg.runBeforeRun({} as never)).resolves.toBeUndefined();
+    await expect(beforeRun(reg)).resolves.toBeUndefined();
     expect(log.error).toHaveBeenCalled();
   });
 
@@ -169,7 +174,7 @@ describe('ExtensionRegistry — hook runners', () => {
     const reg = new ExtensionRegistry();
     const fn = vi.fn();
     reg.register({ name: 'ai', afterIteration: fn });
-    await reg.runAfterIteration({} as never, 1, {} as never);
+    await reg.runAfterIteration(createMockContext(), 1);
     expect(fn).toHaveBeenCalled();
   });
 
@@ -182,7 +187,7 @@ describe('ExtensionRegistry — hook runners', () => {
         throw new Error('ai');
       },
     });
-    await expect(reg.runAfterIteration({} as never, 1, {} as never)).resolves.toBeUndefined();
+    await expect(reg.runAfterIteration(createMockContext(), 1)).resolves.toBeUndefined();
   });
 });
 
@@ -192,7 +197,7 @@ describe('ExtensionRegistry — onError', () => {
     const second = vi.fn();
     reg.register({ name: 'a', onError: () => ({ action: 'retry', model: 'x' }) });
     reg.register({ name: 'b', onError: second });
-    const out = await reg.runOnError({} as never, new Error('e'));
+    const out = await reg.runOnError(createMockContext(), new Error('e'), 'agent', 1);
     expect(out).toEqual({ action: 'retry', model: 'x' });
     expect(second).not.toHaveBeenCalled();
   });
@@ -201,7 +206,7 @@ describe('ExtensionRegistry — onError', () => {
     const reg = new ExtensionRegistry();
     reg.register({ name: 'a', onError: () => undefined });
     reg.register({ name: 'b', onError: () => ({ action: 'fail' }) });
-    const out = await reg.runOnError({} as never, new Error('e'));
+    const out = await reg.runOnError(createMockContext(), new Error('e'), 'agent', 1);
     expect(out).toEqual({ action: 'fail' });
   });
 
@@ -215,14 +220,14 @@ describe('ExtensionRegistry — onError', () => {
       },
     });
     reg.register({ name: 'b', onError: () => ({ action: 'continue' }) });
-    const out = await reg.runOnError({} as never, new Error('e'));
+    const out = await reg.runOnError(createMockContext(), new Error('e'), 'agent', 1);
     expect(out).toEqual({ action: 'continue' });
   });
 
   it('returns void when no extension returns a result', async () => {
     const reg = new ExtensionRegistry();
     reg.register({ name: 'a', onError: () => undefined });
-    const out = await reg.runOnError({} as never, new Error('e'));
+    const out = await reg.runOnError(createMockContext(), new Error('e'), 'agent', 1);
     expect(out).toBeUndefined();
   });
 });
@@ -352,7 +357,7 @@ describe('ExtensionRegistry — tool execution hooks', () => {
     });
     const out = await reg.runBeforeToolExecution({} as never, [{ id: '0' } as never]);
     expect(out).toHaveLength(2);
-    expect((out[0] as { marked: boolean }).marked).toBe(true);
+    expect(out[0]).toHaveProperty('marked', true);
   });
 
   it('runBeforeToolExecution catches errors and keeps the prior toolUses', async () => {

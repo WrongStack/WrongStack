@@ -194,7 +194,8 @@ describe('InMemoryMetricsSink', () => {
 
 describe('NoopMetricsSink', () => {
   it('all methods are no-ops', () => {
-    const sink = new NoopMetricsSink();
+    const sink: import('@wrongstack/contracts/types/observability').MetricsSink =
+      new NoopMetricsSink();
     expect(() => {
       sink.counter('x');
       sink.gauge('y', 1);
@@ -207,7 +208,7 @@ describe('NoopMetricsSink', () => {
 
 describe('NoopTracer', () => {
   it('returns spans that do nothing', () => {
-    const tracer = new NoopTracer();
+    const tracer: import('@wrongstack/contracts/types/observability').Tracer = new NoopTracer();
     const span = tracer.startSpan('op');
     expect(() => {
       span.setAttribute('k', 'v');

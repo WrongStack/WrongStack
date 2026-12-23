@@ -44,13 +44,13 @@ describe('normalizeTokenSavingTier', () => {
 
   describe('invalid string input → "off"', () => {
     it('returns "off" for unknown tier string', () => {
-      expect(normalizeTokenSavingTier('tiny')).toBe('off');
-      expect(normalizeTokenSavingTier('MAX')).toBe('off');
-      expect(normalizeTokenSavingTier('')).toBe('off');
+      expect(Reflect.apply(normalizeTokenSavingTier, undefined, ['tiny'])).toBe('off');
+      expect(Reflect.apply(normalizeTokenSavingTier, undefined, ['MAX'])).toBe('off');
+      expect(Reflect.apply(normalizeTokenSavingTier, undefined, [''])).toBe('off');
     });
 
     it('returns "off" for random garbage', () => {
-      expect(normalizeTokenSavingTier('foobar' as TokenSavingTier)).toBe('off');
+      expect(Reflect.apply(normalizeTokenSavingTier, undefined, ['foobar'])).toBe('off');
     });
   });
 

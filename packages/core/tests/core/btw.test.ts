@@ -5,12 +5,13 @@
 import { describe, expect, it } from 'vitest';
 import { buildBtwBlock, consumeBtwNotes, pendingBtwCount, setBtwNote } from '../../src/core/btw.js';
 import { Context } from '../../src/core/context.js';
+import { sessionWriter } from '../helpers/session-writer.js';
 
 function makeCtx(): Context {
   return new Context({
     systemPrompt: [],
     provider: null as never,
-    session: { id: 'x', pendingToolUses: [], append: async () => {}, flush: async () => {} },
+    session: sessionWriter('x'),
     signal: new AbortController().signal,
     tokenCounter: { account: () => {} } as never,
     cwd: '/tmp',

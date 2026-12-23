@@ -52,7 +52,6 @@ describe('EternalAutonomyEngine.run() loop', () => {
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       onError,
     });
@@ -77,7 +76,7 @@ describe('EternalAutonomyEngine — agent.run throwing', () => {
     const agent = makeAgent(async () => {
       throw new Error('provider exploded');
     }, [todo('x')]);
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(false);
     expect((engine as never as { consecutiveFailures: number }).consecutiveFailures).toBe(1);
@@ -89,7 +88,7 @@ describe('EternalAutonomyEngine — agent.run throwing', () => {
       e.name = 'AbortError';
       throw e;
     }, [todo('x')]);
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(false);
   });
@@ -102,7 +101,6 @@ describe('EternalAutonomyEngine — agent.run throwing', () => {
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       transientBackoffBaseMs: 0,
     });
@@ -120,7 +118,7 @@ describe('EternalAutonomyEngine — agent.run throwing', () => {
       (engineRef as never as { stopRequested: boolean }).stopRequested = true;
       return { status: 'aborted', iterations: 1 };
     }, [todo('x')]);
-    engineRef = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    engineRef = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engineRef.runOneIteration();
     expect(ok).toBe(false);
     expect((engineRef as never as { consecutiveFailures: number }).consecutiveFailures).toBe(0);
@@ -140,7 +138,6 @@ describe('EternalAutonomyEngine — brainstorm task variations', () => {
     engineRef = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       gitStatusReader: async () => '',
     });
@@ -161,7 +158,6 @@ describe('EternalAutonomyEngine — brainstorm task variations', () => {
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       gitStatusReader: async () => '',
     });
@@ -199,7 +195,6 @@ describe('EternalAutonomyEngine — brainstorm task variations', () => {
     engineRef = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       gitStatusReader: async () => '',
     });
@@ -219,7 +214,6 @@ describe('EternalAutonomyEngine — git reader failure', () => {
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       gitStatusReader: async () => {
         throw new Error('not a git repo');
@@ -241,7 +235,6 @@ describe('EternalAutonomyEngine — terminal markers + progress', () => {
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       onEternalStop,
     });
@@ -260,7 +253,6 @@ describe('EternalAutonomyEngine — terminal markers + progress', () => {
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       onEternalStop,
     });
@@ -277,7 +269,7 @@ describe('EternalAutonomyEngine — terminal markers + progress', () => {
       }),
       [todo('x')],
     );
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(true);
     const goal = await loadGoal(goalPath);
@@ -289,7 +281,7 @@ describe('EternalAutonomyEngine — terminal markers + progress', () => {
       async () => ({ status: 'done', iterations: 1, finalText: 'finished [PROGRESS: 100%]' }),
       [todo('x')],
     );
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(true);
     expect((engine as never as { stopRequested: boolean }).stopRequested).toBe(true);
@@ -306,7 +298,7 @@ describe('EternalAutonomyEngine — failure classification', () => {
       }),
       [todo('x')],
     );
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const backoff = vi
       .spyOn(
         engine as never as { sleepInterruptible: (ms: number) => Promise<void> },
@@ -326,7 +318,7 @@ describe('EternalAutonomyEngine — failure classification', () => {
       async () => ({ status: 'max_iterations', iterations: 500 }),
       [todo('x')],
     );
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(false);
     expect((engine as never as { consecutiveFailures: number }).consecutiveFailures).toBe(1);
@@ -334,7 +326,7 @@ describe('EternalAutonomyEngine — failure classification', () => {
 
   it('counts a non-user abort as a failure', async () => {
     const agent = makeAgent(async () => ({ status: 'aborted', iterations: 1 }), [todo('x')]);
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(false);
     expect((engine as never as { consecutiveFailures: number }).consecutiveFailures).toBe(1);
@@ -353,7 +345,7 @@ describe('EternalAutonomyEngine — git source', () => {
       directives.push(JSON.stringify(input));
       return { status: 'done', iterations: 1, finalText: 'inspected' };
     }, []); // no todos → falls through to git
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     const ok = await engine.runOneIteration();
     expect(ok).toBe(true);
     expect(directives.join(' ')).toContain('dirty.txt');
@@ -362,14 +354,13 @@ describe('EternalAutonomyEngine — git source', () => {
 
 describe('EternalAutonomyEngine — brainstorm DONE + brain consultation', () => {
   async function runBrainstormDone(
-    opts: { brain?: { decide: (r: unknown) => Promise<unknown> } } = {},
+    opts: Pick<ConstructorParameters<typeof EternalAutonomyEngine>[0], 'brain'> = {},
   ) {
     // No todos, clean tree (gitStatusReader returns '') → brainstorm; agent answers DONE.
     const agent = makeAgent(async () => ({ status: 'done', iterations: 1, finalText: 'DONE' }), []);
     const engine = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       noTaskCoolDownMs: 0, // brain-denied iterations must not idle 5 s
       gitStatusReader: async () => '',
@@ -389,10 +380,7 @@ describe('EternalAutonomyEngine — brainstorm DONE + brain consultation', () =>
     const { engine } = await runBrainstormDone({
       brain: { decide: async () => ({ type: 'deny', reason: 'not done' }) },
     });
-    expect(
-      (engine as never as { consecutiveBrainstormDone: number }).consecutiveBrainstormDone,
-    ).toBe(0);
-    expect((engine as { consecutiveBrainstormDone: number }).consecutiveBrainstormDone).toBe(0);
+    expect(engine).toMatchObject({ consecutiveBrainstormDone: 0, stopRequested: false });
   });
 
   it('stops when the brain picks the goal_complete option', async () => {
@@ -463,7 +451,7 @@ describe('EternalAutonomyEngine — todo selection edges', () => {
         { id: 'p1', content: 'the real task', status: 'pending' },
       ],
     );
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     await engine.runOneIteration();
     expect(directives[0]).toContain('the real task');
   });
@@ -478,7 +466,6 @@ describe('EternalAutonomyEngine — todo selection edges', () => {
     engineRef = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       gitStatusReader: async () => '',
     });
@@ -495,7 +482,6 @@ describe('EternalAutonomyEngine — todo selection edges', () => {
     engineRef = new EternalAutonomyEngine({
       agent,
       projectRoot,
-      goalPath,
       cycleGapMs: 0,
       gitStatusReader: async () => '',
       brainstormDoneStopThreshold: 99,
@@ -510,7 +496,7 @@ describe('EternalAutonomyEngine — todo selection edges', () => {
 describe('EternalAutonomyEngine — prime idempotence', () => {
   it('prime() twice is a no-op the second time (engineState already running)', async () => {
     const agent = makeAgent(async () => ({ status: 'done', iterations: 1, finalText: 'ok' }), []);
-    const engine = new EternalAutonomyEngine({ agent, projectRoot, goalPath, cycleGapMs: 0 });
+    const engine = new EternalAutonomyEngine({ agent, projectRoot, cycleGapMs: 0 });
     await engine.prime();
     await engine.prime(); // persistEngineState('running') → already running → early return
     const goal = await loadGoal(goalPath);

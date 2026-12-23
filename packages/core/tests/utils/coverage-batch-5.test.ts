@@ -77,7 +77,10 @@ describe('compactSchemaDescriptions', () => {
     };
     const result = compactSchemaDescriptions(schema, 50);
     expect((result.description as string).length).toBeLessThanOrEqual(55);
-    expect((result.properties!.foo!.description as string).length).toBeLessThanOrEqual(55);
+    expect(result).toHaveProperty(
+      'properties.foo.description',
+      expect.stringMatching(/^.{1,55}$/s),
+    );
   });
   it('handles non-object schema gracefully', () => {
     expect(compactSchemaDescriptions('not-object', 50)).toEqual({ type: 'object', properties: {} });
@@ -146,13 +149,16 @@ describe('applyToolResultRenderModes', () => {
       get: (name) => (name === 'exists' ? ({ name } as never) : undefined),
       setResultRenderMode: (name: string) => name === 'exists',
     };
-    const result = applyToolResultRenderModes(mockRegistry, {
-      exists: 'simple',
-      missing: 'short',
-      invalid: 'verbose',
-    });
-    expect(result.applied).toBe(1);
-    expect(result.missing).toEqual(['missing']);
+    expect(
+      Reflect.apply(applyToolResultRenderModes, undefined, [
+        mockRegistry,
+        {
+          exists: 'simple',
+          missing: 'short',
+          invalid: 'verbose',
+        },
+      ]),
+    ).toEqual({ applied: 1, missing: ['missing'] });
   });
 });
 
@@ -203,7 +209,10 @@ describe('applyToolDescriptionModeToTool', () => {
     const tool = {
       name: 't',
       description: 'First sentence. Second sentence.',
-      execute: (() => {}) as never,
+      inputSchema: { type: 'object' },
+      mutating: false,
+      permission: 'auto' as const,
+      execute: async () => '',
     };
     const result = applyToolDescriptionModeToTool(tool, 'simple');
     expect(result.description.length).toBeLessThanOrEqual(tool.description.length);

@@ -2,14 +2,14 @@
  * Smoke test for the test harness itself — verifies all factory functions
  * produce working mocks that integrate correctly.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
-  createTestHarness,
+  assistantMessage,
+  createMockContext,
   createMockProvider,
   createMockTool,
-  createMockContext,
+  createTestHarness,
   userMessage,
-  assistantMessage,
 } from '../helpers/test-harness.js';
 
 describe('test-harness', () => {
@@ -80,6 +80,22 @@ describe('test-harness', () => {
   });
 
   describe('createMockProvider', () => {
+    it('returns the configured completion instead of synthesizing stream output', async () => {
+      const response = {
+        model: 'configured',
+        content: [{ type: 'text' as const, text: 'configured result' }],
+        usage: { input: 1, output: 2 },
+        stopReason: 'end_turn' as const,
+      };
+      const provider = createMockProvider({ completeResponse: response });
+      await expect(
+        provider.complete(
+          { model: 'configured', messages: [] },
+          { signal: new AbortController().signal },
+        ),
+      ).resolves.toEqual(response);
+    });
+
     it('supports custom stream events', async () => {
       const provider = createMockProvider({
         streamEvents: [
@@ -113,13 +129,17 @@ describe('test-harness', () => {
   describe('createMockTool', () => {
     it('execute returns the configured result', async () => {
       const tool = createMockTool({ result: 'hello world' });
-      const result = await tool.execute({}, {} as any);
+      const result = await tool.execute({}, createMockContext(), {
+        signal: new AbortController().signal,
+      });
       expect(result).toBe('hello world');
     });
 
     it('execute throws when error is configured', async () => {
       const tool = createMockTool({ error: new Error('tool failed') });
-      await expect(tool.execute({}, {} as any)).rejects.toThrow('tool failed');
+      await expect(
+        tool.execute({}, createMockContext(), { signal: new AbortController().signal }),
+      ).rejects.toThrow('tool failed');
     });
   });
 

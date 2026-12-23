@@ -6,12 +6,7 @@ import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { TOKENS } from '@wrongstack/contracts/kernel/tokens';
 import type { Compactor } from '@wrongstack/contracts/types/compactor';
 import type { Message } from '@wrongstack/contracts/types/messages';
-import type {
-  Capabilities,
-  Provider,
-  Request,
-  Response,
-} from '@wrongstack/contracts/types/provider';
+import type { Provider, Request, Response } from '@wrongstack/contracts/types/provider';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Agent, createDefaultPipelines } from '../../src/core/agent.js';
 import { Context } from '../../src/core/context.js';
@@ -27,6 +22,7 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { estimateRequestTokens } from '../../src/utils/token-estimate.js';
+import { createMockProvider } from '../helpers/test-harness.js';
 
 // ── Mock provider that echoes back a fixed text response ─────────────────
 
@@ -41,14 +37,7 @@ function mockProvider(maxContext = 200_000): Provider & {
   return {
     id: 'mock',
     requests,
-    capabilities: {
-      maxContext,
-      streaming: true,
-      tools: true,
-      vision: false,
-      caching: false,
-      parallelism: 0,
-    } as Capabilities,
+    capabilities: { ...createMockProvider().capabilities, maxContext },
     async complete(req: Request): Promise<Response> {
       capture(req);
       return {
@@ -68,7 +57,6 @@ function mockProvider(maxContext = 200_000): Provider & {
       yield { type: 'content_block_stop', index: 0 };
       yield { type: 'message_stop', stopReason: 'end_turn', usage: { input: 50, output: 10 } };
     },
-    health: async () => ({ ok: true }),
   };
 }
 
