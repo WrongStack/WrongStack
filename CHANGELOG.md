@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings that nothing read are gone: `hints`, `tools.sessionTimeoutMs`, `log.file`, `Sage.storage.projectLocal`, `Sage.embeddings`, `autonomy.notices`, `update.channel`, and options of the cost-tracker, file-watcher, semver-bump, shell-check and template-engine plugins. Configs that still hold them keep loading.
 - `tools.autoThin`, `/tool autothin` and `/settings autothin*` are gone: no host passed them usage data, so they never found a tool to disable. Configs that still hold the setting load as before, and tools you disabled yourself are unaffected. The `tool.thinned` event, the auto-thin methods of `ToolRegistry`, the core usage-source exports, `AutoThinConfig` and `ChronicleMetricsStore.underusedTools()` are gone too.
 - TUI: a terminal started by Agora stays in its project. Opening another project or worktree there is refused; start a new agent from Agora instead.
+- Resuming a session of another git worktree opens it in a clean process there, so config, hooks, memory and skills are that worktree's.
 
 ### Fixed
 
@@ -40,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `indexing.concepts` `concurrency`, `maxFiles` and `subsystems` apply to `/codebase-map --enrich`, and the stream timeouts of a role apply in WebUI SDD and Kanban workers.
 - Skills that name or require an MCP or plugin tool are no longer left out of the system prompt and of subagents while that tool is registered.
 - TUI: a project opened from a running session keeps the launch flags that narrow the run, such as `--only-tools`, `--disallowed-tools`, `--no-hooks` and `--no-yolo`. Approvals such as `--yolo` and `--allowed-tools` stay with the first project.
+- TUI: a project that fails to open prints the command that takes you back.
+- TUI: leaving records the end of the session again, so the next start no longer says the session never closed its log; results of reviews that finish late are kept too.
 
 ## [1.8.21] — 2026-12-22
 
