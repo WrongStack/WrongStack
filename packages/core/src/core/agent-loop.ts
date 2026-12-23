@@ -46,7 +46,7 @@ import {
   removeRequestScopedBlock,
 } from './request-scoped-context.js';
 import { isSealedAgent } from './sealed-agent.js';
-import { flushSessionBoundary } from './session-persistence.js';
+import { flushSessionBoundary, writeSessionCritical } from './session-persistence.js';
 import { createToolCoach, isToolCoachEnabled } from './tool-coach.js';
 import { createTurnCompletionPolicy, todoReconciliation } from './turn-completion.js';
 import { createTurnToolGuidance } from './turn-tool-guidance.js';
@@ -122,11 +122,13 @@ export function createAgentLoopHandler(
     recordUserIntentEvidence(a.ctx, inputPayload.text, {
       preserveCurrentIntent: runInputOrigin !== 'user',
     });
-    await sessionWriter.append({
-      type: 'user_input',
-      ts: new Date().toISOString(),
-      content: inputPayload.content,
-    });
+    await writeSessionCritical(a, sessionWriter, () =>
+      sessionWriter.append({
+        type: 'user_input',
+        ts: new Date().toISOString(),
+        content: inputPayload.content,
+      }),
+    );
     const inputOrigin =
       runInputOrigin === 'user' && !isRuntimeContextInput(inputPayload.text)
         ? 'user_input'
@@ -142,7 +144,9 @@ export function createAgentLoopHandler(
     if (inputOrigin === 'user_input') armRequiredSkills(a.ctx, inputPayload.text);
     const promptIndex = a.ctx.messages.filter((m) => m.role === 'user').length - 1;
     const preview = inputPayload.text.slice(0, 80) + (inputPayload.text.length > 80 ? '…' : '');
-    await sessionWriter.writeCheckpoint(promptIndex, preview);
+    await writeSessionCritical(a, sessionWriter, () =>
+      sessionWriter.writeCheckpoint(promptIndex, preview),
+    );
     await flushSessionBoundary(a, sessionWriter, 'session boundary');
 
     clearPendingNextSteps(a.ctx);

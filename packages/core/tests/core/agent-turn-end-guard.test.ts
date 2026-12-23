@@ -131,6 +131,30 @@ it('warns once while flushes fail and only reports recovery after saving resumes
   ]);
 });
 
+it.each(['the prompt', 'the response'])(
+  'warns when the disk is full while %s is written',
+  async (write) => {
+    const provider = new MockProvider([text('one'), text('two')]);
+    const { agent, ctx, events } = await buildAgent(provider, []);
+    const changes: boolean[] = [];
+    events.on('session.persistence', (event) => changes.push(event.degraded));
+    // The real writer, over a file that takes no more data.
+    const { handle } = ctx.session as unknown as { handle: { appendFile: unknown } };
+    const append = vi.spyOn(handle as { appendFile(): Promise<void> }, 'appendFile');
+    const fill = () => append.mockRejectedValue(new Error('ENOSPC: no space left on device'));
+    if (write === 'the prompt') fill();
+    else events.on('provider.response', fill);
+    const failed = await agent.run('first');
+    expect(failed.status).toBe('failed');
+    expect(changes).toEqual([true]);
+
+    events.off('provider.response', fill);
+    append.mockRestore();
+    expect((await agent.run('second')).status).toBe('done');
+    expect(changes).toEqual([true, false]);
+  },
+);
+
 describe('accepted ADR completion checks', () => {
   afterEach(() => vi.unstubAllEnvs());
 

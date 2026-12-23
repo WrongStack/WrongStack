@@ -52,7 +52,7 @@ import {
 } from './request-layout-capture.js';
 import { bindRequestProvider } from './request-provider-binding.js';
 import { requestScopedEntries } from './request-scoped-context.js';
-import { flushSessionBoundary } from './session-persistence.js';
+import { flushSessionBoundary, writeSessionCritical } from './session-persistence.js';
 import { SYSTEM_BLOCK_SOURCE } from './system-prompt-blocks.js';
 
 export { buildLiveNextStepsGateBlock } from './next-steps-gate.js';
@@ -599,19 +599,21 @@ export function createAgentResponseHandler(
       // Persist the semantic provider response before its exact-state
       // projection. The conversation journal drains independently, so state
       // mutation first can race `message_appended` ahead of `llm_response`.
-      await sessionWriter.append({
-        type: 'llm_response',
-        ts: new Date().toISOString(),
-        content: res.content,
-        stopReason: res.stopReason,
-        usage: res.usage,
-        // Stamp the routed identity alongside the usage it produced. Both are
-        // already resolved here (they are what tokenCounter.account was just
-        // handed), and without them the journal's only token record is
-        // unattributable — see the `model`/`provider` docs on SessionEvent.
-        model: req.model,
-        provider: requestProvider.id,
-      });
+      await writeSessionCritical(a, sessionWriter, () =>
+        sessionWriter.append({
+          type: 'llm_response',
+          ts: new Date().toISOString(),
+          content: res.content,
+          stopReason: res.stopReason,
+          usage: res.usage,
+          // Stamp the routed identity alongside the usage it produced. Both are
+          // already resolved here (they are what tokenCounter.account was just
+          // handed), and without them the journal's only token record is
+          // unattributable — see the `model`/`provider` docs on SessionEvent.
+          model: req.model,
+          provider: requestProvider.id,
+        }),
+      );
       a.ctx.state.appendMessage({ role: 'assistant', content: res.content });
       // If the assistant emitted tool_use blocks, mark the message adjacency
       // as potentially needing repair before the next provider request.

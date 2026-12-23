@@ -157,6 +157,18 @@ const cases: Array<[string, Record<string, unknown>, string, string]> = [
     'History & recovery shows what the journal still holds.',
   ],
   [
+    'session.persistence',
+    { degraded: true },
+    'This conversation could not be saved.',
+    'Check the free disk space. Recent messages may be missing when you open it again.',
+  ],
+  [
+    'session.persistence',
+    { degraded: false },
+    'This conversation is being saved again.',
+    'Its earlier history may be incomplete.',
+  ],
+  [
     'compaction.failed',
     {},
     'Context compaction failed.',

@@ -260,6 +260,10 @@ function stopNotice(type: string, payload: Record<string, unknown>): NoticeWords
       detail: line('journalDamagedHint'),
     };
   }
+  if (type === 'session.persistence' && typeof payload['degraded'] === 'boolean')
+    return payload['degraded']
+      ? { severity: 'error', message: line('saveFailed'), detail: line('saveFailedHint') }
+      : { severity: 'info', message: line('saveResumed'), detail: line('saveResumedHint') };
   if (type === 'compaction.failed') {
     const message = str(payload['message']);
     return {
