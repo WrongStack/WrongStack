@@ -69,8 +69,10 @@ export function boxBottom(): string {
   return theme.chrome(`${BOX.bl}${BOX.h.repeat(pickerWidth())}${BOX.br}`);
 }
 
-export function boxRow(content: string): string {
-  return `${theme.chrome(BOX.v)} ${padVisible(content, pickerWidth() - 2)} ${theme.chrome(BOX.v)}`;
+export function boxRow(content: string, compact?: string): string {
+  const width = pickerWidth() - 2;
+  const text = compact !== undefined && stringWidth(content) > width ? compact : content;
+  return `${theme.chrome(BOX.v)} ${padVisible(text, width)} ${theme.chrome(BOX.v)}`;
 }
 
 export function queryRow(label: string, query: string): string {

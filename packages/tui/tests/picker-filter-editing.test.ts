@@ -41,6 +41,17 @@ function fixture(panel: (typeof filters)[number][0], field: string, value: strin
 }
 
 describe('filter editing', () => {
+  it.each(['12', '2x'])('ignores a multi-key statusline shortcut %s', (input) => {
+    const { host, dispatch } = fixture('statuslinePicker', 'filter', '');
+    host.state.statuslinePicker.filtering = false;
+    tryToolsSettingsPickerKeys(host, input, EMPTY_KEY, false, () => false);
+    expect(dispatch).not.toHaveBeenCalled();
+    tryToolsSettingsPickerKeys(host, '2', EMPTY_KEY, false, () => false);
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'statuslineSetLine', line: 2 }),
+    );
+  });
+
   it.each(filters)('%s accepts a typed Unicode character', (panel, field, output) => {
     const { host, dispatch } = fixture(panel, field, '');
     if (!tryAuthModelPickerKeys(host, '界', EMPTY_KEY, false, () => false)) {

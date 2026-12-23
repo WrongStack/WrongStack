@@ -14,6 +14,30 @@ it('keeps the active end of long filters visible', () => {
   }
 });
 
+it.each([24, 48, 80])('shows the chosen effort at %i columns', (columns) => {
+  const out = Object.create(process.stdout, { columns: { value: columns } });
+  vi.spyOn(process, 'stdout', 'get').mockReturnValue(out);
+  const frame = renderLiveModelList('', [{ id: 'a', name: 'A' }], 0, 'Models', {
+    options: ['default', 'none', 'minimal', 'low', 'medium', 'high'],
+    choice: 'high',
+  });
+  expect(stripVTControlCharacters(frame)).toContain('[high]');
+});
+
+it.each([6, 8, 10, 12])('fits a focused reasoning model in %i rows', (rows) => {
+  const out = Object.create(process.stdout, { rows: { value: rows }, columns: { value: 48 } });
+  vi.spyOn(process, 'stdout', 'get').mockReturnValue(out);
+  const models = Array.from({ length: 20 }, (_, i) => ({ id: `m-${i}`, name: `M ${i}` }));
+  const frame = renderLiveModelList('', models, 16, 'Models', {
+    options: ['default', 'low'],
+    choice: 'low',
+  });
+  expect(frame.split('\n').length).toBeLessThanOrEqual(rows);
+  expect(frame).toContain('m-16');
+  expect(frame).toContain('[low]');
+  expect(frame).toContain('Enter');
+});
+
 it('pads by terminal columns and never splits a visible character', () => {
   expect(padVisible('界', 3)).toBe('界 ');
   expect(padVisible('e\u0301', 2)).toBe('e\u0301 ');

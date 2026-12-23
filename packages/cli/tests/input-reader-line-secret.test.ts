@@ -224,6 +224,41 @@ describe('ReadlineInputReader.readSecret', () => {
     await expect(promise).resolves.toBe('abc');
   });
 
+  it('ignores a cursor key split immediately after Escape', async () => {
+    const stdin = makeFakeStdin(true);
+    installStdin(stdin);
+    const reader = new ReadlineInputReader({ historyFile: await tempHistoryFile() });
+    const pending = reader.readSecret('pw> ');
+    stdin.emit('data', 'ab\x1b');
+    stdin.emit('data', '[Dcd\r');
+    await expect(pending).resolves.toBe('abcd');
+    expect(bulletCount()).toBe(4);
+  });
+
+  it('cancels even when a cursor sequence is incomplete', async () => {
+    const stdin = makeFakeStdin(true);
+    installStdin(stdin);
+    const reader = new ReadlineInputReader({ historyFile: await tempHistoryFile() });
+    const pending = reader.readSecret('pw> ');
+    stdin.emit('data', 'ab\x1b[');
+    stdin.emit('data', '\x03');
+    const released = !stdin.isRaw;
+    stdin.emit('end');
+    await expect(pending).resolves.toBe('');
+    expect(released).toBe(true);
+  });
+
+  it('keeps masked input open across a bracketed paste with a trailing newline', async () => {
+    const stdin = makeFakeStdin(true);
+    installStdin(stdin);
+    const reader = new ReadlineInputReader({ historyFile: await tempHistoryFile() });
+    const pending = reader.readSecret('pw> ');
+    stdin.emit('data', '\x1b[200~ab\r\n\x1b[201~');
+    stdin.emit('data', 'cd\r');
+    await expect(pending).resolves.toBe('abcd');
+    expect(bulletCount()).toBe(4);
+  });
+
   it('discards incomplete masked input on stream close', async () => {
     const stdin = makeFakeStdin(true);
     installStdin(stdin);

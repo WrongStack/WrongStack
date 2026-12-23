@@ -428,7 +428,8 @@ export async function runProjectPicker(opts: {
 
     const input = pickerKeyDecoder((keys) => {
       for (const ch of keys) {
-        if (ch === PAGE_UP) pageUp();
+        if (typeof ch !== 'string') applyFilter(filter + ch.paste);
+        else if (ch === PAGE_UP) pageUp();
         else if (ch === PAGE_DOWN) pageDown();
         else if (ch === ARROW_UP || ch === ARROW_UP_ALT) navigateUp();
         else if (ch === ARROW_DOWN || ch === ARROW_DOWN_ALT) navigateDown();

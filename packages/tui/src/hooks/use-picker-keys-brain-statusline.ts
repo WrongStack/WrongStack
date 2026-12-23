@@ -265,7 +265,7 @@ export function tryBrainStatuslinePickerKeys(
       if (focused) dispatch({ type: 'statuslineToggle', item: focused });
       return true;
     }
-    if (focused && input && input >= '1' && input <= '4') {
+    if (focused && /^[1-4]$/.test(input)) {
       dispatch({ type: 'statuslineSetLine', item: focused, line: Number(input) as 1 | 2 | 3 | 4 });
       return true;
     }

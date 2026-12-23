@@ -10,7 +10,7 @@ import {
   writeOut,
 } from '@wrongstack/core/utils';
 
-import { dropLastGrapheme } from './picker-key-state.js';
+import { dropLastGrapheme, pickerKeyDecoder } from './picker-key-state.js';
 
 interface ReadlineInputReaderOptions {
   historyFile?: string | undefined;
@@ -327,6 +327,7 @@ export class ReadlineInputReader implements InputReader {
       let buf = '';
       const wasRaw = stdin.isRaw;
       const cleanup = () => {
+        input.dispose();
         stdin.off('data', onData);
         stdin.off('end', onClose);
         stdin.off('close', onClose);
@@ -362,32 +363,11 @@ export class ReadlineInputReader implements InputReader {
         for (const _ch of removed) eraseChar();
       };
 
-      // Escape-sequence state: dropping only the ESC byte let the rest of
-      // every sequence in (arrow `\x1b[D` -> "[D", Delete "[3~", Home "OH",
-      // bracketed-paste markers "[200~"/"[201~") and corrupted the secret.
-      // 1 = after ESC, 2 = inside CSI (ends on a final byte @..~), 3 = SS3.
-      let escState: 0 | 1 | 2 | 3 = 0;
-      const onData = (chunk: string) => {
-        // Process the whole chunk at once — paste arrives as one event.
-        // We walk char-by-char so embedded control bytes (e.g. a stray
-        // CR inside a paste) terminate input cleanly.
-        for (const ch of chunk) {
-          if (escState === 1) {
-            escState = ch === '[' ? 2 : ch === 'O' ? 3 : 0; // ESC+key (Alt) is dropped
-            continue;
-          }
-          if (escState === 2) {
-            if (ch >= '@' && ch <= '~') escState = 0;
-            continue;
-          }
-          if (escState === 3) {
-            escState = 0;
-            continue;
-          }
-          if (ch === '\x1b') {
-            escState = 1;
-            continue;
-          }
+      // Use the live pickers' streaming decoder so a split cursor key or paste
+      // marker cannot become part of the masked value.
+      const input = pickerKeyDecoder((keys) => {
+        for (const key of keys) {
+          const ch = typeof key === 'string' ? key : key.paste;
           if (ch === '\r' || ch === '\n') {
             cleanup();
             writeOut(`  ${dim(`[${Array.from(buf).length} chars]`)}\n`);
@@ -426,14 +406,12 @@ export class ReadlineInputReader implements InputReader {
             continue;
           }
           // Skip other control bytes silently (escape sequences, etc.).
-          if (ch < ' ') continue;
+          if (ch < ' ' || (ch >= '\x7f' && ch < '\xa0')) continue;
           buf += ch;
-          writeOut('•');
+          for (const _point of ch) writeOut('•');
         }
-        // A chunk ending in a bare ESC is the Escape key itself — sequences
-        // arrive whole — so the next keystroke is not swallowed as Alt+key.
-        if (escState === 1) escState = 0;
-      };
+      });
+      const onData = input.push;
       stdin.once('end', onClose);
       stdin.once('close', onClose);
       stdin.on('data', onData);

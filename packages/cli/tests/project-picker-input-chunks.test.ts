@@ -86,6 +86,21 @@ async function drive(chunks: string[]) {
 }
 
 describe('project picker input chunks', () => {
+  it('reads a pasted q as filter text, not the quit shortcut', async () => {
+    let output = '';
+    Object.assign(process.stdout, {
+      write: (text: string) => {
+        output += text;
+        return true;
+      },
+    });
+    await expect(drive(['\x1b[200~q\x1b[201~', '\x7fbeta\r'])).resolves.toEqual({
+      settled: true,
+      value: { kind: 'project', key: 'beta-222222' },
+    });
+    expect(stripVTControlCharacters(output)).toContain('q█');
+  });
+
   it('does not execute an action when a filter has no matches', async () => {
     await expect(drive(['does-not-exist\r', '\x03'])).resolves.toEqual({
       settled: true,

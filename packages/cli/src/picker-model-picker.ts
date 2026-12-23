@@ -70,15 +70,18 @@ export function renderLiveModelList(
   );
   // Reserve the frame, search, footer, optional effort strip and scroll hint.
   const rows = process.stdout.rows || Number.POSITIVE_INFINITY;
-  const capacity = Math.max(1, Math.min(LIVE_PICKER_MAX_VISIBLE, rows - (effort ? 10 : 8)));
+  // Compact frames omit the subtitle, separator rules and scroll count.
+  const compact = rows < (effort ? 11 : 9);
+  const overhead = compact ? (effort ? 5 : 4) : effort ? 10 : 8;
+  const capacity = Math.max(1, Math.min(LIVE_PICKER_MAX_VISIBLE, rows - overhead));
   const offset = Math.max(0, selectedIdx - capacity + 1);
   const visible = ordered.slice(offset, offset + capacity);
 
   const lines: string[] = [];
   lines.push(boxTop('Select a model'));
-  lines.push(boxRow(color.dim(header)));
+  if (!compact) lines.push(boxRow(color.dim(header)));
   lines.push(queryRow('Select model:', query));
-  lines.push(boxDivider());
+  if (!compact) lines.push(boxDivider());
   if (!visible.length) lines.push(boxRow('No matches · Esc to clear'));
 
   let flat = offset;
@@ -99,15 +102,18 @@ export function renderLiveModelList(
     flat++;
   }
 
-  if (ordered.length > capacity) {
+  if (!compact && ordered.length > capacity) {
     const below = ordered.length - offset - visible.length;
     const hint = offset ? offset + ' ↑ · ' + below + ' ↓' : below + ' more — type to filter';
     lines.push(boxRow(color.dim('  ' + hint)));
   }
-  lines.push(boxDivider());
+  if (!compact) lines.push(boxDivider());
   if (effort) {
-    lines.push(boxRow(renderEffortStrip(effort)));
-    lines.push(boxDivider());
+    const short = effort.options.length
+      ? `${theme.accent(`[${effort.choice}]`)} ${color.dim('←→ effort')}`
+      : color.dim('Effort unavailable');
+    lines.push(boxRow(renderEffortStrip(effort), short));
+    if (!compact) lines.push(boxDivider());
   }
   lines.push(
     boxRow(
@@ -161,18 +167,10 @@ export async function runLiveModelPicker(
   // edit) resets it to `default`, so a level picked on a sibling never rides
   // along onto a model that cannot carry it — same rule as the `/model` strip.
   let effortChoice: StartupEffortChoice = EFFORT_KEEP;
-  let effortOwner: string | undefined;
-  const effortStrip = (): {
-    options: readonly StartupEffortChoice[];
-    choice: StartupEffortChoice;
-  } => {
-    const focused = ordered[state.selected];
-    if (focused?.id !== effortOwner) {
-      effortOwner = focused?.id;
-      effortChoice = EFFORT_KEEP;
-    }
-    return { options: startupEffortOptions(focused), choice: effortChoice };
-  };
+  const effortStrip = (): LiveModelEffortStrip => ({
+    options: startupEffortOptions(ordered[state.selected]),
+    choice: effortChoice,
+  });
   const preamble = codexPickerPreamble(provider);
   if (preamble) writeOut(preamble);
   let frame = renderLiveModelList(state.query, ordered, state.selected, header, effortStrip());
@@ -207,9 +205,13 @@ export async function runLiveModelPicker(
             effortChoice = cycleStartupEffort(options, effortChoice, key.endsWith('C') ? 1 : -1);
           continue;
         }
-        const previous = state.query;
+        const previous = state;
         state = applyPickerKey(state, key, visibleCount());
-        if (previous !== state.query) {
+        // A whole round trip through another row can happen between repaints.
+        if (previous.selected !== state.selected || previous.query !== state.query) {
+          effortChoice = EFFORT_KEEP;
+        }
+        if (previous.query !== state.query) {
           ordered = order(filterModels(state.query, provider.models));
           clamp();
         }

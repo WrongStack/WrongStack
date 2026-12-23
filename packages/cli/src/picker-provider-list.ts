@@ -118,17 +118,18 @@ export function renderLiveProviderList(
   const ordered = orderProvidersForDisplay(filtered);
   // Omit family headings when they would push the focused row offscreen.
   const rows = process.stdout.rows || Number.POSITIVE_INFINITY;
-  const capacity = Math.max(1, Math.min(LIVE_PICKER_MAX_VISIBLE, rows - 8));
+  const compact = rows < 9;
+  const capacity = Math.max(1, Math.min(LIVE_PICKER_MAX_VISIBLE, rows - (compact ? 4 : 8)));
   const scrollOffset = Math.max(0, selectedIdx - capacity + 1);
   const visible = ordered.slice(scrollOffset, scrollOffset + capacity);
   const showFamilies = visible.length + new Set(visible.map((p) => p.family)).size + 8 <= rows;
   const lines: string[] = [];
   lines.push(boxTop('Select a provider'));
   lines.push(queryRow('Select provider:', query));
-  lines.push(boxDivider());
+  if (!compact) lines.push(boxDivider());
   if (!visible.length) lines.push(boxRow('No matches · Esc to clear'));
 
-  if (scrollOffset > 0) {
+  if (!compact && scrollOffset > 0) {
     lines.push(boxRow(color.dim(`  ${scrollOffset} more above ↑`)));
   }
 
@@ -155,11 +156,11 @@ export function renderLiveProviderList(
     flat++;
   }
 
-  if (scrollOffset + capacity < ordered.length) {
+  if (!compact && scrollOffset + capacity < ordered.length) {
     lines.push(boxRow(color.dim(`  ${ordered.length - scrollOffset - capacity} more below ↓`)));
   }
 
-  lines.push(boxDivider());
+  if (!compact) lines.push(boxDivider());
   lines.push(
     boxRow(
       keyHints([

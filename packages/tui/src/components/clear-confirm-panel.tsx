@@ -1,6 +1,8 @@
 import type React from 'react';
 import { Box, Text } from '../ink.js';
+import { inputGraphemes } from '../input-graphemes.js';
 import { isLeakedMouseInput } from '../mouse.js';
+import { pickerBackspace } from '../picker-text-input.js';
 import { SlashModalFrame } from './slash-modal-frame.js';
 
 interface ClearConfirmPanelProps {
@@ -48,10 +50,13 @@ export function clearConfirmationKeyResult(
     return { decision: isClearConfirmation(value) ? true : null, value };
   }
   if (key.backspace || key.delete) {
-    return { decision: null, value: value.slice(0, -1) };
+    return { decision: null, value: pickerBackspace(value) };
   }
-  if (!key.ctrl && !key.meta && input) {
-    return { decision: null, value: `${value}${input}`.slice(0, 16) };
+  if (input) {
+    const draft = value + input;
+    // Preserve the existing UTF-16 limit without cutting through a character.
+    const end = inputGraphemes(draft).containing(16)?.index ?? draft.length;
+    return { decision: null, value: draft.slice(0, end) };
   }
   return { decision: null, value };
 }

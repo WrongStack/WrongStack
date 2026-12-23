@@ -53,6 +53,18 @@ describe('clear confirmation token', () => {
     expect(result).toEqual({ decision: true, value: 'YES' });
   });
 
+  it('removes a whole mistyped grapheme without confirming', () => {
+    expect(clearConfirmationKeyResult('YE👩‍💻', '', { backspace: true })).toEqual({
+      decision: null,
+      value: 'YE',
+    });
+  });
+
+  it('never leaves a partial grapheme at the input limit', () => {
+    const prefix = 'x'.repeat(15);
+    expect(clearConfirmationKeyResult(prefix, '😃', {}).value).toBe(prefix);
+  });
+
   it('cancels on Esc without changing the typed input', () => {
     expect(clearConfirmationKeyResult('YE', '', { escape: true })).toEqual({
       decision: false,

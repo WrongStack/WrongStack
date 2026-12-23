@@ -37,6 +37,23 @@ Baseline: `47bc81155c`. Scope: terminal startup, help and version dispatch, prov
 | 29 | Medium | CLI `picker-model-picker.ts`: application-mode left/right arrows could not adjust effort. | Recognize both CSI and SS3 forms. |
 | 30 | Low | TUI `terminal-width.ts`: a non-finite tab width could collapse `one\ttwo` into `onetwo`. | Fall back to the default two spaces. |
 
+## Second pass — input boundaries and compact frames
+
+Locations below refer to `d84e27b642`. These are additional findings, not a recount of the first pass.
+
+| ID | Impact | Location and failure | Change |
+| --- | --- | --- | --- |
+| 31 | High | CLI `picker-key-state.ts:59`, `project-picker.ts:401`, `input-reader.ts:391`: bracketed paste could submit a partial value on newline, navigate on an arrow or quit on a pasted `q`. | Track paste markers across reads. Treat pasted printable text as data, not shortcuts, and wait for Enter outside the paste. |
+| 32 | Medium | CLI `input-reader.ts:435`: an arrow split after Escape added `[D` to the masked value. | Decode partial sequences across reads and release pending timers on exit. |
+| 33 | Medium | CLI `input-reader.ts:379`: an incomplete cursor sequence swallowed Ctrl+C, leaving the terminal in raw mode. | Process cancellation even when a sequence is pending. |
+| 34 | Medium | CLI `picker-model-picker.ts:169`: Right, Down, Up, Enter in one read retained an effort override that separate reads reset. | Reset effort on each focus or filter change, independently of repaint. |
+| 35 | Medium | CLI `picker-model-picker.ts:109`: a narrow pane hid the selected effort near the end of the list. | Show the selected level instead of a clipped list when space is tight. |
+| 36 | Medium | CLI `picker-model-picker.ts:73` and `picker-provider-list.ts:121`: eight-row panes could receive eleven model rows or nine provider rows. | Drop decorative and secondary rows first, keeping the query, focus, effort and shortcuts. |
+| 37 | Medium | TUI `use-picker-keys-brain-statusline.ts:268`: `12` or `2x` could move a status chip via a clamped invalid line number. | Require exactly one digit from 1 through 4. |
+| 38 | Low | TUI `clear-confirm-panel.tsx:51`: Backspace and the 16-unit confirmation limit could split a visible character. | Edit and clip at grapheme boundaries, retaining the exact `YES` requirement. |
+
+The paste distinction requires terminal-provided bracketed paste markers. Unmarked Return still works as Enter. Compact frames target at least six rows. Tests use synthetic input, including for masked fields.
+
 ## Issues caught during implementation
 
 - The first version of the decoder re-filtered the model catalog seven times for `item-11`. It now groups contiguous text, filtering once before Enter. The fast Escape/Return case in item 25 also has its own regression test.

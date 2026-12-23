@@ -49,6 +49,16 @@ describe('live picker interaction', () => {
       spy.mockRestore();
     }
   });
+  it('fits a focused provider with more results on both sides in a short pane', () => {
+    const out = Object.create(process.stdout, { rows: { value: 8 }, columns: { value: 48 } });
+    vi.spyOn(process, 'stdout', 'get').mockReturnValue(out);
+    const list = Array.from({ length: 10 }, (_, n) => ({ ...provider, id: `p-${n}` }));
+    const frame = renderLiveProviderList('', list, 5);
+    expect(frame.split('\n').length).toBeLessThanOrEqual(8);
+    expect(frame).toContain('p-5');
+    expect(frame).toContain('Enter');
+  });
+
   it('keeps the query when an arrow is split immediately after Escape', async () => {
     const stdin = tty();
     try {
@@ -93,6 +103,37 @@ describe('live picker interaction', () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+
+  it('resets effort even when focus leaves and returns before repaint', async () => {
+    const stdin = tty();
+    const reasoners = {
+      ...provider,
+      models: provider.models.map((model) => ({ ...model, reasoning: true })),
+    };
+    const control = runLiveModelPicker(reasoners);
+    stdin.emit('data', '\x1b[C\r');
+    expect(await control).toMatchObject({ model: { id: 'item-0' }, effort: 'none' });
+    const pending = runLiveModelPicker(reasoners);
+    stdin.emit('data', '\x1b[C\x1b[B\x1b[A\r');
+    expect(await pending).toMatchObject({ model: { id: 'item-0' }, effort: 'default' });
+  });
+
+  it('waits for a real Enter after a split bracketed paste', async () => {
+    const stdin = tty();
+    const pending = runLiveModelPicker(provider);
+    stdin.emit('data', '\x1b[20');
+    stdin.emit('data', '0~item-1\r\n\x1b[201');
+    stdin.emit('data', '~1\r');
+    stdin.emit('data', '\x03');
+    expect((await pending)?.model.id).toBe('item-11');
+  });
+
+  it('does not navigate on an arrow inside a provider paste', async () => {
+    const stdin = tty();
+    const pending = runLiveProviderPicker([provider, { ...provider, id: 'beta', name: 'Beta' }]);
+    stdin.emit('data', '\x1b[200~\x1b[B\x1b[201~\r');
+    expect((await pending)?.id).toBe('alpha');
   });
 
   it('can select the saved model beyond the first window', async () => {
