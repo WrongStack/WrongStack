@@ -696,7 +696,6 @@
     "packages/contracts/src/types/runtime-capability-manifest.ts": [
       "isDeprecatedRuntimeToolAlias",
       "isKnownRuntimeCapability",
-      "normalizeRuntimeToolName",
       "runtimeCapabilityForTool"
     ],
     "packages/coordination/src/fleet.ts": [

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T00:40:31.987Z",
+  "generatedAt": "2026-12-23T00:52:42.147Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7104,
-    "sourceLines": 1454352,
+    "testFiles": 7107,
+    "sourceLines": 1454368,
     "workspaceEdges": 274,
     "moduleEdges": 20866,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1137
   },
   "errors": [],
   "packageCycles": [],
@@ -356,7 +356,7 @@
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
       "sourceFiles": 140,
-      "testFiles": 18,
+      "testFiles": 19,
       "workspaceDependencies": [
         "@wrongstack/kanban",
         "@wrongstack/primitives"
@@ -370,7 +370,7 @@
         {
           "path": "packages/contracts/tsconfig.test.json",
           "error": null,
-          "testFiles": 18
+          "testFiles": 19
         }
       ]
     },
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 674,
-      "testFiles": 899,
+      "testFiles": 900,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 899
+          "testFiles": 900
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 56,
+      "testFiles": 57,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 56
+          "testFiles": 57
         }
       ]
     },
@@ -11608,6 +11608,12 @@
         ]
       },
       {
+        "file": "packages/contracts/tests/runtime-capability-mcp-tools.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/contracts/tests/session-marker-unicode.test.ts",
         "projects": [
           "root-node"
@@ -14321,6 +14327,12 @@
       },
       {
         "file": "packages/core/tests/core/system-prompt-glossary.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/core/system-prompt-mcp-skills.test.ts",
         "projects": [
           "root-node"
         ]
@@ -18755,6 +18767,12 @@
       },
       {
         "file": "packages/fleet/tests/host-budget-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/fleet/tests/host-context-mcp-skills.test.ts",
         "projects": [
           "root-node"
         ]
@@ -47534,10 +47552,6 @@
     {
       "file": "packages/contracts/src/types/runtime-capability-manifest.ts",
       "name": "isKnownRuntimeCapability"
-    },
-    {
-      "file": "packages/contracts/src/types/runtime-capability-manifest.ts",
-      "name": "normalizeRuntimeToolName"
     },
     {
       "file": "packages/contracts/src/types/runtime-capability-manifest.ts",

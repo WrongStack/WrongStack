@@ -370,6 +370,24 @@ export function missingRuntimeCapabilities(
   return required.filter((id) => !CAPABILITY_BY_ID.has(id) || !available.has(id));
 }
 
+/**
+ * Registered MCP tools a skill means by `name`, which prose usually writes
+ * without its server. More than one server can have the tool. `__` occurs in
+ * `mcp__<server>__<tool>` only as the delimiter.
+ */
+export function registeredMcpToolNames(name: string, toolNames: readonly string[]): string[] {
+  return toolNames.filter((tool) => {
+    if (!tool.startsWith('mcp__')) return false;
+    const separator = tool.indexOf('__', 'mcp__'.length);
+    return separator !== -1 && tool.slice(separator + 2) === name;
+  });
+}
+
+/**
+ * Required tools this runtime lacks. A plugin or MCP tool counts when it is
+ * registered, but a built-in tool is never satisfied by an MCP tool that
+ * happens to share its name.
+ */
 export function missingRequiredRuntimeTools(
   required: readonly string[] | undefined,
   toolNames: readonly string[],
@@ -378,7 +396,11 @@ export function missingRequiredRuntimeTools(
   const available = new Set(toolNames.map(normalizeRuntimeToolName));
   return required
     .map(normalizeRuntimeToolName)
-    .filter((name) => !CAPABILITY_BY_TOOL.has(name) || !available.has(name));
+    .filter(
+      (name) =>
+        !available.has(name) &&
+        (CAPABILITY_BY_TOOL.has(name) || registeredMcpToolNames(name, toolNames).length === 0),
+    );
 }
 
 /**

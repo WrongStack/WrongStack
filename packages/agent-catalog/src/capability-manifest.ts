@@ -14,11 +14,13 @@ export {
   inferRuntimeCapabilities,
   missingRequiredRuntimeTools,
   missingRuntimeCapabilities,
+  normalizeRuntimeToolName,
   RUNTIME_CAPABILITY_MANIFEST,
   type RuntimeCapabilityDefinition,
   type RuntimeCapabilityExposure,
   type RuntimeCapabilityId,
   type RuntimeCapabilityPack,
+  registeredMcpToolNames,
   runtimeToolReferencesFromText,
   toolsForRuntimeCapabilities,
 } from '@wrongstack/contracts/types/runtime-capability-manifest';

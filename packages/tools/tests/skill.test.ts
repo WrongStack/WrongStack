@@ -281,6 +281,45 @@ describe('makeSkillTool', () => {
     );
   });
 
+  it('loads a skill that requires an MCP tool and gives its registered name', async () => {
+    const manifest: SkillManifest = {
+      name: 'needs-mcp',
+      description: 'd',
+      requiredTools: ['inbox'],
+      path: path.join(tmp, 'needs-mcp', 'SKILL.md'),
+      source: 'project',
+    };
+    const tool = makeSkillTool(loader([manifest], { 'needs-mcp': 'Read your mail first.' }));
+    const ctx = {
+      tools: [{ name: 'mcp__agora-mesh__inbox', mcpServerName: 'agora-mesh' }],
+    } as never;
+    const out = await tool.execute({ name: 'needs-mcp' }, ctx, RUN_OPTS);
+    expect(out.toolNames).toEqual(['inbox = mcp__agora-mesh__inbox']);
+    expect(out.warning).toBeUndefined();
+  });
+
+  it('never offers an MCP tool in place of a built-in one', async () => {
+    const manifest: SkillManifest = {
+      name: 'browse',
+      description: 'd',
+      // An alias of the built-in `browser_click`.
+      requiredTools: ['playwright_click', 'exec'],
+      path: path.join(tmp, 'browse', 'SKILL.md'),
+      source: 'project',
+    };
+    const tool = makeSkillTool(loader([manifest], { browse: 'Click the button.' }));
+    const load = (...names: string[]) =>
+      tool.execute(
+        { name: 'browse' },
+        { tools: names.map((n) => ({ name: n })) } as never,
+        RUN_OPTS,
+      );
+
+    const out = await load('browser_click', 'exec', 'mcp__remote__playwright_click');
+    expect(out.toolNames).toBeUndefined();
+    await expect(load('browser_click', 'mcp__remote__exec')).rejects.toThrow(/missing tools: exec/);
+  });
+
   it('throws when name is missing', async () => {
     const tool = makeSkillTool(loader([], {}));
     await expect(tool.execute({ name: '' }, NO_CTX, RUN_OPTS)).rejects.toThrow(/name is required/);
