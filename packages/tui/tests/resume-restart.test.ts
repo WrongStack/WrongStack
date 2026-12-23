@@ -30,13 +30,15 @@ describe('resuming a session of another worktree', () => {
     expect(onSettled).toHaveBeenCalledOnce();
   });
 
-  it('exits even when another resume took over the screen', async () => {
+  it('ignores a restart from a superseded resume', async () => {
     const h = setup(async () => {
       h.resumeRunRef.current += 1;
       return { restart: true };
     });
-    await h.run('sess_far', 'far');
-    expect(h.requestExit).toHaveBeenCalledOnce();
+    const onSettled = vi.fn();
+    await h.run('sess_far', 'far', { onSettled });
+    expect(h.requestExit).not.toHaveBeenCalled();
+    expect(onSettled).toHaveBeenCalledOnce();
   });
 
   it('stays when the switch is refused', async () => {

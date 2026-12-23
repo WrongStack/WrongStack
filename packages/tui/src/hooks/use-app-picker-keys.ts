@@ -121,21 +121,14 @@ export function useAppPickerKeys({
   } = panelControllers;
   const brainCtl = brainController;
   const projectRoot = agent.ctx.projectRoot;
-  // Sync in-flight lock for /resume (see onResumePickerEnter): a ref, not the
-  // `busy` state, because the 50ms paint yield re-opens a window where a
-  // second Enter still holds the pre-busy state snapshot.
-  const resumeInFlightRef = useRef(false);
-  const projectSwitchInFlightRef = useRef(false);
-  // Same lock for the F10 sessions-panel confirm flow (see
-  // onSessionsPanelEnter): that branch has no busy-state guard at all — a
-  // stale `sessionResumeConfirm` snapshot re-runs onResumeSession on every
-  // Enter until React re-renders, so the ref is the only double-fire guard.
-  const sessionsResumeInFlightRef = resumeInFlightRef;
+  // Resumes, forks and project switches all take over the same terminal. Lock
+  // before yielding: a different picker can fire before React paints, and the
+  // host may already have scheduled a successor by the time it returns.
+  const handoverInFlightRef = useRef(false);
   // Flips false at unmount: both resume chains (paint yield + host promise)
   // can settle long after this component is gone, and dispatching into an
   // unmounted reducer only risks stale-panel state. The chain bodies check
-  // this before dispatching; the in-flight locks still release
-  // unconditionally in their .finally.
+  // this before dispatching; the handover lock still releases on settlement.
   const mountedRef = useRef(true);
   useEffect(() => {
     // Re-arm on the StrictMode simulated remount as well.
@@ -181,8 +174,8 @@ export function useAppPickerKeys({
       });
       return;
     }
-    if (resumeInFlightRef.current) return;
-    resumeInFlightRef.current = true;
+    if (handoverInFlightRef.current) return;
+    handoverInFlightRef.current = true;
     const rewinder = new DefaultSessionRewinder(
       host.sessionsDir ?? '',
       agent.ctx.projectRoot ?? agent.ctx.cwd,
@@ -197,7 +190,7 @@ export function useAppPickerKeys({
       },
       { sessionId, promptIndex: forkRequest.promptIndex, draft: state.buffer },
     ).finally(() => {
-      resumeInFlightRef.current = false;
+      handoverInFlightRef.current = false;
     });
   }, [forkRequest]);
 
@@ -213,10 +206,10 @@ export function useAppPickerKeys({
       });
       return;
     }
-    if (resumeInFlightRef.current || projectSwitchInFlightRef.current) return;
-    resumeInFlightRef.current = true;
+    if (handoverInFlightRef.current) return;
+    handoverInFlightRef.current = true;
     void runResume(resumeRequest.sessionId, resumeRequest.label).finally(() => {
-      resumeInFlightRef.current = false;
+      handoverInFlightRef.current = false;
     });
   }, [resumeRequest]);
 
@@ -322,8 +315,8 @@ export function useAppPickerKeys({
         });
         return;
       }
-      if (resumeInFlightRef.current || projectSwitchInFlightRef.current) return;
-      resumeInFlightRef.current = true;
+      if (handoverInFlightRef.current) return;
+      handoverInFlightRef.current = true;
       const label = session.name?.trim() || session.title || session.id;
       // Enter is a COMMIT, so the panel goes away immediately and the work
       // reports into the chat. Keeping the picker open through a resume made
@@ -333,7 +326,7 @@ export function useAppPickerKeys({
       dispatch({ type: 'resumePickerClose' });
       await runResume(session.id, label, {
         onSettled: () => {
-          resumeInFlightRef.current = false;
+          handoverInFlightRef.current = false;
         },
       });
     },
@@ -353,8 +346,8 @@ export function useAppPickerKeys({
         // Sync in-flight lock: this branch reads the render-time confirm
         // snapshot, which stays stale until React re-renders — every Enter in
         // that window would re-run the resume. The ref rejects them all.
-        if (sessionsResumeInFlightRef.current || projectSwitchInFlightRef.current) return;
-        sessionsResumeInFlightRef.current = true;
+        if (handoverInFlightRef.current) return;
+        handoverInFlightRef.current = true;
         // Close the panel before the wipe, for the same reason the picker does:
         // the loading block belongs on the chat screen, not underneath a panel
         // the user has already mentally dismissed.
@@ -362,7 +355,7 @@ export function useAppPickerKeys({
         dispatch({ type: 'sessionsPanelBusy', on: false });
         await runResume(pending.sessionId, pending.sessionName || pending.sessionId, {
           onSettled: () => {
-            sessionsResumeInFlightRef.current = false;
+            handoverInFlightRef.current = false;
           },
         });
         return;
@@ -399,8 +392,8 @@ export function useAppPickerKeys({
           sessionName: session.projectName,
         });
       } else {
-        if (!onSwitchToSession || projectSwitchInFlightRef.current) return;
-        projectSwitchInFlightRef.current = true;
+        if (!onSwitchToSession || handoverInFlightRef.current) return;
+        handoverInFlightRef.current = true;
         dispatch({ type: 'toggleSessionsPanel' });
         try {
           const outcome = await onSwitchToSession(
@@ -411,12 +404,12 @@ export function useAppPickerKeys({
           if (typeof outcome === 'object') requestExit?.(0);
           else dispatch({ type: 'addEntry', entry: { kind: 'warn', text: outcome } });
         } finally {
-          projectSwitchInFlightRef.current = false;
+          handoverInFlightRef.current = false;
         }
       }
     },
     onProjectPickerEnter: async () => {
-      if (projectSwitchInFlightRef.current || resumeInFlightRef.current) return;
+      if (handoverInFlightRef.current) return;
       const items = state.projectPicker.items;
       const selected = state.projectPicker.selected;
       if (selected < 0 || selected >= items.length) return;
@@ -433,7 +426,7 @@ export function useAppPickerKeys({
           });
           return;
         }
-        projectSwitchInFlightRef.current = true;
+        handoverInFlightRef.current = true;
         dispatch({ type: 'projectPickerHint', text: 'Switching project…' });
         try {
           const error = await onProjectSelect(item.key, item.kind);
@@ -465,7 +458,7 @@ export function useAppPickerKeys({
               text: `Project switch failed: ${toErrorMessage(error)}`,
             });
         } finally {
-          projectSwitchInFlightRef.current = false;
+          handoverInFlightRef.current = false;
         }
         return;
       }

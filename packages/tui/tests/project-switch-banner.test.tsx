@@ -84,6 +84,78 @@ it('replaces the old project history and repaints the banner after a committed s
   }
 });
 
+function mountPicker(
+  state: ReturnType<typeof createTestState>,
+  callbacks: Pick<
+    Parameters<typeof useAppPickerKeys>[0]['host'],
+    'onProjectSelect' | 'onResumeSession' | 'onSwitchToSession'
+  >,
+) {
+  const dispatch = vi.fn();
+  const requestExit = vi.fn();
+  let handler: ReturnType<typeof useAppPickerKeys> | undefined;
+  const options = {
+    host: { agent: { ctx: { projectRoot: 'D:/old-project' } }, ...callbacks, requestExit },
+    state,
+    dispatch,
+    environment: {},
+    statusbar: {},
+    panelControllers: {},
+    authPanelController: {},
+    brainController: {},
+    lastEnterAtRef: { current: 0 },
+    inputGateRef: { current: false },
+    submitRef: { current: () => {} },
+    promptUsageRef: { current: null },
+  } as unknown as Parameters<typeof useAppPickerKeys>[0];
+  function Harness() {
+    handler = useAppPickerKeys(options);
+    return null;
+  }
+  const view = renderRealTty(<Harness />, { columns: 80, rows: 24 });
+  const enter = () => handler?.('', { return: true } as KeyEvent, true);
+  return { view, enter, requestExit, dispatch };
+}
+
+it('blocks an F10 project handover while a worktree resume owns the terminal', async () => {
+  const state = createTestState();
+  state.resumeRequest = { sessionId: 'sess_far', label: 'worktree' };
+  state.sessionsPanelOpen = true;
+  state.sessionsPanel = {
+    selected: 0,
+    busy: false,
+    sessions: [
+      {
+        sessionId: 'other',
+        projectRoot: '/other',
+        projectName: 'Other',
+        projectSlug: 'other',
+        workingDir: '/other',
+        status: 'running',
+        pid: 7,
+        startedAt: '2026-08-29T10:00:00.000Z',
+        agentCount: 0,
+        agents: [],
+      },
+    ],
+  };
+  const pending = Promise.withResolvers<{ restart: true }>();
+  const onResumeSession = vi.fn(() => pending.promise);
+  const onSwitchToSession = vi.fn(async () => ({ restart: true as const }));
+  const { view, enter, requestExit } = mountPicker(state, { onResumeSession, onSwitchToSession });
+  try {
+    await vi.waitFor(() => expect(onResumeSession).toHaveBeenCalledOnce());
+    expect(enter()).toBe(true);
+    expect(onSwitchToSession).not.toHaveBeenCalled();
+    expect(requestExit).not.toHaveBeenCalled();
+    pending.resolve({ restart: true });
+    await vi.waitFor(() => expect(requestExit).toHaveBeenCalledExactlyOnceWith(0));
+  } finally {
+    view.unmount();
+    pending.resolve({ restart: true });
+  }
+});
+
 it.each([null, 'Target unavailable', { restart: true } as const])(
   'serializes F1 switches and reports the result: %j',
   async (error) => {
@@ -98,33 +170,12 @@ it.each([null, 'Target unavailable', { restart: true } as const])(
           finish = resolve;
         }),
     );
-    const dispatch = vi.fn();
-    const requestExit = vi.fn();
-    let handler: ReturnType<typeof useAppPickerKeys> | undefined;
-    const options = {
-      host: { agent: { ctx: { projectRoot: 'D:/old-project' } }, onProjectSelect, requestExit },
-      state,
-      dispatch,
-      environment: {},
-      statusbar: {},
-      panelControllers: {},
-      authPanelController: {},
-      brainController: {},
-      lastEnterAtRef: { current: 0 },
-      inputGateRef: { current: false },
-      submitRef: { current: () => {} },
-      promptUsageRef: { current: null },
-    } as unknown as Parameters<typeof useAppPickerKeys>[0];
-    function Harness() {
-      handler = useAppPickerKeys(options);
-      return null;
-    }
-    const view = renderRealTty(<Harness />, { columns: 80, rows: 24 });
+    const { view, enter, requestExit, dispatch } = mountPicker(state, { onProjectSelect });
     try {
       await settle();
-      handler?.('', { return: true } as KeyEvent, true);
+      enter();
       await settle(70);
-      handler?.('', { return: true } as KeyEvent, true);
+      enter();
       expect(onProjectSelect).toHaveBeenCalledOnce();
       finish(error);
       await settle();

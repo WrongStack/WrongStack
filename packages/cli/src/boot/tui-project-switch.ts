@@ -111,13 +111,26 @@ export interface ProjectSwitchRestart {
   restart: true;
 }
 
+type LeaveContext = Pick<ProjectSwitchContext, 'runningWork'> & {
+  context: Pick<Context, 'activeRunSessionId'> & { session: Pick<Context['session'], 'id'> };
+  state: Pick<TuiRuntimeState, 'projectRoot'> & {
+    wpaths: Pick<TuiRuntimeState['wpaths'], 'globalRoot'>;
+  };
+};
+
+function workRefusal(ctx: LeaveContext): string | null {
+  if (ctx.context.activeRunSessionId) return AGENT_BUSY;
+  const work = ctx.runningWork?.();
+  return work ? `Cannot switch: still running for this project: ${work}. Stop it first.` : null;
+}
+
 /**
  * Leave for another project. Returns the reason when that has to wait, or the
  * order to exit: `runProjectSuccessor` opens the project after the cleanup,
  * resuming `sessionId` when one is given.
  */
 export async function leaveForProject(
-  ctx: Pick<ProjectSwitchContext, 'context' | 'runningWork' | 'state'>,
+  ctx: LeaveContext,
   targetRoot: string,
   displayName: string,
   sessionId?: string | undefined,
@@ -125,15 +138,15 @@ export async function leaveForProject(
   if (isLaunchedByAgora()) return AGORA_OWNS_TERMINAL;
   const stat = await fs.stat(targetRoot).catch(() => null);
   if (!stat?.isDirectory()) return `Cannot switch: not a directory: ${targetRoot}`;
-  if (ctx.context.activeRunSessionId) return AGENT_BUSY;
-  const work = ctx.runningWork?.();
-  if (work) return `Cannot switch: still running for this project: ${work}. Stop it first.`;
   if (sessionId) {
+    const busy = workRefusal(ctx);
+    if (busy) return busy;
     const refusal = await resumeRefusal(ctx.state.wpaths.globalRoot, targetRoot, sessionId);
     if (refusal) return refusal;
-    // The check took time; a run may have started meanwhile.
-    if (ctx.context.activeRunSessionId) return AGENT_BUSY;
   }
+  // A run or background work can start while the resume claim is checked and released.
+  const busy = workRefusal(ctx);
+  if (busy) return busy;
   scheduleProjectSuccessor({
     root: targetRoot,
     name: displayName || path.basename(targetRoot),

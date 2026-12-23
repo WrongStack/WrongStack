@@ -113,12 +113,11 @@ export function createResumeRunner({
         },
       );
       stop();
-      // Even when superseded: the next process is already waiting for this exit.
+      if (!alive()) return;
       if (result && 'restart' in result) {
         requestExit?.(0);
         return;
       }
-      if (!alive()) return;
       if (!result) {
         // The host resolved without a session instead of rejecting. There is no
         // reason to show, so say exactly that rather than implying one was.

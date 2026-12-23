@@ -108,6 +108,7 @@ describe('TUI project switch identity', () => {
       coordinatorEvents: new Set(),
     };
     const context = {
+      activeRunSessionId: undefined,
       session: oldWriter,
       model: 'test-model',
       provider: { id: 'test-provider' },
@@ -257,7 +258,7 @@ describe('TUI project switch identity', () => {
   it('leaves for another project only when nothing runs here', async () => {
     const h = makeHarness();
     const leave = (target = targetRoot) =>
-      leaveForProject(h.switchContext as never, target, 'Target Project');
+      leaveForProject(h.switchContext, target, 'Target Project');
     await expect(leave(path.join(root, 'missing'))).resolves.toContain('not a directory');
     h.switchContext.runningWork.mockReturnValueOnce('1 subagent(s)');
     await expect(leave()).resolves.toContain('1 subagent(s)');
@@ -279,7 +280,7 @@ describe('TUI project switch identity', () => {
 
   it('leaves to resume a session only when nothing else has it open', async () => {
     const h = makeHarness();
-    const resume = () => leaveForProject(h.switchContext as never, targetRoot, 'T', 'sess_far');
+    const resume = () => leaveForProject(h.switchContext, targetRoot, 'T', 'sess_far');
     mocks.reserveResume.mockRejectedValueOnce(new Error('session is live (pid 7)'));
     await expect(resume()).resolves.toContain('session is live (pid 7)');
     expect(scheduleProjectSuccessor).not.toHaveBeenCalled();
@@ -300,17 +301,29 @@ describe('TUI project switch identity', () => {
     });
   });
 
+  it('stays put when background work starts during the resume check', async () => {
+    const h = makeHarness();
+    mocks.reserveResume.mockImplementationOnce(async () => {
+      h.switchContext.runningWork.mockReturnValue('1 subagent(s)');
+      return { cancel: mocks.cancelClaim };
+    });
+
+    await expect(leaveForProject(h.switchContext, targetRoot, 'T', 'sess_far')).resolves.toContain(
+      '1 subagent(s)',
+    );
+    expect(mocks.cancelClaim).toHaveBeenCalledOnce();
+    expect(scheduleProjectSuccessor).not.toHaveBeenCalled();
+  });
+
   it('stays put when Agora owns the terminal', async () => {
     const h = makeHarness();
     resetAgoraHostForTests({ source: 'env', socket: 's', token: 't' });
     const refusal = expect.stringContaining('This terminal belongs to this project in Agora.');
-    await expect(leaveForProject(h.switchContext as never, targetRoot, 'T')).resolves.toEqual(
+    await expect(leaveForProject(h.switchContext, targetRoot, 'T')).resolves.toEqual(refusal);
+    // The way a session of another worktree is resumed.
+    await expect(leaveForProject(h.switchContext, targetRoot, 'T', 'sess_far')).resolves.toEqual(
       refusal,
     );
-    // The way a session of another worktree is resumed.
-    await expect(
-      leaveForProject(h.switchContext as never, targetRoot, 'T', 'sess_far'),
-    ).resolves.toEqual(refusal);
     expect(mocks.reserveResume).not.toHaveBeenCalled();
     await expect(switchProjectInPlace(h.switchContext as never, targetRoot, 'T')).resolves.toEqual(
       refusal,
