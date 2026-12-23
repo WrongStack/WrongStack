@@ -105,6 +105,27 @@ describe('buildToolCommand', () => {
     expect(operatorStatus).toHaveBeenCalledTimes(1);
   });
 
+  it('disable and enable keep the record of who disabled a tool', async () => {
+    const { command, toolRegistry, globalConfig } = makeCommand();
+    toolRegistry.register({ ...makeTool(), name: 'grep' });
+    // Saved by a version that still thinned tools on its own.
+    await fs.writeFile(
+      globalConfig,
+      JSON.stringify({ tools: { autoThin: { enabled: true }, disabledTools: ['grep'] } }),
+    );
+    toolRegistry.applyDisabled(['grep']);
+
+    expect((await command.run('disable read'))?.message).toContain('disabled');
+    expect(toolRegistry.isDisabled('read')).toBe(true);
+    const saved = JSON.parse(await fs.readFile(globalConfig, 'utf8')) as {
+      tools: { disabledToolMeta: Record<string, { reason: string }> };
+    };
+    expect(saved.tools.disabledToolMeta['read']?.reason).toBe('user');
+
+    expect((await command.run('enable grep'))?.message).toContain('grep');
+    expect(toolRegistry.isDisabled('grep')).toBe(false);
+  });
+
   it('sets Kanban for the active Quick context without writing global config', async () => {
     const { command, globalConfig } = makeCommand();
     const active = { meta: { systemPromptVariant: 'quick' } } as unknown as Context;

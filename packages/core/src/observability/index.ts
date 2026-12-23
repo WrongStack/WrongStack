@@ -1,6 +1,4 @@
 export {
-  type ToolUsageRecord,
-  type ToolUsageSnapshot,
   type WiredMetricsHandle,
   wireMetricsToEvents,
 } from './event-bridge.js';
@@ -55,12 +53,4 @@ export {
   type ToolUsageCatalogEntry,
   type ToolUsageEvent,
 } from './tool-usage-report.js';
-export {
-  type CreateToolUsageSourceDeps,
-  createToolUsageSource,
-  filterUnderused,
-  type ToolUsageSource,
-  type UnderusedQueryOptions,
-  type UnderusedToolCandidate,
-} from './tool-usage-source.js';
 export { NoopTracer } from './tracer.js';

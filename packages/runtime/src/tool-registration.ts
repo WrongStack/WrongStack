@@ -1,6 +1,5 @@
 import type { EventBus } from '@wrongstack/contracts/kernel';
 import type {
-  AutoThinConfig,
   ConcreteTokenSavingTier,
   DisabledToolMeta,
   MemoryPort,
@@ -85,23 +84,12 @@ export interface CanonicalHostToolRegistrationOptions {
   resultRenderMode?: ToolResultRenderModeConfig | undefined;
   disabledTools?: readonly string[] | undefined;
   /**
-   * Audit-trail metadata for `disabledTools` — written by `/tool autothin
-   * apply` and consumed by `boot-time auto-thin` so the decision survives
-   * restarts. Pair with `disabledTools`: the names live in both, the
+   * Audit-trail metadata for `disabledTools` — who or what disabled each tool,
+   * and when. Pair with `disabledTools`: the names live in both, the
    * `reason`/`at` lives here.
    */
   disabledToolMeta?: Readonly<Record<string, DisabledToolMeta>> | undefined;
-  /**
-   * Stats-driven tool auto-thinning policy (`tools.autoThin`). When provided,
-   * the host's boot-time auto-apply uses it to disable underused tools.
-   * Pair with `events` so the registry can emit `tool.thinned`.
-   */
-  autoThin?: AutoThinConfig | undefined;
-  /**
-   * EventBus the registry should publish `tool.thinned` on. Optional —
-   * `thinUnderused()` is a no-op (with a warning) if the registry has no
-   * bus. Hosts that wire `wireMetricsToEvents` already have one.
-   */
+  /** The host's event bus, handed to the built-in tools that report on it. */
   events?: EventBus | undefined;
 }
 
@@ -229,7 +217,6 @@ export function registerCanonicalHostTools(
 
   applyToolDescriptionModes(options.registry, options.descriptionMode);
   applyToolResultRenderModes(options.registry, options.resultRenderMode);
-  if (options.events) options.registry.setEventBus(options.events);
   if (options.disabledTools) options.registry.applyDisabled([...options.disabledTools]);
   if (options.disabledToolMeta) options.registry.applyDisabledMeta(options.disabledToolMeta);
 

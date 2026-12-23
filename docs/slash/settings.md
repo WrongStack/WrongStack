@@ -35,7 +35,7 @@ Settings are persisted to the active config scope: global means the active
 `~/.wrongstack/profiles/<name>/config.json`; project means
 `<project>/.wrongstack/config.json`.
 Operator-owned security controls (for example startup autonomy, YOLO,
-filesystem containment, tool runaway limits, auto-thinning, and proxy routing)
+filesystem containment, tool runaway limits, and proxy routing)
 always stay in the active profile even while the general scope is `project`.
 
 The reasoning/cache rows are top-level defaults (`config.modelRuntime`) for the

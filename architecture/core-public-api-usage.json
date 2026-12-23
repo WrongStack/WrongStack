@@ -79,9 +79,9 @@
       "runtimeOrMixed": 3
     },
     "@wrongstack/core/observability": {
-      "files": 13,
+      "files": 11,
       "typeOnly": 0,
-      "runtimeOrMixed": 13
+      "runtimeOrMixed": 11
     },
     "@wrongstack/core/performance": {
       "files": 3,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 232,
-      "typeOnly": 87,
-      "runtimeOrMixed": 154
+      "files": 230,
+      "typeOnly": 86,
+      "runtimeOrMixed": 153
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 328,
+      "files": 326,
       "typeOnly": 32,
-      "runtimeOrMixed": 299
+      "runtimeOrMixed": 297
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1096,
+      "files": 1094,
       "typeOnly": 81,
-      "runtimeOrMixed": 1051
+      "runtimeOrMixed": 1048
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -5861,18 +5861,6 @@
     },
     {
       "specifier": "@wrongstack/core/observability",
-      "file": "packages/cli/src/boot/boot-auto-thin.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/observability",
-      "file": "packages/cli/src/slash-commands/command-context.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/observability",
       "file": "packages/cli/src/wiring/metrics.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -6749,12 +6737,6 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
-      "file": "packages/cli/src/boot/boot-auto-thin.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
-    },
-    {
-      "specifier": "@wrongstack/core/registry",
       "file": "packages/cli/src/boot/dispatch-webui.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -7110,12 +7092,6 @@
     {
       "specifier": "@wrongstack/core/registry",
       "file": "packages/cli/tests/slash-autonomy.test.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/registry",
-      "file": "packages/cli/tests/slash-commands-autothin.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -8405,12 +8381,6 @@
     },
     {
       "specifier": "@wrongstack/core/security",
-      "file": "packages/cli/src/boot/boot-auto-thin.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
       "file": "packages/cli/src/boot/restricted-mode.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -8598,12 +8568,6 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/cli/src/slash-commands/settings-persist-deps.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
-      "file": "packages/cli/src/slash-commands/tool-auto-thin-commands.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -13451,12 +13415,6 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
-      "file": "packages/cli/src/boot/boot-auto-thin.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 2
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/boot/config-backup-recovery.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -14496,12 +14454,6 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/slash-commands/todos.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
-      "file": "packages/cli/src/slash-commands/tool-auto-thin-commands.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

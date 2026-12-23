@@ -59,7 +59,6 @@ function makeFakeToolRegistry() {
       // handed. A fake that answers only the register* calls made
       // `registerCanonicalHostTools` throw on the first configuration step,
       // so none of the delegation this suite pins was ever reached.
-      setEventBus: vi.fn(),
       applyDisabled: vi.fn(),
       applyDisabledMeta: vi.fn(),
     },
@@ -223,6 +222,25 @@ describe('registerBuiltinTools', () => {
     // features.memory && memoryStore \u2014 the null case
     // is now a no-op.
     expect(coordinationNames(calls)).toEqual(COORDINATION_TOOLS);
+  });
+
+  it('hands the host event bus to the memory search tool', async () => {
+    const { registry } = makeFakeToolRegistry();
+    const emit = vi.fn();
+    registerBuiltinTools({
+      toolRegistry: registry as never,
+      compactor: {},
+      config: { features: { memory: true } },
+      memoryStore: { getCapability: () => ({}), search: async () => [] } as never,
+      events: { ...makeEvents(), emit } as never,
+      wpaths: makeWpaths() as never,
+    });
+    const compat = registry.registerAllOrThrow.mock.calls.find(
+      ([, pack]) => pack === 'sage-compatibility',
+    );
+    const search = compat?.[0][0] as { execute(input: unknown, ctx: unknown): Promise<unknown> };
+    await search.execute({ query: 'x' }, { session: { id: 's' }, meta: {} });
+    expect(emit).toHaveBeenCalled();
   });
 
   it('registers all four memory tools when features.memory is true AND memoryStore is provided', () => {

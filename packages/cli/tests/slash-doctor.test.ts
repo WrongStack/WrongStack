@@ -87,7 +87,7 @@ describe('diagnoseConfig', () => {
     const report = diagnoseConfig({
       version: 1,
       hints: true,
-      tools: { sessionTimeoutMs: 1_800_000 },
+      tools: { sessionTimeoutMs: 1_800_000, autoThin: { enabled: true, idleDays: 30 } },
       log: { level: 'info', file: 'x.log' },
       Sage: { storage: { projectLocal: true }, embeddings: { enabled: false } },
       autonomy: { notices: { cacheMisses: false } },

@@ -2,7 +2,6 @@
 
 import type { EventBus } from '@wrongstack/contracts/kernel';
 import type {
-  AutoThinConfig,
   ConcreteTokenSavingTier,
   DisabledToolMeta,
   MemoryPort,
@@ -46,7 +45,6 @@ interface RegisterBuiltinToolsDeps {
           resultRenderMode?: ToolResultRenderModeConfig | undefined;
           disabledTools?: string[] | undefined;
           disabledToolMeta?: Record<string, DisabledToolMeta> | undefined;
-          autoThin?: AutoThinConfig | undefined;
           nextsteps?: { enabled?: boolean | undefined } | undefined;
           kanbanGovernance?: boolean | undefined;
           exec?:
@@ -127,7 +125,6 @@ export function registerBuiltinTools(deps: RegisterBuiltinToolsDeps): void {
     resultRenderMode: deps.config.tools?.resultRenderMode,
     disabledTools: deps.config.tools?.disabledTools,
     disabledToolMeta: deps.config.tools?.disabledToolMeta,
-    autoThin: deps.config.tools?.autoThin,
     events: deps.events,
   });
   // Apply the configured exec command policy (DEFAULT ∪ allow − deny). `allow`

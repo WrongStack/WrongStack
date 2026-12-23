@@ -63,7 +63,7 @@
       "relativeImports": 2
     },
     "packages/contracts/src/types/index.ts": {
-      "lines": 734,
+      "lines": 731,
       "relativeImports": 79
     },
     "packages/coordination/src/agent-monitor.ts": {
@@ -125,10 +125,6 @@
     "packages/core/src/plugin/loader.ts": {
       "lines": 707,
       "relativeImports": 5
-    },
-    "packages/core/src/registry/tool-registry.ts": {
-      "lines": 731,
-      "relativeImports": 7
     },
     "packages/core/src/storage/file-session-writer.ts": {
       "lines": 727,

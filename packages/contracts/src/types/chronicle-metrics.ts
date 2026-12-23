@@ -3,22 +3,11 @@
  *
  * Chronicle (the per-project journal, its daemon and the SQLite metrics
  * projection) lives above core. Core code that only reads a projection —
- * the underused-tool advisor and the review file-provenance lookup — depends
- * on these shapes, and the composition root supplies the Chronicle-backed
+ * the review file-provenance lookup — depends on these shapes, and the composition root supplies the Chronicle-backed
  * implementation.
  *
  * @module types/chronicle-metrics
  */
-
-/** A row of `ChronicleMetricsStore.underusedTools`. */
-export interface ChronicleUnderusedToolRow {
-  toolName: string;
-  invocations: number;
-  failures: number;
-  durationMsTotal: number;
-  lastInvokedAt: number | null;
-  daysSinceLastUse: number | null;
-}
 
 /** A row of the Chronicle file-lineage projection (`metrics` view `files`). */
 export interface ChronicleFileLineageRow {
@@ -37,17 +26,6 @@ export interface ChronicleFileLineageRow {
   promptManifestId: string;
   provenanceConfidence: 'explicit' | 'correlated' | 'inferred' | 'unknown';
   source: string;
-}
-
-/** The slice of `ChronicleMetricsStore` the underused-tool advisor reads. */
-export interface ChronicleUnderusedToolsReader {
-  /** Ingest journal bytes appended since the last refresh. */
-  refresh(): Promise<unknown>;
-  underusedTools(options?: {
-    from?: string;
-    to?: string;
-    limit?: number;
-  }): ChronicleUnderusedToolRow[];
 }
 
 /**

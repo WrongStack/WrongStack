@@ -6,8 +6,8 @@
  * (`ws-validation-common.ts`, kanban `workbench.ts`) both floor to a MINIMUM
  * OF ONE. The chronicle copy did not: a positive FRACTIONAL limit
  * (0 < limit < 1) passed the guard, then `Math.floor(0.5) === 0` was pushed
- * straight into the `LIMIT ?` clause, so `underusedTools()` / `fileLineage()`
- * / `taskOutcomes()` returned ZERO rows — the store reporting "no data" where
+ * straight into the `LIMIT ?` clause, so `fileLineage()` / `taskOutcomes()`
+ * returned ZERO rows — the store reporting "no data" where
  * the fallback had promised rows. The value is client-controlled (the
  * WebSocket `chronicle.metrics` route forwards `payload.limit` verbatim), so
  * any fractional request emptied the view.
@@ -25,11 +25,11 @@ import { ChronicleMetricsStore } from '../src/metrics-store.js';
 import type { ChronicleEvent } from '../src/types.js';
 import { CHRONICLE_SCHEMA_VERSION } from '../src/types.js';
 
-function toolEvent(toolName: string, occurredAt: string): ChronicleEvent {
+function fileEvent(name: string, occurredAt: string): ChronicleEvent {
   return {
     schemaVersion: CHRONICLE_SCHEMA_VERSION,
-    eventId: `e-${toolName}-${occurredAt}`,
-    eventType: 'tool.started',
+    eventId: `e-${name}-${occurredAt}`,
+    eventType: 'file.event',
     occurredAt,
     observedAt: occurredAt,
     persistedAt: occurredAt,
@@ -38,7 +38,7 @@ function toolEvent(toolName: string, occurredAt: string): ChronicleEvent {
     hash: 'h',
     scope: { installationId: 'inst-1', machineId: 'machine-1', projectId: 'p1' },
     correlation: { traceId: 'trace-1', spanId: 'span-1' },
-    attributes: { toolName },
+    attributes: { operation: 'write', filePath: `src/${name}.ts` },
     outcome: 'success',
   };
 }
@@ -59,7 +59,7 @@ describe('clampLimit — one-row floor', () => {
   });
 });
 
-describe('underusedTools() — fractional limit does not empty the result set', () => {
+describe('fileLineage() — fractional limit does not empty the result set', () => {
   let dir: string;
   let store: ChronicleMetricsStore;
 
@@ -70,7 +70,7 @@ describe('underusedTools() — fractional limit does not empty the result set', 
       store as unknown as { ingester: { ingestEvent: (e: ChronicleEvent) => void } }
     ).ingester;
     for (const name of ['alpha', 'beta', 'gamma']) {
-      ingester.ingestEvent(toolEvent(name, '2026-07-15T10:00:00.000Z'));
+      ingester.ingestEvent(fileEvent(name, '2026-07-15T10:00:00.000Z'));
     }
   });
 
@@ -81,16 +81,16 @@ describe('underusedTools() — fractional limit does not empty the result set', 
 
   // CONTROL: an ordinary limit returns rows; a broken harness fails here first.
   it('returns the requested number of rows for an ordinary limit', () => {
-    expect(store.underusedTools({ limit: 2 })).toHaveLength(2);
+    expect(store.fileLineage({ limit: 2 })).toHaveLength(2);
   });
 
   // CONTROL: the documented fallback is unchanged for a non-positive limit.
   it('substitutes the fallback for a non-positive limit', () => {
-    expect(store.underusedTools({ limit: 0 })).toHaveLength(3);
+    expect(store.fileLineage({ limit: 0 })).toHaveLength(3);
   });
 
   // DEFECT: 0 < limit < 1 reached SQL as `LIMIT 0` and returned nothing.
   it('returns at least one row for a positive fractional limit', () => {
-    expect(store.underusedTools({ limit: 0.5 }).length).toBeGreaterThanOrEqual(1);
+    expect(store.fileLineage({ limit: 0.5 }).length).toBeGreaterThanOrEqual(1);
   });
 });

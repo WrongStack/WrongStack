@@ -445,17 +445,4 @@ export interface ToolEventMap {
     scopes?: string[] | undefined;
     message?: string | undefined;
   };
-  /**
-   * Fired by `ToolRegistry.thinUnderused()` after auto-thinning disables
-   * one or more tools. The names are the tools that actually flipped
-   * (registered + not already disabled). `reason` is the human-readable
-   * caller label (e.g. `'boot-time auto-thin'`, `'manual apply'`); the
-   * audit-trail reason `'auto-thinned'` is also written to
-   * `disabledToolMeta` so the decision survives restarts.
-   */
-  'tool.thinned': {
-    names: string[];
-    reason: string;
-    at: number;
-  };
 }

@@ -379,24 +379,6 @@ export interface SlashCommandContext extends SlashFleetCommandContext, SlashSddG
   onActiveProfileChange?:
     | ((next: import('@wrongstack/contracts/types').Config) => void)
     | undefined;
-  /**
-   * Optional accessor for the Chronicle metrics store. When wired, the
-   * `/tool autothin candidates` and `apply` commands can read the
-   * cross-session `tool_daily` rollup. Hosts that have not opened
-   * Chronicle (e.g. the bare TUI) leave this undefined and the
-   * in-process event-bridge Map is used as fallback.
-   */
-  getChronicle?:
-    | (() => import('@wrongstack/chronicle').ChronicleMetricsStore | undefined)
-    | undefined;
-  /**
-   * Optional accessor for the in-process per-tool usage Map populated by
-   * `wireMetricsToEvents`. Used as the auto-thinning fallback when
-   * Chronicle is unavailable.
-   */
-  getToolUsage?:
-    | (() => import('@wrongstack/core/observability').ToolUsageSnapshot | undefined)
-    | undefined;
   /** Models registry for looking up provider/model capabilities. */
   modelsRegistry?: import('@wrongstack/contracts/types').ModelsRegistry | undefined;
   /** Terminal reader for interactive user input (e.g. settings menu, auth menu). */

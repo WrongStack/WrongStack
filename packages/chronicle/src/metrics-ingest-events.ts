@@ -122,17 +122,15 @@ function ingestDailyCounters(stmt: StatementCache, event: ChronicleEvent): void 
 }
 
 /**
- * Per-tool fold used by the auto-thinning pipeline. Distinct from
- * `daily_counters` (which is name-agnostic): keyed by `(day, tool_name)`
- * so `underusedTools()` can pick candidates without scanning the journal.
+ * Per-tool fold into `tool_daily`. Distinct from `daily_counters` (which is
+ * name-agnostic): keyed by `(day, tool_name)`.
  *
  * `kind` selects which counter increments:
  *   - `invocation` — `tool.started` and `tool.executed` (success)
  *   - `failure`    — `tool.failed` and `tool.executed` with `!ok`
  *
  * `lastInvokedAt` is the event's wall-clock at fold time, not the tool's
- * internal duration; the auto-thinning policy uses it to compute
- * "days since last use" relative to the request's anchor day.
+ * internal duration.
  */
 function ingestToolDaily(
   stmt: StatementCache,

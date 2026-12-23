@@ -6,8 +6,7 @@ single owner of both, with its client and access gateway.
 
 Extracted from `@wrongstack/core` (`src/chronicle/`) on 2026-10-24. Core does
 not depend on it: the provider runner stamps prompt manifests with a core
-utility, the underused-tool advisor reads `ChronicleUnderusedToolsReader`, and
-review provenance reads `ChronicleFileLineageReader` through the
+utility, and review provenance reads `ChronicleFileLineageReader` through the
 `CHRONICLE_FILE_LINEAGE` container token (bound by `@wrongstack/runtime` to
 `readChronicleFileLineage`).
 

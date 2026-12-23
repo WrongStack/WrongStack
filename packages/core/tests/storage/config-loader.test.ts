@@ -127,7 +127,12 @@ describe('DefaultConfigLoader', () => {
       JSON.stringify({
         version: 1,
         hints: true,
-        tools: { sessionTimeoutMs: 1_800_000, maxIterations: 9 },
+        tools: {
+          sessionTimeoutMs: 1_800_000,
+          autoThin: { enabled: true, idleDays: 30, applyOnBoot: true },
+          disabledTools: ['bash'],
+          maxIterations: 9,
+        },
         log: { level: 'warn', file: 'x.log' },
         Sage: { storage: { projectLocal: true }, embeddings: { enabled: false } },
         autonomy: { notices: { cacheMisses: false } },
@@ -136,6 +141,7 @@ describe('DefaultConfigLoader', () => {
     );
     const cfg = await l.load();
     expect(cfg.tools.maxIterations).toBe(9);
+    expect(cfg.tools.disabledTools).toEqual(['bash']);
     expect(cfg.log.level).toBe('warn');
     expect(cfg.update?.autoDownload).toBe(false);
   });

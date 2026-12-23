@@ -1,13 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { loadRuntimeDatabaseSync } from '@wrongstack/persistence';
 import { withSqliteExperimentalWarningSuppressed } from '@wrongstack/core/utils';
+import { loadRuntimeDatabaseSync } from '@wrongstack/persistence';
 import type { ChronicleSignalFamily } from './query.js';
 import type { ChronicleEvent } from './types.js';
 
-export type {
-  ChronicleFileLineageRow,
-  ChronicleUnderusedToolRow,
-} from '@wrongstack/contracts/types/chronicle-metrics';
+export type { ChronicleFileLineageRow } from '@wrongstack/contracts/types/chronicle-metrics';
 
 export const SCHEMA_VERSION = 6;
 export const READ_CHUNK_BYTES = 1024 * 1024;
@@ -321,9 +318,8 @@ export function ensureMetricsSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS agent_daily (day TEXT NOT NULL, agent_id TEXT NOT NULL, PRIMARY KEY (day, agent_id));
     CREATE TABLE IF NOT EXISTS logical_request_daily (day TEXT NOT NULL, logical_request_id TEXT NOT NULL, PRIMARY KEY (day, logical_request_id));
     CREATE TABLE IF NOT EXISTS file_seen_daily (day TEXT NOT NULL, path_key TEXT NOT NULL, PRIMARY KEY (day, path_key));
-    -- Per-tool daily rollup for the auto-thinning pipeline. Distinct from
-    -- daily_counters (which is name-agnostic): this is keyed by tool_name so
-    -- underusedTools() can pick candidates without scanning the journal.
+    -- Per-tool daily rollup, unlike the name-agnostic daily_counters. Nothing
+    -- reads it now; it stays because dropping it needs a schema bump.
     CREATE TABLE IF NOT EXISTS tool_daily (
       day TEXT NOT NULL,
       tool_name TEXT NOT NULL,

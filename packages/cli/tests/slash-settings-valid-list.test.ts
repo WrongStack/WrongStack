@@ -6,8 +6,8 @@ import { SETTINGS_HELP } from '../src/slash-commands/settings-view.js';
 /**
  * Regression: ALL_SETTINGS_KEYS (the advertised "Valid:" list for unknown
  * /settings subcommands) omitted nine implemented, help-documented settings —
- * hq, hq-url, hq-token, hq-raw, nextsteps-tool, autothin, autothin-idle,
- * autothin-min, autothin-boot — so `/settings <typo>` advertised a Valid list
+ * hq, hq-url, hq-token, hq-raw, nextsteps-tool,
+ * and more — so `/settings <typo>` advertised a Valid list
  * that denied settings the help text and the current-settings view both
  * document. Largest instance of the valid-list drift class previously fixed in
  * /memory (gather; compact-log+diagnostics), /todos (rm), and

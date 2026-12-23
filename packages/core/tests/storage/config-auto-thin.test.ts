@@ -2,8 +2,8 @@
  * Tests for the in-project policy + cloud-sync contract decisions
  * around `tools.autoThin` and `tools.disabledToolMeta`.
  *
- * The policy posture is operator-owned, repo-denied: a checked-out
- * repository must not be able to flip auto-thinning on (or rewrite the
+ * `tools.autoThin` is retired and nothing reads it. It stays denied: a
+ * checked-out repository must not be able to set it (or rewrite the
  * audit trail) without operator consent. The contract allows the field
  * to LEAVE the machine (so the user's preference syncs across their
  * own devices) but denies it INBOUND from a remote portal — same

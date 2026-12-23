@@ -39,8 +39,6 @@ export {
 export type {
   ChronicleFileLineageReader,
   ChronicleFileLineageRow,
-  ChronicleUnderusedToolRow,
-  ChronicleUnderusedToolsReader,
 } from './chronicle-metrics.js';
 export type {
   CompactionObserver,
@@ -58,7 +56,6 @@ export type {
   AdaptiveConcurrencyConfig,
   AgentLearningConfig,
   AutonomyConfig,
-  AutoThinConfig,
   BrainConfig,
   BrainCouncilConfig,
   BrainCouncilVoterConfig,

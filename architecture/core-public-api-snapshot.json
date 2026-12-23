@@ -828,11 +828,10 @@
         "export { emitProcessCompleted, emitProcessOutput, emitProcessStarted, type ProcessTelemetryContext, runWithProcessTelemetry, } from './process-telemetry.js';",
         "export { projectToolUsageEvents, summarizeToolUsage, type ToolUsageCatalogEntry, type ToolUsageEvent, } from './tool-usage-report.js';",
         "export { redactCommand, redactCommandArgs } from './redact-command.js';",
-        "export { type CreateToolUsageSourceDeps, createToolUsageSource, filterUnderused, type ToolUsageSource, type UnderusedQueryOptions, type UnderusedToolCandidate, } from './tool-usage-source.js';",
         "export { type MetricsServerHandle, type MetricsServerOptions, type MetricsTlsOptions, PROMETHEUS_CONTENT_TYPE, renderPrometheus, startMetricsServer, } from './prometheus.js';",
         "export { type NetworkTelemetryContext, runWithNetworkTelemetry, startNetworkTelemetryMonitor, } from './network-telemetry.js';",
         "export { type OtlpExportHandle, type StartOtlpExportOptions, startOtlpExport, } from './otlp-setup.js';",
-        "export { type ToolUsageRecord, type ToolUsageSnapshot, type WiredMetricsHandle, wireMetricsToEvents, } from './event-bridge.js';"
+        "export { type WiredMetricsHandle, wireMetricsToEvents, } from './event-bridge.js';"
       ]
     },
     {
@@ -1151,8 +1150,8 @@
       "directory": "observability",
       "classification": "concrete runtime default",
       "intendedOwner": "preferred Runtime pilot",
-      "sourceFiles": 15,
-      "sourceLines": 2441
+      "sourceFiles": 14,
+      "sourceLines": 2207
     },
     {
       "directory": "performance",
@@ -1187,7 +1186,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime composition",
       "sourceFiles": 14,
-      "sourceLines": 2723
+      "sourceLines": 2645
     },
     {
       "directory": "replay",
@@ -1236,7 +1235,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 132,
-      "sourceLines": 30973
+      "sourceLines": 30968
     },
     {
       "directory": "tasking",

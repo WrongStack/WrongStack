@@ -1098,21 +1098,17 @@ describe('runtime 100 coverage completion', () => {
       await bridge.close();
     });
 
-    it('covers tool-registration.ts events and disabledToolMeta options', () => {
+    it('covers the tool-registration.ts disabledToolMeta option', () => {
       const registry = new ToolRegistry();
-      const setEventBusSpy = vi.spyOn(registry, 'setEventBus');
       const applyDisabledMetaSpy = vi.spyOn(registry, 'applyDisabledMeta');
-      const mockEvents = new EventEmitter();
 
       registerCanonicalHostTools({
         registry,
         tier: 'off',
         memory: { enabled: false, store: null },
-        events: mockEvents as never,
         disabledToolMeta: { write: { reason: 'user', at: 1, caller: 'read only mode' } },
       });
 
-      expect(setEventBusSpy).toHaveBeenCalledWith(mockEvents);
       expect(applyDisabledMetaSpy).toHaveBeenCalledWith({
         write: { reason: 'user', at: 1, caller: 'read only mode' },
       });

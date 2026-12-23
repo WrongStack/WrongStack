@@ -1,4 +1,5 @@
 import {
+  type DisabledToolMeta,
   isSessionToolGroup,
   isSessionToolGroupMode,
   type SlashCommand,
@@ -29,7 +30,6 @@ import {
 import { activeProfileConfigPath } from '../profile-config-path.js';
 import { persistConfigSetting } from '../settings-menu.js';
 import type { SlashCommandContext } from './command-context.js';
-import { createToolAutoThinCommands } from './tool-auto-thin-commands.js';
 
 function fit(text: string, width: number): string {
   if (text.length <= width) return text.padEnd(width);
@@ -83,13 +83,6 @@ export function buildToolCommand(opts: SlashCommandContext): SlashCommand {
     '  /tool enable-all                       Restore all disabled tools',
     '  /tool group [name] [auto|on|off|inherit] [--project]   Manage session tool groups',
     '',
-    'Auto-thinning (off by default — enable with /settings autothin on):',
-    '  /tool autothin status                  Show current config + disabled counts',
-    '  /tool autothin candidates              Dry-run: list what WOULD be thinned',
-    '  /tool autothin apply                   Disable every candidate now',
-    '  /tool autothin undo                    Re-enable everything auto-thinned',
-    '  /tool autothin config <key> <value>    Tune enabled|applyOnBoot|idleDays|minInvocations|neverAutoThin',
-    '',
     'Modes:',
     '  simple   short prose / meta-only display',
     '  extend   full description / full preview (default)',
@@ -104,7 +97,6 @@ export function buildToolCommand(opts: SlashCommandContext): SlashCommand {
     '  /tool disable bash',
     '  /tool enable bash',
     '  /tool enable-all',
-    '  /tool autothin candidates',
   ].join('\n');
 
   function getCurrentTools(): ToolsConfig {
@@ -386,14 +378,34 @@ export function buildToolCommand(opts: SlashCommandContext): SlashCommand {
 
     return `${color.green('✓')} ${color.cyan(name)} disabled — removed from system prompt and tool registry.`;
   }
-  const {
-    persistDisabledWithMeta,
-    cmdAutoThinStatus,
-    cmdAutoThinCandidates,
-    cmdAutoThinApply,
-    cmdAutoThinUndo,
-    cmdAutoThinConfig,
-  } = createToolAutoThinCommands({ getCurrentTools, opts });
+
+  async function persistDisabledWithMeta(
+    names: string[],
+    metaDelta: Record<string, DisabledToolMeta>,
+  ): Promise<void> {
+    const current = getCurrentTools();
+    const nextMeta: Record<string, DisabledToolMeta> = { ...(current.disabledToolMeta ?? {}) };
+    for (const [name, entry] of Object.entries(metaDelta)) {
+      nextMeta[name] = entry;
+    }
+    if (!opts.paths) {
+      opts.configStore.update({
+        tools: { ...current, disabledTools: names, disabledToolMeta: nextMeta },
+      });
+      return;
+    }
+    await persistConfigSetting(
+      {
+        configStore: opts.configStore,
+        profileConfigPath: activeProfileConfigPath(opts.paths, opts.configStore.get()),
+        inProjectConfigPath: opts.paths.inProjectConfig,
+        vault: noOpVault,
+      },
+      (cfg) => {
+        cfg.tools = { ...(cfg.tools ?? {}), disabledTools: names, disabledToolMeta: nextMeta };
+      },
+    );
+  }
 
   /**
    * Apply the desc-mode change for `name` to the in-memory tool
@@ -509,36 +521,6 @@ export function buildToolCommand(opts: SlashCommandContext): SlashCommand {
       if (sub === 'enable-all') {
         try {
           return { message: await cmdEnableAll() };
-        } catch (err) {
-          return { message: `${color.red('Error')}: ${toErrorMessage(err)}` };
-        }
-      }
-
-      // autothin — stats-driven tool disable pipeline
-      if (sub === 'autothin' || sub === 'auto-thin') {
-        const action = (parts[1] ?? 'status').toLowerCase();
-        try {
-          switch (action) {
-            case 'status':
-              return { message: await cmdAutoThinStatus() };
-            case 'candidates':
-            case 'list':
-            case 'dry-run':
-            case 'dryrun':
-              return { message: await cmdAutoThinCandidates() };
-            case 'apply':
-              return { message: await cmdAutoThinApply() };
-            case 'undo':
-            case 'revert':
-              return { message: await cmdAutoThinUndo() };
-            case 'config':
-            case 'set':
-              return { message: await cmdAutoThinConfig(parts.slice(2).join(' ')) };
-            default:
-              return {
-                message: `${color.amber('Usage:')} /tool autothin <status|candidates|apply|undo|config>`,
-              };
-          }
         } catch (err) {
           return { message: `${color.red('Error')}: ${toErrorMessage(err)}` };
         }
