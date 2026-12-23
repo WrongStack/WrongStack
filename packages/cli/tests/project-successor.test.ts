@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { parseArgs, repeatedFlagValues } from '../src/arg-parser.js';
+import { BOOLEAN_FLAGS, parseArgs, repeatedFlagValues } from '../src/arg-parser.js';
 import { handleHelpVersionShortCircuit } from '../src/boot/short-circuit-flags.js';
 import {
   carriedLaunchFlags,
@@ -142,6 +142,25 @@ describe('launch flags of the next project', () => {
       ),
     ).toEqual([]);
     expect(carriedLaunchFlags(['--ask', 'q', '--', '--restricted'], '/first')).toEqual([]);
+  });
+
+  it('has a decision for every switch that turns something off', () => {
+    // Not limits on what the agent may do: display, start-up, recovery and the
+    // options of subcommands.
+    const unrelated = [
+      ...['no-banner', 'no-tui', 'no-menu', 'no-interactive', 'no-recovery', 'no-check'],
+      ...['no-models-refresh', 'no-tool-coach', 'no-llm', 'no-desktop', 'no-auto-update'],
+      ...['no-tools', 'no-diagnostics', 'no-browser', 'no-key', 'no-probe'],
+      'strict-port',
+      ...['no-vision', 'no-reasoning', 'no-streaming', 'no-json-mode'],
+    ];
+    const undecided = [...BOOLEAN_FLAGS].filter(
+      (flag) =>
+        /^(no|strict|safe|restrict)/.test(flag) &&
+        !RESTRICTING_FLAGS.includes(flag) &&
+        !unrelated.includes(flag),
+    );
+    expect(undecided).toEqual([]);
   });
 
   it('has a decision for every permission flag in the help', async () => {
