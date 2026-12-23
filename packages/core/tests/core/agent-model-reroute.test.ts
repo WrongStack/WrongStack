@@ -27,6 +27,7 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 const REROUTE = { requested: 'test-model', served: 'fallback-model', reason: 'flagged' };
 
@@ -46,6 +47,7 @@ class ReroutingProvider extends MockProvider {
 
 const dirs: string[] = [];
 afterEach(async () => {
+  await closeTrackedSessions();
   for (const d of dirs.splice(0)) await fs.rm(d, { recursive: true, force: true });
 });
 
@@ -65,7 +67,9 @@ async function buildAgent(provider: MockProvider) {
   const tools = new ToolRegistry();
   const events = new EventBus();
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
     provider,

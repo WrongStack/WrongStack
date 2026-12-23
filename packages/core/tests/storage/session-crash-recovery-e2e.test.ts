@@ -21,7 +21,7 @@
 import { appendFile, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { SessionEvent } from '@wrongstack/contracts/types/session';
+import type { SessionEvent, SessionWriter } from '@wrongstack/contracts/types/session';
 import { afterEach, describe, expect, it } from 'vitest';
 import { extractInterruptedTools, SessionRecovery } from '../../src/storage/session-recovery.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
@@ -29,11 +29,14 @@ import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
 
 const dirs: string[] = [];
-afterEach(async () =>
-  Promise.all(
+/** Writers of simulated dead processes: closed only once the test has finished. */
+const crashed: SessionWriter[] = [];
+afterEach(async () => {
+  for (const writer of crashed.splice(0)) await writer.close();
+  await Promise.all(
     dirs.splice(0).map((d) => removeProjectFixtureDirectory(d, { maxRetries: 5, retryDelay: 200 })),
-  ),
-);
+  );
+});
 
 async function tempDir(): Promise<string> {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'crash-recovery-'));
@@ -86,6 +89,7 @@ describe('crash recovery end-to-end', () => {
     const dir = await tempDir();
     const store = new DefaultSessionStore({ dir });
     const writer = await store.create({ id: 'cont', model: 'm', provider: 'p' });
+    crashed.push(writer);
     await writer.append({ type: 'user_input', ts: '2026-01-01T00:00:01.000Z', content: 'first' });
     await writer.writeInFlightMarker('iteration 0 / tool: bash');
     await writer.append({
@@ -250,6 +254,7 @@ describe('crash recovery of parallel tool calls', () => {
     const dir = await tempDir();
     const store = new DefaultSessionStore({ dir });
     const writer = await store.create({ id: 'par', model: 'm', provider: 'p' });
+    crashed.push(writer);
     await writer.append({ type: 'user_input', ts: '2026-01-01T00:00:01.000Z', content: 'go' });
     await writer.writeInFlightMarker('iteration 0 / tools: bash, read');
     await writer.append({

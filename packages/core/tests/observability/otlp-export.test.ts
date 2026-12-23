@@ -155,6 +155,7 @@ describe('a real turn at the collector', () => {
     const store = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
     cleanups.push(() => store.dispose());
     const session = await store.create({ id: '', model: 'm', provider: 'mock' });
+    cleanups.push(() => session.close());
     const context = new Context({
       systemPrompt: [{ type: 'text', text: 'test agent' }],
       provider,

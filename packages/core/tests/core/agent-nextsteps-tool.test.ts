@@ -29,6 +29,7 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 /**
  * Stand-in for `@wrongstack/tools`' `nextStepsTool`, which `core` cannot import
@@ -69,7 +70,9 @@ async function buildAgent(provider: MockProvider) {
   tools.register(nextStepsStub);
   const events = new EventBus();
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
@@ -122,6 +125,7 @@ describe('nextsteps tool → final assistant text (E2E)', () => {
     dirs = [];
   });
   afterEach(async () => {
+    await closeTrackedSessions();
     for (const d of dirs) await fs.rm(d, { recursive: true, force: true });
   });
 

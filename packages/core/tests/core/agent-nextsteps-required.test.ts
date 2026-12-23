@@ -30,9 +30,11 @@ import { DefaultConfigStore } from '../../src/storage/config-store.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { parseNextSteps } from '../../src/utils/next-steps.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 const dirs: string[] = [];
 afterEach(async () => {
+  await closeTrackedSessions();
   for (const d of dirs.splice(0)) await fs.rm(d, { recursive: true, force: true });
 });
 
@@ -64,7 +66,9 @@ async function buildAgent(
   const responses: ContentBlock[][] = [];
   events.on('provider.response', (e) => responses.push(e.content as ContentBlock[]));
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
     provider,

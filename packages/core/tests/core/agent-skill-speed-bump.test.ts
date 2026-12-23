@@ -34,6 +34,7 @@ import {
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider, type ScriptedResponse } from '../helpers/mock-provider.js';
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 import { createMockTool } from '../helpers/test-harness.js';
 
 function toolUse(id: string, name: string, input: Record<string, unknown> = {}): ScriptedResponse {
@@ -70,7 +71,9 @@ async function buildAgent(script: ScriptedResponse[]) {
 
   const provider = new MockProvider(script);
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
     provider,
@@ -118,6 +121,7 @@ function toolResults(provider: MockProvider): ToolResultBlock[] {
 describe('Agent.run Skill Companion speed bump', () => {
   const dirs: string[] = [];
   afterEach(async () => {
+    await closeTrackedSessions();
     for (const dir of dirs.splice(0)) {
       await removeProjectFixtureDirectory(dir, { maxRetries: 5, retryDelay: 50 });
     }

@@ -30,6 +30,7 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 const HEADER = '--- SAGE: related project knowledge (Memory Injector) ---';
 /** Long enough that appending it to any body overruns the 400-char preview. */
@@ -57,7 +58,9 @@ async function buildAgent(provider: MockProvider, extraTools: Tool[]) {
   for (const tool of extraTools) tools.register(tool);
   const events = new EventBus();
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test', provider: 'mock' }),
+  );
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'You are a test agent.' }],
@@ -136,6 +139,7 @@ beforeEach(() => {
   dirs = [];
 });
 afterEach(async () => {
+  await closeTrackedSessions();
   for (const dir of dirs) await fs.rm(dir, { recursive: true, force: true });
 });
 

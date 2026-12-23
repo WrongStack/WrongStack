@@ -38,6 +38,7 @@ import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
 
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 /** Provider that fails once, then serves a normal text response. */
 class RecoveringProvider extends MockProvider {
@@ -139,7 +140,9 @@ async function buildRecoveringAgent(
   const pipelines = createDefaultPipelines();
 
   const sessionStore = new DefaultSessionStore({ dir: sessionDir });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
@@ -179,6 +182,7 @@ async function buildRecoveringAgent(
 describe('agent-loop provider recovery → self_healing_retry journal entry', () => {
   let cleanupDirs: string[] = [];
   afterEach(async () => {
+    await closeTrackedSessions();
     for (const dir of cleanupDirs) {
       await removeProjectFixtureDirectory(dir, { maxRetries: 5, retryDelay: 50 });
     }

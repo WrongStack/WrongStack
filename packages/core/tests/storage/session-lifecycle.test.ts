@@ -3,8 +3,8 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DefaultSessionStore } from '../../src/index.js';
 import type { SessionEvent } from '../../src/index.js';
+import { DefaultSessionStore } from '../../src/index.js';
 
 /**
  * End-to-end session lifecycle: the full chain a real run exercises —
@@ -208,6 +208,9 @@ describe('session lifecycle end-to-end (JSONL chain)', () => {
     const data = await store.load(id);
     expect(data.messages).toHaveLength(1);
     expect(data.metadata.endedAt).toBeUndefined();
+
+    // Release the simulated dead writer's FileHandle only after the assertions.
+    await writer.close();
   });
 
   it('surfaces an interrupted-tool notice on resume when a tool_use had no result', async () => {

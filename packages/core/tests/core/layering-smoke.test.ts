@@ -18,6 +18,7 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 /**
  * Layering smoke test — verifies that the *minimum viable WrongStack*
@@ -34,6 +35,7 @@ describe('Layering: minimal core path', () => {
     tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-min-'));
   });
   afterEach(async () => {
+    await closeTrackedSessions();
     await fs.rm(tmp, { recursive: true, force: true });
   });
 
@@ -61,7 +63,9 @@ describe('Layering: minimal core path', () => {
     const pipelines = createDefaultPipelines();
 
     const sessionStore = new DefaultSessionStore({ dir: sessionDir });
-    const session = await sessionStore.create({ id: '', model: 'mock', provider: 'mock' });
+    const session = trackSession(
+      await sessionStore.create({ id: '', model: 'mock', provider: 'mock' }),
+    );
 
     const provider = new MockProvider([
       { content: [{ type: 'text', text: 'pong' }], stopReason: 'end_turn' },

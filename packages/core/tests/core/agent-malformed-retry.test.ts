@@ -32,6 +32,7 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 async function buildAgent(provider: MockProvider, extraTools: Tool[] = []) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-malformed-'));
@@ -56,7 +57,9 @@ async function buildAgent(provider: MockProvider, extraTools: Tool[] = []) {
   const pipelines = createDefaultPipelines();
 
   const sessionStore = new DefaultSessionStore({ dir: sessionDir });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
@@ -98,6 +101,7 @@ describe('malformed tool call → specific error feedback → model retry (E2E)'
     cleanupDirs = [];
   });
   afterEach(async () => {
+    await closeTrackedSessions();
     for (const d of cleanupDirs) await fs.rm(d, { recursive: true, force: true });
   });
 

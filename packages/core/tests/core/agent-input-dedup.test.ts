@@ -41,6 +41,7 @@ import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
 
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 /** ErrorHandler stub that never recovers — errors propagate out of the loop. */
 class NeverRetryErrorHandler implements ErrorHandler {
@@ -110,7 +111,9 @@ async function buildDedupAgent(provider: MockProvider): Promise<{ agent: Agent; 
   const pipelines = createDefaultPipelines();
 
   const sessionStore = new DefaultSessionStore({ dir: sessionDir });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
 
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
@@ -149,6 +152,7 @@ async function buildDedupAgent(provider: MockProvider): Promise<{ agent: Agent; 
 describe('Agent.run input-dedup burst window', { retry: 1 }, () => {
   let cleanupDirs: string[] = [];
   afterEach(async () => {
+    await closeTrackedSessions();
     for (const dir of cleanupDirs) {
       await removeProjectFixtureDirectory(dir, { maxRetries: 5, retryDelay: 50 });
     }

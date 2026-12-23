@@ -28,6 +28,7 @@ import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
 
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 async function buildAgent(sealed: boolean) {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-sealed-inbox-'));
@@ -47,7 +48,9 @@ async function buildAgent(sealed: boolean) {
 
   const provider = new MockProvider([{ content: [{ type: 'text', text: 'done' }] }]);
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test-model', provider: 'mock' }),
+  );
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test agent' }],
     provider,
@@ -88,6 +91,7 @@ async function buildAgent(sealed: boolean) {
 describe('Agent sealed inbox', () => {
   const dirs: string[] = [];
   afterEach(async () => {
+    await closeTrackedSessions();
     for (const dir of dirs.splice(0)) {
       await removeProjectFixtureDirectory(dir, { maxRetries: 5, retryDelay: 50 });
     }

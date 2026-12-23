@@ -28,9 +28,11 @@ import { DefaultPermissionPolicy } from '../../src/security/permission-policy.js
 import { DefaultSecretScrubber } from '../../src/security/secret-scrubber.js';
 import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 const dirs: string[] = [];
 afterEach(async () => {
+  await closeTrackedSessions();
   for (const dir of dirs.splice(0)) await fs.rm(dir, { recursive: true, force: true });
 });
 
@@ -64,7 +66,9 @@ async function buildAgent(provider: MockProvider, tools: Tool[], opts: { yolo: b
   for (const t of tools) registry.register(t);
   const events = new EventBus();
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'test', provider: 'mock' });
+  const session = trackSession(
+    await sessionStore.create({ id: '', model: 'test', provider: 'mock' }),
+  );
   const appendBatch = vi.spyOn(session, 'appendBatch');
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test' }],

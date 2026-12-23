@@ -53,6 +53,7 @@ import { DefaultSessionStore } from '../../src/storage/session-store.js';
 import { MockProvider } from '../helpers/mock-provider.js';
 
 import { removeProjectFixtureDirectory } from '../helpers/project-server-harness.js';
+import { closeTrackedSessions, trackSession } from '../helpers/session-writer.js';
 
 const dirs: string[] = [];
 const cleanups: Array<() => unknown> = [];
@@ -60,6 +61,7 @@ const cleanups: Array<() => unknown> = [];
 afterEach(async () => {
   for (const fn of cleanups.splice(0)) await fn();
   leaderDeliveryHub.reset();
+  await closeTrackedSessions();
   for (const d of dirs.splice(0)) {
     await removeProjectFixtureDirectory(d, { maxRetries: 10, retryDelay: 50 });
   }
@@ -88,7 +90,7 @@ async function buildAgent(
   for (const t of tools) registry.register(t);
   const events = new EventBus();
   const sessionStore = new DefaultSessionStore({ dir: path.join(tmp, 'sessions') });
-  const session = await sessionStore.create({ id: '', model: 'm', provider: 'mock' });
+  const session = trackSession(await sessionStore.create({ id: '', model: 'm', provider: 'mock' }));
   const ctx = new Context({
     systemPrompt: [{ type: 'text', text: 'test leader' }],
     provider,
