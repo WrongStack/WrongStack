@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.22 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.23 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.23',
+    date: '2026-12-23',
+    tagline: 'Clearer defaults and session warnings',
+    latest: true,
+    highlights: [
+      'New profiles start with YOLO and automatic continuation off',
+      'The CLI, TUI and WebUI warn when a session cannot be saved',
+      'A backslash followed by Enter adds a line to a TUI message across terminals',
+      'HQ groups Git worktrees with their main checkout',
+    ],
+  },
+  {
     version: '1.8.22',
     date: '2026-12-23',
     tagline: 'Projects that start again, clean project switches and settings that apply',
-    latest: true,
     highlights: [
       'Worktrees, projects with a removed project.json and rekeyed projects no longer stop with an identity mismatch',
       'Opening another project from the TUI starts it cleanly with its own settings, permissions, hooks, memory and skills',

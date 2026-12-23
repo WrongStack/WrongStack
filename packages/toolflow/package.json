@@ -1,6 +1,6 @@
 {
   "name": "@wrongstack/toolflow",
-  "version": "1.8.22",
+  "version": "1.8.23",
   "private": true,
   "license": "MIT",
   "description": "WrongStack ToolFlow runtime, QuickJS interpreter, and result presentation.",

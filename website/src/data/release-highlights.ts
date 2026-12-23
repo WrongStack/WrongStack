@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.22',
-  title: 'Every project opens, with its own settings',
+  version: '1.8.23',
+  title: 'Clearer defaults and session warnings',
   summary:
-    'Projects and worktrees that stopped with an identity mismatch start again. Opening another project from the terminal gives it its own settings, permissions and memory.',
+    'New profiles start with YOLO and automatic continuation off. The desktop guide explains each setting, and the CLI, TUI and WebUI warn when a session cannot be saved.',
   socialDescription:
-    'WrongStack 1.8.22 starts projects that stopped with an identity mismatch, opens another project cleanly from the terminal and makes saved settings apply.',
+    'WrongStack 1.8.23 starts new profiles with YOLO and automatic continuation off, warns when sessions cannot be saved and makes multiline input work across terminals.',
   cards: [
     {
-      title: 'Projects start again',
-      body: 'A second worktree, a removed project.json or a rekey no longer stops the start. Worktrees share the ID of the main checkout.',
+      title: 'New profile defaults',
+      body: 'YOLO and automatic continuation are off for new profiles. The desktop settings guide explains the options in plain language.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.22 notes',
+      linkLabel: 'Read 1.8.23 notes',
     },
     {
-      title: 'A clean project switch',
-      body: 'Use /project in the TUI. The other project opens in the same terminal with its own permission rules, hooks, memory and skills.',
+      title: 'Session warnings',
+      body: 'The CLI, TUI and WebUI tell you when WrongStack cannot save your session.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Settings that apply',
-      body: 'Saved settings that did nothing now work, and settings that nothing read are gone. Old config files keep loading.',
+      title: 'Multiline messages',
+      body: 'End a line with a backslash and press Enter to keep typing, even when your terminal treats Shift+Enter as Enter.',
       href: '/changelog',
-      linkLabel: 'Explore the settings',
+      linkLabel: 'Read about terminal input',
     },
   ],
 } as const;

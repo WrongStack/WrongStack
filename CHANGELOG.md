@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.23] — 2026-12-23
+
+### Changed
+
+- New profiles start with YOLO and automatic continuation off. Desktop settings now include a plain-language guide.
+- The CLI, TUI and WebUI warn when a session cannot be saved.
+
 ### Fixed
 
 - The TUI can add a line to a message in every terminal: end the line with `\` and press Enter. Alt+Enter does the same where the terminal passes it on; many terminals send Shift+Enter as plain Enter, which sent the unfinished message.
