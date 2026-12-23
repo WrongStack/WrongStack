@@ -28,6 +28,7 @@ export class SessionSwitch<Frame = unknown> {
   private target = '';
   private pending = false;
   private held: Frame | undefined;
+  private early: Frame[] = [];
 
   constructor(private readonly clock: SwitchClock = realClock) {}
 
@@ -62,11 +63,27 @@ export class SessionSwitch<Frame = unknown> {
     if (this.pending) this.held = frame;
   }
 
-  /** The awaited session arrived. */
-  settle(): void {
+  /**
+   * Whether `frame` must wait: another session's `session.start` during an open,
+   * or damage found while the awaited journal is read, which comes before it.
+   */
+  defers(type: string, sessionId: unknown, frame: Frame): boolean {
+    if (type === 'session.start' && !this.accepts(sessionId)) {
+      this.hold(frame);
+      return true;
+    }
+    if (type !== 'session.damaged' || !this.pending || !this.accepts(sessionId)) return false;
+    this.early.push(frame);
+    return true;
+  }
+
+  /** The awaited session arrived. Returns the frames that came too early for it. */
+  settle(): Frame[] {
+    const early = this.early;
     this.clock.clear(this.timer);
     this.timer = undefined;
     this.release();
+    return early;
   }
 
   /** Abandons a pending open (e.g. after an `error`). */
@@ -80,6 +97,7 @@ export class SessionSwitch<Frame = unknown> {
   private release(): Frame | undefined {
     const held = this.held;
     this.held = undefined;
+    this.early = [];
     this.target = '';
     this.pending = false;
     return held;

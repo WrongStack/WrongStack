@@ -33,6 +33,8 @@ describe('frame reducer table', () => {
         'provider.model_switched',
         'provider.models',
         'provider.retry',
+        'session.damaged',
+        'session.persistence',
         'session.run_state',
         'sessions.list',
         'sessions.status_update',

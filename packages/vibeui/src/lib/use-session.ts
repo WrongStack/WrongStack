@@ -197,10 +197,7 @@ export function useSession() {
         }
         if (held) handle(held);
       }
-      if (frame.type === 'session.start' && !pendingSwitch.current.accepts(p.sessionId)) {
-        pendingSwitch.current.hold(frame);
-        return;
-      }
+      if (pendingSwitch.current.defers(frame.type, p.sessionId, frame)) return;
       if (
         frame.type !== 'session.start' &&
         typeof p.sessionId === 'string' &&
@@ -289,7 +286,6 @@ export function useSession() {
         } catch {
           /* Optional preference. */
         }
-        pendingSwitch.current.settle();
         setReady(true);
         if (transition.current) {
           notice(`Active session changed: ${transition.current}`);
@@ -302,6 +298,7 @@ export function useSession() {
         send('session.subscribe', { sessionIds: [current.current.id] });
         send('sessions.list', { sessionId: current.current.id, limit: 30 });
         refreshWorkspace();
+        for (const early of pendingSwitch.current.settle()) handle(early);
       }
       if (frame.type === 'session.run_state' && !pendingSwitch.current.active) setReady(true);
       if (frame.type === 'provider.catalog') {

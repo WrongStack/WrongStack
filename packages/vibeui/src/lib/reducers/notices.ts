@@ -1,7 +1,16 @@
 import { parseAgentWatchNotice, parseAgentWatchSnapshot } from '@wrongstack/webui-protocol';
 import { text } from '../session-coercion';
-import { MAX_MESSAGES } from '../session-state';
+import { MAX_MESSAGES, type SessionState } from '../session-state';
 import type { FrameReducerTable } from './types';
+
+/** A warning about the journal: the notice bar for now, a transcript note for later. */
+const journalNotice = (state: SessionState, id: string, message: string): SessionState => ({
+  ...state,
+  notice: message,
+  messages: [...state.messages, { id, role: 'system' as const, text: message, final: true }].slice(
+    -MAX_MESSAGES,
+  ),
+});
 
 /** Review reports surface as a notice only when actionable and for this session. */
 export const noticeReducers: FrameReducerTable = {
@@ -13,6 +22,28 @@ export const noticeReducers: FrameReducerTable = {
       ...state,
       notice: text(p.message) || 'A review report is ready. Open WebUI to inspect it.',
     };
+  },
+  // The server reports the change once, not every failed write.
+  'session.persistence': (state, p) => {
+    if (typeof p.degraded !== 'boolean') return state;
+    return journalNotice(
+      state,
+      `session.persistence-${state.messages.length}-${p.degraded}`,
+      p.degraded
+        ? 'This conversation could not be saved. Check the free disk space. Recent messages may be missing when you open it again.'
+        : 'This conversation is being saved again. Its earlier history may be incomplete.',
+    );
+  },
+  // One read of a journal can report the same damage more than once.
+  'session.damaged': (state, p) => {
+    const detail = text(p.detail);
+    const message = detail
+      ? `This conversation's journal is damaged: ${detail}`
+      : "This conversation's journal is damaged.";
+    const id = `session.damaged-${detail}`;
+    return state.messages.some((entry) => entry.id === id)
+      ? state
+      : journalNotice(state, id, message);
   },
   // Every session's watches and timers; the strip keeps this session's own.
   'agent_watch.snapshot': (state, p) => ({ ...state, agentWatches: parseAgentWatchSnapshot(p) }),
