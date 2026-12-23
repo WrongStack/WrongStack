@@ -27,6 +27,7 @@ export function useControllerAppState({
     initialAgentsMonitorOpen: controllerProps.initialAgentsMonitorOpen,
     initialFleetChat: controllerProps.fleetStreamController?.mode,
     sessionsDir: controllerProps.sessionsDir,
+    getSettings: controllerProps.getSettings,
   });
   return { state, dispatch, layoutStore, liveTodos };
 }

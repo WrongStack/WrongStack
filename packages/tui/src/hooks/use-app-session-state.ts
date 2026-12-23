@@ -7,6 +7,7 @@ import {
 } from '../app-initial-state.js';
 import type { AppProps } from '../app-props.js';
 import { reducer } from '../app-reducer.js';
+import type { State } from '../app-state.js';
 import { LayoutStore } from '../layout-store.js';
 import { createLiveStreamDispatch, LiveStreamStore } from '../live-stream-store.js';
 
@@ -28,6 +29,28 @@ interface AppSessionStateOptions {
   initialAgentsMonitorOpen?: boolean | undefined;
   initialFleetChat?: FleetChatVerbosity | undefined;
   sessionsDir?: string | undefined;
+  getSettings?: AppProps['getSettings'];
+}
+
+/**
+ * Puts the saved values into the picker state. The prompt countdown, the diff
+ * summary limit and the refine panel read them from there, also when the
+ * picker was never opened.
+ */
+function withSavedSettings(state: State, getSettings: AppProps['getSettings']): State {
+  const saved = getSettings?.();
+  if (!saved) return state;
+  const picker = state.settingsPicker;
+  return {
+    ...state,
+    settingsPicker: {
+      ...picker,
+      preRefineSeconds: saved.preRefineSeconds ?? picker.preRefineSeconds,
+      multiDiffSummaryThreshold:
+        saved.multiDiffSummaryThreshold ?? picker.multiDiffSummaryThreshold,
+      enhanceLanguage: saved.enhanceLanguage ?? picker.enhanceLanguage,
+    },
+  };
 }
 
 export function useAppSessionState(options: AppSessionStateOptions) {
@@ -63,25 +86,28 @@ export function useAppSessionState(options: AppSessionStateOptions) {
   // Lazy initializer: an eager `createInitialState(...)` argument is rebuilt
   // and thrown away on every render of the root.
   const [state, rootDispatch] = useReducer(reducer, undefined, () =>
-    createInitialState({
-      banner: options.banner,
-      appVersion: options.appVersion,
-      provider: options.provider,
-      model: options.model,
-      cwd: options.agent.ctx.cwd,
-      family: options.family,
-      keyTail: options.keyTail,
-      sessionId: options.agent.ctx.session.id,
-      profile: options.profile,
-      profileConfigPath: options.profileConfigPath,
-      autonomyAgents: options.autonomyAgents,
-      restoredEntries,
-      restoredCheckpoints,
-      initialContextSnapshot,
-      enhanceEnabled: options.enhanceEnabled,
-      initialAgentsMonitorOpen: options.initialAgentsMonitorOpen,
-      initialFleetChat: options.initialFleetChat,
-    }),
+    withSavedSettings(
+      createInitialState({
+        banner: options.banner,
+        appVersion: options.appVersion,
+        provider: options.provider,
+        model: options.model,
+        cwd: options.agent.ctx.cwd,
+        family: options.family,
+        keyTail: options.keyTail,
+        sessionId: options.agent.ctx.session.id,
+        profile: options.profile,
+        profileConfigPath: options.profileConfigPath,
+        autonomyAgents: options.autonomyAgents,
+        restoredEntries,
+        restoredCheckpoints,
+        initialContextSnapshot,
+        enhanceEnabled: options.enhanceEnabled,
+        initialAgentsMonitorOpen: options.initialAgentsMonitorOpen,
+        initialFleetChat: options.initialFleetChat,
+      }),
+      options.getSettings,
+    ),
   );
   // Per-flush stream state (live tails, activity counters) sits beside the
   // root reducer; `dispatch` routes each action to whichever side owns it.
