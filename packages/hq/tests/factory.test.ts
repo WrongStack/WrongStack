@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -361,6 +362,44 @@ describe('HQ publisher factory env config', () => {
       expect(publisher?.project.projectName).toBe('Readable project name');
       publisher?.close();
     });
+  });
+
+  it('reports a linked worktree under the ID of its main checkout', async () => {
+    const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'hq-worktree-')));
+    const main = path.join(dir, 'main');
+    const worktree = path.join(dir, 'linked');
+    const git = (...args: string[]) =>
+      execFileSync(
+        'git',
+        [
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@example.invalid',
+          '-c',
+          'commit.gpgsign=false',
+        ].concat(args),
+        { cwd: main, stdio: 'pipe', windowsHide: true },
+      );
+    try {
+      await fs.mkdir(main);
+      git('init', '-q');
+      git('commit', '-q', '--allow-empty', '-m', 'first');
+      git('worktree', 'add', '-q', worktree);
+      const own = (await ensureProjectIdentity(worktree)).identity.projectId;
+      // Without a main ID the worktree's own file still counts.
+      expect(deriveHqProjectId(worktree)).toBe(own);
+      const shared = (await ensureProjectIdentity(main)).identity.projectId;
+      expect(shared).not.toBe(own);
+      expect(deriveHqProjectId(worktree)).toBe(shared);
+      expect(deriveHqProjectId(main)).toBe(shared);
+      // A damaged main file stops only the main checkout.
+      await fs.writeFile(path.join(main, '.wrongstack', 'project.json'), '{oops');
+      expect(() => deriveHqProjectId(main)).toThrow('Invalid JSON');
+      expect(deriveHqProjectId(worktree)).toBe(own);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    }
   });
 
   it('honors config hq.rawContent + hq.projectAlias in discovery mode', async () => {

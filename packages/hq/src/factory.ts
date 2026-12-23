@@ -5,7 +5,7 @@ import { hostname } from 'node:os';
 import { basename } from 'node:path';
 import type { HqClientConfig } from '@wrongstack/contracts/types/config';
 import type { Logger } from '@wrongstack/contracts/types/logger';
-import { readProjectIdentitySync } from '@wrongstack/core/utils';
+import { canonicalProjectRoot, readProjectIdentitySync } from '@wrongstack/core/utils';
 import {
   type HqAuthFile,
   hqAuthFilePath,
@@ -196,8 +196,24 @@ function stableMachineId(): string {
   return createHash('sha256').update(hostname()).digest('hex').slice(0, 12);
 }
 
+function readSharedIdentity(projectRoot: string): ReturnType<typeof readProjectIdentitySync> {
+  try {
+    const main = readProjectIdentitySync(canonicalProjectRoot(projectRoot));
+    if (main) return main;
+  } catch {
+    // A damaged main file must not take down a worktree with a sound one. For
+    // the main checkout itself the read below reports the same error.
+  }
+  return readProjectIdentitySync(projectRoot);
+}
+
+/**
+ * Linked worktrees share the main checkout's state, so its `project.json`
+ * decides, as at boot. A worktree can carry another ID of its own (releases up
+ * to 1.8.21 gave it one); HQ must not list that as a second project.
+ */
 export function deriveHqProjectId(projectRoot: string, projectAlias?: string): string {
-  const projectIdentity = readProjectIdentitySync(projectRoot);
+  const projectIdentity = readSharedIdentity(projectRoot);
   if (projectIdentity) return projectIdentity.projectId;
   const alias = projectAlias?.trim();
   if (!alias && projectRoot.startsWith('alias:')) {
