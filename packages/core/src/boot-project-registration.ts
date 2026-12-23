@@ -53,6 +53,10 @@ export function assertProjectRootOutsideStateDir(projectRoot: string, globalRoot
  * `meta.json` stays valid, and only then the booting checkout's own file counts:
  * recording whichever checkout booted last made the ID depend on boot order.
  *
+ * `fromMain` says whether the main checkout's file gave the ID. Records of
+ * releases up to 1.8.21 lack it: they may hold the ID of any linked worktree,
+ * also one that is gone by now, so only a marked record can prove a conflict.
+ *
  * @throws when an identity file exists but is malformed.
  */
 export async function readStateIdentity(
@@ -62,45 +66,30 @@ export async function readStateIdentity(
 ): Promise<{
   projectId?: string | undefined;
   main?: string | undefined;
-  own?: string | undefined;
+  recorded?: string | undefined;
+  fromMain: boolean;
 }> {
   const own = (await readProjectIdentity(checkoutRoot))?.projectId;
   const main = (await readProjectIdentity(identityRoot))?.projectId;
   const recorded = await readRecordedProjectId(paths.projectMeta, identityRoot);
-  return { projectId: main ?? recorded ?? own, main, own };
-}
-
-/**
- * Whether a linked worktree of the main checkout carries this ID. Releases up
- * to 1.8.21 gave a worktree its own ID and recorded it for the shared state.
- */
-export async function linkedWorktreeHasId(root: string, projectId: string): Promise<boolean> {
-  const admin = path.join(root, '.git', 'worktrees');
-  const names = await fs.readdir(admin).catch(() => []);
-  for (const name of names) {
-    try {
-      // `gitdir` names the worktree's `.git` file, relative to its own folder
-      // when Git was told to use relative paths.
-      const gitdir = (await fs.readFile(path.join(admin, name, 'gitdir'), 'utf8')).trim();
-      const checkout = path.dirname(path.resolve(admin, name, gitdir));
-      if ((await readProjectIdentity(checkout))?.projectId === projectId) return true;
-    } catch {
-      // A removed worktree or an unreadable identity proves nothing.
-    }
-  }
-  return false;
+  return {
+    projectId: main ?? recorded?.projectId ?? own,
+    main,
+    recorded: recorded?.projectId,
+    fromMain: recorded?.fromMain ?? false,
+  };
 }
 
 async function readRecordedProjectId(
   metaPath: string,
   identityRoot: string,
-): Promise<string | undefined> {
+): Promise<{ projectId: string; fromMain: boolean } | undefined> {
   try {
     const meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
     return meta.root === identityRoot &&
       typeof meta.projectId === 'string' &&
       isProjectId(meta.projectId)
-      ? meta.projectId
+      ? { projectId: meta.projectId, fromMain: meta.idFromMain === true }
       : undefined;
   } catch {
     return undefined;
@@ -111,6 +100,8 @@ export async function writeProjectMeta(
   paths: WstackPaths,
   projectRoot: string,
   projectId?: string,
+  /** The ID comes from the main checkout's own file; see `readStateIdentity`. */
+  idFromMain = false,
 ): Promise<void> {
   try {
     await fs.mkdir(paths.projectDir, { recursive: true });
@@ -118,7 +109,7 @@ export async function writeProjectMeta(
       hash: paths.projectHash,
       slug: paths.projectSlug,
       root: projectRoot,
-      ...(projectId ? { projectId } : {}),
+      ...(projectId ? { projectId, idFromMain } : {}),
       lastSeen: new Date().toISOString(),
     };
     await atomicWrite(paths.projectMeta, JSON.stringify(meta, null, 2));

@@ -153,10 +153,12 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   await fs.mkdir(wpaths.projectDir, { recursive: true });
   await fs.mkdir(wpaths.projectSessions, { recursive: true });
   let registeredProjectId: string | undefined;
+  let idFromMain = false;
   let identityReadable = true;
   try {
     const state = await readStateIdentity(wpaths, projectRoot, projectIdentityRoot);
     registeredProjectId = state.projectId;
+    idFromMain = state.main !== undefined || state.fromMain;
   } catch {
     // Malformed identity is reported by the HQ publisher; boot registration
     // still falls back to its historical path-scoped metadata.
@@ -171,7 +173,7 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   }
   // Preserve the last known identity on parse errors without losing first registration.
   if (identityReadable || !existsSync(wpaths.projectMeta)) {
-    await writeProjectMeta(wpaths, projectIdentityRoot, registeredProjectId);
+    await writeProjectMeta(wpaths, projectIdentityRoot, registeredProjectId, idFromMain);
   }
   await registerProjectInManifest(
     wpaths,
@@ -312,14 +314,15 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
 
   let committedProjectId: string | undefined;
   try {
-    committedProjectId = (await readStateIdentity(wpaths, projectRoot, projectIdentityRoot))
-      .projectId;
+    const state = await readStateIdentity(wpaths, projectRoot, projectIdentityRoot);
+    committedProjectId = state.projectId;
+    idFromMain = state.main !== undefined || state.fromMain;
   } catch {
     // The HQ publisher reports malformed identity files when it tries to use
     // them. Local boot state remains available so the user can repair/rekey.
   }
   if (committedProjectId !== registeredProjectId) {
-    await writeProjectMeta(wpaths, projectIdentityRoot, committedProjectId);
+    await writeProjectMeta(wpaths, projectIdentityRoot, committedProjectId, idFromMain);
     await registerProjectInManifest(
       wpaths,
       projectIdentityRoot,

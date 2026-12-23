@@ -117,6 +117,31 @@ it('starts the main checkout when an older release recorded the ID of a worktree
   expect([fileId(main), recordedId()]).toEqual([id, id]);
 });
 
+it('starts the main checkout after the worktree with the recorded ID is gone', async () => {
+  await boot(main);
+  const id = fileId(main);
+  const other = createProjectId();
+  // What releases up to 1.8.21 wrote: no `idFromMain`.
+  fs.writeFileSync(metaPath(), JSON.stringify({ root: main, projectId: other }));
+  git(main, 'worktree', 'remove', '--force', worktree);
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  await boot(main);
+  const told = stderr.mock.calls.map(([text]) => String(text)).join('');
+  stderr.mockRestore();
+  expect([fileId(main), recordedId()]).toEqual([id, id]);
+  expect(told).toContain(other);
+  expect(told).toContain(id);
+});
+
+it('takes a committed ID that reaches the main checkout after a worktree started', async () => {
+  await boot(worktree);
+  const committed = createProjectId();
+  writeId(main, committed);
+  await boot(main);
+  await boot(worktree);
+  expect([fileId(main), recordedId()]).toEqual([committed, committed]);
+});
+
 it('stops on two different IDs, keeps the record and names the way out', async () => {
   await boot(main);
   const recorded = recordedId();

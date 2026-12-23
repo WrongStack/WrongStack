@@ -6,7 +6,7 @@ import {
   SQLITE_MAILBOX_FILE,
 } from '@wrongstack/persistence';
 import pkg from '../package.json' with { type: 'json' };
-import { linkedWorktreeHasId, readStateIdentity } from './boot-project-registration.js';
+import { readStateIdentity } from './boot-project-registration.js';
 import { satisfies } from './plugin/loader-semver.js';
 import { inspect, migrateProjectState, projectStateFiles } from './project-state-migration.js';
 import { withFileLock } from './utils/atomic-write.js';
@@ -44,25 +44,21 @@ export async function upgradeProjectState(
           `Project state identity mismatch: ${meta} belongs to ${previous.root}, not to ${root}`,
         );
       }
-      // Only two IDs that both exist can conflict. A worktree or a cleaned
-      // checkout has no project.json yet. Older releases recorded the ID of the
-      // checkout that started last, so the ID of any linked worktree is accepted.
-      const { main, own } = await readStateIdentity(paths, checkoutRoot, root);
-      const recorded = previous.projectId;
-      if (
-        main &&
-        recorded &&
-        recorded !== main &&
-        recorded !== own &&
-        !(await linkedWorktreeHasId(root, recorded))
-      ) {
+      // Only two IDs of the main checkout itself can conflict. A worktree or a
+      // cleaned checkout has no project.json yet, and an ID that did not come
+      // from the main checkout gives way to the one that does.
+      const { main, recorded, fromMain } = await readStateIdentity(paths, checkoutRoot, root);
+      if (main && recorded && recorded !== main) {
         const file = projectIdentityPath(root);
-        throw new Error(
-          `Project state identity mismatch: ${file} has ${main}, but the saved state belongs to ${recorded}.\n` +
-            `  Same project, new ID: set "projectId" in ${meta} to ${main}.\n` +
-            `  Same project, old ID: delete ${file}; the next start restores ${recorded}.\n` +
-            `  Another project: move ${home} away; it holds that project's sessions and data.`,
-        );
+        if (fromMain) {
+          throw new Error(
+            `Project state identity mismatch: ${file} has ${main}, but the saved state belongs to ${recorded}.\n` +
+              `  Same project, new ID: set "projectId" in ${meta} to ${main}.\n` +
+              `  Same project, old ID: delete ${file}; the next start restores ${recorded}.\n` +
+              `  Another project: move ${home} away; it holds that project's sessions and data.`,
+          );
+        }
+        writeErr(`[wstack] Project ID ${recorded} replaced by ${main} from ${file}\n`);
       }
       if (!projectStateFiles(home, SQLITE_MAILBOX_FILE).length) return;
       try {

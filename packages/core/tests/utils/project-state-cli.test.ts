@@ -186,7 +186,7 @@ it('never publishes unignored, wrong-project or corrupt upgrade data', async () 
     fs.writeFileSync(identity, JSON.stringify({ version: 1, projectId: createProjectId() }));
     fs.writeFileSync(
       paths.projectMeta,
-      JSON.stringify({ root: f.root, projectId: createProjectId() }),
+      JSON.stringify({ root: f.root, projectId: createProjectId(), idFromMain: true }),
     );
     fs.writeFileSync(path.join(f.home, 'memory.md'), 'original');
     await expect(attempt()).rejects.toThrow(/identity mismatch/);

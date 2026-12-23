@@ -131,7 +131,10 @@ async function recordRekey(projectRoot: string, projectId: string): Promise<void
     const { projectMeta } = resolveWstackPaths({ projectRoot });
     const meta = JSON.parse(await fsPromises.readFile(projectMeta, 'utf8'));
     if (meta.root !== root) return;
-    await atomicWrite(projectMeta, JSON.stringify({ ...meta, projectId }, null, 2));
+    await atomicWrite(
+      projectMeta,
+      JSON.stringify({ ...meta, projectId, idFromMain: main !== undefined }, null, 2),
+    );
   } catch {
     // Never started here, or unreadable: boot reports a real mismatch.
   }
