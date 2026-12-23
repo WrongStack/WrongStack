@@ -8,14 +8,13 @@
  * with the repository's credentials, so these properties need a test rather
  * than a memory.
  *
- * The assertions are deliberately textual. Adding a YAML parser dependency to
- * assert on two files is a worse trade than matching the exact strings the
- * controls consist of, and a textual match fails loudly on reformatting rather
- * than silently accepting a restructured file.
+ * Text checks pin individual lines across workflows. Use Core's existing YAML
+ * parser where nesting matters, such as trigger filters and job permissions.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { workspaceMemberDirs } from '../../../../scripts/lib/publishable-packages.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../../..');
@@ -99,6 +98,108 @@ describe('every workflow (WS-041 / WS-042)', () => {
   });
 });
 
+describe('pull request verification', () => {
+  it('runs on every PR without triggering the full manual pipeline', () => {
+    expect(workflowFiles()).toContain('pr-checks.yml');
+    const pr = parse(read('pr-checks.yml'));
+    expect(pr.on).toEqual({ pull_request: null });
+    expect(pr.concurrency['cancel-in-progress']).toBe(true);
+    expect(pr.concurrency.group).toContain('github.event.pull_request.number');
+    expect(parse(read('ci.yml')).on).toEqual({ workflow_dispatch: null });
+  });
+
+  it('keeps checks mandatory and runs with read-only access on a hosted runner', () => {
+    expect(workflowFiles()).toContain('pr-checks.yml');
+    const pr = parse(read('pr-checks.yml'));
+    expect(pr.permissions).toEqual({ contents: 'read' });
+    const job = pr.jobs.verify;
+    expect(job['runs-on']).toBe('ubuntu-latest');
+    expect(job['timeout-minutes']).toBeGreaterThan(0);
+    expect(job.permissions).toBeUndefined();
+    for (const entry of [job, ...job.steps]) {
+      expect(entry.if).toBeUndefined();
+      expect(entry['continue-on-error']).toBeUndefined();
+    }
+    const commands = job.steps.map((step: { run?: string }) => step.run);
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        'bun install --frozen-lockfile --ignore-scripts',
+        'bun run biome lint .',
+        'bun run check:core-layers',
+        'bun run check:adr-behavior',
+        expect.stringContaining('documented-defaults.test.ts'),
+        'bun run check:action-pins',
+        'bun run setup:native',
+        'bun run typecheck',
+        expect.stringContaining('--changed="$BASE_SHA"'),
+        expect.stringMatching(/^bun --bun run vitest run .*workflow-hardening\.test\.ts/),
+      ]),
+    );
+  });
+});
+
+describe('dependency audit workflow', () => {
+  const audit = parse(read('audit.yml'));
+  const job = audit.jobs.audit;
+  const steps = job.steps;
+
+  it('runs weekly, on demand and on dependency changes in PRs and main pushes', () => {
+    const paths = [
+      'package.json',
+      'bun.lock',
+      'bunfig.toml',
+      'pnpm-workspace.yaml',
+      'apps/*/package.json',
+      'packages/*/package.json',
+      'website/package.json',
+      'website/package-lock.json',
+      'patches/**',
+      'scripts/audit-dependencies.mjs',
+      'scripts/check-audit-suppressions.mjs',
+      '.github/workflows/audit.yml',
+    ];
+    expect(audit.on).toEqual({
+      schedule: [{ cron: '23 3 * * 1' }],
+      workflow_dispatch: null,
+      push: { branches: ['main'], paths },
+      pull_request: { paths },
+    });
+  });
+
+  it('checks PR suppressions against the base before either blocking lockfile check', () => {
+    expect(audit.permissions).toEqual({ contents: 'read' });
+    expect(job.permissions).toBeUndefined();
+    expect(job['runs-on']).toBe('ubuntu-latest');
+    expect(job.if).toBeUndefined();
+    const checkout = steps.find((s: { uses?: string }) => s.uses?.startsWith('actions/checkout@'));
+    expect(checkout.with).toMatchObject({ 'fetch-depth': 0, 'persist-credentials': false });
+    const guard = steps.find(
+      (s: { if?: string }) => s.if === "github.event_name == 'pull_request'",
+    );
+    expect(guard.env.BASE_SHA).toBe('${{ github.event.pull_request.base.sha }}');
+    expect(guard.run).toContain('git show "$BASE_SHA:pnpm-workspace.yaml"');
+    expect(guard.run.trim().split('\n').at(-1)).toBe(
+      'bun scripts/check-audit-suppressions.mjs /tmp/base-workspace.yaml pnpm-workspace.yaml',
+    );
+    const root = steps.find(
+      (s: { run?: string }) => s.run === 'bun scripts/audit-dependencies.mjs --audit-level high',
+    );
+    const website = steps.find(
+      (s: { 'working-directory'?: string }) => s['working-directory'] === 'website',
+    );
+    expect(website?.run).toBe('npm audit --audit-level=high --workspaces=false');
+    expect(steps.indexOf(checkout)).toBeLessThan(steps.indexOf(guard));
+    for (const check of [root, website]) {
+      expect(steps.indexOf(check)).toBeGreaterThan(steps.indexOf(guard));
+      expect(check.if).toBeUndefined();
+    }
+    for (const entry of [job, ...steps]) {
+      expect(entry['continue-on-error']).toBeUndefined();
+      expect(entry.run ?? '').not.toMatch(/\b(?:bun|npm|pnpm) (?:install|ci)\b/);
+    }
+  });
+});
+
 describe('release workflow (WS-040)', () => {
   const release = () => read('release.yml');
 
@@ -107,7 +208,9 @@ describe('release workflow (WS-040)', () => {
   });
 
   it('publishes only from tag pushes, the event the standalone updater trusts', () => {
-    const triggers = withoutComments(release()).split(/^on:\r?\n/m)[1]?.split(/^\S/m)[0];
+    const triggers = withoutComments(release())
+      .split(/^on:\r?\n/m)[1]
+      ?.split(/^\S/m)[0];
     expect(triggers?.trimEnd()).toMatch(/^ {2}push:\r?\n {4}tags: \[(['"])v\*\.\*\.\*\1\]$/);
   });
 

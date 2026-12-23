@@ -1,0 +1,46 @@
+name: PR checks
+
+# Check the proposed merge. Full CI and release workflows stay separate.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+          # Include the merge commit's first parent for Vitest --changed.
+          fetch-depth: 2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run check:action-pins
+      - run: bun run biome lint .
+      - run: bun run check:core-layers
+      - run: bun run setup:native
+      # The root typecheck builds workspace declarations before checking types.
+      - run: bun run typecheck
+      - name: Workflow and package contracts (all PRs)
+        run: bun --bun run vitest run packages/core/tests/architecture/workflow-hardening.test.ts packages/core/tests/architecture/package-boundaries.test.ts packages/core/tests/architecture/documented-defaults.test.ts --maxWorkers=2
+      - name: Behavioral architecture contracts
+        run: bun run check:adr-behavior
+      # A docs-only PR may have no related tests. The contracts above always run.
+      - name: Related tests (root and WebUI)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bun --bun run vitest run --changed="$BASE_SHA" --passWithNoTests --maxWorkers=2
+          cd packages/webui
+          bun --bun run vitest run --changed="$BASE_SHA" --passWithNoTests --maxWorkers=2

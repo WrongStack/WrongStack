@@ -87,6 +87,8 @@
     "check:lint-warnings": "bun scripts/check-lint-warnings.mjs",
     "check:build-manifest": "bun scripts/check-build-lineage.mjs --verify .reports/build-artifact-manifest.json",
     "write:build-manifest": "bun scripts/check-build-lineage.mjs --write .reports/build-artifact-manifest.json",
+    "check:adr-behavior": "bun --bun run vitest run packages/core/tests/core/agent-turn-end-guard.test.ts packages/core/tests/core/architecture-decision-checks.test.ts packages/kanban/tests/companion-policy.test.ts packages/cli/tests/per-subcommand-help.test.ts packages/cli/tests/bench-run-help.test.ts packages/cli/tests/models-add-help.test.ts packages/primitives/tests/regex-ambiguity.test.ts packages/telegram/tests/unit/bot-coverage-completion.test.ts --maxWorkers=2",
+    "report:complexity": "bun scripts/report-complexity.ts",
     "check:architecture": "bun scripts/snapshot-core-public-api.mjs && bun scripts/check-architecture-health.mjs && bun scripts/check-core-layers.mjs",
     "check:architecture:sync": "bun scripts/snapshot-core-public-api.mjs --write && bun scripts/check-architecture-health.mjs --write-hotspot-baseline --report-only && bun scripts/check-core-layers.mjs --write",
     "check:core-layers": "bun scripts/check-core-layers.mjs",

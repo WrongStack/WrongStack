@@ -10,8 +10,42 @@
 name: Dependency Audit
 
 on:
-  # Manual only: pushes / PRs / schedules never start this workflow.
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
+      - 'pnpm-workspace.yaml'
+      - 'apps/*/package.json'
+      - 'packages/*/package.json'
+      - 'website/package.json'
+      - 'website/package-lock.json'
+      - 'patches/**'
+      - 'scripts/audit-dependencies.mjs'
+      - 'scripts/check-audit-suppressions.mjs'
+      - '.github/workflows/audit.yml'
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
+      - 'pnpm-workspace.yaml'
+      - 'apps/*/package.json'
+      - 'packages/*/package.json'
+      - 'website/package.json'
+      - 'website/package-lock.json'
+      - 'patches/**'
+      - 'scripts/audit-dependencies.mjs'
+      - 'scripts/check-audit-suppressions.mjs'
+      - '.github/workflows/audit.yml'
+  schedule:
+    - cron: '23 3 * * 1' # Mondays at 03:23 UTC
   workflow_dispatch:
+
+concurrency:
+  group: dependency-audit-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -20,6 +54,7 @@ jobs:
   audit:
     name: bun scripts/audit-dependencies.mjs (high+)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -70,4 +105,5 @@ jobs:
       # actually deploys the website is covered by the same gate (npm audit
       # reads the lockfile directly; no install step).
       - name: Audit website lockfile (npm, high and above fail the build)
-        run: bun scripts/audit-dependencies.mjs --audit-level high
+        working-directory: website
+        run: npm audit --audit-level=high --workspaces=false

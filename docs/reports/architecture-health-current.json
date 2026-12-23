@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T16:26:42.479Z",
+  "generatedAt": "2026-12-23T16:28:23.733Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7111,
+    "testFiles": 7112,
     "sourceLines": 1454066,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 675,
-      "testFiles": 901,
+      "testFiles": 902,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 901
+          "testFiles": 902
         }
       ]
     },
@@ -13355,6 +13355,12 @@
       },
       {
         "file": "packages/core/tests/architecture/external-star-reexport.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/architecture/function-complexity.test.ts",
         "projects": [
           "root-node"
         ]
