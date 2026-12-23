@@ -13,14 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- New profiles start with YOLO and automatic continuation off. Desktop settings now include a plain-language guide.
-- The CLI, TUI and WebUI warn when a session cannot be saved.
+- New profiles start with YOLO and automatic continuation off: WrongStack asks before commands and file writes, and waits for you after each turn. Both used to be on. Choices already saved in a profile stay as they are; a profile that never saved one gets the new default. Turn them on with `--yolo` and `--autonomy`, at the launch questions, or in Settings.
+- Desktop settings now include a plain-language guide.
+- The CLI, TUI and WebUI warn when a session cannot be saved, and say when saving works again.
 
 ### Fixed
 
 - The TUI can add a line to a message in every terminal: end the line with `\` and press Enter. Alt+Enter does the same where the terminal passes it on; many terminals send Shift+Enter as plain Enter, which sent the unfinished message.
 - HQ shows a Git worktree under the project of its main checkout, also when the worktree carries a project ID of its own.
 - The TUI starts with the saved refine countdown, multi-diff summary limit and refine language. The countdown was always 3 s, and changing any other setting wrote that 3 over the saved value.
+- TUI: resuming, forking and switching project can no longer start twice from quick key presses, and a resume that was replaced by another no longer ends the terminal.
+- `wstack bench run --resume` refuses a run whose model list or number of planned attempts changed.
 
 ## [1.8.22] — 2026-12-23
 
