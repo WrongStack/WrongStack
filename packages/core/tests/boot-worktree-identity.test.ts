@@ -107,6 +107,16 @@ it('repairs a record that an older release took from the worktree', async () => 
   await boot(main);
 });
 
+it('starts the main checkout when an older release recorded the ID of a worktree', async () => {
+  await boot(main);
+  const id = fileId(main);
+  const other = createProjectId();
+  writeId(worktree, other);
+  fs.writeFileSync(metaPath(), JSON.stringify({ root: main, projectId: other }));
+  await boot(main);
+  expect([fileId(main), recordedId()]).toEqual([id, id]);
+});
+
 it('stops on two different IDs, keeps the record and names the way out', async () => {
   await boot(main);
   const recorded = recordedId();

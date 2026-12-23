@@ -6,7 +6,7 @@ import {
   SQLITE_MAILBOX_FILE,
 } from '@wrongstack/persistence';
 import pkg from '../package.json' with { type: 'json' };
-import { readStateIdentity } from './boot-project-registration.js';
+import { linkedWorktreeHasId, readStateIdentity } from './boot-project-registration.js';
 import { satisfies } from './plugin/loader-semver.js';
 import { inspect, migrateProjectState, projectStateFiles } from './project-state-migration.js';
 import { withFileLock } from './utils/atomic-write.js';
@@ -46,10 +46,16 @@ export async function upgradeProjectState(
       }
       // Only two IDs that both exist can conflict. A worktree or a cleaned
       // checkout has no project.json yet. Older releases recorded the ID of the
-      // checkout that started last, so the worktree's own ID is accepted too.
+      // checkout that started last, so the ID of any linked worktree is accepted.
       const { main, own } = await readStateIdentity(paths, checkoutRoot, root);
       const recorded = previous.projectId;
-      if (main && recorded && recorded !== main && recorded !== own) {
+      if (
+        main &&
+        recorded &&
+        recorded !== main &&
+        recorded !== own &&
+        !(await linkedWorktreeHasId(root, recorded))
+      ) {
         const file = projectIdentityPath(root);
         throw new Error(
           `Project state identity mismatch: ${file} has ${main}, but the saved state belongs to ${recorded}.\n` +

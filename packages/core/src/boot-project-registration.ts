@@ -70,6 +70,27 @@ export async function readStateIdentity(
   return { projectId: main ?? recorded ?? own, main, own };
 }
 
+/**
+ * Whether a linked worktree of the main checkout carries this ID. Releases up
+ * to 1.8.21 gave a worktree its own ID and recorded it for the shared state.
+ */
+export async function linkedWorktreeHasId(root: string, projectId: string): Promise<boolean> {
+  const admin = path.join(root, '.git', 'worktrees');
+  const names = await fs.readdir(admin).catch(() => []);
+  for (const name of names) {
+    try {
+      // `gitdir` names the worktree's `.git` file, relative to its own folder
+      // when Git was told to use relative paths.
+      const gitdir = (await fs.readFile(path.join(admin, name, 'gitdir'), 'utf8')).trim();
+      const checkout = path.dirname(path.resolve(admin, name, gitdir));
+      if ((await readProjectIdentity(checkout))?.projectId === projectId) return true;
+    } catch {
+      // A removed worktree or an unreadable identity proves nothing.
+    }
+  }
+  return false;
+}
+
 async function readRecordedProjectId(
   metaPath: string,
   identityRoot: string,
