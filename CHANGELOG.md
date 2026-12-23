@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: a project that fails to open prints the command that takes you back.
 - TUI: leaving records the end of the session again, so the next start no longer says the session never closed its log; results of reviews that finish late are kept too.
 - A second worktree of a project, a project whose `.wrongstack/project.json` was removed, and a project after `wstack project rekey` start again instead of stopping with "Project state identity mismatch". Worktrees now share the main checkout's project ID, and a removed file gets the same ID back.
+- A project starts again when the worktree whose project ID was recorded for it has since been removed. The main checkout's ID replaces that record, and the start prints both IDs.
 
 ## [1.8.21] — 2026-12-22
 
