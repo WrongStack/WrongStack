@@ -84,16 +84,17 @@ it('replaces the old project history and repaints the banner after a committed s
   }
 });
 
-it.each([null, 'Target unavailable'])(
-  'serializes in-place F1 switches and reports the result: %s',
+it.each([null, 'Target unavailable', { restart: true } as const])(
+  'serializes F1 switches and reports the result: %j',
   async (error) => {
     const state = createTestState();
     state.projectPicker.open = true;
     state.projectPicker.items = [{ key: 'target', label: 'Target project', kind: 'project' }];
-    let finish!: (error: string | null) => void;
+    type Result = string | null | { restart: true };
+    let finish!: (result: Result) => void;
     const onProjectSelect = vi.fn(
       () =>
-        new Promise<string | null>((resolve) => {
+        new Promise<Result>((resolve) => {
           finish = resolve;
         }),
     );
@@ -127,6 +128,11 @@ it.each([null, 'Target unavailable'])(
       expect(onProjectSelect).toHaveBeenCalledOnce();
       finish(error);
       await settle();
+      if (typeof error === 'object' && error) {
+        expect(requestExit).toHaveBeenCalledWith(0);
+        expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'addEntry' }));
+        return;
+      }
       expect(requestExit).not.toHaveBeenCalled();
       if (error) {
         expect(dispatch).toHaveBeenCalledWith({

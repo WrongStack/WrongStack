@@ -64,7 +64,7 @@ export function useGitSessionStatus({
   const previousBranchRef = useRef<{ branch: string; detached: boolean } | null>(null);
 
   const gitHidden = hiddenItems.includes('git');
-  // `/project` switches in place: it reassigns `agent.ctx.cwd` without a new
+  // Resuming a worktree session switches in place: it reassigns `agent.ctx.cwd` without a new
   // `ctx` or a remount. Keying the poll on the cwd re-points the watcher, and
   // a branch seen in another repository is no baseline for a "switch".
   const cwd = agent.ctx.cwd;

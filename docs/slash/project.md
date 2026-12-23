@@ -19,16 +19,19 @@ Alias: `/projects`.
 | `/project add <path> [name]` | Register a project. |
 | `/project rename <slug> <name>` | Rename a project. |
 | `/project remove <slug>` | Remove a project from the registry (files untouched). |
-| `/project switch <dir> [--name <n>]` | Spawn wstack in the target directory. |
+| `/project switch <dir> [--name <n>]` | Open the target directory in this terminal. |
 | `/project switch --interactive` / `-i` | Open the picker explicitly. |
 
 ## What "switch" does
 
-Selecting a project stops the running agents and spawns a **fresh wstack
-session** in the selected project directory (the same exit-42 respawn path
-the F1 project switcher uses). The current session stays open until the
-handoff completes — the spawned successor deliberately detaches so it
-survives the parent exiting.
+In the TUI, switching to another project closes the current session and opens
+a **fresh wstack session** in the selected directory, in the same terminal.
+The F1 project picker does the same. The new session starts with the settings,
+permission rules, hooks, MCP servers, memory and skills of its own project.
+
+While subagents or an autonomy engine run, the command asks to stop them first.
+While the agent itself works, the switch is refused. The process of the first
+session stays idle behind the new one until you exit, then the shell returns.
 
 ## Examples
 

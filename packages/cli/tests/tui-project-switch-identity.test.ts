@@ -39,7 +39,11 @@ vi.mock('@wrongstack/core/agent', async (original) => {
   };
 });
 
-import { runningProjectWork, switchProjectInPlace } from '../src/boot/tui-project-switch.js';
+import {
+  leaveForProject,
+  runningProjectWork,
+  switchProjectInPlace,
+} from '../src/boot/tui-project-switch.js';
 
 function writer(id: string) {
   return {
@@ -93,7 +97,6 @@ describe('TUI project switch identity', () => {
       activeSessionStore: {},
       activateSessionIdentity,
       detachActiveTodosCheckpoint: vi.fn(),
-      pendingProjectSwitch: null,
       autonomousCoordinator: null,
       coordinatorRun: null,
       coordinatorEvents: new Set(),
@@ -243,6 +246,23 @@ describe('TUI project switch identity', () => {
     expect(h.context.session).toBe(h.oldWriter);
     expect(h.activateSessionIdentity).toHaveBeenLastCalledWith(h.oldWriter.id, expect.anything());
     expect(mocks.delete).toHaveBeenCalledWith(h.nextWriter.id);
+  });
+
+  it('leaves for another project only when nothing runs here', async () => {
+    const h = makeHarness();
+    const leave = (target = targetRoot) =>
+      leaveForProject(h.switchContext as never, target, 'Target Project');
+    await expect(leave(path.join(root, 'missing'))).resolves.toContain('not a directory');
+    h.switchContext.runningWork.mockReturnValueOnce('1 subagent(s)');
+    await expect(leave()).resolves.toContain('1 subagent(s)');
+    Object.assign(h.context, { activeRunSessionId: 'sess_old' });
+    await expect(leave()).resolves.toContain('the agent is working');
+    Object.assign(h.context, { activeRunSessionId: undefined });
+    await expect(leave()).resolves.toEqual({ restart: true });
+    // Nothing of this process moves; a new one boots in the project.
+    expect(h.context.session).toBe(h.oldWriter);
+    expect(h.context.projectRoot).not.toBe(targetRoot);
+    expect(process.cwd()).toBe(originalCwd);
   });
 
   it('names the work that still runs', () => {

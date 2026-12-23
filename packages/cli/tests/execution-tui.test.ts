@@ -1,14 +1,36 @@
+import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExecuteDeps } from '../src/execute-deps.js';
 import { type ExecutionTuiLocals, runExecutionTui } from '../src/execution-tui.js';
+import { switchInPlace } from '../src/services/in-place-project-switch.js';
 
-// The terminal renderer is the boundary: all option construction and cleanup run for real.
-const terminal = vi.hoisted(() => ({ run: vi.fn() }));
+const terminal = vi.hoisted(() => ({
+  run: vi.fn(),
+  inPlace: vi.fn(),
+  leave: vi.fn(),
+  resume: vi.fn(),
+  worktrees: vi.fn(),
+}));
 vi.mock('../src/boot/dispatch-tui.js', () => ({ runTuiDispatch: terminal.run }));
+vi.mock('../src/boot/tui-project-switch.js', () => ({
+  switchProjectInPlace: terminal.inPlace,
+  leaveForProject: terminal.leave,
+}));
+vi.mock('../src/tui-resume-callback.js', () => ({
+  createTuiResumeCallback: () => terminal.resume,
+}));
+vi.mock('../src/boot/tui-live-sessions.js', () => ({ getLiveSessions: async () => [] }));
+vi.mock('@wrongstack/worktree', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@wrongstack/worktree')>()),
+  listGitWorktrees: terminal.worktrees,
+}));
 
 beforeEach(() => {
+  vi.clearAllMocks();
   terminal.run.mockReset();
+  terminal.inPlace.mockResolvedValue(null);
+  terminal.leave.mockResolvedValue({ restart: true });
 });
 
 function fixture() {
@@ -43,6 +65,61 @@ function fixture() {
 }
 
 describe('interactive execution host', () => {
+  it('switches equivalent project paths in place without exiting', async () => {
+    const { deps, local } = fixture();
+    terminal.run.mockImplementation(async () => {
+      const result = await switchInPlace('project/subdir/..', 'Current');
+      expect(result?.message).toContain('Switched project: Current');
+      expect(result?.exit).toBeUndefined();
+      return 0;
+    });
+    await runExecutionTui(deps, local);
+    expect(terminal.inPlace).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Object),
+      path.resolve('project'),
+      'Current',
+    );
+    expect(terminal.leave).not.toHaveBeenCalled();
+  });
+
+  it('hands off a different project and requests terminal exit', async () => {
+    const { deps, local } = fixture();
+    terminal.run.mockImplementation(async () => {
+      await expect(switchInPlace('project/../other', 'Other')).resolves.toMatchObject({
+        exit: true,
+      });
+      return 0;
+    });
+    await runExecutionTui(deps, local);
+    expect(terminal.leave).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Object),
+      path.resolve('other'),
+      'Other',
+    );
+    expect(terminal.inPlace).not.toHaveBeenCalled();
+  });
+
+  it('switches to a listed worktree in place before resuming its session', async () => {
+    const { deps, local } = fixture();
+    const checkout = path.resolve('feature');
+    const list = vi.fn().mockResolvedValue([{ id: 'saved', checkout, messageCount: 2 }]);
+    terminal.worktrees.mockResolvedValueOnce([{ root: checkout, current: false }]);
+    terminal.run.mockImplementation(async (options) => {
+      await options.listSessions();
+      await options.onResumeSession('saved');
+      return 0;
+    });
+    await runExecutionTui(deps, Object.assign(local, { activeSessionStore: { list } }));
+    expect(terminal.inPlace).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Object),
+      checkout,
+      'feature',
+    );
+    expect(terminal.inPlace).toHaveBeenCalledBefore(terminal.resume);
+    expect(terminal.resume).toHaveBeenCalledWith('saved');
+    expect(terminal.leave).not.toHaveBeenCalled();
+  });
+
   it('wires session identity and clears restored transcript state before returning the terminal exit code', async () => {
     const { deps, local, renderer, agent } = fixture();
     terminal.run.mockImplementation(async (options) => {

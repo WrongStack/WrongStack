@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T00:52:42.147Z",
+  "generatedAt": "2026-12-23T01:44:21.135Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,9 +14,9 @@
     "packages": 52,
     "sourceFiles": 7036,
     "testFiles": 7107,
-    "sourceLines": 1454368,
+    "sourceLines": 1454379,
     "workspaceEdges": 274,
-    "moduleEdges": 20866,
+    "moduleEdges": 20867,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -7006,12 +7006,6 @@
         ]
       },
       {
-        "file": "packages/cli/tests/boot/tui-project-spawn.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/cli/tests/boot/tui-session-resume.test.ts",
         "projects": [
           "root-node"
@@ -9161,6 +9155,12 @@
       },
       {
         "file": "packages/cli/tests/project-slash.gaps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/project-successor.test.ts",
         "projects": [
           "root-node"
         ]

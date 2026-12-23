@@ -143,7 +143,6 @@ function harness() {
     sessionRef: undefined as { current: ReturnType<typeof writer> | undefined } | undefined,
     activateSessionIdentity,
     detachActiveTodosCheckpoint: priorDetachFn,
-    pendingProjectSwitch: null,
     autonomousCoordinator: null,
     coordinatorRun: null,
     coordinatorEvents: new Set(),

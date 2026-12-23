@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1095,
-      "typeOnly": 80,
-      "runtimeOrMixed": 1052
+      "files": 1096,
+      "typeOnly": 81,
+      "runtimeOrMixed": 1051
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -13553,12 +13553,6 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
-      "file": "packages/cli/src/boot/tui-project-spawn.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 2
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/boot/tui-project-switch.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -13962,6 +13956,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/services/project-manifest.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/services/project-successor.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -15186,6 +15186,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/boot/container-wiring.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/cli-entry-point.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

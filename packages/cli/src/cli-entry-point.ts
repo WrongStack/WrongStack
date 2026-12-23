@@ -68,14 +68,15 @@ installSqliteWarningFilter();
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { scrubErrorText } from '@wrongstack/core/security';
-import { closeAcpLeaderSessions } from './acp-leader/acp-leader-host.js';
 import {
   hardenWin32ExecutableSearch,
   installCrashShield,
   isStandaloneBinary,
   runFatalSalvageSync,
+  toErrorMessage,
   writeErr,
 } from '@wrongstack/core/utils';
+import { closeAcpLeaderSessions } from './acp-leader/acp-leader-host.js';
 
 function isCliMain(moduleUrl: string, argvEntry = process.argv[1]): boolean {
   if (!argvEntry) return false;
@@ -236,16 +237,31 @@ export function runCliProcess(mainFn: (argv: string[]) => Promise<number>): void
     runFatalSalvageSync();
   });
   mainFn(process.argv.slice(2)).then(
-    (c) => {
+    async (c) => {
       // Set exitCode and let Node drain async handles (undici TLS, log file
       // flushes) naturally. Force-exit after the durability-aware grace
       // window so we don't hang if a plugin or MCP server leaks. Avoids
       // libuv UV_HANDLE_CLOSING assertions seen on Windows when
       // process.exit() races with handle teardown.
       process.exitCode = c;
-      // An ACP agent running as the leader would hold the process until the
-      // forced exit; close it first (bounded, and a no-op without one).
-      void closeAcpLeaderSessions().finally(() => scheduleForcedExit(c));
+      let code = c;
+      let stage = 'ACP session cleanup';
+      try {
+        // Hand over the terminal only after main() released its locks and
+        // servers and any ACP leader has closed its sessions.
+        await closeAcpLeaderSessions();
+        stage = 'Project handover';
+        const { runProjectSuccessor } = await import('./services/project-successor.js');
+        code = (await runProjectSuccessor()) ?? c;
+      } catch (error) {
+        try {
+          writeErr(`${stage} failed: ${scrubErrorText(toErrorMessage(error))}\n`);
+        } catch {
+          // A closed stderr must not prevent the forced-exit backstop.
+        }
+      }
+      process.exitCode = code;
+      scheduleForcedExit(code);
     },
     (err) => {
       // Salvage durability-critical state synchronously before reporting —

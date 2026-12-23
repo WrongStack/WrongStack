@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: bare `/todos`, `/plan`, `/queue`, `/ps`, `/goal` and `/fleet` open their panel; `/todos show`, `/plan show`, `/queue list`, `/ps list`, `/goal status` and `/fleet status` print text.
 - TUI: below 100 columns the right sidebar opens only for a panel placed in it, so the chat keeps the full width.
 - TUI: the todo list is called Todos everywhere; it was also shown as Tasks, Missions and Mission queue.
-- TUI: `/project switch` moves the running session to the other project instead of starting a second WrongStack, and bare `/project` opens the project picker.
+- TUI: switching to another project, with `/project switch` or the project picker, closes this session and opens a clean WrongStack there in the same terminal. `/project switch` used to start a second one that shared the keyboard with the first. Bare `/project` opens the picker.
 - Settings that nothing read are gone: `hints`, `tools.sessionTimeoutMs`, `log.file`, `Sage.storage.projectLocal`, `Sage.embeddings`, `autonomy.notices`, `update.channel`, and options of the cost-tracker, file-watcher, semver-bump, shell-check and template-engine plugins. Configs that still hold them keep loading.
 
 ### Fixed
@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TUI: a provider error shows one card instead of two, and a failed run no longer says "Failed [warning]".
 - TUI: a notice appears when an MCP server is down for good and when it is back, and for a server's own warnings and errors; none of these were shown before. Progress ticks and routine logs stay out of the chat.
 - Agora: a report the host refuses is written once per reason to the log file; it was dropped without a trace.
-- TUI: switching projects loads the new project's permission rules and trust file; the old project's stayed in force. A project with a broken rule file is refused, and so is a switch while the agent, a subagent or an autonomy engine works.
+- TUI: a project opened from the picker runs with its own settings, permission rules, hooks, MCP servers, memory and skills; those of the first project stayed in force. A switch is refused while the agent, a subagent or an autonomy engine works.
+- TUI: opening another project from the live sessions panel (F10) shows it; it was started without a screen.
 - MCP: a failed call shows the error code and details of the server; it could read only "Error: error".
 - A shortened tool result says how many bytes and lines are missing.
 - The `skill` tool gives the registered name of the MCP tools a skill mentions instead of calling them unregistered.
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saved circuit breaker settings apply at startup on every surface, WebUI and Desktop honour `tools.autoExtendLimit`, and the reasoning summary setting reaches WebUI, ACP and subagent requests.
 - `autonomy.inputHistory.enabled: false` keeps TUI prompts off disk, and `maxEntries` applies; both were ignored.
 - `indexing.concepts` `concurrency`, `maxFiles` and `subsystems` apply to `/codebase-map --enrich`, and the stream timeouts of a role apply in WebUI SDD and Kanban workers.
+- Skills that name or require an MCP or plugin tool are no longer left out of the system prompt and of subagents while that tool is registered.
 
 ## [1.8.21] — 2026-12-22
 

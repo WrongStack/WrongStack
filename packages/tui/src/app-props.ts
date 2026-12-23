@@ -347,7 +347,12 @@ export interface AppProps
     | ((
         key: string,
         kind: 'project' | 'action',
-      ) => void | string | null | Promise<void | string | null>)
+      ) =>
+        | void
+        | string
+        | null
+        | { restart: true }
+        | Promise<void | string | null | { restart: true }>)
     | undefined;
 
   /**

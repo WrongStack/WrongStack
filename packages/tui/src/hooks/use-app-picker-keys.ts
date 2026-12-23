@@ -400,7 +400,7 @@ export function useAppPickerKeys({
       } else {
         onSwitchToSession?.(session.sessionId, session.projectRoot ?? '', session.projectName);
         dispatch({ type: 'toggleSessionsPanel' });
-        requestExit?.(42);
+        requestExit?.(0);
       }
     },
     onProjectPickerEnter: async () => {
@@ -426,6 +426,11 @@ export function useAppPickerKeys({
         try {
           const error = await onProjectSelect(item.key, item.kind);
           if (!mountedRef.current) return;
+          if (error && typeof error === 'object') {
+            // The host opens the project in this terminal once the TUI is gone.
+            requestExit?.(0);
+            return;
+          }
           if (error) {
             dispatch({ type: 'projectPickerHint', text: `Project switch failed: ${error}` });
             return;

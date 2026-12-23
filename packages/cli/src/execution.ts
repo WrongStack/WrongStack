@@ -279,11 +279,6 @@ export async function execute(deps: ExecuteDeps): Promise<number> {
           onCoordinatorStopImpl = fn;
         },
       });
-      if (tui.exitWith !== undefined) {
-        // The finally below reports this code to Agora, so record it first.
-        code = tui.exitWith;
-        return code;
-      }
       code = tui.code;
     } else if (executionMode === 'webui') {
       code = await runExecutionWebui(deps);

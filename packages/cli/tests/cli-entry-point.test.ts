@@ -3,7 +3,78 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installBrokenPipeHandlers, scheduleForcedExit } from '../src/cli-entry-point.js';
+import {
+  installBrokenPipeHandlers,
+  runCliProcess,
+  scheduleForcedExit,
+} from '../src/cli-entry-point.js';
+
+const shutdown = vi.hoisted(() => ({
+  close: vi.fn(async () => {}),
+  successor: vi.fn<() => Promise<number | undefined>>(),
+  writeErr: vi.fn(),
+}));
+vi.mock('../src/acp-leader/acp-leader-host.js', () => ({ closeAcpLeaderSessions: shutdown.close }));
+vi.mock('../src/services/project-successor.js', () => ({
+  runProjectSuccessor: shutdown.successor,
+}));
+vi.mock('@wrongstack/core/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@wrongstack/core/utils')>()),
+  installCrashShield: vi.fn(),
+  hardenWin32ExecutableSearch: vi.fn(),
+  writeErr: shutdown.writeErr,
+}));
+
+describe('CLI project handover', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  async function finishMain() {
+    const exit = vi.fn();
+    // Keep process listeners, exit codes and the forced exit off the test worker.
+    vi.stubGlobal(
+      'process',
+      Object.create(process, {
+        stdout: { value: new EventEmitter() },
+        stderr: { value: new EventEmitter() },
+        on: { value: vi.fn() },
+        exitCode: { writable: true },
+        getActiveResourcesInfo: { value: () => [] },
+        exit: { value: exit },
+      }),
+    );
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    runCliProcess(async () => 7);
+    await vi.dynamicImportSettled();
+    await vi.runAllTimersAsync();
+    expect(exit).toHaveBeenCalledExactlyOnceWith(process.exitCode);
+    return process.exitCode;
+  }
+
+  it('uses the successor exit code, including zero', async () => {
+    shutdown.successor.mockResolvedValueOnce(0);
+    expect(await finishMain()).toBe(0);
+    expect(shutdown.writeErr).not.toHaveBeenCalled();
+  });
+
+  it('reports failed ACP cleanup without launching the successor', async () => {
+    shutdown.close.mockRejectedValueOnce(new Error('close failed'));
+    expect(await finishMain()).toBe(7);
+    expect(shutdown.successor).not.toHaveBeenCalled();
+    expect(shutdown.writeErr).toHaveBeenCalledWith(expect.stringMatching(/ACP.*close failed/));
+  });
+
+  it('reports a rejected successor and still exits with the original code', async () => {
+    shutdown.successor.mockRejectedValueOnce(new Error('launch failed'));
+    expect(await finishMain()).toBe(7);
+    expect(shutdown.writeErr).toHaveBeenCalledWith(
+      expect.stringMatching(/handover.*launch failed/i),
+    );
+  });
+});
 
 describe('CLI crash shield', () => {
   // `runAsMain` early-returns unless the module IS the process entry point, so

@@ -30,7 +30,10 @@ import {
   sessionScopedPath,
 } from '@wrongstack/core/utils';
 import { prepareProjectPermissionSwitch } from '@wrongstack/runtime';
+import { scheduleProjectSuccessor } from '../services/project-successor.js';
 import type { TuiRuntimeState } from './tui-runtime-state.js';
+
+const AGENT_BUSY = 'Cannot switch: the agent is working. Stop it first.';
 
 export interface ProjectSwitchContext {
   state: TuiRuntimeState;
@@ -70,6 +73,32 @@ export function runningProjectWork(source: {
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
+/** The terminal goes to a new process; the caller has to end this one. */
+export interface ProjectSwitchRestart {
+  restart: true;
+}
+
+/**
+ * Leave for another project. Returns the reason when that has to wait, or the
+ * order to exit: `runProjectSuccessor` opens the project after the cleanup.
+ */
+export async function leaveForProject(
+  ctx: Pick<ProjectSwitchContext, 'context' | 'runningWork'>,
+  targetRoot: string,
+  displayName: string,
+): Promise<string | ProjectSwitchRestart> {
+  const stat = await fs.stat(targetRoot).catch(() => null);
+  if (!stat?.isDirectory()) return `Cannot switch: not a directory: ${targetRoot}`;
+  if (ctx.context.activeRunSessionId) return AGENT_BUSY;
+  const work = ctx.runningWork?.();
+  if (work) return `Cannot switch: still running for this project: ${work}. Stop it first.`;
+  scheduleProjectSuccessor({
+    root: targetRoot,
+    name: displayName || path.basename(targetRoot),
+  });
+  return { restart: true };
+}
+
 /**
  * Re-root the live TUI process to a new project directory.
  *
@@ -100,10 +129,9 @@ export async function switchProjectInPlace(
   const stat = await fs.stat(resolved).catch(() => null);
   if (!stat?.isDirectory()) return `Cannot switch: not a directory: ${resolved}`;
 
-  const agentBusy = 'Cannot switch: the agent is working. Stop it first.';
   // The tools of a live run read root, session and permissions from this
   // context, so moving it mid-run would let them act on the new project.
-  if (context.activeRunSessionId) return agentBusy;
+  if (context.activeRunSessionId) return AGENT_BUSY;
   if (path.resolve(state.projectRoot) !== resolved) {
     const work = ctx.runningWork?.();
     if (work) return `Cannot switch: still running for this project: ${work}. Stop it first.`;

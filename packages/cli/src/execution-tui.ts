@@ -34,8 +34,8 @@ import {
   onProjectSelect,
   type ProjectPickerContext,
 } from './boot/tui-project-picker-callback.js';
-import { handleProjectSwitchSpawn } from './boot/tui-project-spawn.js';
 import {
+  leaveForProject,
   type ProjectSwitchContext,
   runningProjectWork,
   switchProjectInPlace as switchProjectInPlaceExtracted,
@@ -80,13 +80,11 @@ export interface ExecutionTuiLocals {
 /**
  * The interactive TUI branch of `execute`: wire the TUI runtime state,
  * project-switch and coordinator plumbing, then run the TUI until it exits.
- * `exitWith` carries a project-switch child's exit code when one replaced
- * this session.
  */
 export async function runExecutionTui(
   deps: ExecuteDeps,
   local: ExecutionTuiLocals,
-): Promise<{ code: number; exitWith?: number }> {
+): Promise<{ code: number }> {
   const {
     core: {
       agent,
@@ -243,7 +241,6 @@ export async function runExecutionTui(
     // pre-refactor behavior where provider calls stay pinned to the
     // boot session.
     sessionRef,
-    pendingProjectSwitch: null,
     autonomousCoordinator: null,
     coordinatorRun: null,
     coordinatorEvents: new Set(),
@@ -314,7 +311,11 @@ export async function runExecutionTui(
     runningWork: () => runningProjectWork({ director, getEternalEngine, getParallelEngine }),
   };
   const switchProjectInPlace = async (targetRoot: string, displayName: string) => {
-    return switchProjectInPlaceExtracted(switchCtx, targetRoot, displayName);
+    // Only a fresh session of this project can stay in this process.
+    const target = path.resolve(targetRoot);
+    return target === path.resolve(state.projectRoot)
+      ? switchProjectInPlaceExtracted(switchCtx, target, displayName)
+      : leaveForProject(switchCtx, target, displayName);
   };
   const offInPlaceSwitch = provideInPlaceProjectSwitch(switchProjectInPlace);
   // Sessions of other git worktrees in the last /resume listing.
@@ -552,7 +553,7 @@ export async function runExecutionTui(
       agentTranscripts,
       getLiveSessions: () => getLiveSessions({ state }),
       onSwitchToSession: (_sessionId: string, targetRoot: string, projectName: string) =>
-        onSwitchToSession({ state }, _sessionId, targetRoot, projectName),
+        onSwitchToSession(targetRoot, projectName),
       initialGoal: goalFlag,
       initialAsk: askFlag,
       projectRoot,
@@ -598,7 +599,8 @@ export async function runExecutionTui(
       onResumeSession: withWorktreeSwitch(
         createTuiResumeCallback({ state, agent, tokenCounter, switchProviderAndModel, events }),
         (id) => worktreeSessions.get(id),
-        switchProjectInPlace,
+        // A worktree of the same repository: resume there without a restart.
+        (root, name) => switchProjectInPlaceExtracted(switchCtx, root, name),
       ),
       getProjectPickerItems: () => getProjectPickerItems(pickerCtx),
       onProjectSelect: (slug: string, kind: 'project' | 'action') =>
@@ -668,12 +670,6 @@ export async function runExecutionTui(
         return coordinator;
       },
     });
-
-    const spawnResult = await handleProjectSwitchSpawn({
-      code,
-      pendingProjectSwitch: state.pendingProjectSwitch,
-    });
-    if (spawnResult !== null) return { code, exitWith: spawnResult };
   } finally {
     offInPlaceSwitch();
     promptCacheWarmer.stop();

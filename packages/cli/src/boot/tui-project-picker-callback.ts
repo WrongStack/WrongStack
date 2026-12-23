@@ -10,14 +10,17 @@
 import * as path from 'node:path';
 import { color } from '@wrongstack/core/utils';
 import type { TerminalRenderer } from '../renderer.js';
-import type { ProjectSwitchContext } from './tui-project-switch.js';
+import type { ProjectSwitchContext, ProjectSwitchRestart } from './tui-project-switch.js';
 import type { TuiRuntimeState } from './tui-runtime-state.js';
 
 export interface ProjectPickerContext {
   state: TuiRuntimeState;
   renderer: TerminalRenderer;
   switchCtx: ProjectSwitchContext;
-  switchProjectInPlace: (targetRoot: string, displayName: string) => Promise<string | null>;
+  switchProjectInPlace: (
+    targetRoot: string,
+    displayName: string,
+  ) => Promise<string | null | ProjectSwitchRestart>;
 }
 
 /**
@@ -34,15 +37,14 @@ export async function getProjectPickerItems(ctx: ProjectPickerContext) {
 
 /**
  * Called when the user selects a project in the picker.
- * Re-roots the live TUI process in place: new Context root, fresh
- * per-project session writer, rebuilt system prompt, and no spawned
- * replacement process.
+ * Another project asks for a restart: a new process opens it once this one has
+ * shut down. "New session" stays in this process.
  */
 export async function onProjectSelect(
   ctx: ProjectPickerContext,
   slug: string,
   kind: 'project' | 'action',
-): Promise<string | null> {
+): Promise<string | null | ProjectSwitchRestart> {
   const { state, renderer, switchProjectInPlace } = ctx;
 
   try {
@@ -50,7 +52,7 @@ export async function onProjectSelect(
       if (slug === 'new-session') {
         const name = path.basename(state.projectRoot) || state.projectRoot;
         const err = await switchProjectInPlace(state.projectRoot, name);
-        if (err) renderer.write(color.red(`Project switch failed: ${err}\n`));
+        if (typeof err === 'string') renderer.write(color.red(`Project switch failed: ${err}\n`));
         return err;
       }
       // prev-sessions is handled inside the TUI (/resume picker).
@@ -73,7 +75,7 @@ export async function onProjectSelect(
     });
 
     const err = await switchProjectInPlace(targetRoot, project.name);
-    if (err) renderer.write(color.red(`Project switch failed: ${err}\n`));
+    if (typeof err === 'string') renderer.write(color.red(`Project switch failed: ${err}\n`));
     return err;
   } catch (err) {
     renderer.write(

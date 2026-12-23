@@ -110,7 +110,6 @@ function harness(dir: string) {
         activateSessionIdentity: vi.fn(async () => undefined),
         detachActiveTodosCheckpoint: undefined,
         sessionRef: { current: liveWriter } as { current: unknown },
-        pendingProjectSwitch: null,
         autonomousCoordinator: null,
         coordinatorRun: null,
         coordinatorEvents: new Set(),

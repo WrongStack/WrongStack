@@ -7,7 +7,7 @@
  *
  *   `projectRoot`, `wpaths`, `activeSessionStore`,
  *   `detachActiveTodosCheckpoint` (in the outer scope)
- *   `pendingProjectSwitch`, `autonomousCoordinator`, `coordinatorRun`,
+ *   `autonomousCoordinator`, `coordinatorRun`,
  *   `coordinatorEvents` (in the TUI branch scope)
  *
  * Extracting sub-modules (coordinator setup, project switch, session
@@ -30,7 +30,6 @@
  *     wpaths,
  *     activeSessionStore,
  *     detachActiveTodosCheckpoint,
- *     pendingProjectSwitch: null,
  *     autonomousCoordinator: null,
  *     coordinatorRun: null,
  *     coordinatorEvents: new Set(),
@@ -55,7 +54,6 @@ import type { SessionStore } from '@wrongstack/contracts/types';
 import type { AutonomousCoordinator, CoordinatorEvent } from '@wrongstack/coordination';
 import type { WstackPaths } from '@wrongstack/core/utils';
 import type { SessionIdentityTarget } from '../wiring/session-registry.js';
-import type { PendingProjectSwitch } from './tui-project-spawn.js';
 
 /**
  * The shared mutable runtime state for the TUI dispatch branch.
@@ -96,8 +94,6 @@ export interface TuiRuntimeState {
 
   // ── TUI-branch-scope mutables (declared inside the TUI branch) ────────
 
-  /** Pending project switch (F1 picker / F10 sessions). Set by onProjectSelect/onSwitchToSession. */
-  pendingProjectSwitch: PendingProjectSwitch | null;
   /** Lazy AutonomousCoordinator. Set by ensureAutonomousCoordinator. */
   autonomousCoordinator: AutonomousCoordinator | null;
   /** In-flight coordinator run promise. Set/cleared by onCoordinatorStart. */

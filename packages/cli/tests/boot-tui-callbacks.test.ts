@@ -13,6 +13,11 @@ const mocks = vi.hoisted(() => ({
   getActiveSDDPhase: vi.fn(),
   registryList: vi.fn(),
   registryRoots: [] as string[],
+  scheduleSuccessor: vi.fn(),
+}));
+
+vi.mock('../src/services/project-successor.js', () => ({
+  scheduleProjectSuccessor: mocks.scheduleSuccessor,
 }));
 
 vi.mock('@wrongstack/providers', () => ({
@@ -224,14 +229,8 @@ describe('TUI boot callbacks', () => {
     expect(mocks.registryRoots).toEqual([path.dirname(state.wpaths.globalConfig)]);
   });
 
-  it('records a fresh project switch without resuming the live session', () => {
-    const state = { pendingProjectSwitch: null };
-
-    onSwitchToSession({ state } as never, 'ignored-live-session', 'C:/target', 'Target');
-
-    expect(state.pendingProjectSwitch).toEqual({
-      root: 'C:/target',
-      name: 'Target',
-    });
+  it('opens the project of a live session without resuming that session', () => {
+    onSwitchToSession('C:/target', 'Target');
+    expect(mocks.scheduleSuccessor).toHaveBeenCalledWith({ root: 'C:/target', name: 'Target' });
   });
 });

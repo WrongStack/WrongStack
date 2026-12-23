@@ -72,7 +72,7 @@ const POINTER_OVERLAY_ROUTES: readonly PointerOverlayRoute[] = [
  * lands in that bottom region. Without this gate a stray click anywhere on
  * screen — including deep in the chat history — confirmed the focused item
  * of whatever picker happened to be open (worst case: the project picker,
- * where confirm triggers an exit-42 respawn).
+ * where confirm closes this session).
  */
 interface PointerOverlayGeometry {
   termRows: number;

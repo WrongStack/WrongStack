@@ -126,7 +126,7 @@ each group. Short panels prioritize the selected chip over the four-rail preview
 | ↑ | Move selection up |
 | ↓ | Move selection down |
 | Mouse wheel | Move selection |
-| Enter | Select project → exit with code 42 (host re-launches in new project); select "new session" → same exit-42; select "prev sessions" → opens `/resume` |
+| Enter | Select project → close this session and open the project in the same terminal; select "new session" → start a fresh session here; select "prev sessions" → opens `/resume` |
 | Esc | If filter is non-empty → clear filter; if filter is empty → close picker |
 | Printable char | Append to search filter |
 | Backspace | Remove last filter char |

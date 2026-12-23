@@ -295,7 +295,7 @@ describe('/project switch in a host that can re-root itself', () => {
     const target = await fs.mkdtemp(path.join(os.tmpdir(), 'wstack-inplace-'));
     const { spawn } = await import('node:child_process');
     vi.mocked(spawn).mockClear();
-    const run = vi.fn(async (): Promise<string | null> => null);
+    const run = vi.fn(async (): Promise<string | null | { restart: true }> => null);
     const off = provideInPlaceProjectSwitch(run);
     try {
       const out = await command().run(`switch ${target} --name Demo`);
@@ -304,6 +304,8 @@ describe('/project switch in a host that can re-root itself', () => {
       run.mockResolvedValueOnce('session is busy');
       const failed = await command().run(`switch ${target}`);
       expect(stripAnsi(failed.message)).toContain('Project switch failed: session is busy');
+      run.mockResolvedValueOnce({ restart: true });
+      expect(await command().run(`switch ${target}`)).toMatchObject({ exit: true });
       expect(spawn).not.toHaveBeenCalled();
     } finally {
       off();
