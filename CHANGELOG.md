@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The TUI can add a line to a message in every terminal: end the line with `\` and press Enter. Alt+Enter does the same where the terminal passes it on; many terminals send Shift+Enter as plain Enter, which sent the unfinished message.
+- HQ shows a Git worktree under the project of its main checkout, also when the worktree carries a project ID of its own.
+- The TUI starts with the saved refine countdown, multi-diff summary limit and refine language. The countdown was always 3 s, and changing any other setting wrote that 3 over the saved value.
+
 ## [1.8.22] — 2026-12-23
 
 ### Added
