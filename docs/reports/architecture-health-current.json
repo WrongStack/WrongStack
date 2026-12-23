@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T16:28:23.733Z",
+  "generatedAt": "2026-12-23T16:30:11.227Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7112,
+    "testFiles": 7113,
     "sourceLines": 1454066,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 675,
-      "testFiles": 902,
+      "testFiles": 903,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 902
+          "testFiles": 903
         }
       ]
     },
@@ -13349,6 +13349,12 @@
       },
       {
         "file": "packages/core/tests/architecture/dist-hidden-files-script.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/architecture/documented-defaults.test.ts",
         "projects": [
           "root-node"
         ]
