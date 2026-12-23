@@ -26,33 +26,23 @@ describe('worktreeOfSession', () => {
 });
 
 describe('withWorktreeSwitch', () => {
-  it('switches to the session’s worktree before resuming it', async () => {
-    const calls: string[] = [];
-    const resume = vi.fn(async (id: string) => {
-      calls.push(`resume ${id}`);
-      return id;
-    });
-    const switchProject = vi.fn(async (root: string) => {
-      calls.push(`switch ${root}`);
-      return null;
-    });
-    const wrapped = withWorktreeSwitch(
-      resume,
-      (id) => (id === 'far' ? { root: '/wt', name: 'wt' } : undefined),
-      switchProject,
-    );
-    await wrapped('near');
-    await wrapped('far');
-    expect(calls).toEqual(['resume near', 'switch /wt', 'resume far']);
+  const far = { root: '/wt', name: 'wt' };
+  const lookup = (id: string) => (id === 'far' ? far : undefined);
+
+  it('resumes here, or leaves for the worktree the session ran in', async () => {
+    const resume = vi.fn(async (id: string) => id);
+    const leave = vi.fn(async () => ({ restart: true as const }));
+    const wrapped = withWorktreeSwitch(resume, lookup, leave);
+    await expect(wrapped('near')).resolves.toBe('near');
+    expect(leave).not.toHaveBeenCalled();
+    await expect(wrapped('far')).resolves.toEqual({ restart: true });
+    expect(leave).toHaveBeenCalledExactlyOnceWith(far, 'far');
+    expect(resume).toHaveBeenCalledOnce();
   });
 
-  it('rejects without resuming when the switch fails', async () => {
+  it('rejects without resuming when it has to stay', async () => {
     const resume = vi.fn(async () => 'x');
-    const wrapped = withWorktreeSwitch(
-      resume,
-      () => ({ root: '/wt', name: 'wt' }),
-      async () => 'agents are running',
-    );
+    const wrapped = withWorktreeSwitch(resume, lookup, async () => 'agents are running');
     await expect(wrapped('far')).rejects.toThrow('Could not switch to worktree wt');
     expect(resume).not.toHaveBeenCalled();
   });

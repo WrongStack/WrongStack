@@ -6,7 +6,9 @@ import { BOOLEAN_FLAGS, parseArgs, repeatedFlagValues } from '../src/arg-parser.
 import { handleHelpVersionShortCircuit } from '../src/boot/short-circuit-flags.js';
 import {
   carriedLaunchFlags,
+  claimProjectHandover,
   RESTRICTING_FLAGS,
+  reportProjectOpened,
   runProjectSuccessor,
   scheduleProjectSuccessor,
 } from '../src/services/project-successor.js';
@@ -50,7 +52,11 @@ describe('project successor', () => {
     expect(exe).toBe(process.execPath);
     expect(args).toEqual(expect.arrayContaining(['--tui', '--no-interactive']));
     expect(args).not.toContain('--from-agora');
-    expect(options).toMatchObject({ cwd: '/tmp/other', stdio: 'inherit' });
+    expect(args).not.toEqual(expect.arrayContaining([expect.stringContaining('--resume')]));
+    expect(options).toMatchObject({
+      cwd: '/tmp/other',
+      stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
+    });
     expect(settled).toBe(false);
     // The keyboard is released before the new process could miss a key.
     expect(destroy.mock.invocationCallOrder[0]).toBeLessThan(
@@ -73,6 +79,196 @@ describe('project successor', () => {
     expect(args).not.toContain('--yolo-plus');
     child.emit('exit', 0, null);
     await expect(run).resolves.toBe(0);
+  });
+
+  it('resumes the session the user picked in the other worktree', async () => {
+    scheduleProjectSuccessor({ root: '/tmp/wt', name: 'wt', sessionId: '2026-12-10/sess_1' });
+    const run = runProjectSuccessor();
+    await started();
+    expect(vi.mocked(spawn).mock.calls[0]![1]).toContain('--resume=2026-12-10/sess_1');
+    child.emit('exit', 0, null);
+    await expect(run).resolves.toBe(0);
+  });
+
+  it('opens the project a successor asks for itself, so idle processes do not pile up', async () => {
+    const second = new EventEmitter();
+    process.argv = [...argv.slice(0, 2), '--restricted'];
+    scheduleProjectSuccessor({ root: '/tmp/b', name: 'b' });
+    const run = runProjectSuccessor();
+    await started();
+    vi.mocked(spawn).mockReturnValue(second as never);
+    child.emit('message', { type: 'something-else', root: '/tmp/x', name: 'x' });
+    child.emit('message', { type: 'wrongstack:open-project', root: '/tmp/c', name: 'c' });
+    expect(spawn).toHaveBeenCalledOnce();
+    child.emit('exit', 0, null);
+    await vi.waitFor(() => expect(spawn).toHaveBeenCalledTimes(2));
+    const [, args, options] = vi.mocked(spawn).mock.calls[1]!;
+    expect(options).toMatchObject({ cwd: '/tmp/c' });
+    expect(args).toContain('--restricted');
+    second.emit('exit', 4, null);
+    await expect(run).resolves.toBe(4);
+  });
+
+  it('names the way back when the project ends before it had a screen', async () => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const from = { root: '/tmp/my app', sessionId: '2026-12-10/sess_old' };
+    const open = async (news: string[], code: number) => {
+      vi.mocked(spawn).mockClear();
+      write.mockClear();
+      child.removeAllListeners();
+      scheduleProjectSuccessor({ root: '/tmp/b', name: 'b', from });
+      const run = runProjectSuccessor();
+      await started();
+      for (const type of news) child.emit('message', { type: `wrongstack:project-${type}` });
+      child.emit('exit', code, null);
+      await expect(run).resolves.toBe(code);
+      return write.mock.calls.join('');
+    };
+    const hint = await open(['starting'], 2);
+    expect(hint).toContain('cd "/tmp/my app"');
+    expect(hint).toContain('wstack --resume 2026-12-10/sess_old');
+    expect(await open(['starting', 'opened'], 2)).toBe('');
+    expect(await open(['starting'], 0)).toBe('');
+    // No news at all means no working channel, not a failed start.
+    expect(await open([], 130)).toBe('');
+  });
+
+  it('puts the terminal back when the project is killed with its screen up', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const tty = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY');
+    Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true });
+    const kill = async (news: string[]) => {
+      vi.mocked(spawn).mockClear();
+      write.mockClear();
+      child.removeAllListeners();
+      scheduleProjectSuccessor({ root: '/tmp/b', name: 'b' });
+      const run = runProjectSuccessor();
+      await started();
+      for (const type of news) child.emit('message', { type: `wrongstack:project-${type}` });
+      child.emit('exit', null, 'SIGTERM');
+      await expect(run).resolves.toBe(143);
+      return write.mock.calls.join('');
+    };
+    try {
+      const written = await kill(['starting', 'opened']);
+      // Mouse reporting, bracketed paste, the alternate screen, the cursor.
+      for (const mode of ['?1003l', '?1006l', '?2004l', '?1049l', '?25h']) {
+        expect(written).toContain(`\x1b[${mode}`);
+      }
+      expect(await kill(['starting'])).toBe('');
+    } finally {
+      if (tty) Object.defineProperty(process.stdout, 'isTTY', tty);
+      else Reflect.deleteProperty(process.stdout, 'isTTY');
+    }
+  });
+
+  it('stops waiting for a channel that something else keeps open', async () => {
+    Object.assign(child, { connected: true });
+    scheduleProjectSuccessor({ root: '/tmp/b', name: 'b' });
+    const run = runProjectSuccessor();
+    await started();
+    vi.useFakeTimers();
+    try {
+      child.emit('exit', 5, null);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await expect(run).resolves.toBe(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for a request that arrives after the exit', async () => {
+    const second = new EventEmitter();
+    Object.assign(child, { connected: true });
+    scheduleProjectSuccessor({ root: '/tmp/b', name: 'b' });
+    const run = runProjectSuccessor();
+    await started();
+    vi.mocked(spawn).mockReturnValue(second as never);
+    child.emit('exit', 0, null);
+    child.emit('message', { type: 'wrongstack:open-project', root: '/tmp/c', name: 'c' });
+    child.emit('disconnect');
+    await vi.waitFor(() => expect(spawn).toHaveBeenCalledTimes(2));
+    second.emit('exit', 0, null);
+    await expect(run).resolves.toBe(0);
+  });
+
+  describe('as a successor itself', () => {
+    const send = vi.fn((_message: unknown, done: (error: Error | null) => void) => done(null));
+    const disconnect = vi.fn();
+    beforeEach(() => {
+      send.mockClear();
+      disconnect.mockClear();
+      vi.stubGlobal(
+        'process',
+        Object.create(process, {
+          send: { value: send },
+          disconnect: { value: disconnect },
+          connected: { value: true },
+        }),
+      );
+      vi.stubEnv('WRONGSTACK_PROJECT_HANDOVER', '1');
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      claimProjectHandover();
+    });
+
+    it('asks the first process and ends, without a process of its own', async () => {
+      claimProjectHandover();
+      // Tools this session starts must not take themselves for successors.
+      expect(process.env['WRONGSTACK_PROJECT_HANDOVER']).toBeUndefined();
+      scheduleProjectSuccessor({ root: '/tmp/c', name: 'c', sessionId: 's' });
+      await expect(runProjectSuccessor()).resolves.toBeUndefined();
+      expect(send.mock.lastCall![0]).toEqual({
+        type: 'wrongstack:open-project',
+        root: '/tmp/c',
+        name: 'c',
+        sessionId: 's',
+      });
+      expect(disconnect).toHaveBeenCalledOnce();
+      expect(spawn).not.toHaveBeenCalled();
+    });
+
+    it('says that it started and that its screen is up', () => {
+      reportProjectOpened();
+      expect(send).not.toHaveBeenCalled();
+      claimProjectHandover();
+      reportProjectOpened();
+      expect(send.mock.calls.map(([message]) => message)).toEqual([
+        { type: 'wrongstack:project-starting' },
+        { type: 'wrongstack:project-opened' },
+      ]);
+    });
+
+    it('lets go of the first process when the user is done', async () => {
+      claimProjectHandover();
+      send.mockClear();
+      await expect(runProjectSuccessor()).resolves.toBeUndefined();
+      expect(send).not.toHaveBeenCalled();
+      expect(disconnect).toHaveBeenCalledOnce();
+    });
+
+    it('opens the project itself when the first process is gone', async () => {
+      claimProjectHandover();
+      send.mockImplementationOnce((_message, done) => done(new Error('channel closed')));
+      scheduleProjectSuccessor({ root: '/tmp/c', name: 'c' });
+      const run = runProjectSuccessor();
+      await started();
+      child.emit('exit', 0, null);
+      await expect(run).resolves.toBe(0);
+    });
+
+    it('does not mistake another launcher for one', async () => {
+      vi.stubEnv('WRONGSTACK_PROJECT_HANDOVER', undefined);
+      claimProjectHandover();
+      scheduleProjectSuccessor({ root: '/tmp/c', name: 'c' });
+      const run = runProjectSuccessor();
+      await started();
+      expect(send).not.toHaveBeenCalled();
+      child.emit('exit', 0, null);
+      await expect(run).resolves.toBe(0);
+    });
   });
 
   it.each([

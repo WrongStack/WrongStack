@@ -113,25 +113,25 @@ describe('interactive execution host', () => {
     expect(terminal.leave).toHaveBeenCalledWith(expect.any(Object), '/other', 'Other');
   });
 
-  it('switches to a listed worktree in place before resuming its session', async () => {
+  it('leaves for a listed worktree to resume its session there', async () => {
     const { deps, local } = fixture();
     const checkout = path.resolve('feature');
     const list = vi.fn().mockResolvedValue([{ id: 'saved', checkout, messageCount: 2 }]);
     terminal.worktrees.mockResolvedValueOnce([{ root: checkout, current: false }]);
     terminal.run.mockImplementation(async (options) => {
       await options.listSessions();
-      await options.onResumeSession('saved');
+      await expect(options.onResumeSession('saved')).resolves.toEqual({ restart: true });
       return 0;
     });
     await runExecutionTui(deps, Object.assign(local, { activeSessionStore: { list } }));
-    expect(terminal.inPlace).toHaveBeenCalledExactlyOnceWith(
+    expect(terminal.leave).toHaveBeenCalledExactlyOnceWith(
       expect.any(Object),
       checkout,
       'feature',
+      'saved',
     );
-    expect(terminal.inPlace).toHaveBeenCalledBefore(terminal.resume);
-    expect(terminal.resume).toHaveBeenCalledWith('saved');
-    expect(terminal.leave).not.toHaveBeenCalled();
+    expect(terminal.resume).not.toHaveBeenCalled();
+    expect(terminal.inPlace).not.toHaveBeenCalled();
   });
 
   it('wires session identity and clears restored transcript state before returning the terminal exit code', async () => {

@@ -36,7 +36,13 @@ its project: start a new agent there from Agora instead.
 
 While subagents or an autonomy engine run, the command asks to stop them first.
 While the agent itself works, the switch is refused. The process of the first
-session stays idle behind the new one until you exit, then the shell returns.
+session stays idle behind the others until you exit, then the shell returns.
+However often you switch, only that one waits.
+
+Resuming a session of another git worktree with `/resume` moves there the same
+way and continues the session. It is refused while another process has the
+session open. If the other project does not open, the command that
+takes you back to your session is printed.
 
 ## Examples
 

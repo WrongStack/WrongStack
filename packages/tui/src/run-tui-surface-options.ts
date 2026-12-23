@@ -414,32 +414,37 @@ export interface RunTuiSurfaceOptions {
          * happening instead of a spinner over an unexplained multi-second wait.
          */
         onStage?: (stage: string) => void,
-      ) => Promise<{
-        entries: import('./components/history/types.js').HistoryEntry[];
-        nextId: number;
-        sessionId: string;
-        /**
-         * Optional context-window snapshot computed from the resumed
-         * session's tokenCounter after accounting the persisted usage.
-         * When present, the reducer writes `tokens` to `state.leader.ctxTokens`
-         * and bumps `state.contextChipVersion` so the chip refreshes
-         * immediately. When absent, the chip stays at its previous value
-         * until the next ctx.pct event lands.
-         */
-        contextSnapshot?: ContextSnapshot | undefined;
-        /** `false` = transcript replayed read-only; the session was not claimed. */
-        attached?: boolean | undefined;
-        /** Non-fatal problems to surface next to the replayed transcript. */
-        warnings?: string[] | undefined;
-        /**
-         * `<nextsteps>` parsed from the resumed session's final assistant turn.
-         *
-         * OFFERED, never executed: the resume lists them and stops. Empty when
-         * the session did not end on a next-steps block, when it has open todos
-         * (the board keeps precedence), or when the transcript is read-only.
-         */
-        nextSteps?: string[] | undefined;
-      } | null>)
+      ) => Promise<
+        | {
+            entries: import('./components/history/types.js').HistoryEntry[];
+            nextId: number;
+            sessionId: string;
+            /**
+             * Optional context-window snapshot computed from the resumed
+             * session's tokenCounter after accounting the persisted usage.
+             * When present, the reducer writes `tokens` to `state.leader.ctxTokens`
+             * and bumps `state.contextChipVersion` so the chip refreshes
+             * immediately. When absent, the chip stays at its previous value
+             * until the next ctx.pct event lands.
+             */
+            contextSnapshot?: ContextSnapshot | undefined;
+            /** `false` = transcript replayed read-only; the session was not claimed. */
+            attached?: boolean | undefined;
+            /** Non-fatal problems to surface next to the replayed transcript. */
+            warnings?: string[] | undefined;
+            /**
+             * `<nextsteps>` parsed from the resumed session's final assistant turn.
+             *
+             * OFFERED, never executed: the resume lists them and stops. Empty when
+             * the session did not end on a next-steps block, when it has open todos
+             * (the board keeps precedence), or when the transcript is read-only.
+             */
+            nextSteps?: string[] | undefined;
+            // `restart`: it belongs to another worktree, which opens once the TUI exits.
+          }
+        | { restart: true }
+        | null
+      >)
     | undefined;
 
   // --- Project / Session switching ---

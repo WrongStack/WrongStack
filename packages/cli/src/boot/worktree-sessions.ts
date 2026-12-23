@@ -3,12 +3,13 @@
  * shares the main checkout's session store (`canonicalProjectRoot`), so one
  * listing already holds all of them; each session records the checkout it ran
  * in (`SessionSummary.checkout`). The picker tags sessions from another
- * worktree, and choosing one switches the TUI to that checkout in place (the
- * F1 project switch) before resuming, so its file work lands in the right tree.
+ * worktree, and choosing one opens that checkout in a new process that resumes
+ * it, so config, hooks, memory and skills are those of the right tree too.
  */
 import * as path from 'node:path';
 import type { SessionSummary } from '@wrongstack/contracts/types';
 import type { GitWorktreeEntry } from '@wrongstack/worktree';
+import type { ProjectSwitchRestart } from './tui-project-switch.js';
 
 export interface WorktreeRef {
   root: string;
@@ -43,22 +44,23 @@ export function worktreeOfSession(
 }
 
 /**
- * Wrap the resume callback: a session that belongs to another worktree
- * (per `lookup`, filled from the last listing) first switches the TUI to that
- * worktree, then resumes there. A failed switch rejects, which the picker
+ * Wrap the resume callback: a session that belongs to another worktree (per
+ * `lookup`, filled from the last listing) is resumed by a new process there,
+ * and the result is the order to exit. A refusal rejects, which the picker
  * shows, and leaves the current project untouched.
  */
 export function withWorktreeSwitch<A extends unknown[], R>(
   resume: (sessionId: string, ...rest: A) => Promise<R>,
   lookup: (sessionId: string) => WorktreeRef | undefined,
-  switchProject: (root: string, name: string) => Promise<string | null>,
-): (sessionId: string, ...rest: A) => Promise<R> {
+  leave: (target: WorktreeRef, sessionId: string) => Promise<string | ProjectSwitchRestart>,
+): (sessionId: string, ...rest: A) => Promise<R | ProjectSwitchRestart> {
   return async (sessionId, ...rest) => {
     const target = lookup(sessionId);
-    if (target) {
-      const error = await switchProject(target.root, target.name);
-      if (error) throw new Error(`Could not switch to worktree ${target.name}: ${error}`);
+    if (!target) return resume(sessionId, ...rest);
+    const outcome = await leave(target, sessionId);
+    if (typeof outcome === 'string') {
+      throw new Error(`Could not switch to worktree ${target.name}: ${outcome}`);
     }
-    return resume(sessionId, ...rest);
+    return outcome;
   };
 }

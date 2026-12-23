@@ -54,6 +54,7 @@ import { createExecutionSessionCallbacks } from './execution-session-callbacks.j
 import { createTuiNextStepCallbacks } from './execution-tui-next-step-callbacks.js';
 import { resolveActiveApiKey } from './provider-config-utils.js';
 import { provideInPlaceProjectSwitch } from './services/in-place-project-switch.js';
+import { reportProjectOpened } from './services/project-successor.js';
 import type { StandaloneAutoUpdate } from './standalone-auto-update.js';
 import { createSubagentModelsPanelHost } from './subagent-models/panel-service.js';
 import { createTuiResourceMenuGetter } from './tui-resource-menus.js';
@@ -352,6 +353,7 @@ export async function runExecutionTui(
     mode: () => configStore.get()?.mesh?.onNotify,
   });
   renderer.setTuiActive(true);
+  reportProjectOpened();
   try {
     code = await runTuiDispatch({
       leaderAutoWake,
@@ -601,8 +603,7 @@ export async function runExecutionTui(
       onResumeSession: withWorktreeSwitch(
         createTuiResumeCallback({ state, agent, tokenCounter, switchProviderAndModel, events }),
         (id) => worktreeSessions.get(id),
-        // A worktree of the same repository: resume there without a restart.
-        (root, name) => switchProjectInPlaceExtracted(switchCtx, root, name),
+        (worktree, id) => leaveForProject(switchCtx, worktree.root, worktree.name, id),
       ),
       getProjectPickerItems: () => getProjectPickerItems(pickerCtx),
       onProjectSelect: (slug: string, kind: 'project' | 'action') =>

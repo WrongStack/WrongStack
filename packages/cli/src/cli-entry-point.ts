@@ -77,6 +77,7 @@ import {
   writeErr,
 } from '@wrongstack/core/utils';
 import { closeAcpLeaderSessions } from './acp-leader/acp-leader-host.js';
+import { claimProjectHandover, runProjectSuccessor } from './services/project-successor.js';
 
 function isCliMain(moduleUrl: string, argvEntry = process.argv[1]): boolean {
   if (!argvEntry) return false;
@@ -220,6 +221,7 @@ export function scheduleForcedExit(code: number, deps: ForcedExitDeps = {}): voi
 
 /** Run the complete CLI process lifecycle for an already-confirmed entry point. */
 export function runCliProcess(mainFn: (argv: string[]) => Promise<number>): void {
+  claimProjectHandover();
   installBrokenPipeHandlers();
   // Last-resort shield: one escaped rejection in a timer, watcher, or socket
   // callback otherwise kills the whole in-process host — TUI, WebUI, HQ, fleet.
@@ -251,7 +253,6 @@ export function runCliProcess(mainFn: (argv: string[]) => Promise<number>): void
         // servers and any ACP leader has closed its sessions.
         await closeAcpLeaderSessions();
         stage = 'Project handover';
-        const { runProjectSuccessor } = await import('./services/project-successor.js');
         code = (await runProjectSuccessor()) ?? c;
       } catch (error) {
         try {

@@ -81,6 +81,31 @@ export function runningProjectWork(source: {
   return parts.length > 0 ? parts.join(', ') : null;
 }
 
+/**
+ * Why `sessionId` cannot be resumed in `projectRoot`, usually because another
+ * process has it open. Asked before leaving: the new process would only find
+ * out after this session is closed. The claim is given back for it to take.
+ */
+async function resumeRefusal(
+  globalRoot: string,
+  projectRoot: string,
+  sessionId: string,
+): Promise<string | null> {
+  try {
+    const { getSessionRegistry } = await import('@wrongstack/core/storage');
+    const { projectSlug } = resolveWstackPaths({ projectRoot, globalRoot });
+    const claim = await getSessionRegistry(globalRoot).reserveResume({
+      sessionId,
+      projectSlug,
+      projectRoot,
+    });
+    await claim.cancel();
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
 /** The terminal goes to a new process; the caller has to end this one. */
 export interface ProjectSwitchRestart {
   restart: true;
@@ -88,12 +113,14 @@ export interface ProjectSwitchRestart {
 
 /**
  * Leave for another project. Returns the reason when that has to wait, or the
- * order to exit: `runProjectSuccessor` opens the project after the cleanup.
+ * order to exit: `runProjectSuccessor` opens the project after the cleanup,
+ * resuming `sessionId` when one is given.
  */
 export async function leaveForProject(
-  ctx: Pick<ProjectSwitchContext, 'context' | 'runningWork'>,
+  ctx: Pick<ProjectSwitchContext, 'context' | 'runningWork' | 'state'>,
   targetRoot: string,
   displayName: string,
+  sessionId?: string | undefined,
 ): Promise<string | ProjectSwitchRestart> {
   if (isLaunchedByAgora()) return AGORA_OWNS_TERMINAL;
   const stat = await fs.stat(targetRoot).catch(() => null);
@@ -101,9 +128,17 @@ export async function leaveForProject(
   if (ctx.context.activeRunSessionId) return AGENT_BUSY;
   const work = ctx.runningWork?.();
   if (work) return `Cannot switch: still running for this project: ${work}. Stop it first.`;
+  if (sessionId) {
+    const refusal = await resumeRefusal(ctx.state.wpaths.globalRoot, targetRoot, sessionId);
+    if (refusal) return refusal;
+    // The check took time; a run may have started meanwhile.
+    if (ctx.context.activeRunSessionId) return AGENT_BUSY;
+  }
   scheduleProjectSuccessor({
     root: targetRoot,
     name: displayName || path.basename(targetRoot),
+    ...(sessionId ? { sessionId } : {}),
+    from: { root: ctx.state.projectRoot, sessionId: ctx.context.session.id },
   });
   return { restart: true };
 }

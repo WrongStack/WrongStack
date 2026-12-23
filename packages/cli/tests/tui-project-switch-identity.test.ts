@@ -269,11 +269,35 @@ describe('TUI project switch identity', () => {
     expect(scheduleProjectSuccessor).toHaveBeenCalledWith({
       root: targetRoot,
       name: 'Target Project',
+      from: { root: h.state.projectRoot, sessionId: h.oldWriter.id },
     });
     // Nothing of this process moves; a new one boots in the project.
     expect(h.context.session).toBe(h.oldWriter);
     expect(h.context.projectRoot).not.toBe(targetRoot);
     expect(process.cwd()).toBe(originalCwd);
+  });
+
+  it('leaves to resume a session only when nothing else has it open', async () => {
+    const h = makeHarness();
+    const resume = () => leaveForProject(h.switchContext as never, targetRoot, 'T', 'sess_far');
+    mocks.reserveResume.mockRejectedValueOnce(new Error('session is live (pid 7)'));
+    await expect(resume()).resolves.toContain('session is live (pid 7)');
+    expect(scheduleProjectSuccessor).not.toHaveBeenCalled();
+
+    const cancel = vi.fn(async () => undefined);
+    mocks.reserveResume.mockResolvedValueOnce({ cancel });
+    await expect(resume()).resolves.toEqual({ restart: true });
+    expect(mocks.reserveResume).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sessionId: 'sess_far', projectRoot: targetRoot }),
+    );
+    // The new process has to be able to take it.
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(scheduleProjectSuccessor).toHaveBeenCalledWith({
+      root: targetRoot,
+      name: 'T',
+      sessionId: 'sess_far',
+      from: { root: h.state.projectRoot, sessionId: h.oldWriter.id },
+    });
   });
 
   it('stays put when Agora owns the terminal', async () => {
@@ -284,6 +308,10 @@ describe('TUI project switch identity', () => {
       refusal,
     );
     // The way a session of another worktree is resumed.
+    await expect(
+      leaveForProject(h.switchContext as never, targetRoot, 'T', 'sess_far'),
+    ).resolves.toEqual(refusal);
+    expect(mocks.reserveResume).not.toHaveBeenCalled();
     await expect(switchProjectInPlace(h.switchContext as never, targetRoot, 'T')).resolves.toEqual(
       refusal,
     );

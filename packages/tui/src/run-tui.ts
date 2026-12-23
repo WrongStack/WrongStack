@@ -167,9 +167,11 @@ export async function runTui(opts: RunTuiOptions): Promise<number> {
     programResume.reportSession(initialSessionId, opts.projectRoot);
   }
   const wrappedOnResumeSession = opts.onResumeSession
-    ? async (sessionId: string) => {
-        const res = await opts.onResumeSession!(sessionId);
-        programResume.reportSession(opts.getSessionId?.() ?? sessionId, opts.projectRoot);
+    ? async (...args: Parameters<NonNullable<typeof opts.onResumeSession>>) => {
+        const res = await opts.onResumeSession!(...args);
+        if (!res || !('restart' in res)) {
+          programResume.reportSession(opts.getSessionId?.() ?? args[0], opts.projectRoot);
+        }
         return res;
       }
     : undefined;

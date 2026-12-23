@@ -10,12 +10,14 @@ import {
 } from '../src/cli-entry-point.js';
 
 const shutdown = vi.hoisted(() => ({
+  claim: vi.fn(),
   close: vi.fn(async () => {}),
   successor: vi.fn<() => Promise<number | undefined>>(),
   writeErr: vi.fn(),
 }));
 vi.mock('../src/acp-leader/acp-leader-host.js', () => ({ closeAcpLeaderSessions: shutdown.close }));
 vi.mock('../src/services/project-successor.js', () => ({
+  claimProjectHandover: shutdown.claim,
   runProjectSuccessor: shutdown.successor,
 }));
 vi.mock('@wrongstack/core/utils', async (importOriginal) => ({
@@ -48,6 +50,8 @@ describe('CLI project handover', () => {
     );
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     runCliProcess(async () => 7);
+    // Before main() starts anything that would inherit the mark.
+    expect(shutdown.claim).toHaveBeenCalledOnce();
     await vi.dynamicImportSettled();
     await vi.runAllTimersAsync();
     expect(exit).toHaveBeenCalledExactlyOnceWith(process.exitCode);

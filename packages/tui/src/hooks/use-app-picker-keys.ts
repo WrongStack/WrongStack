@@ -160,6 +160,7 @@ export function useAppPickerKeys({
     switchQueueSession,
     agent,
     setSuggestions,
+    requestExit,
   });
 
   // `f` in the checkpoint timeline (`checkpointFork`): branch the session at

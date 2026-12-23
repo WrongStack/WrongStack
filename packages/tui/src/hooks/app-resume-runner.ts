@@ -23,6 +23,7 @@ export interface ResumeRunnerDeps {
   switchQueueSession?: ((sessionId: string) => void) | undefined;
   agent: AppProps['agent'];
   setSuggestions: AppProps['setSuggestions'];
+  requestExit: AppProps['requestExit'];
 }
 
 /**
@@ -46,6 +47,7 @@ export function createResumeRunner({
   switchQueueSession,
   agent,
   setSuggestions,
+  requestExit,
 }: ResumeRunnerDeps): (
   sessionId: string,
   label: string,
@@ -111,6 +113,11 @@ export function createResumeRunner({
         },
       );
       stop();
+      // Even when superseded: the next process is already waiting for this exit.
+      if (result && 'restart' in result) {
+        requestExit?.(0);
+        return;
+      }
       if (!alive()) return;
       if (!result) {
         // The host resolved without a session instead of rejecting. There is no

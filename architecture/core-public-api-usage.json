@@ -151,7 +151,7 @@
     "@wrongstack/core/storage": {
       "files": 250,
       "typeOnly": 73,
-      "runtimeOrMixed": 216
+      "runtimeOrMixed": 217
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -10885,7 +10885,7 @@
       "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/src/boot/tui-project-switch.ts",
       "typeOnly": 0,
-      "runtimeOrMixed": 3
+      "runtimeOrMixed": 4
     },
     {
       "specifier": "@wrongstack/core/storage",
