@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 249,
+      "files": 250,
       "typeOnly": 73,
-      "runtimeOrMixed": 215
+      "runtimeOrMixed": 216
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -11898,6 +11898,12 @@
     {
       "specifier": "@wrongstack/core/storage",
       "file": "packages/tui/src/use-controller-key-pipeline.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/tui/tests/exit-session-end.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -19,7 +19,8 @@ import { unsilenceTerminal } from './terminal-silence.js';
 /** Everything runTui needs from the exit wiring after handing it over. */
 export interface ExitOrchestrator {
   /**
-   * Resolves the run promise through the durable-close budget.
+   * Resolves the run promise through the durable-flush budget. The session stays
+   * open: the host still writes to it and closes it.
    *
    * `afterCleanup` runs only after the alternate buffer is restored and
    * terminal output is unsilenced. Startup failures use it to report a mount
@@ -65,7 +66,7 @@ export interface ExitOrchestratorDeps {
  * verbatim from runTui() (decomposition Phase 1 R4, docs/decomposition-plan.md):
  * natural settle, SIGTERM/SIGHUP/SIGBREAK, SIGINT rapid-press, the raw-stdin
  * Ctrl+C watcher, the process 'exit' listener, and requestExit. Builds on
- * createDurableTeardown (salvage + bounded close on every path) and composes
+ * createDurableTeardown (salvage + bounded flush or close on every path) and composes
  * setupTuiSession for the client registration lifecycle.
  *
  * Ownership transferred from runTui: the `cleaned` and alternate-screen flags,
@@ -118,7 +119,6 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
     if (cleaned) return;
     cleaned = true;
     tuiClientRegistration.unregister();
-    void opts.agent.ctx.session.close().catch(() => undefined);
     try {
       stopTitle();
     } catch {
@@ -179,7 +179,7 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
   // ── Durable teardown ─────────────────────────────────────────────────────
   // Single owner for kill-safety on every TUI exit path: synchronous
   // flushSync salvage first (survives any concurrent hard exit), bounded
-  // await of the async close, then exit. Wired into the SIGINT/SIGTERM/
+  // await of the async flush (of the close, after a signal), then exit. Wired into the SIGINT/SIGTERM/
   // SIGHUP/SIGBREAK handlers, the rapid-Ctrl+C escape hatch, the 'exit'
   // listener, and the natural settle() path below.
   let resolveRun: ((code: number) => void) | undefined;
@@ -198,6 +198,20 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
 
   const durableTeardown = createDurableTeardown({
     getSession: () => opts.agent.ctx.session,
+    endSession: async () => {
+      const { session } = opts.agent.ctx;
+      const pending = session.pendingToolUses;
+      try {
+        await session.append({
+          type: 'session_end',
+          ts: new Date().toISOString(),
+          usage: opts.tokenCounter?.total() ?? { input: 0, output: 0 },
+          pendingToolUses: pending.length > 0 ? pending : undefined,
+        });
+      } finally {
+        await session.close();
+      }
+    },
     killChildren: () => getProcessRegistry().killAll({ force: true, preserveBackground: true }),
     cleanup,
     // Resolve the host instead of process.exit so CLI teardown (plugin
@@ -257,7 +271,7 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
     void durableTeardown.shutdownViaSignal(143);
   };
   const exitHandler = () => {
-    // 'exit' runs in a sync-only context — async close work can never finish
+    // 'exit' runs in a sync-only context — async flush work can never finish
     // here, so only the synchronous drain counts.
     durableTeardown.salvageSync();
     cleanup();
@@ -353,9 +367,9 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
       clearTimeout(hardExitTimer);
       hardExitTimer = null;
     }
-    // Natural exit is durable too: salvage + bounded close BEFORE resolving,
-    // so the host's post-TUI grace period never cuts the datasync/sidecar
-    // write short. cleanup() runs inside awaitDurableClose (terminal state
+    // Natural exit is durable too: salvage + bounded flush BEFORE resolving,
+    // so nothing the host does next can lose what the run wrote.
+    // cleanup() runs inside awaitDurableFlush (terminal state
     // is restored before resolve); resolve is deferred until durability.
     const finishAfterCleanup = (): void => {
       try {
@@ -365,7 +379,7 @@ export function createExitOrchestrator(deps: ExitOrchestratorDeps): ExitOrchestr
       }
       finishRun(code);
     };
-    void durableTeardown.awaitDurableClose().then(finishAfterCleanup, finishAfterCleanup);
+    void durableTeardown.awaitDurableFlush().then(finishAfterCleanup, finishAfterCleanup);
   };
 
   const requestExit = (code: number): void => {

@@ -35,7 +35,7 @@ describe('extracted runTui facades', () => {
     mocks.createDurableTeardown.mockImplementation((deps: { cleanup: () => void }) => ({
       salvageSync: vi.fn(),
       shutdownViaSignal: vi.fn(async () => deps.cleanup()),
-      awaitDurableClose: vi.fn(async () => deps.cleanup()),
+      awaitDurableFlush: vi.fn(async () => deps.cleanup()),
     }));
   });
 
@@ -144,7 +144,8 @@ describe('extracted runTui facades', () => {
     await expect(result).resolves.toBe(7);
     expect(registration.register).toHaveBeenCalledTimes(1);
     expect(registration.unregister).toHaveBeenCalledTimes(1);
-    expect(close).toHaveBeenCalledTimes(1);
+    // The host still writes to the session, so it is the one that closes it.
+    expect(close).not.toHaveBeenCalled();
     expect(lifecycle.release).toHaveBeenCalledTimes(1);
     expect(lifecycle.reset).toHaveBeenCalledWith(stdout);
     expect(restoreTrace).toHaveBeenCalledTimes(1);

@@ -7,18 +7,20 @@ import {
 
 interface MockSession extends TeardownSession {
   close: Mock<() => Promise<void>>;
+  flush: Mock<() => Promise<void>>;
   flushSync: Mock<() => void>;
 }
 
-function makeSession(overrides: Partial<TeardownSession> = {}): MockSession {
+function makeSession(overrides: Partial<MockSession> = {}): MockSession {
   return {
     close: vi.fn().mockResolvedValue(undefined) as unknown as Mock<() => Promise<void>>,
+    flush: vi.fn().mockResolvedValue(undefined) as unknown as Mock<() => Promise<void>>,
     flushSync: vi.fn() as unknown as Mock<() => void>,
     ...overrides,
   } as MockSession;
 }
 
-function makeOpts(session: TeardownSession | undefined, closeBudgetMs = 25) {
+function makeOpts(session: MockSession | undefined, budgetMs = 25) {
   const exit = vi.fn();
   const cleanup = vi.fn();
   const killChildren = vi.fn();
@@ -26,7 +28,8 @@ function makeOpts(session: TeardownSession | undefined, closeBudgetMs = 25) {
     getSession: () => session,
     killChildren,
     cleanup,
-    closeBudgetMs,
+    budgetMs,
+    endSession: async () => session?.close(),
     exit,
   };
   const teardown = createDurableTeardown(opts);
@@ -102,14 +105,16 @@ describe('createDurableTeardown', () => {
     expect(exit).toHaveBeenCalledWith(1);
   });
 
-  it('awaitDurableClose: runs salvage + cleanup + close but NEVER exits (natural path)', async () => {
+  it('awaitDurableFlush: runs salvage + cleanup + flush but NEVER exits (natural path)', async () => {
     const session = makeSession();
     const { teardown, exit, cleanup } = makeOpts(session);
 
-    await teardown.awaitDurableClose();
+    await teardown.awaitDurableFlush();
 
     expect(session.flushSync).toHaveBeenCalled();
-    expect(session.close).toHaveBeenCalled();
+    expect(session.flush).toHaveBeenCalled();
+    // The host still writes to it.
+    expect(session.close).not.toHaveBeenCalled();
     expect(cleanup).toHaveBeenCalledOnce();
     expect(exit).not.toHaveBeenCalled();
   });
@@ -127,6 +132,33 @@ describe('createDurableTeardown', () => {
     expect(() => absent.teardown.salvageSync()).not.toThrow();
   });
 
+  it('a signal ends the session once and holds up the natural path until it is closed', async () => {
+    let closed: (() => void) | undefined;
+    const session = makeSession({
+      close: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            closed = resolve;
+          }),
+      ) as unknown as Mock<() => Promise<void>>,
+    });
+    const { teardown } = makeOpts(session, 5_000);
+    let natural = false;
+    // The unmount of a signal may get here before or after the signal itself.
+    const before = teardown.awaitDurableFlush().then(() => {
+      natural = true;
+    });
+    const signals = [teardown.shutdownViaSignal(143), teardown.shutdownViaSignal(143)];
+    const after = teardown.awaitDurableFlush().then(() => {
+      natural = true;
+    });
+    await sleep(20);
+    expect(natural).toBe(false);
+    closed?.();
+    await Promise.all([before, after, ...signals]);
+    expect(session.close).toHaveBeenCalledOnce();
+  });
+
   it('cleanup failures do not block the exit path', async () => {
     const session = makeSession();
     const { exit } = makeOpts(session);
@@ -136,7 +168,8 @@ describe('createDurableTeardown', () => {
       cleanup: () => {
         throw new Error('stdout detached');
       },
-      closeBudgetMs: 25,
+      budgetMs: 25,
+      endSession: () => session.close(),
       exit,
     });
 

@@ -25,7 +25,7 @@ function makeOrchestrator(clearProgramResume = vi.fn()) {
       ctx: {
         agentId: 'test-agent',
         meta: {},
-        session: { id: 'sess-tui-reg', close: vi.fn(async () => {}), flushSync: vi.fn() },
+        session: { id: 'sess-tui-reg', flush: vi.fn(async () => {}), flushSync: vi.fn() },
       },
     },
   } as unknown as RunTuiOptions;

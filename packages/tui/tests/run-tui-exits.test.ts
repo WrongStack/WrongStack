@@ -61,7 +61,7 @@ function createHarness(): Harness {
         meta: {},
         session: {
           id: 'sess-exit-test',
-          close: vi.fn(() => Promise.resolve()),
+          flush: vi.fn(() => Promise.resolve()),
           flushSync: vi.fn(),
         },
       },
