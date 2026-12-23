@@ -76,6 +76,10 @@ export function helpSections(): HelpSection[] {
       title: 'Editing',
       entries: [
         { keys: 'Enter', desc: 'send (queues while the agent is busy)' },
+        {
+          keys: '\\ then Enter',
+          desc: 'new line; Shift+Enter or Alt+Enter if the terminal sends it',
+        },
         { keys: ':', desc: 'suggest workflow tags at the end of a draft · Enter/Tab inserts' },
         { keys: 'Esc Esc', desc: 'clear the input buffer' },
         { keys: 'Ctrl+←/→', desc: 'word navigation (terminal-dependent)' },

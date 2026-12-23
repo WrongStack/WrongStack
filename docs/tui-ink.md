@@ -699,7 +699,8 @@ Eternal mode integration: the TUI drives `runOneIteration()` from the post-slash
 | Key | Effect |
 |-----|--------|
 | `Enter` | Submit |
-| `Shift+Enter` | Insert newline |
+| `\` then `Enter` | Insert newline, in every terminal. A path (`C:\src\`) and a `/` or `!` command keep the backslash |
+| `Shift+Enter`, `Alt+Enter` | Insert newline if the terminal sends them apart from `Enter`. Many send plain `Enter` for `Shift+Enter`; map it to `\x1b\r` in the terminal's settings. Windows Terminal uses `Alt+Enter` for full screen |
 | `Ctrl+C` (once) | Abort current turn |
 | `Ctrl+C` (twice) | Exit |
 | `Ctrl+D` (empty buffer) | Exit |

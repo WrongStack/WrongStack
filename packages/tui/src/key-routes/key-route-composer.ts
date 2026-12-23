@@ -6,7 +6,7 @@
  * Moved verbatim from `createAppKeyHandler`/`handleKey`
  * (docs/decomposition-plan.md, Phase 3). `routeComposer` owns the
  * empty-draft `?`/`!` shortcuts and the Enter pipeline (Shift+Enter
- * newline, bash-mode run through `/dev`, the 50ms `\r\n` dedupe window,
+ * newline and its fallbacks, bash-mode run through `/dev`, the 50ms `\r\n` dedupe window,
  * the intentionally-not-awaited detached submit). `routeComposerTail`
  * owns the `routeInputKey` delegation (args bag built from ctx) and the
  * Ctrl+P → PhaseMonitor / `/goal` alias.
@@ -20,6 +20,16 @@ import type { KeyEvent } from '../components/input.js';
 import { DEFAULT_INPUT_PROMPT } from '../components/input.js';
 import { routeInputKey } from '../input-key-router.js';
 import type { KeyRouteContext } from '../key-handler-context.js';
+
+/**
+ * True when the text ends in a backslash that asks for a new line. A path
+ * (`C:\src\`), an escaped backslash and a `/` or `!` command keep theirs.
+ */
+function endsWithContinuation(text: string): boolean {
+  if (/^\s*[/!]/u.test(text)) return false;
+  const word = /\S*$/u.exec(text)?.[0] ?? '';
+  return word.endsWith('\\') && !/[\\:]/u.test(word.slice(0, -1));
+}
 
 /**
  * Empty-draft `?`/`!` shortcuts plus the Enter pipeline. `isEnter` is
@@ -71,11 +81,14 @@ export function routeComposer(
   // or only captures ↑↓/Esc/letter shortcuts). Enter always reaches
   // the submit path so the live input stays usable behind overlays.
   if (isEnter) {
-    // Shift+Enter inserts a literal newline instead of submitting.
-    if (key.shift) {
-      const { buffer, cursor } = draftRef.current;
-      const next = buffer.slice(0, cursor) + '\n' + buffer.slice(cursor);
-      setDraft(next, cursor + 1);
+    // Shift+Enter inserts a newline instead of submitting. Many terminals send
+    // the same byte for Enter and Shift+Enter, so Alt+Enter and a backslash
+    // right before Enter do the same.
+    const { buffer, cursor } = draftRef.current;
+    const continued = !state.bashMode && endsWithContinuation(buffer.slice(0, cursor));
+    if (key.shift || key.meta || continued) {
+      const head = buffer.slice(0, continued ? cursor - 1 : cursor);
+      setDraft(`${head}\n${buffer.slice(cursor)}`, head.length + 1);
       lastEnterAtRef.current = Date.now(); // prevent duplicate from \r
       return true;
     }
