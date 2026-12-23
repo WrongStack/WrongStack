@@ -123,6 +123,12 @@
   font-weight: 650;
   background: color-mix(in oklab, var(--index-color) 13%, var(--sidebar));
 }
+.settings-save-summary > :where(svg) {
+  color: hsl(var(--ws-success));
+}
+.setting-changed > :where(svg) {
+  color: hsl(var(--ws-warning));
+}
 :is(.settings-navigation > button, .settings-choice) > :where(svg) {
   flex: none;
   color: color-mix(in oklab, var(--index-color) 78%, var(--text));
@@ -238,11 +244,7 @@
   margin-inline-start: 8px;
   vertical-align: middle;
 }
-.settings-save-summary > :where(svg) {
-  color: hsl(var(--ws-success));
-}
-.settings-save-summary[data-dirty="true"] > :where(svg),
-.setting-changed > :where(svg) {
+.settings-save-summary[data-dirty="true"] > :where(svg) {
   color: hsl(var(--ws-warning));
 }
 .wrongstack-settings .setting-row[data-changed="true"] {
