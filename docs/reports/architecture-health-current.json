@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T16:21:23.223Z",
+  "generatedAt": "2026-12-23T15:38:12.441Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7035,
-    "testFiles": 7111,
-    "sourceLines": 1453876,
+    "sourceFiles": 7033,
+    "testFiles": 7108,
+    "sourceLines": 1453740,
     "workspaceEdges": 274,
-    "moduleEdges": 20872,
+    "moduleEdges": 20865,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1137
+    "testOnlyExports": 1138
   },
   "errors": [],
   "packageCycles": [],
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 695,
-      "testFiles": 810,
+      "testFiles": 808,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 810
+          "testFiles": 808
         }
       ]
     },
@@ -403,8 +403,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 675,
-      "testFiles": 901,
+      "sourceFiles": 673,
+      "testFiles": 900,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 901
+          "testFiles": 900
         }
       ]
     },
@@ -6874,12 +6874,6 @@
         ]
       },
       {
-        "file": "packages/cli/tests/bench-run-preflight.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/cli/tests/bench-tool-surface.test.ts",
         "projects": [
           "root-node"
@@ -9539,12 +9533,6 @@
       },
       {
         "file": "packages/cli/tests/session-move.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/cli/tests/session-settings-parity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -14399,12 +14387,6 @@
       },
       {
         "file": "packages/core/tests/core/tool-settlement-and-step-id.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/core/tests/core/turn-completion.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45571,11 +45553,6 @@
       "relativeImports": 22
     },
     {
-      "file": "packages/cli/src/subcommands/handlers/bench.ts",
-      "lines": 708,
-      "relativeImports": 7
-    },
-    {
       "file": "packages/client/src/client.ts",
       "lines": 834,
       "relativeImports": 4
@@ -45632,13 +45609,13 @@
     },
     {
       "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 731,
+      "lines": 763,
       "relativeImports": 35
     },
     {
       "file": "packages/core/src/core/agent-tools.ts",
       "lines": 734,
-      "relativeImports": 13
+      "relativeImports": 12
     },
     {
       "file": "packages/core/src/execution/auto-compaction-middleware.ts",
@@ -45879,11 +45856,6 @@
       "file": "packages/tools/src/_util.ts",
       "lines": 739,
       "relativeImports": 3
-    },
-    {
-      "file": "packages/tui/src/hooks/use-provider-event-bridge.ts",
-      "lines": 712,
-      "relativeImports": 11
     },
     {
       "file": "packages/tui/src/reducers/panel-pickers.ts",
@@ -46343,6 +46315,11 @@
       "relativeImports": 8
     },
     {
+      "file": "packages/core/src/core/agent-loop.ts",
+      "lines": 763,
+      "relativeImports": 35
+    },
+    {
       "file": "packages/plugins/src/adversary-mode/index.ts",
       "lines": 763,
       "relativeImports": 5
@@ -46366,11 +46343,6 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
-    },
-    {
-      "file": "packages/tui/src/reducers/panel-pickers.ts",
-      "lines": 762,
-      "relativeImports": 5
     }
   ],
   "testOnlyExports": [
@@ -47425,6 +47397,10 @@
     {
       "file": "packages/cli/src/subcommands/handlers/bench-run-help.ts",
       "name": "BENCH_RUN_BOOLEAN_FLAG_NAMES"
+    },
+    {
+      "file": "packages/cli/src/subcommands/handlers/bench-run-help.ts",
+      "name": "BENCH_RUN_FLAGS"
     },
     {
       "file": "packages/cli/src/subcommands/handlers/bench-run-help.ts",

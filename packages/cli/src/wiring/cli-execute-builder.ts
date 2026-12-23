@@ -8,6 +8,7 @@ import { createAuthPanelHost } from '../auth-menu/panel-service.js';
 import { isSafeMode } from '../boot/safe-mode.js';
 import type { CliGovernanceRuntimeHandle } from '../cli-main-helpers.js';
 import { createPickableProvidersLoader } from '../cli-main-helpers.js';
+import type { CliRunState } from '../cli-main-state.js';
 import { reasoningEffortVocabulary } from '../picker-effort.js';
 import { createRuntimeControllerDeps } from './runtime-controller-deps.js';
 import { createRuntimeLifecycleDeps } from './runtime-lifecycle-deps.js';
@@ -25,207 +26,224 @@ type RL = Parameters<typeof createRuntimeLifecycleDeps>[0];
 type AUP = Parameters<typeof createAuthPanelHost>[0];
 
 export async function runCliExecution(params: {
-  agent: X['core']['agent'];
-  events: X['core']['events'];
-  slashRegistry: X['core']['slashRegistry'];
-  tokenCounter: X['core']['tokenCounter'];
-  sessionRef: NonNullable<X['core']['sessionRef']>;
-  activateSession: X['core']['activateSessionIdentity'];
-  config: X['core']['config'];
-  configStore: X['core']['configStore'];
-  wpaths: X['core']['wpaths'];
-  projectRoot: string;
-  flags: X['core']['flags'];
-  positional: X['core']['positional'];
-  updateInfo: X['core']['updateInfo'];
-  attachments: X['session']['attachments'];
-  brainMailbox: X['session']['mailbox'];
-  session: X['session']['session'];
-  mcpRegistry: X['session']['mcpRegistry'];
-  queueStore: X['session']['queueStore'];
-  context: X['session']['context'];
-  detachTodosCheckpoint: X['session']['detachTodosCheckpoint'];
-  sessResult: {
-    rebindTodosCheckpoint: X['session']['rebindTodosCheckpoint'];
-    restoredMessages: X['session']['restoredMessages'];
-    restoredToolCalls: X['session']['restoredToolCalls'];
-    restoredEvents: X['session']['restoredEvents'];
+  core: {
+    agent: X['core']['agent'];
+    events: X['core']['events'];
+    slashRegistry: X['core']['slashRegistry'];
+    tokenCounter: X['core']['tokenCounter'];
+    sessionRef: NonNullable<X['core']['sessionRef']>;
+    activateSession: X['core']['activateSessionIdentity'];
+    config: X['core']['config'];
+    configStore: X['core']['configStore'];
+    wpaths: X['core']['wpaths'];
+    projectRoot: string;
+    flags: X['core']['flags'];
+    positional: X['core']['positional'];
+    updateInfo: X['core']['updateInfo'];
   };
-  sessionStore: X['session']['sessionStore'];
-  memoryStore: NonNullable<X['session']['memoryStore']>;
-  vectorMemoryStore: X['session']['vectorMemoryStore'];
-  vectorMemoryModelCacheDir: X['session']['vectorMemoryModelCacheDir'];
-  modeStore: X['session']['modeStore'];
-  needsSetup: X['session']['needsSetup'];
-  statusTracker: X['provider']['statusTracker'];
-  multiAgentHost: MultiAgentHost;
-  modelsRegistry: X['provider']['modelsRegistry'];
-  savedProviderCfg: X['provider']['savedProviderCfg'];
-  resolvedProvider: X['provider']['resolvedProvider'];
-  logger: Logger;
-  switchProviderAndModel: X['provider']['switchProviderAndModel'];
-  reloadProviderConfig: () => Promise<void>;
-  applyMaxContext: NonNullable<X['provider']['onModelContextResolved']>;
-  renderer: X['ui']['renderer'];
-  reader: X['ui']['reader'];
-  secretInputController: X['ui']['secretInputController'];
-  effectiveMaxContextRef: { readonly current: X['ui']['effectiveMaxContext'] };
-  stats: X['ui']['stats'];
-  skillLoader: X['ui']['skillLoader'];
-  promptLoader: X['ui']['promptLoader'];
-  modeId: X['ui']['modeId'];
-  director: X['fleet']['director'];
-  coordinatorController: X['fleet']['coordinatorController'];
-  fleetStreamController: X['fleet']['fleetStreamController'];
-  agentTranscripts?: X['fleet']['agentTranscripts'];
-  agentMonitor?: X['fleet']['agentTranscripts'];
-  vault: AUP['vault'];
-  profileConfigPath: string;
-  providerAuthRegistry: NonNullable<AUP['providerAuthRegistry']>;
-  onPanelOpen: X['fleet']['onPanelOpen'];
-  interruptController: RC['interruptController'];
-  enhanceController: RC['enhanceController'];
-  activeReasoningConfig: Parameters<typeof gatedEnhancerReasoning>[0];
-  configRef: { current: X['core']['config'] };
-  buildProviderForModel: RC['buildProviderForModel'];
-  statuslineHiddenItems: RC['statuslineHiddenItems'];
-  setStatuslineHiddenItems: NonNullable<RC['setStatuslineHiddenItems']>;
-  saveStatuslineHiddenItems: NonNullable<RC['saveStatuslineHiddenItems']>;
-  statuslineLines?: RC['statuslineLines'];
-  setStatuslineLines?: NonNullable<RC['setStatuslineLines']>;
-  saveStatuslineLines?: NonNullable<RC['saveStatuslineLines']>;
-  statuslineDensities?: RC['statuslineDensities'];
-  setStatuslineDensities?: NonNullable<RC['setStatuslineDensities']>;
-  saveStatuslineDensities?: NonNullable<RC['saveStatuslineDensities']>;
-  statuslineOrder?: RC['statuslineOrder'];
-  setStatuslineOrder?: NonNullable<RC['setStatuslineOrder']>;
-  saveStatuslineOrder?: NonNullable<RC['saveStatuslineOrder']>;
-  setYoloMode: NonNullable<RC['getYolo']>;
-  autonomyMode: ReturnType<RC['getAutonomy']>;
-  setAutonomyMode: NonNullable<RC['setAutonomy']>;
-  nextPredictEnabled: ReturnType<RC['getNextPredict']>;
-  setNextPredict: NonNullable<RC['setNextPredict']>;
-  container: Container;
-  sessionBridge: RC['sessionBridge'];
-  autoCompactor: RC['autoCompactor'];
-  getPluginPickerItems: RP['getPluginItems'];
-  togglePluginFromPicker: RP['togglePlugin'];
-  getToolPickerItems: RP['getToolItems'];
-  brain: RP['brain'];
-  brainSettings: RP['brainSettings'];
-  brainRuntime: RP['brainRuntime'];
-  brainLog: ReturnType<NonNullable<RP['getBrainLog']>>;
-  currentSuggestions: ReturnType<RL['getCurrentSuggestions']>;
-  setCurrentSuggestions: RL['setCurrentSuggestions'];
-  eternalEngine: ReturnType<RL['getEternalEngine']>;
-  parallelEngine: ReturnType<RL['getParallelEngine']>;
-  sddRunRegistry: RL['sddRunRegistry'];
-  eternalListeners: RL['eternalListeners'];
-  stageListeners: RL['stageListeners'];
-  runSageSessionHygiene: RL['runSageSessionHygiene'];
-  pluginHost: RL['pluginHost'];
-  teardownHandlers: RL['teardownHandlers'];
-  governanceHandle: CliGovernanceRuntimeHandle | undefined;
-  setConfig: RC['setConfig'];
+  session: {
+    attachments: X['session']['attachments'];
+    brainMailbox: X['session']['mailbox'];
+    session: X['session']['session'];
+    mcpRegistry: X['session']['mcpRegistry'];
+    queueStore: X['session']['queueStore'];
+    context: X['session']['context'];
+    detachTodosCheckpoint: X['session']['detachTodosCheckpoint'];
+    sessResult: {
+      rebindTodosCheckpoint: X['session']['rebindTodosCheckpoint'];
+      restoredMessages: X['session']['restoredMessages'];
+      restoredToolCalls: X['session']['restoredToolCalls'];
+      restoredEvents: X['session']['restoredEvents'];
+    };
+    sessionStore: X['session']['sessionStore'];
+    memoryStore: NonNullable<X['session']['memoryStore']>;
+    vectorMemoryStore: X['session']['vectorMemoryStore'];
+    vectorMemoryModelCacheDir: X['session']['vectorMemoryModelCacheDir'];
+    modeStore: X['session']['modeStore'];
+    needsSetup: X['session']['needsSetup'];
+  };
+  providers: {
+    statusTracker: X['provider']['statusTracker'];
+    multiAgentHost: MultiAgentHost;
+    modelsRegistry: X['provider']['modelsRegistry'];
+    savedProviderCfg: X['provider']['savedProviderCfg'];
+    resolvedProvider: X['provider']['resolvedProvider'];
+    logger: Logger;
+    switchProviderAndModel: X['provider']['switchProviderAndModel'];
+    reloadProviderConfig: () => Promise<void>;
+    applyMaxContext: NonNullable<X['provider']['onModelContextResolved']>;
+  };
+  ui: {
+    renderer: X['ui']['renderer'];
+    reader: X['ui']['reader'];
+    secretInputController: X['ui']['secretInputController'];
+    effectiveMaxContextRef: { readonly current: X['ui']['effectiveMaxContext'] };
+    stats: X['ui']['stats'];
+    skillLoader: X['ui']['skillLoader'];
+    promptLoader: X['ui']['promptLoader'];
+    modeId: X['ui']['modeId'];
+  };
+  fleet: {
+    coordinatorController: X['fleet']['coordinatorController'];
+    fleetStreamController: X['fleet']['fleetStreamController'];
+    agentTranscripts?: X['fleet']['agentTranscripts'];
+    agentMonitor?: X['fleet']['agentTranscripts'];
+    vault: AUP['vault'];
+    profileConfigPath: string;
+    providerAuthRegistry: NonNullable<AUP['providerAuthRegistry']>;
+    onPanelOpen: X['fleet']['onPanelOpen'];
+  };
+  controls: {
+    interruptController: RC['interruptController'];
+    enhanceController: RC['enhanceController'];
+    getActiveReasoningConfig: () => Parameters<typeof gatedEnhancerReasoning>[0];
+    configRef: { current: X['core']['config'] };
+    buildProviderForModel: RC['buildProviderForModel'];
+    statuslineHiddenItems: RC['statuslineHiddenItems'];
+    setStatuslineHiddenItems: NonNullable<RC['setStatuslineHiddenItems']>;
+    saveStatuslineHiddenItems: NonNullable<RC['saveStatuslineHiddenItems']>;
+    statuslineLines?: RC['statuslineLines'];
+    setStatuslineLines?: NonNullable<RC['setStatuslineLines']>;
+    saveStatuslineLines?: NonNullable<RC['saveStatuslineLines']>;
+    statuslineDensities?: RC['statuslineDensities'];
+    setStatuslineDensities?: NonNullable<RC['setStatuslineDensities']>;
+    saveStatuslineDensities?: NonNullable<RC['saveStatuslineDensities']>;
+    statuslineOrder?: RC['statuslineOrder'];
+    setStatuslineOrder?: NonNullable<RC['setStatuslineOrder']>;
+    saveStatuslineOrder?: NonNullable<RC['saveStatuslineOrder']>;
+    setYoloMode: NonNullable<RC['getYolo']>;
+    /** Retain the owner, not a copy of values that slash commands can change. */
+    run: CliRunState;
+    container: Container;
+    sessionBridge: RC['sessionBridge'];
+    autoCompactor: RC['autoCompactor'];
+  };
+  picker: {
+    getPluginPickerItems: RP['getPluginItems'];
+    togglePluginFromPicker: RP['togglePlugin'];
+    getToolPickerItems: RP['getToolItems'];
+    brain: RP['brain'];
+    brainSettings: RP['brainSettings'];
+    brainRuntime: RP['brainRuntime'];
+    brainLog: ReturnType<NonNullable<RP['getBrainLog']>>;
+  };
+  lifecycle: {
+    sddRunRegistry: RL['sddRunRegistry'];
+    eternalListeners: RL['eternalListeners'];
+    stageListeners: RL['stageListeners'];
+    runSageSessionHygiene: RL['runSageSessionHygiene'];
+    pluginHost: RL['pluginHost'];
+    teardownHandlers: RL['teardownHandlers'];
+    governanceHandle: CliGovernanceRuntimeHandle | undefined;
+    setConfig: RC['setConfig'];
+  };
 }): Promise<number> {
   const {
-    agent,
-    events,
-    slashRegistry,
-    tokenCounter,
-    sessionRef,
-    activateSession,
-    config,
-    configStore,
-    wpaths,
-    projectRoot,
-    flags,
-    positional,
-    updateInfo,
-    attachments,
-    brainMailbox,
-    session,
-    mcpRegistry,
-    queueStore,
-    context,
-    detachTodosCheckpoint,
-    sessResult,
-    sessionStore,
-    memoryStore,
-    vectorMemoryStore,
-    vectorMemoryModelCacheDir,
-    modeStore,
-    needsSetup,
-    statusTracker,
-    multiAgentHost,
-    modelsRegistry,
-    savedProviderCfg,
-    resolvedProvider,
-    logger,
-    switchProviderAndModel,
-    reloadProviderConfig,
-    applyMaxContext,
-    renderer,
-    reader,
-    secretInputController,
-    effectiveMaxContextRef,
-    stats,
-    skillLoader,
-    promptLoader,
-    modeId,
-    director,
-    coordinatorController,
-    fleetStreamController,
-    agentTranscripts,
-    agentMonitor,
-    vault,
-    profileConfigPath,
-    providerAuthRegistry,
-    onPanelOpen,
-    interruptController,
-    enhanceController,
-    activeReasoningConfig,
-    configRef,
-    buildProviderForModel,
-    statuslineHiddenItems,
-    setStatuslineHiddenItems,
-    saveStatuslineHiddenItems,
-    statuslineLines,
-    setStatuslineLines,
-    saveStatuslineLines,
-    statuslineDensities,
-    setStatuslineDensities,
-    saveStatuslineDensities,
-    statuslineOrder,
-    setStatuslineOrder,
-    saveStatuslineOrder,
-    setYoloMode,
-    autonomyMode,
-    setAutonomyMode,
-    nextPredictEnabled,
-    setNextPredict,
-    container,
-    sessionBridge,
-    autoCompactor,
-    getPluginPickerItems,
-    togglePluginFromPicker,
-    getToolPickerItems,
-    brain,
-    brainSettings,
-    brainRuntime,
-    brainLog,
-    currentSuggestions,
-    setCurrentSuggestions,
-    eternalEngine,
-    parallelEngine,
-    sddRunRegistry,
-    eternalListeners,
-    stageListeners,
-    runSageSessionHygiene,
-    pluginHost,
-    teardownHandlers,
-    governanceHandle,
-    setConfig,
+    core: {
+      agent,
+      events,
+      slashRegistry,
+      tokenCounter,
+      sessionRef,
+      activateSession,
+      config,
+      configStore,
+      wpaths,
+      projectRoot,
+      flags,
+      positional,
+      updateInfo,
+    },
+    session: {
+      attachments,
+      brainMailbox,
+      session,
+      mcpRegistry,
+      queueStore,
+      context,
+      detachTodosCheckpoint,
+      sessResult,
+      sessionStore,
+      memoryStore,
+      vectorMemoryStore,
+      vectorMemoryModelCacheDir,
+      modeStore,
+      needsSetup,
+    },
+    providers: {
+      statusTracker,
+      multiAgentHost,
+      modelsRegistry,
+      savedProviderCfg,
+      resolvedProvider,
+      logger,
+      switchProviderAndModel,
+      reloadProviderConfig,
+      applyMaxContext,
+    },
+    ui: {
+      renderer,
+      reader,
+      secretInputController,
+      effectiveMaxContextRef,
+      stats,
+      skillLoader,
+      promptLoader,
+      modeId,
+    },
+    fleet: {
+      coordinatorController,
+      fleetStreamController,
+      agentTranscripts,
+      agentMonitor,
+      vault,
+      profileConfigPath,
+      providerAuthRegistry,
+      onPanelOpen,
+    },
+    controls: {
+      interruptController,
+      enhanceController,
+      getActiveReasoningConfig,
+      configRef,
+      buildProviderForModel,
+      statuslineHiddenItems,
+      setStatuslineHiddenItems,
+      saveStatuslineHiddenItems,
+      statuslineLines,
+      setStatuslineLines,
+      saveStatuslineLines,
+      statuslineDensities,
+      setStatuslineDensities,
+      saveStatuslineDensities,
+      statuslineOrder,
+      setStatuslineOrder,
+      saveStatuslineOrder,
+      setYoloMode,
+      run,
+      container,
+      sessionBridge,
+      autoCompactor,
+    },
+    picker: {
+      getPluginPickerItems,
+      togglePluginFromPicker,
+      getToolPickerItems,
+      brain,
+      brainSettings,
+      brainRuntime,
+      brainLog,
+    },
+    lifecycle: {
+      sddRunRegistry,
+      eternalListeners,
+      stageListeners,
+      runSageSessionHygiene,
+      pluginHost,
+      teardownHandlers,
+      governanceHandle,
+      setConfig,
+    },
   } = params;
 
   const { execute } = await import('../execution.js');
@@ -303,8 +321,8 @@ export async function runCliExecution(params: {
         modeId,
       },
       fleet: {
-        director: director ?? null,
-        getDirector: () => director,
+        director: run.director ?? null,
+        getDirector: () => run.director,
         releaseSessionHelpers: (sessionId: string) => multiAgentHost.releaseSession(sessionId),
         coordinatorController,
         fleetRoster: FLEET_ROSTER as Record<string, { name: string }>,
@@ -324,7 +342,7 @@ export async function runCliExecution(params: {
         enhanceController,
         getEnhancerReasoning: async (providerId = context.provider.id, modelId = context.model) => {
           if (providerId === context.provider.id && modelId === context.model) {
-            return gatedEnhancerReasoning(activeReasoningConfig);
+            return gatedEnhancerReasoning(getActiveReasoningConfig());
           }
           try {
             const direct = await modelsRegistry.getModel(providerId, modelId);
@@ -339,7 +357,8 @@ export async function runCliExecution(params: {
           }
           return undefined;
         },
-        getActiveModelReasoningEffortLevels: () => reasoningEffortVocabulary(activeReasoningConfig),
+        getActiveModelReasoningEffortLevels: () =>
+          reasoningEffortVocabulary(getActiveReasoningConfig()),
         buildProviderForModel,
         context,
         getConfig: () => configRef.current,
@@ -361,13 +380,13 @@ export async function runCliExecution(params: {
         saveStatuslineOrder,
         getYolo: setYoloMode,
         onYolo: setYoloMode,
-        getAutonomy: () => autonomyMode,
+        getAutonomy: () => run.autonomyMode,
         setAutonomy: (mode) => {
-          setAutonomyMode(mode);
+          run.autonomyMode = mode;
         },
-        getNextPredict: () => nextPredictEnabled,
+        getNextPredict: () => run.nextPredictEnabled,
         setNextPredict: (enabled) => {
-          setNextPredict(enabled);
+          run.nextPredictEnabled = enabled;
         },
         agent,
         setPermissionYolo: (enabled) => {
@@ -397,8 +416,7 @@ export async function runCliExecution(params: {
         // (core Context does not declare it). The previous `?? agent.ctx.tools`
         // fallback was a latent crash: ctx.tools is a Tool[], which cannot
         // satisfy the ToolRegistry the picker calls into.
-        toolRegistry: (params.context as unknown as { toolRegistry: RP['toolRegistry'] })
-          .toolRegistry,
+        toolRegistry: (context as unknown as { toolRegistry: RP['toolRegistry'] }).toolRegistry,
         configStore,
         getPluginItems: getPluginPickerItems,
         togglePlugin: togglePluginFromPicker,
@@ -409,14 +427,14 @@ export async function runCliExecution(params: {
         getBrainLog: () => brainLog,
       }),
       lifecycles: createRuntimeLifecycleDeps({
-        getConfig: () => config,
+        getConfig: () => configRef.current,
         context,
-        getCurrentSuggestions: () => currentSuggestions,
+        getCurrentSuggestions: () => run.currentSuggestions,
         setCurrentSuggestions: (suggestions) => {
-          setCurrentSuggestions(suggestions);
+          run.currentSuggestions = suggestions;
         },
-        getEternalEngine: () => eternalEngine,
-        getParallelEngine: () => parallelEngine,
+        getEternalEngine: () => run.eternalEngine,
+        getParallelEngine: () => run.parallelEngine,
         sddRunRegistry,
         projectRoot,
         paths: {

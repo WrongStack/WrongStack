@@ -19,8 +19,20 @@ const mocks = vi.hoisted(() => ({
   setupCliGovernance: vi.fn(async () => ({ close: vi.fn() })),
   createAuthPanelHost: vi.fn(() => ({ auth: true })),
   createPickableProvidersLoader: vi.fn(() => vi.fn()),
-  createRuntimeControllerDeps: vi.fn(() => ({ controllers: true })),
-  createRuntimeLifecycleDeps: vi.fn(() => ({ lifecycles: true })),
+  createRuntimeControllerDeps: vi.fn(
+    (
+      _input: Parameters<
+        typeof import('../src/wiring/runtime-controller-deps.js').createRuntimeControllerDeps
+      >[0],
+    ) => ({ controllers: true }),
+  ),
+  createRuntimeLifecycleDeps: vi.fn(
+    (
+      _input: Parameters<
+        typeof import('../src/wiring/runtime-lifecycle-deps.js').createRuntimeLifecycleDeps
+      >[0],
+    ) => ({ lifecycles: true }),
+  ),
   createRuntimePickerDeps: vi.fn(() => ({ picker: true })),
   toExecuteDeps: vi.fn((value: unknown) => value),
   execute: vi.fn(async () => 7),
@@ -268,30 +280,49 @@ describe('formerly zero-statement CLI modules', () => {
   it('assembles execute dependencies and always disposes memory', async () => {
     const dispose = vi.fn();
     const params = {
-      config: { features: { skills: false, prompts: false } },
-      configRef: { current: { providers: {} } },
-      wpaths: {},
-      projectRoot: 'D:/repo',
-      flags: {},
-      positional: [],
-      sessResult: { restoredMessages: [], restoredToolCalls: [], restoredEvents: [] },
-      memoryStore: { dispose },
-      multiAgentHost: { makeSubagentFactory: vi.fn(() => vi.fn()) },
-      context: { provider: { id: 'openai' }, model: 'model', toolRegistry: {} },
-      effectiveMaxContextRef: { current: 100 },
-      sessionRef: { current: undefined },
-      session: { id: 'session' },
-      modelsRegistry: { getModel: vi.fn() },
-      logger: { warn: vi.fn() },
-      container: { resolve: vi.fn(() => ({})) },
-      setConfig: vi.fn(),
-      getCurrentSuggestions: vi.fn(),
-      setCurrentSuggestions: vi.fn(),
+      core: {
+        config: { features: { skills: false, prompts: false } },
+        wpaths: {},
+        projectRoot: 'D:/repo',
+        flags: {},
+        positional: [],
+        sessionRef: { current: undefined },
+      },
+      session: {
+        sessResult: { restoredMessages: [], restoredToolCalls: [], restoredEvents: [] },
+        memoryStore: { dispose },
+        context: { provider: { id: 'openai' }, model: 'model', toolRegistry: {} },
+        session: { id: 'session' },
+      },
+      providers: {
+        multiAgentHost: { makeSubagentFactory: vi.fn(() => vi.fn()) },
+        modelsRegistry: { getModel: vi.fn() },
+        logger: { warn: vi.fn() },
+      },
+      ui: { effectiveMaxContextRef: { current: 100 } },
+      fleet: {},
+      picker: {},
+      controls: {
+        run: { autonomyMode: 'off', nextPredictEnabled: false, currentSuggestions: [] },
+        configRef: { current: { providers: {} } },
+        container: { resolve: vi.fn(() => ({})) },
+      },
+      lifecycle: { setConfig: vi.fn() },
     };
 
     await expect(runCliExecution(params as never)).resolves.toBe(7);
     expect(mocks.execute).toHaveBeenCalledOnce();
     expect(mocks.toExecuteDeps).toHaveBeenCalledOnce();
+    const controller = mocks.createRuntimeControllerDeps.mock.calls.at(-1)?.[0];
+    const lifecycle = mocks.createRuntimeLifecycleDeps.mock.calls.at(-1)?.[0];
+    if (!controller || !lifecycle) throw new Error('Missing execution adapters');
+    controller.setAutonomy('auto');
+    expect(controller.getAutonomy()).toBe('auto');
+    controller.setNextPredict(true);
+    expect(controller.getNextPredict()).toBe(true);
+    lifecycle.setCurrentSuggestions(['verify']);
+    expect(lifecycle.getCurrentSuggestions()).toEqual(['verify']);
+    expect(lifecycle.getConfig()).toBe(params.controls.configRef.current);
     expect(dispose).toHaveBeenCalledOnce();
   });
 });
