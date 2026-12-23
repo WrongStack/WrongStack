@@ -615,7 +615,6 @@
     ],
     "packages/cli/src/subcommands/handlers/bench-run-help.ts": [
       "BENCH_RUN_BOOLEAN_FLAG_NAMES",
-      "BENCH_RUN_FLAGS",
       "BENCH_RUN_VALUE_FLAG_NAMES",
       "buildBenchRunUsageLine"
     ],

@@ -33,12 +33,12 @@ export const settingsSections = [
   {
     id: 'execution',
     title: 'Execution & permissions',
-    description: 'Defaults for new conversations and agent runs.',
+    description: 'Set limits for new work and decide when the assistant must check with you.',
     fields: [
       {
         key: 'autonomy',
         label: 'Continuation mode',
-        description: 'Choose how WrongStack continues after completing a step.',
+        description: 'After a step, should the assistant stop, suggest what’s next or keep going?',
         kind: 'select',
         options: ['off', 'suggest', 'auto', 'eternal', 'eternal-parallel'],
       },
@@ -46,22 +46,22 @@ export const settingsSections = [
         key: 'maxIterations',
         label: 'Iteration budget',
         description:
-          'Maximum iterations for a new agent run. Zero means unlimited. Running conversations keep their current budget.',
+          'Set a step limit for each new run. Zero means unlimited. Work in progress keeps its current limit.',
         kind: 'number',
         min: 0,
       },
       {
         key: 'autoProceedMaxIterations',
-        label: 'Automatic continuation budget',
+        label: 'Automatic steps before a check-in',
         description:
-          'Maximum continuation steps before another user decision is needed. Zero uses the engine’s unlimited setting.',
+          'How many times can work continue before you decide again? Zero means unlimited.',
         kind: 'number',
         min: 0,
       },
       {
         key: 'autonomyDelayMs',
         label: 'Continuation delay',
-        description: 'Wait between autonomous continuation steps.',
+        description: 'Give yourself a moment between automatic steps.',
         kind: 'number',
         min: 0,
         unit: 'seconds',
@@ -70,13 +70,13 @@ export const settingsSections = [
       {
         key: 'breakerEnabled',
         label: 'Circuit breaker',
-        description: 'Stop repeated failures and runaway tool loops.',
+        description: 'Stop work if a tool keeps failing or repeating the same action.',
         kind: 'toggle',
       },
       {
         key: 'breakerAutoKillResetMs',
         label: 'Breaker reset delay',
-        description: 'How long the circuit breaker waits before resetting.',
+        description: 'Wait this long before resetting the circuit breaker after a stop.',
         kind: 'number',
         min: 0,
         unit: 'seconds',
@@ -86,7 +86,7 @@ export const settingsSections = [
         key: 'nextStepsMode',
         label: 'Require next steps',
         description:
-          'Every finished turn ends with next steps or a completion marker, so automatic continuation keeps going until the agent declares the work complete. The continuation budget still pauses it.',
+          'Require the assistant to suggest a next step or mark the work complete. Automatic work still pauses at your continuation limit.',
         kind: 'select',
         options: ['optional', 'required'],
         optionLabels: { optional: 'Optional', required: 'Required' },
@@ -94,7 +94,8 @@ export const settingsSections = [
       {
         key: 'fsAccess',
         label: 'Filesystem access',
-        description: 'Scope of the file tools. Applies on the next session.',
+        description:
+          'Starting next session, file tools can work inside this project only or access any path.',
         kind: 'select',
         options: ['unrestricted', 'project'],
         optionLabels: {
@@ -107,74 +108,79 @@ export const settingsSections = [
   {
     id: 'context',
     title: 'Context & reasoning',
-    description: 'Control how new conversations use context and model reasoning.',
+    description: 'Choose what carries forward in a chat and how hard the model works on a reply.',
     fields: [
       {
         key: 'contextMode',
         label: 'Context profile',
         description:
-          'Balanced for everyday work, frugal for smaller context, or deep for detailed analysis.',
+          'Try Balanced for daily tasks, Frugal for shorter exchanges or Deep for a detailed review.',
         kind: 'select',
         options: ['balanced', 'frugal', 'deep'],
       },
       {
         key: 'contextStrategy',
         label: 'Context strategy',
-        description: 'How the engine selects and compresses conversation context.',
+        description:
+          'Choose how the assistant picks and shortens earlier messages for the next reply.',
         kind: 'select',
         options: ['hybrid', 'intelligent', 'selective'],
       },
       {
         key: 'contextAutoCompact',
-        label: 'Automatic compaction',
-        description: 'Compact older context when the conversation approaches its window limit.',
+        label: 'Summarize older messages',
+        description: 'Summarize earlier messages to make room when a long conversation fills up.',
         kind: 'toggle',
       },
       {
         key: 'tokenSavingTier',
         label: 'Token saving',
-        description: 'Balance prompt detail against token usage.',
+        description:
+          'Stronger savings send less detail to the model. Tokens are the units used to measure that text.',
         kind: 'select',
         options: ['auto', 'off', 'minimal', 'light', 'medium', 'aggressive'],
       },
       {
         key: 'reasoningMode',
         label: 'Model reasoning',
-        description: 'Follow provider defaults, request reasoning, or disable it when supported.',
+        description:
+          'Use the provider’s default or ask the model to turn reasoning on or off, where supported.',
         kind: 'select',
         options: ['auto', 'on', 'off'],
       },
       {
         key: 'reasoningEffort',
         label: 'Reasoning effort',
-        description: 'Requested effort for providers that support this control.',
+        description:
+          'Ask a supported model to spend more or less effort on a problem. More effort can take longer.',
         kind: 'select',
         options: ['auto', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
       },
       {
         key: 'reasoningPreserve',
         label: 'Preserve reasoning',
-        description: 'Retain provider reasoning context when the model supports it.',
+        description: 'Carry reasoning from earlier replies forward when the model supports it.',
         kind: 'toggle',
       },
       {
         key: 'systemPromptVariant',
         label: 'Agent identity',
         description:
-          'Choose the identity for new runs: Lite, Standard or Pro coding guidance, general-purpose Scout, or minimal Quick.',
+          'Choose coding guidance (Compact, Default or Full), general help (Scout) or brief instructions (Quick).',
         kind: 'select',
         options: ['lite', 'default', 'pro', 'scout', 'quick'],
       },
       {
         key: 'includeGlobalAgents',
         label: 'Global AGENTS.md',
-        description: 'Load ~/.wrongstack/AGENTS.md into the system prompt of new runs.',
+        description: 'Start new runs with your shared rules from ~/.wrongstack/AGENTS.md.',
         kind: 'toggle',
       },
       {
         key: 'includeProjectAgents',
         label: 'Project AGENTS.md',
-        description: "Load the project's root AGENTS.md into the system prompt of new runs.",
+        description:
+          'Start new runs with the rules in the AGENTS.md file at the top of this project.',
         kind: 'toggle',
       },
     ],
@@ -182,66 +188,68 @@ export const settingsSections = [
   {
     id: 'capabilities',
     title: 'Capabilities',
-    description: 'Choose which WrongStack systems are available in new runs.',
+    description: 'Choose the tools, notes and guides your assistant can use on new tasks.',
     fields: [
       {
         key: 'featureMemory',
         label: 'Project memory',
-        description: 'Use SAGE to preserve and retrieve durable project knowledge.',
+        description: 'Let SAGE save and recall project decisions so you don’t have to repeat them.',
         kind: 'toggle',
       },
       {
         key: 'featureSkills',
         label: 'Skills',
-        description: 'Discover and use installed workflow instructions.',
+        description: 'Let the assistant follow installed step-by-step guides for recurring tasks.',
         kind: 'toggle',
       },
       {
         key: 'featureMcp',
         label: 'MCP connections',
-        description: 'Expose enabled external tool servers to the engine.',
+        description: 'Make tools from enabled external servers available to the assistant.',
         kind: 'toggle',
       },
       {
         key: 'featurePlugins',
         label: 'Plugins',
-        description: 'Load configured WrongStack extensions.',
+        description: 'Load the extensions you’ve set up for WrongStack.',
         kind: 'toggle',
       },
       {
         key: 'featureToolCoach',
         label: 'Tool coach',
-        description: 'Help the agent choose and use available tools effectively.',
+        description: 'Give the assistant tips on which tool to use and how to use it.',
         kind: 'toggle',
       },
       {
         key: 'featureModelsRegistry',
         label: 'Model registry',
-        description: 'Use model capability and availability catalogs.',
+        description: 'Look up what each model can do and when it’s available.',
         kind: 'toggle',
       },
       {
         key: 'indexOnStart',
         label: 'Index code at startup',
-        description: 'Prepare the codebase index when a project runtime starts.',
+        description: 'Build a searchable map of the code when the project starts.',
         kind: 'toggle',
       },
       {
         key: 'readSymbols',
         label: 'Read symbols',
-        description: 'The read tool includes codebase-index symbols alongside file content.',
+        description:
+          'Include a list of indexed names, such as functions, when the assistant reads a file.',
         kind: 'toggle',
       },
       {
         key: 'showSageMemoryInject',
-        label: 'Show SAGE memory injection',
-        description: 'Show the SAGE memory-injection blocks added to tool results.',
+        label: 'Show notes from SAGE',
+        description: 'See which saved project notes SAGE adds to tool results.',
         kind: 'toggle',
       },
       {
         key: 'sageMemoryInjectThreshold',
-        label: 'SAGE memory injection threshold',
-        description: 'Minimum relation strength required for an injected SAGE memory.',
+        label: 'Minimum match for SAGE notes',
+        description:
+          'A higher score means a note must match the task more closely before SAGE includes it.',
         kind: 'select',
         numeric: true,
         options: ['0.72', '0.75', '0.85', '0.90', '0.95'],
@@ -256,33 +264,33 @@ export const settingsSections = [
   {
     id: 'routing',
     title: 'Agents & fallbacks',
-    description: 'Shared concurrency and fallback defaults for new work.',
+    description: 'Set team size and decide what happens if a model stops replying.',
     fields: [
       {
         key: 'maxConcurrent',
         label: 'Concurrent agents',
-        description: 'Maximum simultaneous agents allowed by the engine.',
+        description: 'Limit how many assistants can work at the same time.',
         kind: 'number',
         min: 1,
       },
       {
         key: 'fallbackAuto',
         label: 'Automatic model fallback',
-        description: 'Try the configured fallback chain when a provider or model is unavailable.',
+        description:
+          'Try your backup models in order if the first model or service is unavailable.',
         kind: 'toggle',
       },
       {
         key: 'favoriteModelsOnly',
         label: 'Favorites only',
-        description:
-          'When automatic fallback derives a chain, restrict it to your favorite models.',
+        description: 'Use only favorites when WrongStack builds a backup list automatically.',
         kind: 'toggle',
       },
       {
         key: 'streamTimeouts.hangTimeoutMs',
-        label: 'Silence between chunks',
+        label: 'Pause during a reply',
         description:
-          'Longest pause allowed once a reply is streaming before the attempt is failed and retried. Raise it for models with long silent thinking phases. 0 turns it off.',
+          'If a reply stalls this long, retry it. Allow more time for slower models. Enter 0 to turn this check off.',
         kind: 'number',
         unit: 'seconds',
         scale: 1000,
@@ -291,8 +299,9 @@ export const settingsSections = [
       },
       {
         key: 'streamTimeouts.headersTimeoutMs',
-        label: 'Wait for response headers',
-        description: 'How long to wait for the provider to start answering at all. 0 turns it off.',
+        label: 'Wait for the first response',
+        description:
+          'How long to wait for the first sign of a reply. Enter 0 to turn this check off.',
         kind: 'number',
         unit: 'seconds',
         scale: 1000,
@@ -302,7 +311,8 @@ export const settingsSections = [
       {
         key: 'cacheTtl',
         label: 'Prompt cache lifetime',
-        description: 'Requested cache lifetime for providers that support prompt caching.',
+        description:
+          'Ask the provider to keep reusable parts of a prompt for this long, if supported.',
         kind: 'select',
         options: ['default', '5m', '1h'],
       },
@@ -312,68 +322,69 @@ export const settingsSections = [
     id: 'notifications',
     title: 'HQ, proxy & Telegram',
     description:
-      'Publishing to WrongStack HQ, the local WrongProxy route for provider requests, and Telegram notifications. Telegram settings appear once a bot token is configured.',
+      'Choose what to share with HQ and how requests reach your AI service. Connect a Telegram bot to see notification options.',
     fields: [
       {
         key: 'wrongProxyEnabled',
         label: 'Route provider requests through WrongProxy',
         description:
-          'Rewrites every provider’s base URL through the local proxy (default http://localhost:3444/proxy/<host><path>). openai-codex is excluded; it talks to the ChatGPT backend directly. Applies to the next request.',
+          'From the next request, route AI traffic through the local proxy (default http://localhost:3444/proxy/<host><path>). The openai-codex provider still connects directly to ChatGPT.',
         kind: 'toggle',
       },
       {
         key: 'wrongProxyUrl',
         label: 'Proxy URL',
         description:
-          'Where the proxy daemon listens. Its /api/health is probed; an unreachable daemon turns rewriting off until it answers again.',
+          'Enter the local proxy address. If /api/health stops responding, requests bypass the proxy until it answers again.',
         kind: 'text',
         placeholder: 'http://localhost:3444',
       },
       {
         key: 'hqEnabled',
         label: 'HQ publishing',
-        description: 'Publish this client’s sessions to WrongStack HQ.',
+        description: 'Share sessions from this app with WrongStack HQ.',
         kind: 'toggle',
       },
       {
         key: 'hqUrl',
         label: 'HQ URL',
-        description: 'Leave empty for same-machine auto-discovery.',
+        description: 'Leave this blank to look for HQ on this computer.',
         kind: 'text',
         placeholder: 'http://host:3499',
       },
       {
         key: 'hqToken',
         label: 'HQ client token',
-        description: 'The client token issued by WrongStack HQ.',
+        description: 'Enter the client token from HQ. Leave blank to keep your saved token.',
         kind: 'secret',
         placeholder: 'Type a new token',
         unsetNote: 'A saved token is never shown here.',
       },
       {
         key: 'hqRawContent',
-        label: 'Raw HQ content',
-        description: 'Send raw content previews to HQ instead of redacted previews.',
+        label: 'Share unredacted previews with HQ',
+        description:
+          'Send previews without hiding sensitive details. Check for confidential information before turning this on.',
         kind: 'toggle',
       },
       {
         key: 'tgSessionEnd',
         label: 'Telegram: session end',
-        description: 'Send a summary when a session ends.',
+        description: 'Get a wrap-up on Telegram when a session ends.',
         kind: 'toggle',
         when: 'tgConfigured',
       },
       {
         key: 'tgDelegate',
         label: 'Telegram: delegate finished',
-        description: 'Send a note when a subagent completes.',
+        description: 'Get a message when a delegated task finishes.',
         kind: 'toggle',
         when: 'tgConfigured',
       },
       {
         key: 'tgLongToolMs',
         label: 'Telegram: long-running tools',
-        description: 'Notify when a tool runs longer than this. 0 turns it off.',
+        description: 'Get a heads-up if a tool runs longer than this. Enter 0 to turn alerts off.',
         kind: 'number',
         unit: 'seconds',
         scale: 1000,
@@ -383,7 +394,7 @@ export const settingsSections = [
         key: 'tgPollIntervalSec',
         label: 'Telegram polling interval',
         description:
-          'Seconds between Telegram polls. Lower is more responsive but makes more API calls.',
+          'Check Telegram this often. A shorter wait means faster updates and more requests.',
         kind: 'number',
         unit: 'seconds',
         min: 1,
@@ -394,7 +405,7 @@ export const settingsSections = [
         key: 'tgChatId',
         label: 'Telegram notification chat',
         description:
-          'Default chat ID for notifications. A positive ID pairs your private chat with the bot; group IDs (negative) are refused unless allowGroupChats is enabled in the config. Leave empty to clear.',
+          'Use a positive ID for your private chat. Group IDs are negative and require allowGroupChats. Leave blank to clear the destination.',
         kind: 'text',
         pattern: '-?[1-9][0-9]*',
         placeholder: 'Chat ID',
@@ -411,13 +422,14 @@ export const settingsSections = [
       {
         key: 'titleAnimation',
         label: 'CLI title animation',
-        description: 'Animate the CLI terminal title while the agent runs.',
+        description: 'Animate the terminal title so you can spot work in progress.',
         kind: 'toggle',
       },
       {
         key: 'showAgentSwarmPanel',
         label: 'CLI agent swarm panel',
-        description: 'Choose the fleet and mission queue placement in the terminal UI.',
+        description:
+          'Put the assistant list and task queue below your work, beside it or out of sight.',
         kind: 'select',
         options: ['bottom', 'sidebar', 'off'],
         optionLabels: { bottom: 'Bottom panel', sidebar: 'Sidebar', off: 'Off' },
@@ -425,13 +437,13 @@ export const settingsSections = [
       {
         key: 'confirmExit',
         label: 'CLI exit confirmation',
-        description: 'First Ctrl+C aborts work; a second Ctrl+C confirms terminal exit.',
+        description: 'Press Ctrl+C once to stop work and again to exit the terminal.',
         kind: 'toggle',
       },
       {
         key: 'statuslineMode',
-        label: 'Statusline mode',
-        description: 'Density of the terminal statusline rail.',
+        label: 'Status line detail',
+        description: 'Keep the status line brief, show more detail or remove color.',
         kind: 'select',
         options: ['minimum', 'detailed', 'no-color'],
         optionLabels: { minimum: 'Minimum', detailed: 'Detailed', 'no-color': 'No color' },
@@ -440,7 +452,7 @@ export const settingsSections = [
         key: 'thinkingWord',
         label: 'Thinking word',
         description:
-          'One short word shown in the terminal status chip while the agent works: up to 16 letters, numbers, underscores or hyphens.',
+          'Try “Checking” or “Balancing” while work is in progress. Use up to 16 letters, numbers, underscores or hyphens.',
         kind: 'text',
         pattern: '[\\p{L}\\p{N}_\\-]{1,16}',
         required: true,
@@ -448,21 +460,21 @@ export const settingsSections = [
       {
         key: 'animationStyle',
         label: 'Animation style',
-        description: 'Animation of the terminal’s working-state chip.',
+        description: 'Choose how the busy indicator moves. Pick Static for no movement.',
         kind: 'select',
         options: ['rainbow', 'wave', 'pulse', 'dots', 'breathe', 'static', 'cycle'],
       },
       {
         key: 'showModelReasoning',
         label: 'Show model reasoning',
-        description: 'Show the model’s reasoning blocks in the terminal and WebUI chat history.',
+        description: 'Include the model’s reasoning in the terminal and WebUI chat history.',
         kind: 'toggle',
       },
       {
         key: 'preRefineSeconds',
         label: 'Pre-refine countdown',
         description:
-          'Grace period before the prompt refiner starts. 0 skips the countdown and refines at once.',
+          'Give yourself time before the assistant rewrites your request. Enter 0 to start immediately.',
         kind: 'number',
         unit: 'seconds',
         min: 0,
@@ -471,7 +483,7 @@ export const settingsSections = [
         key: 'multiDiffSummaryThreshold',
         label: 'Multi-diff summary',
         description:
-          'Minimum number of changed files before the aggregate “N files · +X −Y” line is shown above the per-file diffs. 0 turns it off.',
+          'Show totals for changed files and lines added or removed once this many files change. Enter 0 to hide the summary.',
         kind: 'number',
         unit: 'files',
         min: 0,
@@ -481,19 +493,22 @@ export const settingsSections = [
   {
     id: 'logging',
     title: 'Logs & diagnostics',
-    description: 'Control the detail recorded by WrongStack.',
+    description:
+      'Keep a record of what happened, from everyday activity to errors that need attention.',
     fields: [
       {
         key: 'logLevel',
         label: 'Log detail',
-        description: 'Choose the minimum severity recorded in engine logs.',
+        description:
+          'Choose which events to record. For example, Warn keeps warnings and errors but skips routine updates.',
         kind: 'select',
         options: ['debug', 'info', 'warn', 'error'],
       },
       {
         key: 'auditLevel',
         label: 'Audit detail',
-        description: 'How much evidence is retained for tool execution and decisions.',
+        description:
+          'Choose how much evidence to keep about tool use and decisions for later review.',
         kind: 'select',
         options: ['minimal', 'standard', 'full'],
       },
@@ -501,7 +516,7 @@ export const settingsSections = [
         key: 'debugStream',
         label: 'Stream diagnostics',
         description:
-          'Record additional provider streaming diagnostics while investigating a problem.',
+          'Record extra provider streaming diagnostics to investigate replies that stall or cut off.',
         kind: 'toggle',
       },
     ],

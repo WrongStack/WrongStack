@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T15:38:12.441Z",
+  "generatedAt": "2026-12-23T16:26:42.479Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7033,
-    "testFiles": 7108,
-    "sourceLines": 1453740,
+    "sourceFiles": 7036,
+    "testFiles": 7111,
+    "sourceLines": 1454066,
     "workspaceEdges": 274,
-    "moduleEdges": 20865,
+    "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1137
   },
   "errors": [],
   "packageCycles": [],
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 695,
-      "testFiles": 808,
+      "testFiles": 810,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 808
+          "testFiles": 810
         }
       ]
     },
@@ -403,8 +403,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 673,
-      "testFiles": 900,
+      "sourceFiles": 675,
+      "testFiles": 901,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,14 +421,14 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 900
+          "testFiles": 901
         }
       ]
     },
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 631,
+      "sourceFiles": 632,
       "testFiles": 443,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -6874,6 +6874,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/bench-run-preflight.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/bench-tool-surface.test.ts",
         "projects": [
           "root-node"
@@ -9533,6 +9539,12 @@
       },
       {
         "file": "packages/cli/tests/session-move.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/session-settings-parity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -14387,6 +14399,12 @@
       },
       {
         "file": "packages/core/tests/core/tool-settlement-and-step-id.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/core/turn-completion.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45553,6 +45571,11 @@
       "relativeImports": 22
     },
     {
+      "file": "packages/cli/src/subcommands/handlers/bench.ts",
+      "lines": 708,
+      "relativeImports": 7
+    },
+    {
       "file": "packages/client/src/client.ts",
       "lines": 834,
       "relativeImports": 4
@@ -45609,13 +45632,13 @@
     },
     {
       "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 763,
+      "lines": 731,
       "relativeImports": 35
     },
     {
       "file": "packages/core/src/core/agent-tools.ts",
       "lines": 734,
-      "relativeImports": 12
+      "relativeImports": 13
     },
     {
       "file": "packages/core/src/execution/auto-compaction-middleware.ts",
@@ -45858,6 +45881,11 @@
       "relativeImports": 3
     },
     {
+      "file": "packages/tui/src/hooks/use-provider-event-bridge.ts",
+      "lines": 712,
+      "relativeImports": 11
+    },
+    {
       "file": "packages/tui/src/reducers/panel-pickers.ts",
       "lines": 762,
       "relativeImports": 5
@@ -46089,8 +46117,8 @@
     },
     {
       "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 723,
-      "relativeImports": 55
+      "lines": 759,
+      "relativeImports": 56
     }
   ],
   "hotspots": [
@@ -46315,11 +46343,6 @@
       "relativeImports": 8
     },
     {
-      "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 763,
-      "relativeImports": 35
-    },
-    {
       "file": "packages/plugins/src/adversary-mode/index.ts",
       "lines": 763,
       "relativeImports": 5
@@ -46343,6 +46366,11 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
+    },
+    {
+      "file": "packages/tui/src/reducers/panel-pickers.ts",
+      "lines": 762,
+      "relativeImports": 5
     }
   ],
   "testOnlyExports": [
@@ -47397,10 +47425,6 @@
     {
       "file": "packages/cli/src/subcommands/handlers/bench-run-help.ts",
       "name": "BENCH_RUN_BOOLEAN_FLAG_NAMES"
-    },
-    {
-      "file": "packages/cli/src/subcommands/handlers/bench-run-help.ts",
-      "name": "BENCH_RUN_FLAGS"
     },
     {
       "file": "packages/cli/src/subcommands/handlers/bench-run-help.ts",

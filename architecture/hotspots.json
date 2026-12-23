@@ -50,6 +50,10 @@
       "lines": 713,
       "relativeImports": 22
     },
+    "packages/cli/src/subcommands/handlers/bench.ts": {
+      "lines": 708,
+      "relativeImports": 7
+    },
     "packages/client/src/client.ts": {
       "lines": 834,
       "relativeImports": 4
@@ -95,12 +99,12 @@
       "relativeImports": 8
     },
     "packages/core/src/core/agent-loop.ts": {
-      "lines": 763,
+      "lines": 731,
       "relativeImports": 35
     },
     "packages/core/src/core/agent-tools.ts": {
       "lines": 734,
-      "relativeImports": 12
+      "relativeImports": 13
     },
     "packages/core/src/execution/auto-compaction-middleware.ts": {
       "lines": 732,
@@ -294,6 +298,10 @@
       "lines": 739,
       "relativeImports": 3
     },
+    "packages/tui/src/hooks/use-provider-event-bridge.ts": {
+      "lines": 712,
+      "relativeImports": 11
+    },
     "packages/tui/src/reducers/panel-pickers.ts": {
       "lines": 762,
       "relativeImports": 5
@@ -479,8 +487,8 @@
       "relativeImports": 19
     },
     "apps/desktop-v2/src/WrongStackSettings.tsx": {
-      "lines": 723,
-      "relativeImports": 55
+      "lines": 759,
+      "relativeImports": 56
     }
   }
 }

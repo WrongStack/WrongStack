@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { expect } from '@playwright/test';
 
 export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifactDir }) {
   let offset = 0;
@@ -26,6 +27,15 @@ export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifac
   const start = await prefs();
   const nav = () => page.getByRole('navigation', { name: 'WrongStack settings sections' });
   const go = (name) => nav().getByRole('button', { name, exact: true }).click();
+  const enterModel = async (name, reference) => {
+    const picker = page.getByRole('combobox', { name, exact: true });
+    await picker.fill(reference);
+    // Confirm custom references before the suggestions can intercept the next click.
+    await expect(picker).toHaveAttribute('aria-expanded', 'true');
+    await picker.press('Enter');
+    await expect(picker).toHaveAttribute('aria-expanded', 'false');
+    await expect(picker).toHaveValue(reference);
+  };
   const saved = async () => {
     await page.getByRole('button', { name: 'Save settings', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'saved to your active profile' }).waitFor();
@@ -55,13 +65,9 @@ export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifac
     await go('Fallbacks & agent defaults');
     const chain = page.getByRole('region', { name: 'Default fallback chain', exact: true });
     await chain.getByRole('button', { name: 'Add model', exact: true }).click();
-    await page
-      .getByLabel('Default fallback chain model 1', { exact: true })
-      .fill('native-fixture/model-a');
+    await enterModel('Default fallback chain model 1', 'native-fixture/model-a');
     await chain.getByRole('button', { name: 'Add model', exact: true }).click();
-    await page
-      .getByLabel('Default fallback chain model 2', { exact: true })
-      .fill('native-fixture/model-b');
+    await enterModel('Default fallback chain model 2', 'native-fixture/model-b');
     await page
       .getByRole('button', { name: 'Move Default fallback chain model 1 down', exact: true })
       .click();
@@ -69,9 +75,7 @@ export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifac
     await page.getByRole('button', { name: 'Create profile', exact: true }).click();
     const profile = page.getByRole('region', { name: 'desktop-fast chain', exact: true });
     await profile.getByRole('button', { name: 'Add model', exact: true }).click();
-    await page
-      .getByLabel('desktop-fast chain model 1', { exact: true })
-      .fill('native-fixture/model-a');
+    await enterModel('desktop-fast chain model 1', 'native-fixture/model-a');
     await saved();
     let actual = await prefs();
     assert.deepEqual(actual.fallbackModels, ['native-fixture/model-b', 'native-fixture/model-a']);
@@ -105,7 +109,7 @@ export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifac
     await go('Model routing');
     await page.getByLabel('New model route', { exact: true }).fill('architect');
     await page.getByRole('button', { name: 'Add route', exact: true }).click();
-    await page.getByLabel('architect model', { exact: true }).fill('native-fixture/model-a');
+    await enterModel('architect model', 'native-fixture/model-a');
     await page
       .getByLabel('architect fallback profile', { exact: true })
       .selectOption('desktop-fast');
@@ -161,9 +165,7 @@ export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifac
     });
     await page.setViewportSize({ width: 1480, height: 960 });
     await go('Fallbacks & agent defaults');
-    await page
-      .getByLabel('desktop-fast chain model 1', { exact: true })
-      .fill('native-fixture/local-edit');
+    await enterModel('desktop-fast chain model 1', 'native-fixture/local-edit');
     actual = await prefs();
     await command('prefs.update', {
       fallbackProfiles: {
@@ -179,9 +181,7 @@ export async function exerciseNativeSettingsPolicy({ page, rpc, waitFor, artifac
       'Independent concurrent profile survives',
     );
     assert.deepEqual(actual.fallbackProfiles['desktop-fast'], ['native-fixture/local-edit']);
-    await page
-      .getByLabel('desktop-fast chain model 1', { exact: true })
-      .fill('native-fixture/draft');
+    await enterModel('desktop-fast chain model 1', 'native-fixture/draft');
     await command('prefs.update', {
       fallbackProfiles: { ...actual.fallbackProfiles, 'desktop-fast': ['native-fixture/remote'] },
     });

@@ -23,6 +23,9 @@
 }
 .wrongstack-settings .settings-navigation > button {
   min-height: 34px;
+  margin-block-end: 2px;
+  padding: 8px 10px;
+  color: var(--text);
   font-size: 13px;
   line-height: 1.35;
   position: relative;
@@ -36,17 +39,13 @@
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
 }
-.wrongstack-settings .settings-navigation > :where(button) > svg {
-  flex: none;
-}
 .wrongstack-settings .settings-navigation > [aria-current="page"]::before {
   content: "";
   position: absolute;
-  inset-block: 7px;
-  inset-inline-start: 2px;
-  width: 2.5px;
-  border-radius: var(--corner-pill);
-  background: var(--accent);
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--index-color);
 }
 
 .wrongstack-settings .settings-search {
@@ -107,15 +106,165 @@
   padding: 0;
   border: 0;
 }
+/* The same index colors follow a section from the rail into the portaled picker and page. */
+[data-settings-group="models"] {
+  --index-color: hsl(var(--ws-info));
+}
+[data-settings-group="conversations"] {
+  --index-color: var(--accent);
+}
+[data-settings-group="agents"] {
+  --index-color: hsl(var(--ws-success));
+}
+[data-settings-group="diagnostics"] {
+  --index-color: hsl(var(--ws-brand-orange));
+}
+.wrongstack-settings .settings-navigation > button[aria-current] {
+  font-weight: 650;
+  background: color-mix(in oklab, var(--index-color) 13%, var(--sidebar));
+}
+:is(.settings-navigation > button, .settings-choice) > :where(svg) {
+  flex: none;
+  color: color-mix(in oklab, var(--index-color) 78%, var(--text));
+}
+.settings-navigation .settings-nav-group {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.045em;
+}
+.settings-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.settings-choices {
+  max-width: calc(100vw - 20px);
+}
+.settings-choices [role="option"] {
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+.settings-choices [role="option"][data-state="checked"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.settings-choices [role="option"][data-highlighted] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.settings-detail button.setting-select,
+.settings-section-select [role="combobox"] {
+  height: auto;
+  flex-direction: row;
+  min-height: 38px;
+  border-color: var(--settings-field-edge);
+}
+.settings-detail button.setting-select > span,
+.settings-section-select button[role="combobox"] > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .settings-category {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-block-end: 10px;
-  color: var(--muted);
+  gap: 16px;
+  margin-block-end: 18px;
+  padding: 12px 18px;
+  background: color-mix(in oklab, var(--index-color) 9%, var(--base));
+  border-inline-start: 3px solid var(--index-color);
+  color: color-mix(in oklab, var(--index-color) 38%, var(--text));
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+.settings-category p {
+  color: var(--text);
+  margin: 3px 0 0;
+  font-size: clamp(15px, 1.3vw, 18px);
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+/* A miniature tear-off sheet, stamped with the menu icon. */
+.settings-slip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 46px;
+  padding-block-end: 4px;
+  background: var(--ds-raised);
+  color: color-mix(in oklab, var(--index-color) 75%, var(--text));
+  border-top: 4px solid var(--index-color);
+  transform: rotate(-6deg);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    87% 90%,
+    75% 100%,
+    62% 90%,
+    50% 100%,
+    37% 90%,
+    25% 100%,
+    12% 90%,
+    0 100%
+  );
+}
+.settings-detail :is(input[type="number"], .settings-number) {
+  font-variant-numeric: tabular-nums;
+}
+.settings-detail input[type="number"] {
+  text-align: end;
+}
+.settings-detail .setting-toggle .setting-control,
+.settings-save-summary,
+.setting-changed {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.setting-state,
+.setting-changed {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text);
+}
+.setting-changed {
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
+.settings-save-summary > :where(svg) {
+  color: hsl(var(--ws-success));
+}
+.settings-save-summary[data-dirty="true"] > :where(svg),
+.setting-changed > :where(svg) {
+  color: hsl(var(--ws-warning));
+}
+.wrongstack-settings .setting-row[data-changed="true"] {
+  border-inline-start: 3px solid hsl(var(--ws-warning));
+  padding-inline-start: 16px;
+  background: color-mix(in oklab, hsl(var(--ws-warning)) 8%, var(--ds-raised));
+}
+.settings-detail :is(.setting-row, article):focus-within,
+.appearance-settings .appearance-section:focus-within {
+  outline: 1px solid var(--ds-border-strong);
+  outline-offset: -1px;
+}
+@media (max-height: 600px), (max-width: 590px) {
+  .settings-category {
+    padding: 8px 12px;
+    margin-block-end: 12px;
+    gap: 12px;
+  }
+  .settings-slip {
+    width: 34px;
+    height: 40px;
+  }
 }
 .wrongstack-settings .settings-section-heading {
   border-bottom: 1px solid var(--ds-border-subtle, var(--border));
@@ -334,6 +483,29 @@
   }
   .settings-search-status:empty {
     position: absolute;
+  }
+}
+.settings-detail .provider-mode {
+  flex-wrap: wrap;
+}
+.settings-detail .provider-mode > button {
+  max-width: 100%;
+  min-height: 36px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .wrongstack-settings .setting-row:not(.setting-toggle) {
+    gap: 8px;
+  }
+  .wrongstack-settings .settings-section-heading {
+    margin-block-end: 10px;
+    padding-block-end: 8px;
+  }
+  .wrongstack-settings .settings-save-bar {
+    margin-top: 12px;
+    padding-block: 8px;
   }
 }
 @media (max-width: 590px) {

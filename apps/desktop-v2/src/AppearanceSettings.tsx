@@ -69,7 +69,10 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
           <h3>{t('rail.appearance')}</h3>
           <p>{t('appearance.body')}</p>
         </div>
-        <fieldset className="appearance-modes" aria-label={t('appearance.colorMode')}>
+        <fieldset
+          className="appearance-modes appearance-themes"
+          aria-label={t('appearance.colorMode')}
+        >
           {(
             [
               { id: 'system', label: t('appearance.mode.system'), Icon: Monitor },
@@ -85,7 +88,12 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
               aria-pressed={appearance.mode === id}
               onClick={() => changeAppearance({ mode: id })}
             >
-              <Icon size={18} />
+              <span className="mode-preview" data-mode={id} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <Icon size={16} aria-hidden="true" />
               <span>{label}</span>
               {appearance.mode === id && <Check size={13} className="text-ds-accent" />}
             </button>
@@ -111,6 +119,9 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
               aria-pressed={appearance.contrast === id}
               onClick={() => changeAppearance({ contrast: id })}
             >
+              <span className="contrast-preview" aria-hidden="true" data-level={id}>
+                Aa
+              </span>
               <span>{label}</span>
               {appearance.contrast === id && <Check size={13} />}
             </button>
@@ -135,6 +146,7 @@ export function AppearanceSettings({ vm }: { vm: DesktopController }) {
               aria-pressed={appearance.density === id}
               onClick={() => changeAppearance({ density: id })}
             >
+              <span className="density-preview" aria-hidden="true" data-density={id} />
               <span>{label}</span>
               {appearance.density === id && <Check size={13} />}
             </button>

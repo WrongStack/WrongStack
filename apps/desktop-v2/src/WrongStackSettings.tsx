@@ -1,5 +1,5 @@
 import { AcpClientsPage, AcpDoctorPage } from '@wrongstack/project-surfaces/acp';
-import { ArrowLeft, Check, Save, Search, X } from 'lucide-react';
+import { ArrowLeft, Check, CircleCheck, PencilLine, Save, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AvailabilitySettings } from './AvailabilitySettings';
 import { unavailableAutonomyModes } from './autonomy-model';
@@ -15,11 +15,12 @@ import { IntegrationSettings } from './IntegrationSettings';
 import { KanbanCompanionSettings } from './KanbanCompanionSettings';
 import { PluginInstaller } from './PluginInstaller';
 import { PluginToggles } from './PluginToggles';
-import { openExternal } from './platform';
 import { ProjectSyncSettings } from './ProjectSyncSettings';
+import { openExternal } from './platform';
 import { RefinementPolicySettings } from './RefinementPolicySettings';
 import { prepareRefinementPolicyPatch } from './refinement-policy-model';
 import { SettingsSectionSelect } from './SettingsSectionSelect';
+import { settingsGuide } from './settings-guide';
 import { ToolAccessSettings } from './ToolAccessSettings';
 import { type InstructionDraft, UserInstructionsSettings } from './UserInstructionsSettings';
 import './settings-management.css';
@@ -135,7 +136,7 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
     refinement: {
       title: 'Prompt refinement',
       description:
-        'Refiner provider/model, named profile, language, review on submit and a saved-route sample preview.',
+        'Choose who rewrites a request and in which language. Try a sample with your saved settings before using it in a chat.',
     },
     execution: {
       title: 'Execution & permissions',
@@ -150,31 +151,37 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
     fleet: {
       title: 'Fleet & companions',
       description:
-        'Concurrent agents, Memory Companion, Explore Companion, Skill Companion, next-step guidance and the project-wide Kanban Companion switch.',
+        'Set team size and choose helpers for research, memory and skills. The Kanban Companion switch applies to this project.',
     },
     'model-visibility': {
       title: 'Model visibility',
-      description: 'Enabled models, favorites and reviewed cleanup of fallback references.',
+      description:
+        'Pin favorites and hide models you don’t use. Check your backup choices before removing a model.',
     },
     reviews: {
       title: 'Review policy',
-      description: 'Chimera and continuous review models, batches, follow-up and cascade policy.',
+      description:
+        'Set up a second pair of eyes. Choose review models, how often they check changes and what happens when they find an issue.',
     },
     'model-routing': {
       title: 'Model routing',
-      description: 'Model and reasoning overrides for each role or phase.',
+      description:
+        'Assign a model and thinking effort to each job, from a quick first draft to a detailed review.',
     },
     'cost-tiers': {
       title: 'Cost tiers',
-      description: 'Worker models, explicit budgets and tier switching rules.',
+      description:
+        'Give routine work a smaller budget and reserve a higher tier for complex checks. Decide when the assistant can switch.',
     },
     'resource-limits': {
       title: 'Resource limits',
-      description: 'Optional context, output and worker budget overrides.',
+      description:
+        'Set limits for conversation history, reply length and the time each assistant can spend on a task.',
     },
     availability: {
       title: 'Model availability',
-      description: 'Provider and model time windows, weekdays, overnight schedules and timezones.',
+      description:
+        'Set working hours by model or provider. For an overnight shift, choose an end time on the following day.',
     },
     instructions: {
       title: 'Global instructions',
@@ -186,13 +193,16 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
     },
     'project-sync': {
       title: 'Project Sync',
-      description: 'Private repository connection, device identity, scheduling and synchronization status.',
+      description:
+        'Private repository connection, device identity, scheduling and synchronization status.',
     },
   };
   const sections = settingsNavigation.map((item) => ({
     ...item,
     english: item.title,
-    title: t(`settings.section.${item.id}`),
+    groupKey: SETTINGS_GROUP_KEY[item.group],
+    guide: settingsGuide(item.id, i18n.resolvedLanguage ?? i18n.language),
+    title: t(`settings.section.${item.id}`, { defaultValue: item.title }),
     group: t(`settings.groups.${SETTINGS_GROUP_KEY[item.group]}`),
   }));
   const needle = search.trim().toLocaleLowerCase();
@@ -208,7 +218,9 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
     return [
       item.title,
       item.english,
+      item.guide,
       item.group,
+      registered?.description,
       description,
       t(`advanced.${item.id}`, { defaultValue: '' }),
       ...words,
@@ -225,9 +237,12 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
     title: t(fields ? `sectionInfo.${section}.title` : `settings.section.${section}`, {
       defaultValue: heading.title,
     }),
-    description: t(fields ? `sectionInfo.${section}.description` : `advanced.${section}`, {
-      defaultValue: heading.description,
-    }),
+    description:
+      i18n.resolvedLanguage === 'en'
+        ? heading.description
+        : t(fields ? `sectionInfo.${section}.description` : `advanced.${section}`, {
+            defaultValue: heading.description,
+          }),
   };
   const change = (key: string, value: unknown) => {
     setDraft((draft) => ({ ...draft, [key]: value }));
@@ -440,15 +455,19 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
           <p className="settings-search-status" role="status">
             {!shown.length && searchWords.empty}
           </p>
-          {shown.map(({ id, title, Icon, group }, index) => (
+          {shown.map(({ id, title, Icon, group, guide, groupKey }, index) => (
             <Fragment key={id}>
               {shown[index - 1]?.group !== group && (
-                <small className="settings-nav-group">{group}</small>
+                <small className="settings-nav-group" data-settings-group={groupKey}>
+                  {group}
+                </small>
               )}
               <button
                 type="button"
                 aria-current={section === id ? 'page' : undefined}
-                title={title}
+                data-settings-group={groupKey}
+                data-section={id}
+                title={guide ?? title}
                 onClick={() => openSection(id, true)}
               >
                 <Icon size={16} aria-hidden="true" />
@@ -459,13 +478,19 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
         </nav>
         <section
           className="settings-detail"
+          data-settings-group={currentSection.groupKey}
           aria-label={currentSection.title}
           tabIndex={-1}
           ref={detail}
         >
           <div className="settings-category">
-            <currentSection.Icon size={14} aria-hidden="true" />
-            {currentSection.group}
+            <span className="settings-slip" aria-hidden="true">
+              <currentSection.Icon size={24} />
+            </span>
+            <div>
+              <span>{currentSection.group}</span>
+              {currentSection.guide && <p>{currentSection.guide}</p>}
+            </div>
           </div>
           {(!loaded || !heading || section === 'brain') && feedback}
           {!heading && Object.keys(dirty).length > 0 && (
@@ -619,6 +644,12 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
                       <SettingRow
                         key={field.key}
                         field={field}
+                        changed={
+                          !sameSetting(
+                            settingValue(base, field.key),
+                            settingValue(draft, field.key),
+                          )
+                        }
                         value={settingValue(draft, field.key)}
                         onChange={(value) => change(...settingChange(draft, field.key, value))}
                         unavailableOptions={
@@ -682,6 +713,11 @@ function ProfileSettings({ vm }: { vm: DesktopController }) {
                     className="settings-save-summary"
                     data-dirty={Object.keys(dirty).length > 0}
                   >
+                    {Object.keys(dirty).length ? (
+                      <PencilLine size={16} aria-hidden="true" />
+                    ) : (
+                      <CircleCheck size={16} aria-hidden="true" />
+                    )}
                     {Object.keys(dirty).length
                       ? t('settings.saveBar.unsaved', { count: Object.keys(dirty).length })
                       : t('settings.saveBar.allSaved')}

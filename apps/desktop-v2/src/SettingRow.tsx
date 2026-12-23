@@ -1,3 +1,4 @@
+import { PencilLine } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
 import type { SettingField } from './settings-fields';
 import {
@@ -20,18 +21,22 @@ import {
 export function SettingRow({
   field,
   value,
+  changed = false,
   onChange,
   unavailableOptions,
 }: {
   field: SettingField;
   value: unknown;
+  changed?: boolean;
   onChange: (value: unknown) => void;
   /** Select options the engine cannot honor: listed, not choosable, with the reason as tooltip. */
   unavailableOptions?: ReadonlyMap<string, string> | undefined;
 }) {
-  const { t } = useDesktopText();
+  const { t, i18n } = useDesktopText();
   const text = (part: string, english: string) =>
-    t(`fields.${field.key}.${part}`, { defaultValue: english });
+    i18n.resolvedLanguage === 'en' && (part === 'label' || part === 'description')
+      ? english
+      : t(`fields.${field.key}.${part}`, { defaultValue: english });
   const label = text('label', field.label);
   const optionLabel = (option: string) => {
     const own = field.optionLabels?.[option];
@@ -51,6 +56,7 @@ export function SettingRow({
       : '';
   const unavailableReason = unavailableOptions?.get(selected);
   const description = [
+    changed ? `${id}-changed` : '',
     `${id}-description`,
     value === undefined ? `${id}-unset` : '',
     unavailableReason ? `${id}-unavailable` : '',
@@ -60,9 +66,15 @@ export function SettingRow({
     .join(' ');
   const control = { id, 'aria-describedby': description };
   return (
-    <div className={`setting-row setting-${field.kind}`}>
+    <div className={`setting-row setting-${field.kind}`} data-changed={changed}>
       <div>
         <label htmlFor={id}>{label}</label>
+        {changed && (
+          <span id={`${id}-changed`} className="setting-changed">
+            <PencilLine size={13} aria-hidden="true" />
+            {t('settings.saveBar.unsaved', { count: 1 })}
+          </span>
+        )}
         <p id={`${id}-description`}>{text('description', field.description)}</p>
         {value === undefined && (
           <small id={`${id}-unset`}>
@@ -73,12 +85,19 @@ export function SettingRow({
       </div>
       <div className="setting-control">
         {field.kind === 'toggle' ? (
-          <Switch
-            {...control}
-            checked={value === true}
-            aria-label={label}
-            onCheckedChange={(checked) => onChange(checked)}
-          />
+          <>
+            {typeof value === 'boolean' && (
+              <span className="setting-state" aria-hidden="true">
+                {t(value ? 'options.on' : 'options.off')}
+              </span>
+            )}
+            <Switch
+              {...control}
+              checked={value === true}
+              aria-label={label}
+              onCheckedChange={(checked) => onChange(checked)}
+            />
+          </>
         ) : field.kind === 'select' ? (
           // Nothing chosen shows the placeholder: Radix Select items never carry an empty value.
           <Select
@@ -88,7 +107,7 @@ export function SettingRow({
             <SelectTrigger {...control} className="setting-select">
               <SelectValue placeholder={t('row.choose')} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="settings-choices">
               {[...new Set([...options, ...(selected ? [selected] : [])])].map((option) => (
                 <SelectItem
                   key={option}

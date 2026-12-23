@@ -9,8 +9,8 @@ import { ModelReferenceField } from './ModelReferenceField';
 import { modelReference, parseModelReference } from './model-reference-options';
 import { readRefineCountdownMs, writeRefineCountdownMs } from './refine-countdown';
 import { enhanceDelayField, refineCountdownField, refinerRoute } from './refinement-policy-model';
-import { ModelCatalogProvider } from './saved-model-catalog';
 import { SettingRow } from './SettingRow';
+import { ModelCatalogProvider } from './saved-model-catalog';
 import { sameSetting } from './settings-save-model';
 import './refinement-policy.css';
 
@@ -124,6 +124,7 @@ export function RefinementPolicySettings({
           />
           <SettingRow
             field={enhanceDelayField}
+            changed={!sameSetting(saved['enhanceDelayMs'], draft['enhanceDelayMs'])}
             value={draft['enhanceDelayMs']}
             onChange={(value) => change('enhanceDelayMs', value)}
           />

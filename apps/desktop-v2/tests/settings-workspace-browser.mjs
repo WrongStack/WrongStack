@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
+import { settingsNavigation } from '../src/settings-navigation.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const server = await createServer({
@@ -89,6 +90,13 @@ try {
     await go('logging', 'Logs & diagnostics');
     if (width > 1000)
       await expect(settings.getByRole('region', { name: 'Logs & diagnostics' })).toBeFocused();
+    await search.fill('my approval');
+    await go('execution', 'Execution & permissions');
+    await expect(settings.locator('.settings-category')).toContainText('my approval');
+    const budget = settings.getByLabel('Iteration budget', { exact: true });
+    await expect(budget).toHaveAccessibleDescription(/step limit.*Zero means unlimited/);
+    await search.press('Escape');
+    await go('logging', 'Logs & diagnostics');
     await search.fill('  missing-settings-fixture  ');
     await expect(nav.getByRole('status')).toContainText('No settings found');
     if (width <= 1000) await expect(picker).toHaveText('Logs & diagnostics');
@@ -109,6 +117,10 @@ try {
     await debug.press('Space');
     await expect(debug).toHaveAttribute('aria-checked', 'true');
     await expect(debug).toHaveAccessibleDescription(/provider streaming diagnostics/);
+    await expect(debug).toHaveAccessibleDescription(/unsaved change/);
+    await expect(settings.locator('.setting-state')).toHaveText('On');
+    const marks = settings.locator('.setting-changed');
+    await expect(marks).toHaveCount(2);
     const save = settings.getByRole('button', { name: 'Save settings' });
     await save.click();
     await expect(settings.getByRole('button', { name: 'Saving…' })).toBeDisabled();
@@ -120,6 +132,7 @@ try {
     assert.equal(await page.evaluate(() => window.settingsFixture.writes), 1);
     await page.evaluate(() => window.settingsFixture.release());
     await expect(settings.getByRole('alert')).toContainText('Test profile rejected the update');
+    await expect(marks).toHaveCount(2);
     await expect(level).toHaveText(/^warn/i);
     await expect(debug).toHaveAttribute('aria-checked', 'true');
     await page.evaluate(() => {
@@ -129,6 +142,7 @@ try {
     await expect(
       settings.getByRole('status').filter({ hasText: 'saved to your active profile' }),
     ).toBeVisible();
+    await expect(marks).toHaveCount(0);
     await go('context', 'Context & reasoning');
     await go('logging', 'Logs & diagnostics');
     await expect(level).toHaveText(/^warn/i);
@@ -137,24 +151,33 @@ try {
     await expect(level).toHaveText(/^warn/i);
     // Every section: wide windows list them as buttons (opened by name); narrow windows read
     // the picker's options (opened by id).
+    await expect(marks).toHaveCount(0);
+    const readSections = (items) => items.map((item) => [item.dataset.section, item.textContent]);
     let sections;
     if (width > 1000) {
-      sections = (await nav.locator(':scope > button').allTextContents()).map((name) => ['', name]);
+      sections = await nav.locator(':scope > button').evaluateAll(readSections);
     } else {
       await picker.click();
-      sections = await page
-        .locator('[role="option"][data-section]')
-        .evaluateAll((items) => items.map((item) => [item.dataset.section, item.textContent]));
+      sections = await page.locator('[role="option"][data-section]').evaluateAll(readSections);
       await page.keyboard.press('Escape');
     }
+    assert.deepEqual(
+      sections.map(([id]) => id),
+      settingsNavigation.map(({ id }) => id),
+    );
     assert.ok(sections.length >= 20, `${width}px: only ${sections.length} sections listed`);
     for (const [id, name] of sections) {
+      assert.doesNotMatch(name, /^settings\.section\./);
       await go(id, name);
+      await expect(settings.locator('.settings-category p')).toHaveText(/\?$/);
+      await expect(settings.locator('.settings-slip svg')).toBeVisible();
       const overflow = await settings.evaluate((el) => el.scrollWidth - el.clientWidth);
       assert.ok(overflow <= 2, `${width}px / ${id}: settings overflow by ${overflow}px`);
     }
     await page.getByRole('button', { name: 'Appearance', exact: true }).click();
     const appearance = page.locator('.appearance-settings');
+    await expect(appearance.locator('.mode-preview:visible')).toHaveCount(3);
+    await expect(appearance.locator('.density-preview:visible')).toHaveCount(2);
     const theme = appearance.getByRole('button', {
       name: mode === 'dark' ? 'Light' : 'Dark',
       exact: true,

@@ -175,6 +175,70 @@ body {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
+/* Tiny versions of the sidebar and conversation, using the current accent. */
+.appearance-modes button {
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text);
+}
+.appearance-settings .appearance-modes button > span:not([aria-hidden]) {
+  min-width: 0;
+  flex: 1 1 min-content;
+}
+.appearance-themes .mode-preview {
+  --paper: color-mix(in oklab, white 95%, var(--accent));
+  --ink: color-mix(in oklab, black 84%, var(--accent));
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  grid-template-rows: 1fr 1fr;
+  flex: 1 0 100%;
+  height: 68px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+}
+.mode-preview[data-mode="dark"] {
+  background: var(--ink);
+}
+.mode-preview[data-mode="system"] {
+  background: linear-gradient(110deg, var(--paper) 50%, var(--ink) 50%);
+}
+.mode-preview span:first-child {
+  grid-row: span 2;
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  border-inline-end: 1px solid var(--border);
+}
+.mode-preview span:nth-child(2) {
+  width: 42%;
+  margin: 12px 10% 6px auto;
+  background: var(--accent);
+}
+.mode-preview span:last-child {
+  width: 58%;
+  margin: 4px 10% 0;
+  height: 14px;
+  border-block: 4px solid color-mix(in oklab, var(--paper), var(--ink));
+}
+.contrast-preview {
+  font-size: 16px;
+  color: var(--muted);
+}
+.contrast-preview[data-level="system"] {
+  color: var(--text);
+  font-weight: 500;
+}
+.contrast-preview[data-level="more"] {
+  color: var(--text);
+  font-weight: 800;
+  text-decoration: underline;
+}
+.density-preview {
+  width: 22px;
+  height: 18px;
+  background: repeating-linear-gradient(currentColor 0 2px, transparent 2px 8px);
+}
+.density-preview[data-density="compact"] {
+  background-size: 100% 4px;
+}
 .theme-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

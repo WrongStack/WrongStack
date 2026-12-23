@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import { useDesktopText } from './desktop-i18n';
 import {
   Select,
@@ -14,6 +15,9 @@ export interface SettingsSectionChoice {
   id: string;
   title: string;
   group: string;
+  groupKey?: string;
+  Icon?: LucideIcon;
+  guide?: string | undefined;
 }
 
 /**
@@ -40,7 +44,7 @@ export function SettingsSectionSelect({
         <SelectTrigger aria-label={t('settings.sectionPicker')}>
           <SelectValue placeholder={t('settings.choose')} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="settings-choices">
           {[...new Set(sections.map((item) => item.group))].map((group) => (
             <SelectGroup key={group}>
               <SelectLabel>{group}</SelectLabel>
@@ -48,7 +52,14 @@ export function SettingsSectionSelect({
                 .filter((item) => item.group === group)
                 .map((item) => (
                   <SelectItem key={item.id} value={item.id} data-section={item.id}>
-                    {item.title}
+                    <span
+                      className="settings-choice"
+                      data-settings-group={item.groupKey}
+                      title={item.guide}
+                    >
+                      {item.Icon && <item.Icon size={16} aria-hidden="true" />}
+                      {item.title}
+                    </span>
                   </SelectItem>
                 ))}
             </SelectGroup>
