@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- HQ names a worktree's project after its main checkout instead of the worktree folder.
+
 ## [1.8.23] — 2026-12-23
 
 ### Changed
