@@ -63,16 +63,55 @@ describe('runLaunchPrompts — shortcuts', () => {
   it('applies defaults silently on first run (no saved choices)', async () => {
     const { reader, renderer } = fakeIo([]);
     const result = await runLaunchPrompts({ renderer, reader });
-    expect(result).toEqual({ mode: 'tui', yolo: true, autonomy: 'auto' });
+    expect(result).toEqual({ mode: 'tui', yolo: false, autonomy: 'off' });
+    await persistLaunchChoices(configPath, result);
+    expect(JSON.parse(await fs.readFile(configPath, 'utf8'))).toMatchObject({
+      yolo: false,
+      autonomy: { yolo: false, yoloPlus: false },
+      launch: { mode: 'tui', autonomy: 'off' },
+    });
     expect(reader.readLine).not.toHaveBeenCalled();
+  });
+
+  it('keeps a configured opt-in even before launch preferences exist', async () => {
+    const io = fakeIo([]);
+    const initial = { yolo: true, autonomy: 'auto' } as const;
+    expect(await runLaunchPrompts({ ...io, initial })).toMatchObject(initial);
+    expect(
+      await runLaunchPrompts({ ...io, initial, yoloPinned: false, autonomyPinned: 'off' }),
+    ).toMatchObject({ yolo: false, autonomy: 'off' });
+    expect(io.reader.readLine).not.toHaveBeenCalled();
   });
 
   it('respects partial pins on first run', async () => {
     const { reader, renderer } = fakeIo([]);
     const result = await runLaunchPrompts({ renderer, reader, modePinned: 'repl' });
-    expect(result.mode).toBe('repl');
-    expect(result.yolo).toBe(true);
+    expect(result).toEqual({ mode: 'repl', yolo: false, autonomy: 'off' });
   });
+
+  it('only enables the explicitly selected capability on first run', async () => {
+    const io = fakeIo([]);
+    expect(await runLaunchPrompts({ ...io, yoloPinned: true })).toMatchObject({
+      yolo: true,
+      autonomy: 'off',
+    });
+    expect(await runLaunchPrompts({ ...io, autonomyPinned: 'auto' })).toMatchObject({
+      yolo: false,
+      autonomy: 'auto',
+    });
+  });
+
+  it.each(['', 'maybe', 'no'])(
+    'does not opt in with %j at the individual prompts',
+    async (answer) => {
+      const io = fakeIo(['n', 't', answer, answer]);
+      expect(await runLaunchPrompts({ ...io, lastChoices: LAST })).toEqual({
+        mode: 'tui',
+        yolo: false,
+        autonomy: 'off',
+      });
+    },
+  );
 });
 
 describe('runLaunchPrompts — summary gate', () => {

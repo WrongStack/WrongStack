@@ -10,6 +10,17 @@ export function isPlainRecord(value: unknown): value is Record<string, unknown> 
   );
 }
 
+// Older profiles may store only one YOLO alias. Fill its missing sibling
+// from that choice, not from the new-install default. Never overwrite an off.
+function profileDefaults(input: Record<string, unknown>, defaults: Record<string, unknown>) {
+  if (defaults !== CONFIG_BEHAVIOR_DEFAULTS) return defaults;
+  const autonomy = isPlainRecord(input.autonomy) ? input.autonomy : {};
+  if (input.yolo === false || autonomy.yolo === false) return defaults;
+  if (input.yolo !== true && autonomy.yolo !== true && autonomy.yoloPlus !== true) return defaults;
+  if (!isPlainRecord(defaults.autonomy)) return defaults;
+  return { ...defaults, yolo: true, autonomy: { ...defaults.autonomy, yolo: true } };
+}
+
 function cloneJsonValue<T>(value: T): T {
   return structuredClone(value);
 }
@@ -28,7 +39,7 @@ export function fillMissingDefaults(
   defaults: Record<string, unknown>,
 ): { value: Record<string, unknown>; changed: boolean } {
   const value = cloneJsonValue(target);
-  const changed = fillMissingDefaultsInPlace(value, defaults);
+  const changed = fillMissingDefaultsInPlace(value, profileDefaults(target, defaults));
   return { value, changed };
 }
 
@@ -135,6 +146,6 @@ export function repairConfigDefaults(input: Record<string, unknown>): ConfigDefa
     }
   };
 
-  repair(fixed, CONFIG_BEHAVIOR_DEFAULTS as Record<string, unknown>, '');
+  repair(fixed, profileDefaults(input, CONFIG_BEHAVIOR_DEFAULTS), '');
   return { fixed, changes, changed: changes.length > 0 };
 }

@@ -197,8 +197,7 @@ describe('runLaunchPrompts', () => {
 
   it("'r' answer picks REPL mode", async () => {
     const renderer = makeRenderer();
-    // 3 prompts: mode, yolo, autonomy — 'r' for mode, 'n' for yolo
-    const reader = makeReader(['r', 'n', '']);
+    const reader = makeReader(['r', 'y']); // --no-yolo is already pinned
     const result = await runLaunchPrompts({
       renderer,
       reader,
@@ -224,50 +223,46 @@ describe('runLaunchPrompts', () => {
 
   it("'y' on yolo prompt enables YOLO mode", async () => {
     const renderer = makeRenderer();
-    const reader = makeReader(['', 'y', '']);
+    const reader = makeReader(['n', '', 'y', '']);
     const result = await runLaunchPrompts({
       renderer,
       reader,
-      yoloPinned: true, // trigger individual prompts
       lastChoices: { mode: 'tui', yolo: false, autonomy: 'auto' },
     });
     expect(result.yolo).toBe(true);
-    const yoloPrompt = stripAnsi(String(vi.mocked(reader.readLine).mock.calls[1]?.[0] ?? ''));
+    const yoloPrompt = stripAnsi(String(vi.mocked(reader.readLine).mock.calls[2]?.[0] ?? ''));
     expect(yoloPrompt).toContain('auto-approve tool calls');
   });
 
   it("'n' on yolo prompt disables YOLO mode", async () => {
     const renderer = makeRenderer();
-    const reader = makeReader(['', 'n', '']);
+    const reader = makeReader(['n', '', 'n', '']);
     const result = await runLaunchPrompts({
       renderer,
       reader,
-      yoloPinned: false,
       lastChoices: { mode: 'tui', yolo: true, autonomy: 'auto' },
     });
     expect(result.yolo).toBe(false);
   });
 
-  it('empty answer on all prompts defaults to YOLO + Autonomy enabled', async () => {
+  it('empty answers after rejecting the summary leave both opt-ins off', async () => {
     const renderer = makeRenderer();
-    const reader = makeReader(['', '', '']);
+    const reader = makeReader(['n', '', '', '']);
     const result = await runLaunchPrompts({
       renderer,
       reader,
-      yoloPinned: false,
       lastChoices: { mode: 'tui', yolo: true, autonomy: 'auto' },
     });
-    expect(result.yolo).toBe(true);
-    expect(result.autonomy).toBe('auto');
+    expect(result.yolo).toBe(false);
+    expect(result.autonomy).toBe('off');
   });
 
   it("'n' on autonomy prompt sets autonomy off", async () => {
     const renderer = makeRenderer();
-    const reader = makeReader(['', '', 'n']);
+    const reader = makeReader(['n', '', '', 'n']);
     const result = await runLaunchPrompts({
       renderer,
       reader,
-      autonomyPinned: 'off',
       lastChoices: { mode: 'tui', yolo: true, autonomy: 'auto' },
     });
     expect(result.autonomy).toBe('off');
@@ -310,7 +305,7 @@ describe('runLaunchPrompts', () => {
       runLaunchPrompts({
         renderer,
         reader,
-        yoloPinned: false,
+        autonomyPinned: 'off',
         lastChoices: { mode: 'tui', yolo: true, autonomy: 'auto' },
       }),
     ).rejects.toThrow(LaunchAbortedError);
@@ -385,7 +380,7 @@ describe('runLaunchPrompts', () => {
     const renderer = makeRenderer();
     const reader = makeReader([]);
     const result = await runLaunchPrompts({ renderer, reader });
-    expect(result).toEqual({ mode: 'tui', yolo: true, autonomy: 'auto' });
+    expect(result).toEqual({ mode: 'tui', yolo: false, autonomy: 'off' });
     expect(reader.readLine).not.toHaveBeenCalled();
   });
 
@@ -411,7 +406,7 @@ describe('runLaunchPrompts', () => {
       reader,
       modePinned: 'repl',
     });
-    expect(result).toEqual({ mode: 'repl', yolo: true, autonomy: 'auto' });
+    expect(result).toEqual({ mode: 'repl', yolo: false, autonomy: 'off' });
     expect(reader.readLine).not.toHaveBeenCalled();
   });
 
@@ -429,7 +424,7 @@ describe('runLaunchPrompts', () => {
 
   it('with lastChoices AND a CLI flag that diverges, skips summary and prompts individually', async () => {
     const renderer = makeRenderer();
-    const reader = makeReader(['', 'n', '']); // mode=tui, yolo=n, autonomy=auto
+    const reader = makeReader(['', 'yes']); // mode=tui, --no-yolo pinned, autonomy=auto
     const result = await runLaunchPrompts({
       renderer,
       reader,
@@ -439,7 +434,7 @@ describe('runLaunchPrompts', () => {
     expect(result.mode).toBe('tui');
     expect(result.yolo).toBe(false);
     expect(result.autonomy).toBe('auto');
-    expect(reader.readLine).toHaveBeenCalledTimes(3);
+    expect(reader.readLine).toHaveBeenCalledTimes(2);
   });
 
   it('with lastChoices AND CLI flag matching saved, shows summary (no override)', async () => {
@@ -457,7 +452,7 @@ describe('runLaunchPrompts', () => {
 
   it('individual prompts: each prompt uses defaults', async () => {
     const renderer = makeRenderer();
-    const reader = makeReader(['', '', 'n']); // mode=tui, yolo=default, autonomy=n
+    const reader = makeReader(['', '']); // mode=tui, yolo=default, autonomy pinned
     const result = await runLaunchPrompts({
       renderer,
       reader,
@@ -465,9 +460,9 @@ describe('runLaunchPrompts', () => {
       lastChoices: { mode: 'tui', yolo: true, autonomy: 'auto' },
     });
     expect(result.mode).toBe('tui');
-    expect(result.yolo).toBe(true);
+    expect(result.yolo).toBe(false);
     expect(result.autonomy).toBe('off');
-    expect(reader.readLine).toHaveBeenCalledTimes(3);
+    expect(reader.readLine).toHaveBeenCalledTimes(2);
   });
 
   // --- persistLaunchChoices ---

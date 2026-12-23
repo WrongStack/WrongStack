@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T16:08:35.880Z",
+  "generatedAt": "2026-12-23T16:15:06.939Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7035,
-    "testFiles": 7109,
-    "sourceLines": 1453827,
+    "testFiles": 7110,
+    "sourceLines": 1453821,
     "workspaceEdges": 274,
     "moduleEdges": 20871,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 695,
-      "testFiles": 808,
+      "testFiles": 809,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 808
+          "testFiles": 809
         }
       ]
     },
@@ -9533,6 +9533,12 @@
       },
       {
         "file": "packages/cli/tests/session-move.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/session-settings-parity.test.ts",
         "projects": [
           "root-node"
         ]

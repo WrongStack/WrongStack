@@ -107,12 +107,8 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
   mcpServers: {},
   fallbackAuto: true,
   maxConcurrent: 10,
-  // YOLO is ON by default (owner product decision, 2026-09-06 — mirrors
-  // profiles/default). Trade-off accepted: auto-approve is the shipped
-  // experience; prompt-injection defenses remain the loop detector, the
-  // permission surfaces, and /settings yolo off for users who want manual
-  // confirmation of shell/write operations.
-  yolo: true,
+  // Tool approval and automatic continuation are independent opt-ins.
+  yolo: false,
   nextPrediction: true,
   debugStream: true,
   configScope: 'global',
@@ -133,12 +129,7 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
   },
   session: { ...DEFAULT_SESSION_LOGGING_CONFIG },
   autonomy: {
-    // 'auto' by default: the agent self-drives (picks the top next-step after
-    // each turn). This is a startup default, not a runtime flip — the
-    // autoProceedMaxIterations cap + autoProceedDelayMs cooldown + Ctrl+C /
-    // [GOAL_COMPLETE] stops remain in force. Explicit 'off'
-    // in a config file is preserved (opt-out respected).
-    defaultMode: 'auto',
+    defaultMode: 'off',
     autoProceedDelayMs: DEFAULT_AUTONOMY_CONFIG.autoProceedDelayMs,
     // 0 = unlimited: auto-proceed keeps going until the user stops it
     // (Ctrl+C / [GOAL_COMPLETE] / loop guard), matching tools.maxIterations.
@@ -150,7 +141,7 @@ export const CONFIG_BEHAVIOR_DEFAULTS: Omit<Config, 'provider' | 'model'> = {
     terminalTitleAnimation: true,
     // Mirrored from the top-level yolo default so the autonomy subsystem
     // (which reads autonomy.yolo) stays consistent with config.yolo.
-    yolo: true,
+    yolo: false,
     fleetChatVerbosity: 'off',
     chime: true,
     confirmExit: true,

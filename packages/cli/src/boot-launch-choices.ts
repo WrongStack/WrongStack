@@ -43,6 +43,24 @@ export async function applyBootLaunchChoices(
   if (flags['no-tui']) modePinned = 'repl';
   else if (flags['tui']) modePinned = 'tui';
 
+  const configuredAutonomy: 'auto' | 'off' =
+    config.autonomy?.defaultMode === 'auto' ? 'auto' : 'off';
+  const requested = flags['autonomy'];
+  let autonomyPinned: 'off' | 'auto' | undefined;
+  // An eternal mission owns its own continuation loop.
+  if (
+    flags['no-autonomy'] === true ||
+    (typeof flags['eternal'] === 'string' && flags['eternal'].trim() !== '')
+  ) {
+    autonomyPinned = 'off';
+  } else if (typeof requested === 'boolean') {
+    autonomyPinned = requested ? 'auto' : 'off';
+  } else if (typeof requested === 'string') {
+    autonomyPinned = ['auto', 'yes', 'on', 'true'].includes(requested.trim().toLowerCase())
+      ? 'auto'
+      : 'off';
+  }
+
   if (isInteractiveTTY) {
     const reuseLast = shouldReuseStartupChoices(config);
     // System prompt (Lite / Standard / Pro). The gate itself lives in
@@ -76,20 +94,6 @@ export async function applyBootLaunchChoices(
 
     const yoloPinned: boolean | undefined =
       flags['no-yolo'] === true ? false : flags['yolo'] === true ? true : undefined;
-    let autonomyPinned: 'off' | 'auto' | undefined;
-    if (flags['no-autonomy'] === true) autonomyPinned = 'off';
-    // `--eternal "<mission>"` starts the engine directly, so the launch prompt
-    // must not ask (and persist) autonomy. The engine starts only for a
-    // mission STRING (cli-main-orchestration); `=== true` matched only the
-    // bare, mission-less form, which starts nothing.
-    else if (typeof flags['eternal'] === 'string' && flags['eternal'].trim() !== '')
-      autonomyPinned = 'off';
-    else if (typeof flags['autonomy'] === 'string') {
-      const v = (flags['autonomy'] as string).toLowerCase();
-      autonomyPinned = v === 'off' || v === 'no' || v === 'false' ? 'off' : 'auto';
-    } else if (flags['autonomy'] === true) {
-      autonomyPinned = 'auto';
-    }
 
     // Build saved preferences from config so the prompt can offer a one-line
     // "Continue with these?" summary instead of re-asking every question.
@@ -101,8 +105,8 @@ export async function applyBootLaunchChoices(
       ? {
           mode:
             (!flags['webui'] && reuseLast && modePinned ? modePinned : config.launch.mode) ?? 'tui',
-          yolo: config.yolo ?? true,
-          autonomy: config.launch.autonomy ?? 'auto',
+          yolo: config.yolo === true,
+          autonomy: config.launch.autonomy ?? configuredAutonomy,
         }
       : undefined;
 
@@ -114,6 +118,7 @@ export async function applyBootLaunchChoices(
         modePinned,
         yoloPinned,
         autonomyPinned,
+        initial: { yolo: config.yolo === true, autonomy: configuredAutonomy },
         lastChoices,
         reuseLast,
       });
@@ -131,14 +136,19 @@ export async function applyBootLaunchChoices(
       flags['tui'] = false;
       flags['no-tui'] = true;
     }
-    if (choices.yolo !== config.yolo) config = patchConfig(config, { yolo: choices.yolo });
+    if (choices.yolo !== config.yolo) {
+      config = patchConfig(config, {
+        yolo: choices.yolo,
+        autonomy: {
+          ...config.autonomy,
+          yolo: choices.yolo,
+          ...(choices.yolo ? {} : { yoloPlus: false }),
+        },
+      });
+    }
     flags['autonomy'] = choices.autonomy;
 
-    // First-run YOLO disclosure: when YOLO auto-enabled on the very first
-    // interactive launch and was not explicitly pinned via --yolo or
-    // --no-yolo, print a one-time notice to stderr so the user is aware
-    // that non-denied tool calls (shell, file writes, etc.) run without
-    // confirmation.
+    // A profile may enable YOLO before its first interactive launch.
     if (shouldPrintYoloNotice(lastChoices, yoloPinned, choices.yolo)) {
       writeErr(
         `\n  ${color.yellow('YOLO is on')}: non-denied tool calls, including shell and file writes, run without confirmation.\n` +
@@ -190,14 +200,7 @@ export async function applyBootLaunchChoices(
   } else {
     // Skipping startup prompts leaves explicit mode flags in force. Fall back
     // to the saved launch preference when no surface was specified.
-    // Autonomy defaults to the configured defaultMode (now 'auto') so non-interactive
-    // sessions self-drive too — unless the user explicitly opts out with --no-autonomy
-    // (or sets autonomy.defaultMode: 'off' in config).
-    // Launch autonomy only supports 'off' | 'auto' (no 'suggest' surface here).
-    // Respect an explicit opt-out (--no-autonomy or defaultMode 'off'); otherwise
-    // default to 'auto' so non-interactive sessions self-drive too.
-    const nonInteractiveAutonomy: 'off' | 'auto' =
-      flags['no-autonomy'] === true || config.autonomy?.defaultMode === 'off' ? 'off' : 'auto';
+    const nonInteractiveAutonomy = autonomyPinned ?? configuredAutonomy;
     const savedMode = config.launch ? (config.launch.mode ?? 'tui') : 'repl';
     const hostMode = flags['from-agora'] === true;
     const effectiveMode = modePinned ?? (hostMode ? 'tui' : savedMode);

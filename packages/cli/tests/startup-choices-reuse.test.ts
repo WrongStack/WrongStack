@@ -82,7 +82,7 @@ describe('runLaunchPrompts — reuseLast', () => {
   it('has nothing to reuse on first run and applies defaults', async () => {
     const { reader, renderer } = fakeIo([]);
     const result = await runLaunchPrompts({ renderer, reader, reuseLast: true });
-    expect(result).toEqual({ mode: 'tui', yolo: true, autonomy: 'auto' });
+    expect(result).toEqual({ mode: 'tui', yolo: false, autonomy: 'off' });
     expect(reader.readLine).not.toHaveBeenCalled();
   });
 });

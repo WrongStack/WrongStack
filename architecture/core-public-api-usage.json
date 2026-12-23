@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 250,
+      "files": 251,
       "typeOnly": 73,
-      "runtimeOrMixed": 217
+      "runtimeOrMixed": 218
     },
     "@wrongstack/core/tasking": {
       "files": 50,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1094,
+      "files": 1095,
       "typeOnly": 81,
-      "runtimeOrMixed": 1048
+      "runtimeOrMixed": 1049
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -11207,6 +11207,12 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/cli/tests/session-settings-parity.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/cli/tests/settings-menu.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -15336,6 +15342,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/session-move.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/session-settings-parity.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

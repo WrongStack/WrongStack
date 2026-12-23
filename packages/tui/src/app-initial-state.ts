@@ -275,7 +275,7 @@ export function createInitialState(options: CreateInitialStateOptions): State {
       mode: 'off',
       delayMs: 0,
       titleAnimation: true,
-      yolo: true,
+      yolo: false,
       fleetChat,
       chime: true,
       confirmExit: true,

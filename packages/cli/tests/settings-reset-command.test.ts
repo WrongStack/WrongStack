@@ -24,8 +24,8 @@ const userConfig = {
   configScope: 'global',
   context: { softThreshold: 0.42, myCustom: 'keep-me' },
   tools: { maxIterations: 7, nextsteps: { enabled: true } },
-  autonomy: { autoProceedDelayMs: 99_999, thinkingWord: 'custom' },
-  yolo: false,
+  autonomy: { autoProceedDelayMs: 99_999, thinkingWord: 'custom', defaultMode: 'auto', yolo: true },
+  yolo: true,
   maxConcurrent: 2,
 };
 
@@ -133,7 +133,9 @@ describe('/settings reset', () => {
     expect(cfg.autonomy.autoProceedMaxIterations).toBe(0);
     expect(cfg.autonomy.autoProceedDelayMs).toBe(15_000);
     expect(cfg.autonomy.enhanceLanguage).toBe('english');
-    expect(cfg.yolo).toBe(true);
+    expect(cfg.yolo).toBe(false);
+    expect(cfg.autonomy.yolo).toBe(false);
+    expect(cfg.autonomy.defaultMode).toBe('off');
     expect(cfg.maxConcurrent).toBe(10);
     expect(cfg.context.softThreshold).toBe(0.75);
     expect(cfg.log.level).toBe('warn');

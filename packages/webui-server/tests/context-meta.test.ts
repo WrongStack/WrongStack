@@ -67,6 +67,12 @@ describe('seedContextMeta', () => {
     expect(context.meta['autoProceedMaxIterations']).toBe(100);
   });
 
+  it('starts an unconfigured tab without tool approval or automatic continuation', () => {
+    const context = { meta: {} };
+    seedContextMeta(makeConfig(), context);
+    expect(context.meta).toMatchObject({ autonomy: 'off', yolo: false, yoloPlus: false });
+  });
+
   it('sets yolo from autonomy config', () => {
     const context = { meta: {} as Record<string, unknown> };
     seedContextMeta(makeConfig({ autonomy: { yolo: true } }), context);

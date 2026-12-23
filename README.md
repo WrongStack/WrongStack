@@ -257,6 +257,25 @@ scratch:
 
 ## Install
 
+### Download and verify before running
+
+To avoid running a downloaded installer, choose a specific version on the
+[releases page](https://github.com/WrongStack/WrongStack/releases). Save the
+binary for your OS and CPU and the same release's `SHA256SUMS` in an empty
+folder. Keep the original filename. For example, on Windows x64:
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\wstack-windows-x64.exe
+Get-Content .\SHA256SUMS
+```
+
+On macOS use `shasum -a 256 <filename>`; on Linux use `sha256sum <filename>`,
+substituting the downloaded filename. Compare the entire hash with the entry
+for that exact file. If the entry is missing or differs, stop. Only after a
+match, put the binary on your PATH as `wstack` (`wstack.exe` on Windows) and
+make it executable on Unix. A checksum from the same release detects download
+errors; it does not independently authenticate the publisher or the installer.
+
 ### Standalone binary (recommended)
 
 One executable per platform with the runtime, every surface and all bundled
@@ -347,8 +366,8 @@ wstack auth
 # Skip the picker and pin a provider/model
 wstack --provider anthropic --model claude-sonnet-5-5
 
-# Ask before every command and file write (YOLO is on by default)
-wstack --no-yolo
+# Require approval prompts and stop after each turn, even with saved opt-ins
+wstack --no-yolo --no-autonomy
 
 # Single-shot query (non-interactive)
 wstack "explain packages/contracts/src/kernel"
@@ -361,14 +380,14 @@ First run walks you through authentication and model selection. No config? The
 interactive provider/model picker launches automatically. Switch providers any
 time at runtime with `/model`.
 
-**WrongStack acts without asking by default.** YOLO mode is on, so commands and
-file writes run without confirmation; only damaging calls and calls your own
-rules forbid stop to ask. Autonomy is `auto` as well: the agent goes on to its
-next step by itself, with no turn limit. To be asked first, start with
-`wstack --no-yolo` or type `/yolo off`; to keep it off, set `"yolo": false` in
-your profile config. `/autonomy off` stops the agent after each turn. For code
-you do not trust, use `wstack --restricted`. See
-[YOLO mode](docs/yolo-mode.md).
+**New profiles start with YOLO and automatic continuation off.** WrongStack
+asks before running commands and writing files, and waits for your next prompt
+after each turn. Existing profiles keep their saved choices.
+
+Use `/yolo on` to auto-approve eligible tool calls or `/autonomy auto` to let the
+agent take the next step on its own. These choices are independent. Turn them
+off with `/yolo off` and `/autonomy off`. For code you do not trust, use
+`wstack --restricted`. See [YOLO mode](docs/yolo-mode.md).
 
 Full flag and subcommand reference: [`docs/cli-reference.md`](docs/cli-reference.md).
 

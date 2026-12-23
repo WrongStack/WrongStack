@@ -309,14 +309,12 @@ export function toolResultViewSettingRow(mode: ToolResultViewMode): {
  * defaults". Used by {@link resetSettingsFieldValue}.
  */
 export const SETTINGS_DEFAULTS: Readonly<SettingsPickerValues> = Object.freeze({
-  // Factory defaults mirror the core config defaults: autonomy 'auto'
-  // (self-driving) and yolo on (auto-approve). Live values still come from
-  // config via getSettings(); these are the "reset to default" targets.
-  mode: 'auto',
+  // Match a fresh profile when resetting settings.
+  mode: 'off',
   // Core default `autonomy.autoProceedDelayMs` (DEFAULT_AUTONOMY_CONFIG).
   delayMs: 15_000,
   titleAnimation: true,
-  yolo: true,
+  yolo: false,
   fleetChat: 'off',
   chime: true,
   confirmExit: true,

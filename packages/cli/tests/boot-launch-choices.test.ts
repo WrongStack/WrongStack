@@ -44,6 +44,29 @@ beforeEach(() => {
 
 describe('boot launch choices', () => {
   it.each([
+    [{}, 'off'],
+    [{ autonomy: 'auto' }, 'auto'],
+    [{ autonomy: true }, 'auto'],
+    [{ autonomy: 'off' }, 'off'],
+    [{ autonomy: 'auto', 'no-autonomy': true }, 'off'],
+  ] as const)('resolves unattended startup with %j', async (flags, expected) => {
+    const input = fixture({ config: {}, flags: { ...flags } });
+    await applyBootLaunchChoices(input);
+    expect(input.flags.autonomy).toBe(expected);
+    expect(mocks.persist).not.toHaveBeenCalled();
+  });
+
+  it('does not infer opt-in from a saved surface alone', async () => {
+    const input = fixture({ isInteractiveTTY: true, config: { launch: { mode: 'tui' } } });
+    await applyBootLaunchChoices(input);
+    expect(mocks.prompts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lastChoices: { mode: 'tui', yolo: false, autonomy: 'off' },
+      }),
+    );
+  });
+
+  it.each([
     ['without saved launch preferences', {}],
     ['with REPL saved', { launch: { mode: 'repl' as const, autonomy: 'off' as const } }],
   ])('honours --tui when prompts are skipped %s', async (_name, config) => {

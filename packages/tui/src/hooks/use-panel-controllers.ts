@@ -173,7 +173,7 @@ export function usePanelControllers({
       mode: s.mode,
       delayMs: s.delayMs,
       titleAnimation: s.titleAnimation ?? true,
-      yolo: s.yolo ?? true,
+      yolo: s.yolo ?? false,
       fleetChat: s.fleetChatVerbosity ?? 'off',
       chime: s.chime ?? true,
       confirmExit: s.confirmExit ?? true,

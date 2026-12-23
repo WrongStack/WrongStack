@@ -7,9 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { seedContextMeta } from '../src/server/context-meta.js';
 
 /**
- * A tab's `meta.yolo` decides whether tool calls ask. The shipped default is on
- * in two places (`yolo` and its alias `autonomy.yolo`), so a user who turned
- * only one of them off must still get prompts.
+ * Exercise fresh and legacy profiles through the loader and the tab together.
+ * Either saved alias can opt in; an explicit off wins a conflict.
  */
 describe('YOLO turned off in config reaches a WebUI tab', () => {
   let dir: string;
@@ -33,7 +32,11 @@ describe('YOLO turned off in config reaches a WebUI tab', () => {
   }
 
   it.each([
-    ['nothing set', {}, undefined, true],
+    ['nothing set', {}, undefined, false],
+    ['legacy top-level opt-in', { yolo: true }, undefined, true],
+    ['legacy nested opt-in', { autonomy: { yolo: true } }, undefined, true],
+    ['legacy YOLO+', { autonomy: { yoloPlus: true } }, undefined, true],
+    ['conflicting aliases', { yolo: true, autonomy: { yolo: false } }, undefined, false],
     ['yolo: false', { yolo: false }, undefined, false],
     ['autonomy.yolo: false', { autonomy: { yolo: false } }, undefined, false],
     ['--no-yolo', {}, { yolo: false }, false],

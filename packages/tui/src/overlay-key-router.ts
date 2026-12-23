@@ -366,7 +366,7 @@ export function routeSettingsOverlayKey(
     mode: config.mode,
     delayMs: config.delayMs,
     titleAnimation: config.titleAnimation ?? true,
-    yolo: config.yolo ?? true,
+    yolo: config.yolo ?? false,
     fleetChat: config.fleetChatVerbosity ?? 'off',
     chime: config.chime ?? true,
     confirmExit: config.confirmExit ?? true,

@@ -45,6 +45,8 @@ export async function runLaunchPrompts(opts: {
   modePinned?: 'tui' | 'repl' | undefined;
   yoloPinned?: boolean | undefined;
   autonomyPinned?: 'off' | 'auto' | undefined;
+  /** Trusted profile settings may predate the first saved launch. */
+  initial?: Pick<LaunchModeChoices, 'yolo' | 'autonomy'>;
   /** Saved launch preferences from a previous session (persisted to config). */
   lastChoices?: LaunchModeChoices | undefined;
   /**
@@ -65,17 +67,12 @@ export async function runLaunchPrompts(opts: {
     };
   }
 
-  // --- First run (no saved preferences): use the built-in defaults silently ---
-  // The user explicitly asked for "yolo on" and "autonomy auto"
-  // by default at first install. No prompts on the first launch — the new
-  // defaults are applied without asking. The summary gate kicks in on the
-  // SECOND launch (after persistLaunchChoices has written the first run's
-  // values to the global config).
+  // Keep the first launch prompt-free without granting either capability.
   if (!lastChoices) {
     return {
       mode: modePinned ?? 'tui',
-      yolo: yoloPinned ?? true,
-      autonomy: autonomyPinned ?? 'auto',
+      yolo: yoloPinned ?? opts.initial?.yolo ?? false,
+      autonomy: autonomyPinned ?? opts.initial?.autonomy ?? 'off',
     };
   }
 
@@ -154,12 +151,12 @@ export async function runLaunchPrompts(opts: {
   }
 
   let yolo: boolean;
-  if (yoloPinned !== undefined && yoloPinned === lastChoices?.yolo) {
+  if (yoloPinned !== undefined) {
     yolo = yoloPinned;
   } else {
     const answer = (
       await reader.readLine(
-        `  ${color.amber('?')} YOLO mode ${color.dim('(auto-approve tool calls)')} ${color.dim('[Y/n/q]')} `,
+        `  ${color.amber('?')} YOLO mode ${color.dim('(auto-approve tool calls)')} ${color.dim('[y/N/q]')} `,
       )
     )
       .trim()
@@ -168,18 +165,18 @@ export async function runLaunchPrompts(opts: {
       renderer.write(color.dim('  Goodbye!\n'));
       throw new LaunchAbortedError();
     }
-    yolo = answer !== 'n' && answer !== 'no';
+    yolo = answer === 'y' || answer === 'yes';
   }
 
   // (Director Mode is permanently on — no prompt needed)
 
   let autonomy: 'off' | 'auto';
-  if (autonomyPinned !== undefined && autonomyPinned === lastChoices?.autonomy) {
+  if (autonomyPinned !== undefined) {
     autonomy = autonomyPinned;
   } else {
     const answer = (
       await reader.readLine(
-        `  ${color.amber('?')} Autonomy mode ${color.dim('(auto-continue — agent picks next step)')} ${color.dim('[Y/n/q]')} `,
+        `  ${color.amber('?')} Autonomy mode ${color.dim('(auto-continue — agent picks next step)')} ${color.dim('[y/N/q]')} `,
       )
     )
       .trim()
@@ -188,7 +185,7 @@ export async function runLaunchPrompts(opts: {
       renderer.write(color.dim('  Goodbye!\n'));
       throw new LaunchAbortedError();
     }
-    autonomy = answer !== 'n' && answer !== 'no' ? 'auto' : 'off';
+    autonomy = answer === 'y' || answer === 'yes' ? 'auto' : 'off';
   }
 
   const badges = buildBadges({ mode, yolo, autonomy });

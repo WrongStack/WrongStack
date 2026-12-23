@@ -136,7 +136,7 @@ export function readTuiSettings(configStore: ConfigStore): Omit<
     promptCacheWarming:
       (autonomy?.promptCacheWarming as PromptCacheWarmingConfig | undefined)?.enabled === true,
     ...(cfg.autonomy?.inputHistory ? { inputHistory: cfg.autonomy.inputHistory } : {}),
-    yolo: cfg.yolo ?? (autonomy?.yolo as boolean | undefined) ?? true,
+    yolo: cfg.yolo ?? (autonomy?.yolo as boolean | undefined) ?? false,
     fleetChatVerbosity: resolveFleetChatVerbosity(cfg.autonomy),
     chime: (autonomy?.chime as boolean) ?? true,
     confirmExit: autonomy?.confirmExit !== false,

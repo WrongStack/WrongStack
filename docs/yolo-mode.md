@@ -1,12 +1,21 @@
 # YOLO Mode
 
-YOLO mode is WrongStack's broad auto-approval setting. When YOLO is on,
-`DefaultPermissionPolicy` approves tool calls that were not blocked earlier by
-explicit deny rules.
+YOLO controls tool approval, not whether the agent starts another turn.
+
+| Setting | Fresh profile | Meaning |
+| --- | --- | --- |
+| `yolo` | `false` | Normal permission checks apply. Read-only calls may run without asking. |
+| `autonomy.defaultMode` | `off` | Wait for input after a turn. |
+| `tools.restrictToProjectRoot` | `false` | Use `--restricted` to confine filesystem tools. This is not a shell sandbox. |
+
+CLI, TUI and WebUI use the profile defaults. Existing saved choices can differ;
+check them before unattended use. A repository's committed config cannot enable
+YOLO or change the filesystem restriction. Interactive startup can save launch
+choices; skipping prompts is not consent to auto-approval.
 
 Current behavior:
 
-- YOLO is on by default (`CONFIG_BEHAVIOR_DEFAULTS.yolo` is `true`), and the first interactive launch says so once. To keep it off, set `"yolo": false` in the profile config. `autonomy.yolo` is an alias of the same switch: `false` in either one turns it off, in the terminal and in every WebUI tab, and ends a saved YOLO+ too.
+- YOLO is off by default. To keep it off, set `"yolo": false` in the profile config. `autonomy.yolo` is an alias of the same switch: `false` in either one turns it off, in the terminal and in every WebUI tab, and ends a saved YOLO+ too.
 - `--yolo` forces broad auto-approval at startup. `--no-yolo` forces approval prompts and overrides both a saved YOLO preference and `--yolo`.
 - What the user forbade makes YOLO **ask**, not refuse: a session "no", a
   trust-file deny pattern, a `/permissions deny` rule, a directory rule, or a

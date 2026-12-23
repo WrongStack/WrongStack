@@ -431,14 +431,11 @@ export const DEFAULTS: LocalPrefsData = {
   subagentsAllowed: true,
   subagentCompanionsAllowed: false,
   subagentsPolicyLocked: false,
-  // Default to self-driving + auto-approve, matching the core config defaults
-  // (config.autonomy.defaultMode='auto', config.yolo=true). Existing browsers
-  // are synced from the server's prefs snapshot on connect (handlePrefsUpdated),
-  // so this only seeds fresh browsers before the first connect.
-  autonomy: 'auto',
+  // Mirror a fresh profile until the server supplies the saved preferences.
+  autonomy: 'off',
   autonomyDelayMs: 15_000,
   autoProceedMaxIterations: 0,
-  yolo: true,
+  yolo: false,
   yoloConfirm: {
     'disk-wipe': true,
     'system-halt': true,

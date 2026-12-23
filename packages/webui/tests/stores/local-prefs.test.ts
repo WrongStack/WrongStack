@@ -248,10 +248,10 @@ describe('reset', () => {
     });
     useLocalPrefs.getState().reset();
     const state = useLocalPrefs.getState();
-    expect(state.autonomy).toBe('auto');
+    expect(state.autonomy).toBe('off');
     expect(state.autonomyDelayMs).toBe(15_000);
     expect(state.autoProceedMaxIterations).toBe(0);
-    expect(state.yolo).toBe(true);
+    expect(state.yolo).toBe(false);
     expect(state.maxIterations).toBe(0);
     expect(state.chime).toBe(true);
     expect(state.confirmExit).toBe(true);
@@ -280,7 +280,7 @@ describe('reset', () => {
     useLocalPrefs.getState().reset();
     useLocalPrefs.getState().reset();
     const state = useLocalPrefs.getState();
-    expect(state.autonomy).toBe('auto');
+    expect(state.autonomy).toBe('off');
     expect(state.maxIterations).toBe(0);
   });
 });

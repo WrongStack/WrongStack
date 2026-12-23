@@ -69,7 +69,11 @@ describe('bootConfig', () => {
     const written = JSON.parse(await fs.readFile(profileCfgPath, 'utf8'));
     expect(written.configScope).toBe('global');
     expect(written.maxConcurrent).toBe(10);
-    expect(written.autonomy.defaultMode).toBe('auto');
+    expect(written).toMatchObject({ yolo: false, autonomy: { yolo: false, defaultMode: 'off' } });
+    expect(result.config).toMatchObject({
+      yolo: false,
+      autonomy: { yolo: false, yoloPlus: false, defaultMode: 'off' },
+    });
     expect(written.autonomy.autoProceedDelayMs).toBe(15_000);
     expect(written.autonomy.enhanceDelayMs).toBe(15_000);
     expect(written.modelRuntime.reasoning.effort).toBe('medium');
