@@ -322,7 +322,12 @@ export function AppView({ host, runtime }: AppViewProps): React.ReactElement {
                   autonomyMode={autonomyLive}
                   nextStepsAutoSubmitLabel={runtime.nextStepsAutoSubmitLabel}
                   nextStepsAutoSubmitDeadlineMs={runtime.nextStepsAutoSubmitDeadlineMs}
-                  multiDiffSummaryThreshold={state.settingsPicker.multiDiffSummaryThreshold}
+                  multiDiffSummaryThreshold={
+                    state.settingsPicker.open
+                      ? state.settingsPicker.multiDiffSummaryThreshold
+                      : (liveSettings?.multiDiffSummaryThreshold ??
+                        state.settingsPicker.multiDiffSummaryThreshold)
+                  }
                   todos={liveTodos}
                   showModelReasoning={showModelReasoning}
                   markedEntryId={chatSearchEntryId ?? messageJumpEntryId}

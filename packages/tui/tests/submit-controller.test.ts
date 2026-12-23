@@ -219,6 +219,23 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+it('counts down for as long as the current settings say', async () => {
+  // `/profile` changes the settings, not the state of the closed picker.
+  const h = makeHost({
+    enhanceEnabled: true,
+    settings: { preRefineSeconds: 8 },
+    state: { settingsPicker: { preRefineSeconds: 3 } as State['settingsPicker'] },
+  });
+  Object.assign(h.agent, { events: { emit: vi.fn() } });
+  Object.assign(h.ctx, { session: { id: 's' } });
+  const submitted = h.submit('please review the login flow and fix the token errors');
+  await vi.waitFor(() => expect(findAction(h, 'refineCountdownOpen')).toBeDefined());
+  const info = findAction(h, 'refineCountdownOpen')?.info;
+  info?.resolve?.('cancel' as never);
+  await submitted;
+  expect(info?.['seconds']).toBe(8);
+});
+
 describe('createSubmitController — empty and special inputs', () => {
   it.each(['idle', 'streaming', 'running'] as const)(
     'handles /bughunt stop immediately while %s without expanding or queuing a prompt',

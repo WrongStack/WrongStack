@@ -76,6 +76,28 @@ it('keeps the saved countdown when Ctrl+S opens the picker', async () => {
   }
 });
 
+it('takes the countdown of the profile switched to when Ctrl+S opens the picker', async () => {
+  const { seen, view } = mount(() => saved);
+  try {
+    routeSettingsOverlayKey(
+      {
+        state: seen.state as never,
+        dispatch: seen.dispatch as never,
+        getSettings: () => ({ ...saved, preRefineSeconds: 8 }),
+        saveSettings: async () => null,
+        lastEnterAt: { current: 0 },
+      },
+      's',
+      { ctrl: true } as never,
+      false,
+    );
+    await settle();
+    expect(seen.state?.settingsPicker).toMatchObject({ open: true, preRefineSeconds: 8 });
+  } finally {
+    view.unmount();
+  }
+});
+
 it('uses the built-in values without a settings host', () => {
   const { seen, view } = mount();
   try {

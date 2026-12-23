@@ -198,6 +198,7 @@ export function usePanelControllers({
       maxIterations: s.maxIterations ?? 0,
       autoProceedMaxIterations: s.autoProceedMaxIterations ?? 0,
       enhanceDelayMs: s.enhanceDelayMs ?? 15_000,
+      preRefineSeconds: s.preRefineSeconds ?? 3,
       enhanceEnabled: s.enhanceEnabled ?? true,
       enhanceLanguage: (s.enhanceLanguage as 'original' | 'english') ?? 'english',
       debugStream: s.debugStream ?? true,

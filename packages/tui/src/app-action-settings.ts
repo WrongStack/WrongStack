@@ -112,6 +112,7 @@ export type AppActionSettings =
       maxIterations: number;
       autoProceedMaxIterations: number;
       enhanceDelayMs: number;
+      preRefineSeconds?: number | undefined;
       enhanceEnabled: boolean;
       enhanceLanguage: 'original' | 'english';
       debugStream: boolean;

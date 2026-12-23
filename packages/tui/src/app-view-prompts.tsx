@@ -605,7 +605,9 @@ export function AppViewPrompts({
                 english={info.english}
                 durationMs={enhanceDurationMs ?? 0}
                 delayMs={enhanceDelayMs}
-                enhanceLanguage={state.settingsPicker.enhanceLanguage}
+                enhanceLanguage={
+                  getSettings?.().enhanceLanguage ?? state.settingsPicker.enhanceLanguage
+                }
                 onDecision={onDecision}
                 onTick={(r) => setEnhanceCountdown(r > 0 ? r : null)}
                 providerId={

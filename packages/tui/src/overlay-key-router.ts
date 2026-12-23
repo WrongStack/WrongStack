@@ -391,6 +391,7 @@ export function routeSettingsOverlayKey(
     maxIterations: config.maxIterations ?? 0,
     autoProceedMaxIterations: config.autoProceedMaxIterations ?? 0,
     enhanceDelayMs: config.enhanceDelayMs ?? 15_000,
+    preRefineSeconds: config.preRefineSeconds ?? 3,
     enhanceEnabled: config.enhanceEnabled ?? true,
     enhanceLanguage: config.enhanceLanguage ?? 'english',
     debugStream: config.debugStream ?? true,
