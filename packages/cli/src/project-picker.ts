@@ -7,7 +7,10 @@
  *
  * @module project-picker
  */
-import { color } from '@wrongstack/core/utils';
+import { StringDecoder } from 'node:string_decoder';
+import { color, sanitizeTerminalText } from '@wrongstack/core/utils';
+import { dropLastGrapheme, pickerKeyDecoder } from './picker-key-state.js';
+import { clip } from './picker-ui.js';
 import type { ProjectEntry } from './services/project-manifest.js';
 import { loadManifest } from './services/project-manifest.js';
 
@@ -134,93 +137,41 @@ function renderPickerFrame(
   out: NodeJS.WriteStream,
 ): void {
   const width = out.columns || 80;
-  const pad = ' '.repeat(2);
-
-  // Clear screen and move home
-  out.write(CLEAR_SCREEN);
-  out.write(CURSOR_HOME);
-
-  // Title
-  out.write(`\n${pad}${color.bold(color.amber(title))}\n`);
-
-  // Search/filter bar — always visible when filter is non-empty
-  if (filter.length > 0) {
-    out.write(`${pad}${color.cyan('Filter:')} ${filter}${color.dim('█')}\n`);
-    // Divider after filter bar
-    const divider = color.dim('─'.repeat(Math.min(width - 4, 60)));
-    out.write(`${pad}${divider}\n`);
-  } else {
-    // Normal divider
-    const divider = color.dim('─'.repeat(Math.min(width - 4, 60)));
-    out.write(`${pad}${divider}\n`);
+  const lines = [color.bold(color.amber('  ' + title))];
+  const clean = (s: string) => sanitizeTerminalText(s).replace(/[\r\n]+/g, ' ');
+  if (filter) {
+    const prefix = width >= 18 ? '  Filter: ' : '❯ ';
+    lines.push(color.cyan(prefix) + clip(clean(filter), width - prefix.length - 1, true) + '█');
   }
-
-  // Empty state
-  if (items.length === 0) {
-    if (filter.length > 0) {
-      out.write(`\n${pad}${color.dim('No projects match your filter.')}\n`);
-      out.write(`${pad}${color.dim('Press ESC to clear filter, or backspace to refine.')}\n`);
-    } else {
-      out.write(`\n${pad}${color.dim('No projects registered.')}\n`);
-      out.write(`${pad}${color.dim('Use /project add <path> to register one.')}\n`);
-    }
-    return;
-  }
-
-  // Adjust visible height: filter bar adds 2 lines (filter line + divider)
-  const filterOverhead = filter.length > 0 ? 2 : 0;
-  const effectiveVisible = Math.max(3, visibleHeight - filterOverhead);
-  const maxIdx = Math.min(items.length, scrollOffset + effectiveVisible);
-
-  for (let i = scrollOffset; i < maxIdx; i++) {
+  lines.push(color.dim('─'.repeat(Math.min(width, 60))));
+  const end = Math.min(items.length, scrollOffset + visibleHeight);
+  for (let i = scrollOffset; i < end; i++) {
     const item = items[i];
     if (!item) continue;
-
-    const isSelected = i === selectedIdx;
-    const prefix = isSelected ? color.bold(color.cyan(' ▸ ')) : '   ';
-
     if (item.key === '__divider__') {
-      out.write(`\n${pad}${color.dim(item.label)}\n`);
+      const message = filter ? 'No matches · Esc clear' : 'No projects registered';
+      lines.push(color.dim(i === 0 ? message : item.label));
       continue;
     }
-
-    // Build the line: [marker] label … meta
-    const labelText = isSelected ? color.bold(item.label) : item.label;
-    const metaText = item.meta ? color.dim(`  ${item.meta}`) : '';
-
-    // Truncate subtitle if too long
-    let sub = '';
-    if (item.subtitle) {
-      const maxSub = width - 10;
-      const truncated =
-        item.subtitle.length > maxSub
-          ? `…${item.subtitle.slice(item.subtitle.length - maxSub + 1)}`
-          : item.subtitle;
-      sub = `\n${pad}       ${color.dim(truncated)}`;
+    const selected = i === selectedIdx;
+    const prefix = selected ? color.bold(color.cyan(' ▸ ')) : '   ';
+    const label = clean(item.label);
+    const meta = item.meta ? color.dim('  ' + item.meta) : '';
+    lines.push(prefix + (selected ? color.bold(label) : label) + meta);
+    // Reserve exactly one extra line for the focused path, not one per item.
+    if (selected && item.subtitle) {
+      lines.push(color.dim('     ' + clip(clean(item.subtitle), width - 5, true)));
     }
-
-    const line = `${prefix} ${labelText}${metaText}`;
-    out.write(`${line}${sub}\n`);
   }
-
-  // Scroll indicator
-  if (items.length > effectiveVisible) {
-    const pct = Math.round((scrollOffset / Math.max(1, items.length - effectiveVisible)) * 100);
-    out.write(
-      `\n${pad}${color.dim(`↑ ${scrollOffset + 1}-${Math.min(scrollOffset + effectiveVisible, items.length)} of ${items.length} (${pct}%) ↓`)}\n`,
-    );
-  }
-
-  // Footer hint — context-sensitive
-  if (filter.length > 0) {
-    out.write(
-      `\n${pad}${color.dim('type to filter   ↑↓ navigate   ↵ select   ESC clear   Ctrl+C quit')}\n`,
-    );
-  } else {
-    out.write(
-      `\n${pad}${color.dim('type to filter   ↑↓ navigate   PgUp PgDn page   ↵ select   q quit')}\n`,
-    );
-  }
+  if (items.length > visibleHeight)
+    lines.push(color.dim('  ↑ ' + (scrollOffset + 1) + '-' + end + ' of ' + items.length + ' ↓'));
+  const hints = filter
+    ? 'Esc clear   ↑↓ navigate   Enter select   Ctrl+C quit'
+    : 'Type to filter   ↑↓ navigate   PgUp PgDn page   Enter select   q quit';
+  lines.push(
+    color.dim(width < 56 ? (filter ? '↑↓ Enter Esc clear ^C' : '↑↓ move · Enter · q quit') : hints),
+  );
+  out.write(CLEAR_SCREEN + CURSOR_HOME + lines.map((line) => clip(line, width)).join('\n'));
 }
 
 /**
@@ -288,10 +239,8 @@ export async function runProjectPicker(opts: {
   if (allItems.length === 0) return undefined;
 
   const title = 'Project Switch';
-  const reservedTop = 4; // title + divider + padding
-  const reservedBottom = 3; // scroll indicator + footer
-  const headerHeight = reservedTop + reservedBottom;
-  const baseVisibleHeight = Math.max(5, terminalHeight() - headerHeight);
+  // Title, divider, focused path, scroll indicator and footer.
+  const reservedRows = 5;
 
   return new Promise<PickerResult | undefined>((resolve) => {
     const wasRaw = stdin.isRaw;
@@ -300,20 +249,21 @@ export async function runProjectPicker(opts: {
     let displayItems = allItems;
     let selectedIdx = 0;
     let scrollOffset = 0;
-    let buf = '';
+    const decoder = new StringDecoder('utf8');
 
-    const visibleHeight = () => effectiveVisibleHeight(baseVisibleHeight, filter);
+    const visibleHeight = () => {
+      const base = terminalHeight() - reservedRows;
+      return Math.max(1, Math.min(base - (filter ? 1 : 0), effectiveVisibleHeight(base, filter)));
+    };
 
     const render = () => {
-      renderPickerFrame(
-        displayItems,
-        selectedIdx,
-        scrollOffset,
-        visibleHeight(),
-        title,
-        filter,
-        out,
+      const height = visibleHeight();
+      scrollOffset = Math.max(
+        0,
+        Math.min(scrollOffset, displayItems.length - height),
+        selectedIdx - height + 1,
       );
+      renderPickerFrame(displayItems, selectedIdx, scrollOffset, height, title, filter, out);
     };
 
     const applyFilter = (newFilter: string) => {
@@ -322,10 +272,9 @@ export async function runProjectPicker(opts: {
       // Reset position to top
       selectedIdx = 0;
       scrollOffset = 0;
-      // Skip divider at position 0
-      if (displayItems[0]?.key === '__divider__') {
-        selectedIdx = skipDivider(displayItems, selectedIdx, 1);
-      }
+      // With no matching project, the divider becomes a non-actionable
+      // empty-state row. Down still reaches the first action explicitly.
+      if (!filter) selectedIdx = skipDivider(displayItems, 0, 1);
     };
 
     const navigateDown = () => {
@@ -369,14 +318,19 @@ export async function runProjectPicker(opts: {
       }
     };
 
+    const onClose = () => {
+      cleanup();
+      resolve(undefined);
+    };
     const cleanup = () => {
+      input.dispose();
       stdin.off('data', onData);
-      if (wasRaw) {
-        try {
-          stdin.setRawMode(wasRaw);
-        } catch {
-          /* ignore */
-        }
+      stdin.off('close', onClose);
+      stdin.off('end', onClose);
+      try {
+        stdin.setRawMode(wasRaw);
+      } catch {
+        // A closed console may no longer support mode changes.
       }
       if (wasPaused) stdin.pause();
       out.write(CURSOR_SHOW);
@@ -387,9 +341,7 @@ export async function runProjectPicker(opts: {
      * Excludes control characters (0x00-0x1F) and DEL (0x7F).
      */
     const isPrintable = (ch: string): boolean => {
-      if (ch.length !== 1) return false;
-      const code = ch.charCodeAt(0);
-      return code >= 0x20 && code < 0x7f;
+      return !ch.startsWith(ESC) && ch >= ' ' && (ch < '\x7f' || ch >= '\xa0');
     };
 
     /** Handle one key press; returns true once the picker has resolved. */
@@ -397,7 +349,6 @@ export async function runProjectPicker(opts: {
       // Ctrl+C — always quit
       if (ch === CTRL_C) {
         cleanup();
-        out.write(CURSOR_SHOW);
         out.write('\n');
         resolve(undefined);
         return true;
@@ -413,7 +364,6 @@ export async function runProjectPicker(opts: {
         }
         // No filter active — quit
         cleanup();
-        out.write(CURSOR_SHOW);
         out.write('\n');
         resolve(undefined);
         return true;
@@ -422,20 +372,20 @@ export async function runProjectPicker(opts: {
       // Backspace — remove last char from filter
       if (ch === BS || ch === '\b') {
         if (filter.length > 0) {
-          applyFilter(filter.slice(0, -1));
+          applyFilter(dropLastGrapheme(filter));
         }
         render();
         return false;
       }
 
       // Enter/Return
-      if (ch === ENTER) {
+      if (ch === ENTER || ch === '\n') {
         const item = displayItems[selectedIdx];
+        if (!item || item.key === '__divider__') return false;
         cleanup();
-        out.write(CURSOR_SHOW);
         out.write('\n');
 
-        if (!item || item.key === '__divider__' || item.key === 'quit') {
+        if (item.key === 'quit') {
           resolve(undefined);
         } else if (item.key === 'new-session') {
           resolve({ kind: 'action', key: 'new-session', action: 'new-session' });
@@ -452,7 +402,6 @@ export async function runProjectPicker(opts: {
       if (filter.length === 0) {
         if (ch === 'q' || ch === 'Q') {
           cleanup();
-          out.write(CURSOR_SHOW);
           out.write('\n');
           resolve(undefined);
           return true;
@@ -477,72 +426,21 @@ export async function runProjectPicker(opts: {
       return false;
     };
 
-    const onData = (chunk: Buffer) => {
-      const str = chunk.toString();
-      buf += str;
-
-      // A terminal delivers pasted or fast-typed text as ONE multi-character
-      // chunk. Only escape sequences need buffering: plain keys are split off
-      // the front one at a time. Keeping such a chunk whole matched no branch
-      // and was never cleared, so every later key — Ctrl+C included — was
-      // appended to a dead buffer and the raw-mode picker wedged.
-      while (buf.length > 0 && !buf.startsWith(ESC)) {
-        const ch = String.fromCodePoint(buf.codePointAt(0) as number);
-        buf = buf.slice(ch.length);
-        if (handleKey(ch)) {
-          buf = '';
-          return;
+    const input = pickerKeyDecoder((keys) => {
+      for (const ch of keys) {
+        if (ch === PAGE_UP) pageUp();
+        else if (ch === PAGE_DOWN) pageDown();
+        else if (ch === ARROW_UP || ch === ARROW_UP_ALT) navigateUp();
+        else if (ch === ARROW_DOWN || ch === ARROW_DOWN_ALT) navigateDown();
+        else {
+          if (handleKey(ch)) return;
+          continue;
         }
+        render();
       }
-      if (buf.length === 0) return;
-
-      // Escape sequences (ESC + [...])
-      if (buf.startsWith(ESC) && buf.length >= 3) {
-        // ── 4-byte sequences (PageUp/Down: ESC [ 5/6 ~) ─────────
-        if (buf.length >= 4) {
-          if (buf === PAGE_UP) {
-            buf = '';
-            pageUp();
-            render();
-            return;
-          }
-          if (buf === PAGE_DOWN) {
-            buf = '';
-            pageDown();
-            render();
-            return;
-          }
-        }
-
-        // ── 3-byte sequences (arrows: ESC [ A / B / O A / O B) ──
-        if (buf.length === 3) {
-          if (buf === ARROW_UP || buf === ARROW_UP_ALT) {
-            buf = '';
-            navigateUp();
-            render();
-            return;
-          }
-          if (buf === ARROW_DOWN || buf === ARROW_DOWN_ALT) {
-            buf = '';
-            navigateDown();
-            render();
-            return;
-          }
-        }
-
-        // Known lengths but unknown sequence — let it buffer more
-        if (buf.length < 4) return;
-
-        // Unknown escape sequence — clear buffer
-        buf = '';
-        return;
-      }
-
-      // A lone ESC is the Escape key itself (plain keys were consumed above).
-      if (buf === ESC) {
-        buf = '';
-        handleKey(ESC);
-      }
+    });
+    const onData = (chunk: Buffer | string) => {
+      input.push(typeof chunk === 'string' ? chunk : decoder.write(chunk));
     };
 
     // Setup raw mode
@@ -564,11 +462,7 @@ export async function runProjectPicker(opts: {
 
     stdin.on('data', onData);
 
-    // Handle stdin close (pipe broken, etc.)
-    stdin.once('close', () => {
-      cleanup();
-      out.write(CURSOR_SHOW);
-      resolve(undefined);
-    });
+    stdin.once('close', onClose);
+    stdin.once('end', onClose);
   });
 }

@@ -10,6 +10,8 @@ import {
   writeOut,
 } from '@wrongstack/core/utils';
 
+import { dropLastGrapheme } from './picker-key-state.js';
+
 interface ReadlineInputReaderOptions {
   historyFile?: string | undefined;
   prompt?: string | undefined;
@@ -326,8 +328,15 @@ export class ReadlineInputReader implements InputReader {
       const wasRaw = stdin.isRaw;
       const cleanup = () => {
         stdin.off('data', onData);
+        stdin.off('end', onClose);
+        stdin.off('close', onClose);
         setRawMode(stdin, wasRaw);
         stdin.pause();
+      };
+
+      const onClose = () => {
+        cleanup();
+        resolve('');
       };
 
       // setRawMode/resume must be inside try-catch so cleanup always
@@ -348,8 +357,9 @@ export class ReadlineInputReader implements InputReader {
         // Move cursor back, overwrite with space, move back again.
         writeOut('\b \b');
       };
-      const eraseAll = () => {
-        for (let i = 0; i < buf.length; i++) eraseChar();
+      // Masking writes one bullet per code point, not per UTF-16 unit.
+      const erase = (removed: string) => {
+        for (const _ch of removed) eraseChar();
       };
 
       // Escape-sequence state: dropping only the ESC byte let the rest of
@@ -380,7 +390,7 @@ export class ReadlineInputReader implements InputReader {
           }
           if (ch === '\r' || ch === '\n') {
             cleanup();
-            writeOut(`  ${dim(`[${buf.length} chars]`)}\n`);
+            writeOut(`  ${dim(`[${Array.from(buf).length} chars]`)}\n`);
             resolve(buf);
             return;
           }
@@ -395,22 +405,23 @@ export class ReadlineInputReader implements InputReader {
           }
           if (ch === '') {
             // Ctrl+U — clear line
-            eraseAll();
+            erase(buf);
             buf = '';
             continue;
           }
           if (ch === '') {
-            // Ctrl+T — erase last whitespace-delimited token
+            // Ctrl+W — erase last whitespace-delimited token
             const m = buf.match(/(\S+\s*)$/);
             const drop = m ? m[0].length : buf.length;
-            for (let i = 0; i < drop; i++) eraseChar();
+            erase(buf.slice(buf.length - drop));
             buf = buf.slice(0, buf.length - drop);
             continue;
           }
           if (ch === '' || ch === '\b') {
             if (buf.length > 0) {
-              buf = buf.slice(0, -1);
-              eraseChar();
+              const next = dropLastGrapheme(buf);
+              erase(buf.slice(next.length));
+              buf = next;
             }
             continue;
           }
@@ -423,6 +434,8 @@ export class ReadlineInputReader implements InputReader {
         // arrive whole — so the next keystroke is not swallowed as Alt+key.
         if (escState === 1) escState = 0;
       };
+      stdin.once('end', onClose);
+      stdin.once('close', onClose);
       stdin.on('data', onData);
     });
   }

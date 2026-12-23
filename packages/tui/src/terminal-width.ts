@@ -102,7 +102,9 @@ export function breakTerminalLigatures(value: string): string {
  * retain only printable characters plus newlines before layout is measured.
  */
 export function sanitizeTerminalText(value: string, tabWidth = 2): string {
-  const tab = ' '.repeat(Math.max(1, Math.min(8, Math.floor(tabWidth))));
+  const tab = ' '.repeat(
+    Number.isFinite(tabWidth) ? Math.max(1, Math.min(8, Math.floor(tabWidth))) : 2,
+  );
   const withoutEscapes = value
     .replace(ANSI_OSC_RE, '')
     .replace(ANSI_CONTROL_STRING_RE, '')
@@ -151,17 +153,19 @@ export function truncateDisplayStart(value: string, maxWidth: number, ellipsis =
   if (displayWidth(value) <= maxWidth) return value;
   const ellipsisWidth = displayWidth(ellipsis);
   if (ellipsisWidth >= maxWidth) return ellipsis;
-  const segments = [...GRAPHEME_SEGMENTER.segment(value)].map(({ segment }) => segment);
-  let out = '';
-  let used = 0;
-  for (let index = segments.length - 1; index >= 0; index--) {
-    const segment = segments[index] ?? '';
-    const segmentWidth = displayWidth(segment);
-    if (used + segmentWidth + ellipsisWidth > maxWidth) break;
-    out = `${segment}${out}`;
-    used += segmentWidth;
+  // Search context can be a whole tool-result line. Walk only the visible
+  // suffix instead of materializing a segment object for every character.
+  const segments = GRAPHEME_SEGMENTER.segment(value);
+  let start = value.length;
+  let used = ellipsisWidth;
+  while (start > 0) {
+    const part = segments.containing(start - 1);
+    if (!part) break;
+    used += displayWidth(part.segment);
+    if (used > maxWidth) break;
+    start = part.index;
   }
-  return `${ellipsis}${out}`;
+  return `${ellipsis}${value.slice(start)}`;
 }
 
 /** Split without bisecting a grapheme cluster; input is expected to be ANSI-free. */

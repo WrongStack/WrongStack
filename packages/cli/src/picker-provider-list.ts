@@ -1,9 +1,19 @@
 import type { ResolvedProvider } from '@wrongstack/contracts/types';
 import { color, setOutputLineGuard, setRawMode, stripAnsi, writeOut } from '@wrongstack/core/utils';
+import stringWidth from 'string-width';
 import { LOCAL_LLM_PRESETS } from './auth-menu/local-presets.js';
-import { applyPickerKey, type ProviderPickerState } from './picker-key-state.js';
+import { applyPickerKey, type ProviderPickerState, pickerKeyDecoder } from './picker-key-state.js';
 import { LIVE_PICKER_MAX_VISIBLE } from './picker-model-picker.js';
-import { boxBottom, boxDivider, boxRow, boxTop, keyHints, padVisible, theme } from './picker-ui.js';
+import {
+  boxBottom,
+  boxDivider,
+  boxRow,
+  boxTop,
+  keyHints,
+  padVisible,
+  queryRow,
+  theme,
+} from './picker-ui.js';
 
 /**
  * Filter providers by a free-text query: case-insensitive substring match
@@ -106,17 +116,17 @@ export function renderLiveProviderList(
   savedSet?: Set<string>,
 ): string {
   const ordered = orderProvidersForDisplay(filtered);
-  const scrollOffset = Math.max(0, selectedIdx - LIVE_PICKER_MAX_VISIBLE + 1);
-  const visible = ordered.slice(scrollOffset, scrollOffset + LIVE_PICKER_MAX_VISIBLE);
-
+  // Omit family headings when they would push the focused row offscreen.
+  const rows = process.stdout.rows || Number.POSITIVE_INFINITY;
+  const capacity = Math.max(1, Math.min(LIVE_PICKER_MAX_VISIBLE, rows - 8));
+  const scrollOffset = Math.max(0, selectedIdx - capacity + 1);
+  const visible = ordered.slice(scrollOffset, scrollOffset + capacity);
+  const showFamilies = visible.length + new Set(visible.map((p) => p.family)).size + 8 <= rows;
   const lines: string[] = [];
   lines.push(boxTop('Select a provider'));
-  // Search field. `Select provider: ${query}` is preserved verbatim (tests +
-  // the raw-loop cursor math both depend on it). The prompt glyph is accented;
-  // a blinking-style caret block trails the query.
-  const caret = query.length > 0 ? color.dim('▏') : theme.cursor('▏');
-  lines.push(boxRow(`${theme.accent('❯')} ${color.dim('Select provider:')} ${query}${caret}`));
+  lines.push(queryRow('Select provider:', query));
   lines.push(boxDivider());
+  if (!visible.length) lines.push(boxRow('No matches · Esc to clear'));
 
   if (scrollOffset > 0) {
     lines.push(boxRow(color.dim(`  ${scrollOffset} more above ↑`)));
@@ -125,7 +135,7 @@ export function renderLiveProviderList(
   let flat = 0;
   let lastFamily = '';
   for (const p of visible) {
-    if (p.family !== lastFamily) {
+    if (showFamilies && p.family !== lastFamily) {
       // Family section label — dim, small-caps feel via a leading accent tick.
       lines.push(boxRow(`${theme.accent('·')} ${color.dim(p.family.toUpperCase())}`));
       lastFamily = p.family;
@@ -145,12 +155,8 @@ export function renderLiveProviderList(
     flat++;
   }
 
-  if (scrollOffset + LIVE_PICKER_MAX_VISIBLE < ordered.length) {
-    lines.push(
-      boxRow(
-        color.dim(`  ${ordered.length - scrollOffset - LIVE_PICKER_MAX_VISIBLE} more below ↓`),
-      ),
-    );
+  if (scrollOffset + capacity < ordered.length) {
+    lines.push(boxRow(color.dim(`  ${ordered.length - scrollOffset - capacity} more below ↓`)));
   }
 
   lines.push(boxDivider());
@@ -168,51 +174,13 @@ export function renderLiveProviderList(
   return lines.join('\n');
 }
 
-/**
- * Interactive provider + model picker. Lists supported providers grouped
- * by wire family — by default only those with an API key (env or stored
- * config), so you see only what you can actually launch into. Falls back
- * to the full catalog when no keys are found anywhere.
- *
- * When `defaultProvider`/`defaultModel` are passed, they're pre-selected
- * so the user can press Enter to accept the previous choice.
- */
-/**
- * Live type-to-filter provider picker (TTY only). Takes over stdin in raw mode
- * and redraws the filtered, family-grouped list on every keystroke. Thin I/O
- * shell around the pure filterProviders / applyPickerKey / renderLiveProviderList
- * helpers (which are fully unit-tested). Returns the chosen provider, or
- * undefined on cancel. runPicker only calls this when stdin is a TTY; non-TTY
- * callers (CI, piped input, tests) fall through to the numbered readLine picker.
- */
-// Marker used to locate the query line within the rendered (boxed) frame.
-// renderLiveProviderList emits exactly one line containing this literal.
-const QUERY_MARKER = 'Select provider:';
-
-/**
- * Park the terminal cursor at the end of the live query text inside the
- * boxed frame. The frame is multi-line with a border, so we (1) find which
- * physical line holds the query, (2) move up from the last line to it, then
- * (3) move to the visible column just after the typed query. Visible width
- * is measured with stripAnsi so the box border + accent colors don't offset
- * the cursor.
- */
-function cursorToQuery(frame: string, query: string): void {
+/** Park on the painted caret, including when a long query is scrolled. */
+function cursorToQuery(frame: string): void {
   const rows = frame.split('\n');
-  const lastIdx = rows.length - 1;
-  const queryIdx = rows.findIndex((r) => r.includes(QUERY_MARKER));
-  if (queryIdx < 0) return; // frame shape changed unexpectedly — leave cursor
-  const up = lastIdx - queryIdx;
-  const queryLine = rows[queryIdx] ?? '';
-  // Everything on the query line up to and including the typed query, minus
-  // the query text itself, is the visible prefix. We locate the marker, then
-  // add the marker + separator + query length in visible columns.
-  const plain = stripAnsi(queryLine);
-  const markerAt = plain.indexOf(QUERY_MARKER);
-  // prefix = columns before the query text = markerAt + marker + ': ' gap.
-  const col = markerAt + QUERY_MARKER.length + 1 + query.length + 1;
-  if (up > 0) writeOut(`\x1b[${up}A`);
-  writeOut(`\x1b[${col}G`);
+  const line = stripAnsi(rows[1] ?? '');
+  const caret = line.lastIndexOf('▏');
+  if (caret < 0) return;
+  writeOut('\x1b[' + (rows.length - 2) + 'A\x1b[' + (stringWidth(line.slice(0, caret)) + 1) + 'G');
 }
 
 export async function runLiveProviderPicker(
@@ -234,7 +202,7 @@ export async function runLiveProviderPicker(
   let frame = renderLiveProviderList(state.query, ordered, state.selected, savedSet);
   writeOut(frame);
   writeOut('\x1b7');
-  cursorToQuery(frame, state.query);
+  cursorToQuery(frame);
 
   return new Promise<ResolvedProvider | undefined>((resolve) => {
     const wasRaw = stdin.isRaw;
@@ -244,7 +212,11 @@ export async function runLiveProviderPicker(
     stdin.setEncoding('utf8');
 
     const cleanup = (): void => {
+      input.dispose();
       stdin.off('data', onData);
+      stdin.off('close', onClose);
+      stdin.off('end', onClose);
+      writeOut('\x1b8');
       setRawMode(stdin, wasRaw);
       if (wasPaused) stdin.pause();
     };
@@ -252,42 +224,40 @@ export async function runLiveProviderPicker(
       writeOut('\x1b8');
       const ups = (frame.match(/\n/g) ?? []).length;
       writeOut(`\x1b[${ups}A\r\x1b[J`);
-      ordered = orderProvidersForDisplay(filterProviders(state.query, displayList));
-      clamp();
       frame = renderLiveProviderList(state.query, ordered, state.selected, savedSet);
       writeOut(frame);
       writeOut('\x1b7');
-      cursorToQuery(frame, state.query);
+      cursorToQuery(frame);
     };
-    const onData = (chunk: string): void => {
-      ordered = orderProvidersForDisplay(filterProviders(state.query, displayList));
-      state = applyPickerKey(state, chunk, visibleCount());
-      // applyPickerKey may have changed the query (type/paste) — recompute against
-      // the NEW query before resolving a selection, so a paste like "zzz\r" can't
-      // submit a provider from the pre-paste list.
-      ordered = orderProvidersForDisplay(filterProviders(state.query, displayList));
-      clamp();
-      if (state.status === 'cancelled') {
-        cleanup();
-        writeOut('\n');
-        resolve(undefined);
-        return;
-      }
-      if (state.status === 'submitted') {
-        // Query emptied the matches mid-chunk (e.g. paste): stay in the picker.
-        if (ordered.length === 0) {
-          state = { ...state, status: 'typing' };
-          repaint();
+    const input = pickerKeyDecoder((keys) => {
+      for (const key of keys) {
+        const previous = state.query;
+        state = applyPickerKey(state, key, visibleCount());
+        if (previous !== state.query) {
+          ordered = orderProvidersForDisplay(filterProviders(state.query, displayList));
+          clamp();
+        }
+        if (state.status === 'cancelled') {
+          onClose();
           return;
         }
-        const pick = ordered[state.selected] ?? ordered[0];
-        cleanup();
-        writeOut('\n');
-        resolve(pick);
-        return;
+        if (state.status === 'submitted') {
+          cleanup();
+          writeOut('\n');
+          resolve(ordered[state.selected]);
+          return;
+        }
       }
       repaint();
+    });
+    const onData = input.push;
+    const onClose = () => {
+      cleanup();
+      writeOut('\n');
+      resolve(undefined);
     };
+    stdin.once('close', onClose);
+    stdin.once('end', onClose);
     stdin.on('data', onData);
   });
 }

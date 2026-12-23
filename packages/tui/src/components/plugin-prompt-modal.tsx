@@ -3,6 +3,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from '../ink.js';
 import { isLeakedMouseInput } from '../mouse.js';
+import { pickerBackspace } from '../picker-text-input.js';
 import { encodeOsc7501Status, type ProgramBlockedKind } from '../terminal-protocols.js';
 import { sanitizeTerminalText } from '../terminal-width.js';
 import { panelWindow } from './monitor-shell.js';
@@ -105,7 +106,7 @@ export function PluginPromptModal({
         return;
       }
       if (key.backspace || key.delete) {
-        setTextValue((prev) => prev.slice(0, -1));
+        setTextValue(pickerBackspace);
         return;
       }
       if (input && !key.ctrl && !key.meta) {

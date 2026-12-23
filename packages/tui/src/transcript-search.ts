@@ -10,6 +10,8 @@
  */
 import { copyableTextForEntry } from './components/history/copy-icon.js';
 import type { HistoryEntry } from './history-entry.js';
+import { inputGraphemes } from './input-graphemes.js';
+import { displayWidth, truncateDisplay, truncateDisplayStart } from './terminal-width.js';
 
 /** One occurrence in an entry's searchable text. */
 export interface TranscriptMatch {
@@ -158,40 +160,29 @@ export function isSelectedTranscriptMatch(
   );
 }
 
-/**
- * Fit a match line into `width` columns, keeping the hit visible. Returns the
- * three display segments; an ellipsis marks each trimmed side. Widths are
- * counted in code units, which is exact for the ASCII-dominant transcript
- * text and conservative (never overflowing) for wide glyphs after the
- * caller's own display-width truncation.
- */
+/** Convert UTF-16 hit offsets to grapheme boundaries, then budget context in cells. */
 export function transcriptMatchSnippet(
   match: Pick<TranscriptMatch, 'line' | 'column' | 'length'>,
   width: number,
 ): { before: string; hit: string; after: string } {
   const line = match.line.replace(/\t/g, ' ');
-  const hitEnd = match.column + match.length;
-  const safeWidth = Number.isFinite(width) && width > 0 ? Math.floor(width) : line.length;
-  const budget = Math.max(match.length + 2, safeWidth);
-  if (line.length <= budget) {
-    return {
-      before: line.slice(0, match.column),
-      hit: line.slice(match.column, hitEnd),
-      after: line.slice(hitEnd),
-    };
-  }
-  const context = Math.max(0, budget - match.length);
-  const leftShare = match.column > 0 && context > 0 ? Math.max(1, Math.floor(context / 3)) : 0;
-  let start = Math.max(0, match.column - leftShare);
-  const end = Math.min(line.length, start + budget);
-  start = Math.max(0, end - budget);
-  const leftCut = start > 0;
-  const rightCut = end < line.length;
-  const before = line.slice(start + (leftCut ? 1 : 0), match.column);
-  const after = line.slice(hitEnd, end - (rightCut ? 1 : 0));
-  return {
-    before: `${leftCut ? '…' : ''}${before}`,
-    hit: line.slice(match.column, hitEnd),
-    after: `${after}${rightCut ? '…' : ''}`,
-  };
+  const parts = inputGraphemes(line);
+  const start = parts.containing(match.column)?.index ?? match.column;
+  const last = match.length ? parts.containing(match.column + match.length - 1) : undefined;
+  const end = last ? last.index + last.segment.length : start;
+  const hit = line.slice(start, end);
+  const left = line.slice(0, start);
+  const right = line.slice(end);
+  if (!Number.isFinite(width) || width <= 0) return { before: left, hit, after: right };
+
+  const budget = Math.floor(width);
+  const room = budget - displayWidth(hit);
+  if (room <= 0) return { before: '', hit: truncateDisplay(hit, budget), after: '' };
+  // Favor the following context, giving unused space back to the other side.
+  const leftRoom = Math.max(
+    left ? Math.max(1, Math.floor(room / 3)) : 0,
+    room - displayWidth(right),
+  );
+  const before = truncateDisplayStart(left, leftRoom);
+  return { before, hit, after: truncateDisplay(right, room - displayWidth(before)) };
 }

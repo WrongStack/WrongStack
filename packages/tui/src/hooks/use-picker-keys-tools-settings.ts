@@ -5,7 +5,7 @@ import {
   adjacentSettingsSectionField,
   settingsPageKeyField,
 } from '../components/settings-picker-sections.js';
-import { pickerBackspace, pickerInputText } from '../picker-text-input.js';
+import { isPickerCharacter, pickerBackspace, pickerInputText } from '../picker-text-input.js';
 import { routeSettingsSearchKey } from '../settings-search-keys.js';
 import { tryBrainStatuslinePickerKeys } from './use-picker-keys-brain-statusline.js';
 import { tryNavigationPickerKeys } from './use-picker-keys-navigation.js';
@@ -45,7 +45,7 @@ export function tryToolsSettingsPickerKeys(
       } else if (key.backspace) {
         dispatch({
           type: 'resourceMenuFilter',
-          filter: state.resourceMenu.filter.slice(0, -1),
+          filter: pickerBackspace(state.resourceMenu.filter),
           active: true,
         });
       } else if (input && !key.ctrl && !key.meta) {
@@ -495,13 +495,13 @@ export function tryToolsSettingsPickerKeys(
       void host.onToolsPickerToggle?.();
       return true;
     }
-    if (input && input.length === 1 && input.charCodeAt(0) >= 0x20 && input.charCodeAt(0) < 0x7f) {
+    if (!key.ctrl && !key.meta && isPickerCharacter(input)) {
       dispatch({ type: 'toolsPickerFilter', filter: (state.toolsPicker.filter ?? '') + input });
       return true;
     }
     if (key.backspace) {
       const cur = state.toolsPicker.filter ?? '';
-      dispatch({ type: 'toolsPickerFilter', filter: cur.length > 0 ? cur.slice(0, -1) : '' });
+      dispatch({ type: 'toolsPickerFilter', filter: pickerBackspace(cur) });
       return true;
     }
     return true;
@@ -559,10 +559,10 @@ export function tryToolsSettingsPickerKeys(
       return true;
     }
     if (key.backspace && state.helpPanel.filter) {
-      dispatch({ type: 'helpFilter', filter: state.helpPanel.filter.slice(0, -1) });
+      dispatch({ type: 'helpFilter', filter: pickerBackspace(state.helpPanel.filter) });
       return true;
     }
-    if (input && input.length === 1 && input.charCodeAt(0) >= 0x20 && input.charCodeAt(0) < 0x7f) {
+    if (!key.ctrl && !key.meta && isPickerCharacter(input)) {
       dispatch({ type: 'helpFilter', filter: state.helpPanel.filter + input });
       return true;
     }

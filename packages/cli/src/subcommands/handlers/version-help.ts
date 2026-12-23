@@ -6,7 +6,7 @@ import type { SubcommandHandler } from '../contracts.js';
 export const versionCmd: SubcommandHandler = async (args, deps) => {
   const bunVersion = (globalThis as { Bun?: { version?: string } }).Bun?.version;
   const runtime = bunVersion ? `bun v${bunVersion}` : `node ${process.version}`;
-  if (args.includes('--json')) {
+  if (deps.flags?.['json'] === true || args.includes('--json')) {
     // Machine-readable for supervisors (Agora's manifest requires a minimum
     // host protocol version from here). Keys are additive; never rename one.
     const { hostProtocolInfo } = await import('../../agora/host-protocol.js');
@@ -45,12 +45,22 @@ function section(title: string, rows: ReadonlyArray<readonly [string, string]>):
  * `wstack <command> --help` carries the per-command detail, so this page
  * groups by what the user is trying to do rather than listing everything.
  */
-export const helpCmd: SubcommandHandler = async (_args, deps) => {
+export const helpCmd: SubcommandHandler = async ([command, topic], deps) => {
+  if (command) {
+    const { renderDeepHelp, renderFocusedHelp, subcommandsWithFocusedHelp } = await import(
+      './per-subcommand-help.js'
+    );
+    if (topic && renderDeepHelp(`${command}:${topic}`, deps.renderer)) return 0;
+    if (subcommandsWithFocusedHelp.includes(command) && renderFocusedHelp(command, deps.renderer))
+      return 0;
+  }
   const lines = [
     color.bold('WrongStack — usage'),
     '',
     '  wstack [flags] ["<task>"]    With a task: run it and exit. Without: start a session.',
     '  wstack <command> --help      Details for one command',
+    '  wstack help <command> [topic]  Command or subcommand details',
+    '  wstack version [--json]      Version and host protocol information',
     ...section('Start', [
       ['wstack', 'Interactive session (REPL or TUI, picked at launch)'],
       ['wstack "<task>"', 'Run one task and exit (also: --prompt "<task>")'],

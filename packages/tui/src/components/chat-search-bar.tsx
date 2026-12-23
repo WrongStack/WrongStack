@@ -4,7 +4,12 @@ import type { State } from '../app-state.js';
 import type { HistoryEntry } from '../history-entry.js';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { Box, Text } from '../ink.js';
-import { displayWidth, sanitizeTerminalText, truncateDisplay } from '../terminal-width.js';
+import {
+  displayWidth,
+  sanitizeTerminalText,
+  truncateDisplay,
+  truncateDisplayStart,
+} from '../terminal-width.js';
 import { theme } from '../theme.js';
 import {
   findTranscriptMatches,
@@ -44,13 +49,13 @@ export const ChatSearchBar = memo(function ChatSearchBar({
   );
   const position = matches.findIndex((m) => isSelectedTranscriptMatch(m, search));
   const selected = position >= 0 ? matches[position] : undefined;
-  const inner = Math.max(8, width - 2);
+  const inner = Math.max(1, width - 2);
 
-  const label = '⌕ Search chat ';
   const count =
     matches.length > 0 ? ` ${position >= 0 ? position + 1 : '–'}/${matches.length}` : '';
-  const queryWidth = Math.max(1, inner - displayWidth(label) - displayWidth(count) - 1);
-  const query = truncateDisplay(oneLine(search.query), queryWidth);
+  const available = inner - displayWidth(count) - 1;
+  const label = ['⌕ Search chat ', '⌕ '].find((s) => displayWidth(s) + 6 <= available) ?? '';
+  const query = truncateDisplayStart(oneLine(search.query), available - displayWidth(label));
   const hintRoom = inner - displayWidth(label) - displayWidth(query) - 1 - displayWidth(count);
   const hint = hintRoom > displayWidth(KEY_HINT) + 3 ? `   ${KEY_HINT}` : '';
 
@@ -59,7 +64,7 @@ export const ChatSearchBar = memo(function ChatSearchBar({
     const snippet = transcriptMatchSnippet(selected, inner);
     const hit = truncateDisplay(oneLine(snippet.hit), inner);
     const beforeRoom = Math.max(0, inner - displayWidth(hit));
-    const before = truncateDisplay(oneLine(snippet.before), beforeRoom);
+    const before = truncateDisplayStart(oneLine(snippet.before), beforeRoom);
     const afterRoom = Math.max(0, beforeRoom - displayWidth(before));
     const after = truncateDisplay(oneLine(snippet.after), afterRoom);
     detail = (

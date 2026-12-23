@@ -55,7 +55,13 @@ export async function main(argv: string[]): Promise<number> {
     const { applyAsciiMode } = await import('./boot/ascii-mode.js');
     applyAsciiMode(earlyFlags);
   }
-  if (earlyFlags['help'] === true || earlyFlags['version'] === true) {
+  const command = parsed.positional[0];
+  if (
+    earlyFlags['help'] === true ||
+    earlyFlags['version'] === true ||
+    command === 'help' ||
+    command === 'version'
+  ) {
     const { handleHelpVersionShortCircuit } = await import('./boot/short-circuit-flags.js');
     const earlyExit = await handleHelpVersionShortCircuit(argv);
     if (earlyExit !== null) return earlyExit;

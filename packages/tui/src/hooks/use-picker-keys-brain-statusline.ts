@@ -3,8 +3,8 @@ import { effectiveLine } from '@wrongstack/core/statusline';
 import { brainPanelRows } from '../brain-panel-model.js';
 
 import type { KeyEvent } from '../components/input.js';
-
 import { STATUSLINE_ITEMS } from '../components/statusline-picker.js';
+import { isPickerCharacter, pickerBackspace } from '../picker-text-input.js';
 
 import type { PickerKeysHost } from './use-picker-keys-types.js';
 export function tryBrainStatuslinePickerKeys(
@@ -147,12 +147,12 @@ export function tryBrainStatuslinePickerKeys(
       return true;
     }
     if (key.backspace || key.delete) {
-      dispatch({ type: 'memoryPanelSetFilter', filter: state.memoryPanel.filter.slice(0, -1) });
+      dispatch({ type: 'memoryPanelSetFilter', filter: pickerBackspace(state.memoryPanel.filter) });
       return true;
     }
     // Single printable characters build the filter; multi-char paste is ignored
     // so a clipboard dump can't flood the query.
-    if (input && input.length === 1 && input >= ' ') {
+    if (isPickerCharacter(input)) {
       dispatch({ type: 'memoryPanelSetFilter', filter: state.memoryPanel.filter + input });
       return true;
     }
@@ -246,11 +246,11 @@ export function tryBrainStatuslinePickerKeys(
       if (key.backspace || key.delete) {
         dispatch({
           type: 'statuslineFilter',
-          text: state.statuslinePicker.filter.slice(0, -1),
+          text: pickerBackspace(state.statuslinePicker.filter),
         });
         return true;
       }
-      if (input && input.length === 1 && input >= ' ' && input <= '~') {
+      if (isPickerCharacter(input)) {
         dispatch({ type: 'statuslineFilter', text: state.statuslinePicker.filter + input });
         return true;
       }

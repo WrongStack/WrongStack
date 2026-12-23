@@ -2,7 +2,7 @@ import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text, useInput } from '../ink.js';
-import { pickerPasteText } from '../picker-text-input.js';
+import { pickerBackspace, pickerPasteText } from '../picker-text-input.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import { formatRefinementDuration } from './enhance-panel.js';
@@ -124,7 +124,7 @@ export function RefineFailurePanel({
         }
         // Backspace/Delete → remove last char of the search query
         if (key.backspace || key.delete) {
-          setQuery((q) => q.slice(0, -1));
+          setQuery(pickerBackspace);
           setCursor(0);
           return;
         }

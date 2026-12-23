@@ -224,6 +224,17 @@ describe('ReadlineInputReader.readSecret', () => {
     await expect(promise).resolves.toBe('abc');
   });
 
+  it('discards incomplete masked input on stream close', async () => {
+    const stdin = makeFakeStdin(true);
+    installStdin(stdin);
+    const reader = new ReadlineInputReader({ historyFile: await tempHistoryFile() });
+    const promise = reader.readSecret('pw> ');
+    stdin.emit('data', 'partial');
+    stdin.emit('close');
+    expect(stdin.listenerCount('data')).toBe(0);
+    await expect(promise).resolves.toBe('');
+  });
+
   it('erases the last character on backspace (DEL)', async () => {
     const stdin = makeFakeStdin(true);
     installStdin(stdin);
@@ -234,6 +245,17 @@ describe('ReadlineInputReader.readSecret', () => {
     expect(writes).toContain('\b \b'); // erase sequence emitted
     stdin.emit('data', '\r');
     await expect(promise).resolves.toBe('a');
+  });
+
+  it.each(['\x7f', '\x15', '\x17'])('erases only the masked cells for %j', async (erase) => {
+    const stdin = makeFakeStdin(true);
+    installStdin(stdin);
+    const reader = new ReadlineInputReader({ historyFile: await tempHistoryFile() });
+    const promise = reader.readSecret('pw> ');
+    stdin.emit('data', `😃${erase}x\r`);
+    await expect(promise).resolves.toBe('x');
+    expect(writes.filter((w) => w === '\b \b')).toHaveLength(1);
+    expect(writes.join('')).not.toContain('😃');
   });
 
   it('clears the whole line on Ctrl+U', async () => {

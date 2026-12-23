@@ -641,8 +641,7 @@
     "packages/cli/src/subcommands/handlers/per-subcommand-help.ts": [
       "deepSubcommandsWithFocusedHelp",
       "renderBlockToString",
-      "renderGenericHelp",
-      "subcommandsWithFocusedHelp"
+      "renderGenericHelp"
     ],
     "packages/cli/src/subcommands/handlers/sage-service.ts": [
       "installWrongMemory"

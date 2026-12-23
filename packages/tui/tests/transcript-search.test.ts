@@ -7,6 +7,7 @@ import { EMPTY_KEY, type KeyEvent } from '../src/components/input.js';
 import type { HistoryEntry } from '../src/history-entry.js';
 import type { KeyRouteContext } from '../src/key-handler-context.js';
 import { routeChatSearch } from '../src/key-routes/key-route-chat-search.js';
+import { displayWidth } from '../src/terminal-width.js';
 import {
   findTranscriptMatches,
   stepTranscriptMatch,
@@ -99,6 +100,27 @@ describe('stepTranscriptMatch', () => {
 });
 
 describe('transcriptMatchSnippet', () => {
+  it('clips context at grapheme boundaries within the terminal cell budget', () => {
+    for (const prefix of ['😃😃😃', '界界界界', 'e\u0301'.repeat(10)]) {
+      const line = `${prefix}Xabcdefgh`;
+      const { before, hit, after } = transcriptMatchSnippet(
+        { line, column: prefix.length, length: 1 },
+        8,
+      );
+      expect(hit).toBe('X');
+      const suffix = before.replace(/^…/, '');
+      expect(prefix.endsWith(suffix)).toBe(true);
+      expect(suffix).not.toMatch(/^(?:[\uDC00-\uDFFF]|\p{Mark})/u);
+      expect(displayWidth(before + hit + after)).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('keeps the whole visible character highlighted for a partial match', () => {
+    expect(transcriptMatchSnippet({ line: 'e\u0301x', column: 0, length: 1 }, 8).hit).toBe(
+      'e\u0301',
+    );
+  });
+
   it('returns the whole line when it fits', () => {
     expect(transcriptMatchSnippet({ line: 'a hit b', column: 2, length: 3 }, 40)).toEqual({
       before: 'a ',

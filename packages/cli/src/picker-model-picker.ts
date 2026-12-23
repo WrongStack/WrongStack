@@ -12,7 +12,7 @@ import {
   type StartupEffortChoice,
   startupEffortOptions,
 } from './picker-effort.js';
-import { applyPickerKey, type ProviderPickerState } from './picker-key-state.js';
+import { applyPickerKey, type ProviderPickerState, pickerKeyDecoder } from './picker-key-state.js';
 import {
   boxBottom,
   boxDivider,
@@ -21,6 +21,7 @@ import {
   codexPickerPreamble,
   keyHints,
   padVisible,
+  queryRow,
   theme,
 } from './picker-ui.js';
 
@@ -67,16 +68,20 @@ export function renderLiveModelList(
   const ordered = [...filtered].sort((a, b) =>
     (b.release_date ?? '').localeCompare(a.release_date ?? ''),
   );
-  const visible = ordered.slice(0, LIVE_PICKER_MAX_VISIBLE);
+  // Reserve the frame, search, footer, optional effort strip and scroll hint.
+  const rows = process.stdout.rows || Number.POSITIVE_INFINITY;
+  const capacity = Math.max(1, Math.min(LIVE_PICKER_MAX_VISIBLE, rows - (effort ? 10 : 8)));
+  const offset = Math.max(0, selectedIdx - capacity + 1);
+  const visible = ordered.slice(offset, offset + capacity);
 
   const lines: string[] = [];
   lines.push(boxTop('Select a model'));
   lines.push(boxRow(color.dim(header)));
-  const caret = query.length > 0 ? color.dim('▏') : theme.cursor('▏');
-  lines.push(boxRow(`${theme.accent('❯')} ${color.dim('Select model:')} ${query}${caret}`));
+  lines.push(queryRow('Select model:', query));
   lines.push(boxDivider());
+  if (!visible.length) lines.push(boxRow('No matches · Esc to clear'));
 
-  let flat = 0;
+  let flat = offset;
   for (const m of visible) {
     const selected = flat === selectedIdx;
     const marker = selected ? theme.cursor('▶') : ' ';
@@ -94,10 +99,10 @@ export function renderLiveModelList(
     flat++;
   }
 
-  if (ordered.length > LIVE_PICKER_MAX_VISIBLE) {
-    lines.push(
-      boxRow(color.dim(`  … ${ordered.length - LIVE_PICKER_MAX_VISIBLE} more — type to filter`)),
-    );
+  if (ordered.length > capacity) {
+    const below = ordered.length - offset - visible.length;
+    const hint = offset ? offset + ' ↑ · ' + below + ' ↓' : below + ' more — type to filter';
+    lines.push(boxRow(color.dim('  ' + hint)));
   }
   lines.push(boxDivider());
   if (effort) {
@@ -147,7 +152,7 @@ export async function runLiveModelPicker(
   };
   const order = (filtered: ModelsDevModel[]): ModelsDevModel[] => [...filtered].sort(byNewest);
   let ordered = order(filterModels(state.query, provider.models));
-  const visibleCount = (): number => Math.min(ordered.length, LIVE_PICKER_MAX_VISIBLE);
+  const visibleCount = (): number => ordered.length;
   const clamp = (): void => {
     if (state.selected >= visibleCount()) state.selected = Math.max(0, visibleCount() - 1);
   };
@@ -181,52 +186,56 @@ export async function runLiveModelPicker(
     stdin.setEncoding('utf8');
 
     const cleanup = (): void => {
+      input.dispose();
       stdin.off('data', onData);
+      stdin.off('close', onClose);
+      stdin.off('end', onClose);
       setRawMode(stdin, wasRaw);
       if (wasPaused) stdin.pause();
     };
     const repaint = (): void => {
       const ups = (frame.match(/\n/g) ?? []).length;
       writeOut(`\x1b[${ups}A\r\x1b[J`);
-      ordered = order(filterModels(state.query, provider.models));
-      clamp();
       frame = renderLiveModelList(state.query, ordered, state.selected, header, effortStrip());
       writeOut(frame);
     };
-    const onData = (chunk: string): void => {
-      if (chunk === ARROW_RIGHT || chunk === ARROW_LEFT) {
-        const { options } = effortStrip();
-        if (options.length === 0) return;
-        effortChoice = cycleStartupEffort(options, effortChoice, chunk === ARROW_RIGHT ? 1 : -1);
-        repaint();
-        return;
-      }
-      ordered = order(filterModels(state.query, provider.models));
-      state = applyPickerKey(state, chunk, visibleCount());
-      ordered = order(filterModels(state.query, provider.models));
-      clamp();
-      if (state.status === 'cancelled') {
-        cleanup();
-        writeOut('\n');
-        resolve(undefined);
-        return;
-      }
-      if (state.status === 'submitted') {
-        if (ordered.length === 0) {
-          state = { ...state, status: 'typing' };
-          repaint();
+    const input = pickerKeyDecoder((keys) => {
+      for (const key of keys) {
+        if (key === ARROW_RIGHT || key === ARROW_LEFT || key === '\x1bOC' || key === '\x1bOD') {
+          const { options } = effortStrip();
+          if (options.length)
+            effortChoice = cycleStartupEffort(options, effortChoice, key.endsWith('C') ? 1 : -1);
+          continue;
+        }
+        const previous = state.query;
+        state = applyPickerKey(state, key, visibleCount());
+        if (previous !== state.query) {
+          ordered = order(filterModels(state.query, provider.models));
+          clamp();
+        }
+        if (state.status === 'cancelled') {
+          onClose();
           return;
         }
-        const pick = ordered[state.selected] ?? expectDefined(ordered[0]);
-        // Re-derived, not trusted: a row with no strip never carries a level.
-        const effort = startupEffortOptions(pick).length > 0 ? effortStrip().choice : EFFORT_KEEP;
-        cleanup();
-        writeOut('\n');
-        resolve({ model: pick, effort });
-        return;
+        if (state.status === 'submitted') {
+          const pick = ordered[state.selected] ?? expectDefined(ordered[0]);
+          const effort = startupEffortOptions(pick).length > 0 ? effortStrip().choice : EFFORT_KEEP;
+          cleanup();
+          writeOut('\n');
+          resolve({ model: pick, effort });
+          return;
+        }
       }
       repaint();
+    });
+    const onData = input.push;
+    const onClose = () => {
+      cleanup();
+      writeOut('\n');
+      resolve(undefined);
     };
+    stdin.once('close', onClose);
+    stdin.once('end', onClose);
     stdin.on('data', onData);
   });
 }

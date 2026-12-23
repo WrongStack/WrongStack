@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Box, Text } from '../ink.js';
 import { auditKanbanBoard, type KanbanAuditSummary } from '../kanban-audit.js';
 import { isLeakedMouseInput } from '../mouse.js';
-import { pickerPasteText } from '../picker-text-input.js';
+import { pickerBackspace, pickerPasteText } from '../picker-text-input.js';
 import { theme } from '../theme.js';
 import type { PromptMode } from './kanban-panel-presentation.js';
 import {
@@ -293,7 +293,7 @@ export function KanbanPanel({
           return;
         }
         if (key.backspace || key.delete) {
-          setPrompt({ ...prompt, buffer: prompt.buffer.slice(0, -1) });
+          setPrompt({ ...prompt, buffer: pickerBackspace(prompt.buffer) });
           return;
         }
         if (input && !key.ctrl && !key.meta && input >= ' ' && !isLeakedMouseInput(input)) {

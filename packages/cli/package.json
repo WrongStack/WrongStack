@@ -90,6 +90,7 @@
     "@wrongstack/webui-server": "workspace:*",
     "@wrongstack/worktree": "workspace:*",
     "@wrongstack/wrongtrace": "workspace:*",
+    "string-width": "8.3.0",
     "ws": "^8.23.0"
   },
   "devDependencies": {

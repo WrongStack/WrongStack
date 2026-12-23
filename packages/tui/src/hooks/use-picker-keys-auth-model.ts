@@ -1,7 +1,7 @@
 import { authPanelRows, WIRE_FAMILIES } from '../auth-panel-model.js';
 import type { KeyEvent } from '../components/input.js';
 import { EFFORT_KEEP, effortOptionsForFocused } from '../components/model-picker-effort.js';
-import { pickerBackspace } from '../picker-text-input.js';
+import { isPickerCharacter, pickerBackspace } from '../picker-text-input.js';
 import type { ReasoningEffort } from '../settings-contracts.js';
 import { setActiveTheme, THEME_OPTIONS } from '../theme.js';
 import { filterThemeOptions } from '../theme-picker-rows.js';
@@ -108,16 +108,11 @@ export function tryAuthModelPickerKeys(
     if (ap.view === 'catalog') {
       if (key.backspace) {
         if (ap.filter.length > 0) {
-          dispatch({ type: 'authFilter', filter: ap.filter.slice(0, -1) });
+          dispatch({ type: 'authFilter', filter: pickerBackspace(ap.filter) });
         }
         return true;
       }
-      if (
-        input &&
-        input.length === 1 &&
-        input.charCodeAt(0) >= 0x20 &&
-        input.charCodeAt(0) < 0x7f
-      ) {
+      if (!key.ctrl && !key.meta && isPickerCharacter(input)) {
         dispatch({ type: 'authFilter', filter: ap.filter + input });
         return true;
       }
@@ -254,7 +249,7 @@ export function tryAuthModelPickerKeys(
     if (state.modelPicker.step === 'model' && key.backspace) {
       const q = state.modelPicker.searchQuery;
       if (q.length > 0) {
-        dispatch({ type: 'modelPickerSearch', query: q.slice(0, -1) });
+        dispatch({ type: 'modelPickerSearch', query: pickerBackspace(q) });
       } else {
         dispatch({ type: 'modelPickerBack' });
       }
@@ -499,12 +494,12 @@ export function tryAuthModelPickerKeys(
     }
     if (state.themePicker.filtering) {
       if (key.delete || input === '\x7f' || key.backspace) {
-        dispatch({ type: 'themePickerFilter', text: query.slice(0, -1) });
+        dispatch({ type: 'themePickerFilter', text: pickerBackspace(query) });
         return true;
       }
       // Printable, single-character input extends the query. Ink hands over
       // the raw chunk, so ignore escapes, control codes and pasted blobs.
-      if (input && !key.ctrl && !key.meta && input.length === 1 && input >= ' ') {
+      if (!key.ctrl && !key.meta && isPickerCharacter(input)) {
         dispatch({ type: 'themePickerFilter', text: query + input });
         return true;
       }

@@ -39,6 +39,7 @@ describe('terminal column helpers', () => {
     const safe = sanitizeTerminalText(raw);
     expect(safe).toBe('PASS  column a->bspill\nnextline');
     expect(safe).not.toMatch(/[\t\r\x1b\x07]/);
+    expect(sanitizeTerminalText('one\ttwo', Number.NaN)).toBe('one  two');
   });
 
   it('builds exact-width labeled frame rails', () => {

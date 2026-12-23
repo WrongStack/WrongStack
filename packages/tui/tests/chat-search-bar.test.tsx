@@ -35,6 +35,14 @@ describe('ChatSearchBar', () => {
     expect(frame('gadget', null)).toContain('No matches. Try a shorter phrase.');
   });
 
+  it('keeps the active end of a long query next to the caret', () => {
+    expect(frame('a very long query ending in xyz', null, 24)).toContain('xyz▌');
+  });
+
+  it('keeps the caret and occurrence counter visible in a split pane', () => {
+    expect(frame('widget', 2, 16)).toContain('▌ 2/2');
+  });
+
   it('keeps exactly two rows at a narrow width', () => {
     const lines = frame('widget', 2, 24).split('\n');
     expect(lines).toHaveLength(2);

@@ -5,7 +5,7 @@ import {
   panelLauncherEntries,
   updatePanelLauncher,
 } from '../panel-launcher.js';
-import { pickerBackspace, pickerInputText } from '../picker-text-input.js';
+import { isPickerCharacter, pickerBackspace, pickerInputText } from '../picker-text-input.js';
 import type { PickerKeysHost } from './use-picker-keys-types.js';
 
 export function applyPanelLauncherInput(host: PickerKeysHost, action: PanelLauncherAction): void {
@@ -61,7 +61,7 @@ export function tryNavigationPickerKeys(
       }
       return true;
     }
-    if (input && input.length === 1 && input.charCodeAt(0) >= 0x20 && input.charCodeAt(0) < 0x7f) {
+    if (!key.ctrl && !key.meta && isPickerCharacter(input)) {
       dispatch({ type: 'projectPickerFilter', filter: state.projectPicker.filter + input });
       return true;
     }
@@ -69,7 +69,7 @@ export function tryNavigationPickerKeys(
       if (state.projectPicker.filter.length > 0) {
         dispatch({
           type: 'projectPickerFilter',
-          filter: state.projectPicker.filter.slice(0, -1),
+          filter: pickerBackspace(state.projectPicker.filter),
         });
       }
       return true;

@@ -12,13 +12,6 @@
 import { parseArgs } from '../arg-parser.js';
 import { helpCmd, versionCmd } from '../subcommands/handlers/version-help.js';
 
-// `per-subcommand-help.js` (the deep-help table) and `subcommands/index.js`
-// (the full subcommand registry) are deliberately NOT static imports here.
-// cli-entry-main.ts routes --help/--version to this module BEFORE the boot
-// graph loads; static registry imports would put that graph right back on
-// the `wstack --version` fast path. Both are only needed for a
-// subcommand-focused help (`wstack auth --help`), so they load lazily there.
-
 /**
  * Check argv for --help / --version and dispatch directly.
  *
@@ -34,7 +27,10 @@ import { helpCmd, versionCmd } from '../subcommands/handlers/version-help.js';
  */
 export async function handleHelpVersionShortCircuit(argv: string[]): Promise<number | null> {
   const { flags: earlyFlags, positional } = parseArgs(argv);
-  if (earlyFlags['help'] !== true && earlyFlags['version'] !== true) {
+  const command = positional[0];
+  const showHelp = earlyFlags['help'] === true || command === 'help';
+  const showVersion = earlyFlags['version'] === true || (command === 'version' && !showHelp);
+  if (!showHelp && !showVersion) {
     return null;
   }
 
@@ -46,31 +42,16 @@ export async function handleHelpVersionShortCircuit(argv: string[]): Promise<num
 
   // `wstack desktop install --version <x>` names the Desktop release to
   // install; the desktop handler reads that flag from the raw argv.
-  if (earlyFlags['version'] === true && positional[0] !== 'desktop') {
+  if (showVersion && command !== 'desktop') {
     return await versionCmd(earlyFlags['json'] === true ? ['--json'] : [], {
       renderer: stubRenderer,
     } as Parameters<typeof versionCmd>[1]);
   }
 
-  if (earlyFlags['help'] === true) {
-    if (positional.length > 0) {
-      const { subcommandNames } = await import('../subcommands/index.js');
-      if (subcommandNames.includes(positional[0]!)) {
-        const first = positional[0]!;
-        const deep = positional[1];
-        const { renderDeepHelp, renderFocusedHelp } = await import(
-          '../subcommands/handlers/per-subcommand-help.js'
-        );
-        if (deep && renderDeepHelp(`${first}:${deep}`, stubRenderer)) {
-          return 0;
-        }
-        if (renderFocusedHelp(first, stubRenderer)) {
-          return 0;
-        }
-      }
-    }
-    return await helpCmd([], { renderer: stubRenderer } as Parameters<typeof helpCmd>[1]);
+  if (showHelp) {
+    // Both spellings share the same lazy, delegated help renderer.
+    const topics = command === 'help' ? positional.slice(1) : positional;
+    return await helpCmd(topics, { renderer: stubRenderer } as Parameters<typeof helpCmd>[1]);
   }
-
   return null;
 }

@@ -1,4 +1,4 @@
-import { previousGraphemeIndex } from './input-graphemes.js';
+import { nextGraphemeIndex, previousGraphemeIndex } from './input-graphemes.js';
 
 /** Single-line picker fields accept pasted Unicode but never terminal controls. */
 export function pickerInputText(input: string): string {
@@ -18,4 +18,13 @@ export function pickerPasteText(input: string): string {
 
 export function pickerBackspace(value: string): string {
   return value.slice(0, previousGraphemeIndex(value, value.length));
+}
+
+/** One printable key, not a shortcut, escape sequence or bulk paste. */
+export function isPickerCharacter(input: string): boolean {
+  return (
+    input.length > 0 &&
+    pickerInputText(input) === input &&
+    nextGraphemeIndex(input, 0) === input.length
+  );
 }
