@@ -924,9 +924,6 @@
       "CONTEXT_PRICE_CLIFF_META",
       "readPriceCliffMeta"
     ],
-    "packages/core/src/utils/project-identity.ts": [
-      "isProjectId"
-    ],
     "packages/core/src/utils/tool-output-renderers.ts": [
       "inputListSummary",
       "numberFromInput"

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
 import { upgradeProjectState } from '../../src/boot-project-state.js';
 import { SessionCatalogStore } from '../../src/session-catalog/store.js';
+import { createProjectId } from '../../src/utils/project-identity.js';
 import { loadDatabaseSync } from '../../src/utils/sqlite-database.js';
 import { resolveWstackPaths } from '../../src/utils/wstack-paths.js';
 
@@ -114,7 +115,7 @@ it('defers for live owners, then migrates all eight stores once even when skippi
     'techstack/techstack.db',
   ];
   const paths = resolveWstackPaths(f.options);
-  const upgrade = (version: string) => upgradeProjectState(paths, f.root, undefined, version);
+  const upgrade = (version: string) => upgradeProjectState(paths, f.root, f.root, version);
   const state = path.join(f.local, 'state');
   const owner = path.join(f.home, 'chronicle/server.json');
   const read = (file: string) => {
@@ -178,12 +179,18 @@ it('never publishes unignored, wrong-project or corrupt upgrade data', async () 
   const f = fixture();
   try {
     const paths = resolveWstackPaths(f.options);
-    const attempt = () => upgradeProjectState(paths, f.root, undefined, '1.8.19');
+    const attempt = () => upgradeProjectState(paths, f.root, f.root, '1.8.19');
     const state = path.join(f.local, 'state');
     const marker = path.join(f.home, 'local-state-v1.json');
-    fs.writeFileSync(paths.projectMeta, JSON.stringify({ root: f.root, projectId: 'different' }));
+    const identity = path.join(f.local, 'project.json');
+    fs.writeFileSync(identity, JSON.stringify({ version: 1, projectId: createProjectId() }));
+    fs.writeFileSync(
+      paths.projectMeta,
+      JSON.stringify({ root: f.root, projectId: createProjectId() }),
+    );
     fs.writeFileSync(path.join(f.home, 'memory.md'), 'original');
     await expect(attempt()).rejects.toThrow(/identity mismatch/);
+    fs.unlinkSync(identity);
     fs.writeFileSync(paths.projectMeta, JSON.stringify({ root: f.root }));
     fs.writeFileSync(path.join(f.root, '.gitignore'), '');
     await attempt();

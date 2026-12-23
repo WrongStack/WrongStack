@@ -11,6 +11,7 @@ import { migrateLegacyConfig, migrateProfileFiles } from './boot-config-migratio
 import {
   assertProjectRootOutsideStateDir,
   cleanupStaleProjects,
+  readStateIdentity,
   registerProjectInManifest,
   writeProjectMeta,
 } from './boot-project-registration.js';
@@ -21,9 +22,9 @@ import { ALL_DESTRUCTIVE_KINDS } from './security/yolo-risk.js';
 import { DefaultConfigLoader } from './storage/config-loader.js';
 import { toErrorMessage } from './utils/error.js';
 import {
+  createProjectId,
   ensureProjectGitignore,
   ensureProjectIdentity,
-  readProjectIdentity,
 } from './utils/project-identity.js';
 import { activateProjectStateGuard } from './utils/project-state-guard.js';
 import { writeErr } from './utils/term.js';
@@ -154,7 +155,8 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   let registeredProjectId: string | undefined;
   let identityReadable = true;
   try {
-    registeredProjectId = (await readProjectIdentity(projectRoot))?.projectId;
+    const state = await readStateIdentity(wpaths, projectRoot, projectIdentityRoot);
+    registeredProjectId = state.projectId;
   } catch {
     // Malformed identity is reported by the HQ publisher; boot registration
     // still falls back to its historical path-scoped metadata.
@@ -164,7 +166,7 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   // stores consume any of the paths computed above.
   if (identityReadable) {
     const { upgradeProjectState } = await import('./boot-project-state.js');
-    await upgradeProjectState(wpaths, projectIdentityRoot, registeredProjectId);
+    await upgradeProjectState(wpaths, projectIdentityRoot, projectRoot);
     wpaths = resolveWstackPaths({ projectRoot });
   }
   // Preserve the last known identity on parse errors without losing first registration.
@@ -297,7 +299,9 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
   // identity until they explicitly initialize/rekey the repository.
   if (!config.hq?.projectAlias) {
     try {
-      await ensureProjectIdentity(projectRoot);
+      // An uncommitted file is missing from a new worktree, and `git clean`
+      // removes it. Restore the project's own ID there instead of a second one.
+      await ensureProjectIdentity(projectRoot, () => registeredProjectId ?? createProjectId());
     } catch (error) {
       bootLogger.warn?.('Could not initialize .wrongstack/project.json', {
         event: 'project.identity_init_failed',
@@ -308,7 +312,8 @@ export async function bootConfig(options: BootConfigOptions = {}): Promise<BootC
 
   let committedProjectId: string | undefined;
   try {
-    committedProjectId = (await readProjectIdentity(projectRoot))?.projectId;
+    committedProjectId = (await readStateIdentity(wpaths, projectRoot, projectIdentityRoot))
+      .projectId;
   } catch {
     // The HQ publisher reports malformed identity files when it tries to use
     // them. Local boot state remains available so the user can repair/rekey.

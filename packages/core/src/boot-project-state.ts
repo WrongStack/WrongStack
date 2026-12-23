@@ -6,10 +6,12 @@ import {
   SQLITE_MAILBOX_FILE,
 } from '@wrongstack/persistence';
 import pkg from '../package.json' with { type: 'json' };
+import { readStateIdentity } from './boot-project-registration.js';
 import { satisfies } from './plugin/loader-semver.js';
 import { inspect, migrateProjectState, projectStateFiles } from './project-state-migration.js';
 import { withFileLock } from './utils/atomic-write.js';
 import { toErrorMessage } from './utils/error.js';
+import { projectIdentityPath } from './utils/project-identity.js';
 import { writeErr } from './utils/term.js';
 import type { WstackPaths } from './utils/wstack-paths.js';
 
@@ -18,7 +20,7 @@ import type { WstackPaths } from './utils/wstack-paths.js';
 export async function upgradeProjectState(
   paths: WstackPaths,
   root: string,
-  projectId: string | undefined,
+  checkoutRoot: string,
   version = pkg.version,
 ): Promise<void> {
   const home = paths.projectDir;
@@ -37,8 +39,24 @@ export async function upgradeProjectState(
       const meta = inspect(home, 'meta.json');
       if (!meta) return;
       const previous = JSON.parse(fs.readFileSync(meta, 'utf8'));
-      if (previous.root !== root || (previous.projectId && previous.projectId !== projectId)) {
-        throw new Error('Project state identity mismatch; inspect home metadata before upgrading');
+      if (previous.root !== root) {
+        throw new Error(
+          `Project state identity mismatch: ${meta} belongs to ${previous.root}, not to ${root}`,
+        );
+      }
+      // Only two IDs that both exist can conflict. A worktree or a cleaned
+      // checkout has no project.json yet. Older releases recorded the ID of the
+      // checkout that started last, so the worktree's own ID is accepted too.
+      const { main, own } = await readStateIdentity(paths, checkoutRoot, root);
+      const recorded = previous.projectId;
+      if (main && recorded && recorded !== main && recorded !== own) {
+        const file = projectIdentityPath(root);
+        throw new Error(
+          `Project state identity mismatch: ${file} has ${main}, but the saved state belongs to ${recorded}.\n` +
+            `  Same project, new ID: set "projectId" in ${meta} to ${main}.\n` +
+            `  Same project, old ID: delete ${file}; the next start restores ${recorded}.\n` +
+            `  Another project: move ${home} away; it holds that project's sessions and data.`,
+        );
       }
       if (!projectStateFiles(home, SQLITE_MAILBOX_FILE).length) return;
       try {

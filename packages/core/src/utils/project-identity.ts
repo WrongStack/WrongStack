@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { detectVcs } from '../vcs/vcs-adapter.js';
 import { atomicWrite } from './atomic-write.js';
 import { isUlid, ulid } from './ulid.js';
+import { canonicalProjectRoot, resolveWstackPaths } from './wstack-paths.js';
 
 export const PROJECT_IDENTITY_VERSION = 1 as const;
 export const PROJECT_ID_PREFIX = 'proj_';
@@ -113,7 +114,27 @@ export async function rekeyProjectIdentity(
   const filePath = projectIdentityPath(projectRoot);
   await fsPromises.mkdir(path.dirname(filePath), { recursive: true });
   await atomicWrite(filePath, serializeProjectIdentity(identity));
+  await recordRekey(projectRoot, identity.projectId);
   return { previous, identity };
+}
+
+/**
+ * Tell the saved state about a deliberate new ID; boot refuses a project whose
+ * recorded ID differs. Linked worktrees share the main checkout's state, so a
+ * rekey in one of them counts only while the main checkout has no ID.
+ */
+async function recordRekey(projectRoot: string, projectId: string): Promise<void> {
+  try {
+    const root = canonicalProjectRoot(projectRoot);
+    const main = await readProjectIdentity(root);
+    if (main && main.projectId !== projectId) return;
+    const { projectMeta } = resolveWstackPaths({ projectRoot });
+    const meta = JSON.parse(await fsPromises.readFile(projectMeta, 'utf8'));
+    if (meta.root !== root) return;
+    await atomicWrite(projectMeta, JSON.stringify({ ...meta, projectId }, null, 2));
+  } catch {
+    // Never started here, or unreadable: boot reports a real mismatch.
+  }
 }
 
 /**

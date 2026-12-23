@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
 import { atomicWrite, withFileLock } from './utils/atomic-write.js';
 import { toErrorMessage } from './utils/error.js';
+import { isProjectId, readProjectIdentity } from './utils/project-identity.js';
 import { canonicalProjectRoot, type WstackPaths } from './utils/wstack-paths.js';
 
 /**
@@ -44,6 +45,45 @@ export function assertProjectRootOutsideStateDir(projectRoot: string, globalRoot
       `This usually means a WrongStack process was spawned with a state path as its ` +
       `working directory. Start from a real project directory, or pass --cwd <path>.`,
   );
+}
+
+/**
+ * The identity of the state that a checkout shares with its linked worktrees.
+ * The main checkout's `project.json` decides. Without one, the ID recorded in
+ * `meta.json` stays valid, and only then the booting checkout's own file counts:
+ * recording whichever checkout booted last made the ID depend on boot order.
+ *
+ * @throws when an identity file exists but is malformed.
+ */
+export async function readStateIdentity(
+  paths: Pick<WstackPaths, 'projectMeta'>,
+  checkoutRoot: string,
+  identityRoot: string,
+): Promise<{
+  projectId?: string | undefined;
+  main?: string | undefined;
+  own?: string | undefined;
+}> {
+  const own = (await readProjectIdentity(checkoutRoot))?.projectId;
+  const main = (await readProjectIdentity(identityRoot))?.projectId;
+  const recorded = await readRecordedProjectId(paths.projectMeta, identityRoot);
+  return { projectId: main ?? recorded ?? own, main, own };
+}
+
+async function readRecordedProjectId(
+  metaPath: string,
+  identityRoot: string,
+): Promise<string | undefined> {
+  try {
+    const meta = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+    return meta.root === identityRoot &&
+      typeof meta.projectId === 'string' &&
+      isProjectId(meta.projectId)
+      ? meta.projectId
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function writeProjectMeta(

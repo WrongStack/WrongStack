@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T03:34:38.908Z",
+  "generatedAt": "2026-12-23T10:51:05.307Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,16 +13,16 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7033,
-    "testFiles": 7105,
-    "sourceLines": 1453576,
+    "testFiles": 7106,
+    "sourceLines": 1453660,
     "workspaceEdges": 274,
-    "moduleEdges": 20860,
+    "moduleEdges": 20864,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 36,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1139
+    "testOnlyExports": 1138
   },
   "errors": [],
   "packageCycles": [],
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 673,
-      "testFiles": 899,
+      "testFiles": 900,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 899
+          "testFiles": 900
         }
       ]
     },
@@ -13565,6 +13565,12 @@
       },
       {
         "file": "packages/core/tests/boot-state-dir-guard.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/boot-worktree-identity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -47987,10 +47993,6 @@
     {
       "file": "packages/core/src/utils/price-cliff.ts",
       "name": "readPriceCliffMeta"
-    },
-    {
-      "file": "packages/core/src/utils/project-identity.ts",
-      "name": "isProjectId"
     },
     {
       "file": "packages/core/src/utils/tool-output-renderers.ts",
