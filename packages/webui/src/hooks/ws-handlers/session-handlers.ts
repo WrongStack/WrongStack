@@ -44,6 +44,7 @@ import {
   handleProviderStreamError,
   handleSessionDamaged,
   handleSessionEnd,
+  handleSessionPersistence,
   handleSessionRewound,
   handleSessionsList,
   handleToolLoopDetected,
@@ -82,6 +83,7 @@ export {
   handleProviderStatusSnapshot,
   handleProviderStreamError,
   handleSessionDamaged,
+  handleSessionPersistence,
   handleSessionRewound,
   handleToolLoopDetected,
 } from './session-execution-handlers';
@@ -123,6 +125,7 @@ export const sessionHandlerMap: Partial<Record<string, (msg: WSServerMessage) =>
   'token.cost_estimate_unavailable': handleTokenCostEstimateUnavailable,
   'session.end': handleSessionEnd,
   'session.resume_progress': handleSessionResumeProgress,
+  'session.persistence': handleSessionPersistence,
   'session.damaged': handleSessionDamaged,
   'session.rewound': handleSessionRewound,
   'checkpoint.written': handleCheckpointWritten,

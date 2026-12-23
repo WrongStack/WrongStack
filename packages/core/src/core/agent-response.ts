@@ -24,7 +24,6 @@ import {
   bindRequestHistoryVersion,
   contextHistoryVersion,
 } from '../utils/context-history-version.js';
-import { toErrorMessage } from '../utils/error.js';
 import { hasMeaningfulContent, repairToolUseAdjacency } from '../utils/message-invariants.js';
 import { resolveArchitectureDecisionContext } from './agent-coordination.js';
 import type { AgentInternals } from './agent-internals.js';
@@ -53,6 +52,7 @@ import {
 } from './request-layout-capture.js';
 import { bindRequestProvider } from './request-provider-binding.js';
 import { requestScopedEntries } from './request-scoped-context.js';
+import { flushSessionBoundary } from './session-persistence.js';
 import { SYSTEM_BLOCK_SOURCE } from './system-prompt-blocks.js';
 
 export { buildLiveNextStepsGateBlock } from './next-steps-gate.js';
@@ -627,12 +627,7 @@ export function createAgentResponseHandler(
       // its tool_use blocks has reached the session writer before any tool runs.
       // FileSessionWriter keeps failed batches queued for retry; alternate
       // writers may reject, which is logged without masking the provider result.
-      try {
-        await a.ctx.flushConversationJournal();
-        await sessionWriter.flush();
-      } catch (err) {
-        a.logger.warn(`LLM response flush failed: ${toErrorMessage(err)}`);
-      }
+      await flushSessionBoundary(a, sessionWriter, 'LLM response');
     } else {
       a.logger.warn('Empty assistant response — not appended to context or session', {
         model: req.model,

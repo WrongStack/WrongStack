@@ -248,6 +248,10 @@ export function setupEvents(deps: SetupEventsDeps): () => void {
     });
   });
 
+  on('session.persistence', ({ sessionId, degraded }) => {
+    broadcast(clients, { type: 'session.persistence', payload: { sessionId, degraded } });
+  });
+
   on('session.damaged', (e) => {
     broadcast(clients, {
       type: 'session.damaged',

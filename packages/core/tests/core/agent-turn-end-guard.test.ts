@@ -99,7 +99,7 @@ async function buildAgent(
     toolExecutor,
     extensions,
   });
-  return { agent, ctx, tmp, pipelines, registry, extensions, container };
+  return { agent, ctx, tmp, pipelines, registry, extensions, container, events };
 }
 
 const text = (t: string) => ({
@@ -113,93 +113,129 @@ const call = (id: string, name: string, input: Record<string, unknown>) => ({
 const sent = (provider: MockProvider, index: number) =>
   JSON.stringify(provider.receivedRequests[index]?.messages);
 
+it('warns once while flushes fail and only reports recovery after saving resumes', async () => {
+  const { agent, ctx, events } = await buildAgent(new MockProvider([text('one'), text('two')]), []);
+  const changes: unknown[] = [];
+  events.on('session.persistence', (event) => changes.push(event));
+  const flush = vi.spyOn(ctx.session, 'flush').mockRejectedValue(new Error('private path'));
+  try {
+    expect((await agent.run('first')).status).toBe('done');
+    expect(changes).toEqual([{ sessionId: ctx.session.id, degraded: true }]);
+  } finally {
+    flush.mockRestore();
+  }
+  expect((await agent.run('second')).status).toBe('done');
+  expect(changes).toEqual([
+    { sessionId: ctx.session.id, degraded: true },
+    { sessionId: ctx.session.id, degraded: false },
+  ]);
+});
+
 describe('accepted ADR completion checks', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it.each(['fail', 'blocked', 'repaired', 'unrelated', 'pending', 'late', 'read-only'] as const)(
-    'gates the actual run result after a write: %s',
-    async (scenario) => {
-      const target = scenario === 'unrelated' ? 'src-other/a.txt' : 'src/a.txt';
-      const provider = new MockProvider([
-        call('change', scenario === 'read-only' ? 'read' : 'write', { path: target }),
-        text('Done.'),
-        ...(scenario === 'repaired' ? [call('repair', 'write', { path: target })] : []),
-        text('Finished.'),
-      ]);
-      let writes = 0;
-      const write: Tool = {
-        name: 'write',
-        description: 'write',
-        permission: 'auto',
-        mutating: true,
-        inputSchema: { type: 'object' },
-        async execute(_, ctx) {
-          await fs.writeFile(
-            path.join(ctx.projectRoot, target),
-            ++writes === 1 && scenario !== 'late' ? 'changed' : 'required',
-          );
-          return 'written';
+  it.each([
+    'fail',
+    'blocked',
+    'repaired',
+    'failed-repair',
+    'unrelated',
+    'pending',
+    'late',
+    'read-only',
+  ] as const)('gates the actual run result after a write: %s', async (scenario) => {
+    const target = scenario === 'unrelated' ? 'src-other/a.txt' : 'src/a.txt';
+    const provider = new MockProvider([
+      call('change', scenario === 'read-only' ? 'read' : 'write', { path: target }),
+      text('Done.'),
+      ...(scenario === 'repaired' || scenario === 'failed-repair'
+        ? [call('repair', 'write', { path: target })]
+        : []),
+      text('Finished.'),
+    ]);
+    let writes = 0;
+    const write: Tool = {
+      name: 'write',
+      description: 'write',
+      permission: 'auto',
+      mutating: true,
+      inputSchema: { type: 'object' },
+      async execute(_, ctx) {
+        await fs.writeFile(
+          path.join(ctx.projectRoot, target),
+          (++writes === 1 && scenario !== 'late') || scenario === 'failed-repair'
+            ? 'changed'
+            : 'required',
+        );
+        return 'written';
+      },
+    };
+    const read: Tool = { ...write, name: 'read', mutating: false, execute: async () => '' };
+    const { agent, tmp, container, extensions } = await buildAgent(
+      provider,
+      scenario === 'blocked' ? [write] : [write, read],
+    );
+    vi.stubEnv('WRONGSTACK_HOME', path.join(tmp, 'home'));
+    container.bind(ARCHITECTURE_DECISION_CONTEXT, () => storageArchitectureDecisionContext);
+    await fs.mkdir(path.join(tmp, path.dirname(target)));
+    const store = new ArchitectureDecisionStore(tmp);
+    const pending = store.propose(
+      {
+        title: 'Marker',
+        decision: 'Keep marker',
+        context: 'Public API',
+        scope: ['src'],
+        alternatives: [],
+        consequences: [],
+        constraints: [],
+        revisitWhen: '',
+        checks: [{ id: 'marker', path: 'src/a.txt', kind: 'contains_text', text: 'required' }],
+      },
+      'worker',
+    );
+    if (scenario !== 'pending')
+      store.review({ ...pending, action: 'accept', reason: 'Reviewed' }, 'user');
+    if (scenario === 'late') {
+      extensions.register({
+        name: 'last-writer',
+        beforeTurnEnd: async () => {
+          await fs.writeFile(path.join(tmp, target), 'changed after provider pass');
+          return undefined;
         },
-      };
-      const read: Tool = { ...write, name: 'read', mutating: false, execute: async () => '' };
-      const { agent, tmp, container, extensions } = await buildAgent(
-        provider,
-        scenario === 'blocked' ? [write] : [write, read],
-      );
-      vi.stubEnv('WRONGSTACK_HOME', path.join(tmp, 'home'));
-      container.bind(ARCHITECTURE_DECISION_CONTEXT, () => storageArchitectureDecisionContext);
-      await fs.mkdir(path.join(tmp, path.dirname(target)));
-      const store = new ArchitectureDecisionStore(tmp);
-      const pending = store.propose(
-        {
-          title: 'Marker',
-          decision: 'Keep marker',
-          context: 'Public API',
-          scope: ['src'],
-          alternatives: [],
-          consequences: [],
-          constraints: [],
-          revisitWhen: '',
-          checks: [{ id: 'marker', path: 'src/a.txt', kind: 'contains_text', text: 'required' }],
-        },
-        'worker',
-      );
-      if (scenario !== 'pending')
-        store.review({ ...pending, action: 'accept', reason: 'Reviewed' }, 'user');
-      if (scenario === 'late') {
-        extensions.register({
-          name: 'last-writer',
-          beforeTurnEnd: async () => {
-            await fs.writeFile(path.join(tmp, target), 'changed after provider pass');
-            return undefined;
-          },
-        });
-      }
-      const result = await agent.run('Update the file');
-      if (scenario === 'read-only') {
-        expect(writes).toBe(0);
-        expect(result.status).toBe('done');
-        expect(provider.calls).toBe(2);
-        return;
-      }
-      if (scenario === 'late') {
-        expect(sent(provider, 1)).toContain('check result: pass');
-        expect(result.status).toBe('failed');
-        expect(result.error?.message).toContain(pending.id);
-        return;
-      }
-      expect(writes).toBe(scenario === 'repaired' ? 2 : 1);
-      if (scenario === 'fail' || scenario === 'blocked') {
-        expect(sent(provider, 1)).toContain(`check result: ${scenario}`);
-        expect(result.status).toBe('failed');
-        expect(result.error?.message).toContain(pending.id);
-        expect(result.finalText).not.toContain('Finished.');
-      } else {
-        expect(result.status).toBe('done');
-        expect(provider.calls).toBe(scenario === 'repaired' ? 4 : 2);
-      }
-    },
-  );
+      });
+    }
+    const result = await agent.run('Update the file');
+    if (scenario === 'read-only') {
+      expect(writes).toBe(0);
+      expect(result.status).toBe('done');
+      expect(provider.calls).toBe(2);
+      return;
+    }
+    if (scenario === 'late') {
+      expect(sent(provider, 1)).toContain('check result: pass');
+      expect(result.status).toBe('failed');
+      expect(result.error?.message).toContain(pending.id);
+      return;
+    }
+    if (scenario === 'failed-repair') {
+      expect(writes).toBe(2);
+      expect(provider.calls).toBe(4);
+      expect(result.status).toBe('failed');
+      expect(result.error?.message).toContain(pending.id);
+      expect(result.finalText).not.toContain('Finished.');
+      return;
+    }
+    expect(writes).toBe(scenario === 'repaired' ? 2 : 1);
+    if (scenario === 'fail' || scenario === 'blocked') {
+      expect(sent(provider, 1)).toContain(`check result: ${scenario}`);
+      expect(result.status).toBe('failed');
+      expect(result.error?.message).toContain(pending.id);
+      expect(result.finalText).not.toContain('Finished.');
+    } else {
+      expect(result.status).toBe('done');
+      expect(provider.calls).toBe(scenario === 'repaired' ? 4 : 2);
+    }
+  });
 });
 
 describe('beforeTurnEnd extension point', () => {

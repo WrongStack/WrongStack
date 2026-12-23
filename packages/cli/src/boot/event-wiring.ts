@@ -214,6 +214,17 @@ export function wireEventWiring(deps: WireEventWiringDeps): EventWiring {
     closeStreamingLine();
   });
 
+  evOn('session.persistence', (e: EventMap['session.persistence']) => {
+    if (deps.tuiOwnsScreen || !isCurrentSession(e.sessionId)) return;
+    writeErr(
+      e.degraded
+        ? color.yellow(
+            'Session save failed. Check disk space. Recent messages may be missing on resume.\n',
+          )
+        : color.dim('Session saving resumed. Earlier history may be incomplete.\n'),
+    );
+  });
+
   evOn(
     'provider.retry',
     (p: {

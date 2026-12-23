@@ -32,6 +32,7 @@ import { programmaticOutput } from '../utils/tool-programmatic-output.js';
 import type { AgentInternals } from './agent-internals.js';
 import { confirmObserverCount } from './confirm-observers.js';
 import { resolveEventSessionId } from './context.js';
+import { flushSessionBoundary } from './session-persistence.js';
 
 /**
  * Tools whose serialized output is a unified diff that UIs render as a
@@ -672,12 +673,11 @@ export function createAgentToolHandler(a: AgentInternals): AgentToolHandler {
     // legacy tool_result records AND the exact combined user message (including
     // PostToolUse context) before another provider call or crash can observe a
     // half-journaled conversation.
-    try {
-      await a.ctx.flushConversationJournal();
-      await (a.ctx.activeRunSessionWriter ?? a.ctx.session).flush();
-    } catch (err) {
-      a.logger.warn(`tool result boundary flush failed: ${toErrorMessage(err)}`);
-    }
+    await flushSessionBoundary(
+      a,
+      a.ctx.activeRunSessionWriter ?? a.ctx.session,
+      'tool result boundary',
+    );
     await a.extensions.runAfterToolExecution(a.ctx, outputs);
     return { results: resultsForMessage, settlements };
   }

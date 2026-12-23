@@ -266,6 +266,7 @@ export type WSSystemMiscServerMessage =
       payload: SessionScopedPayload & Record<string, unknown> & { event: string };
     }
   | { type: 'session.damaged'; payload: { sessionId: string; detail: string } }
+  | { type: 'session.persistence'; payload: { sessionId: string; degraded: boolean } }
   | {
       type: 'session.rewound';
       payload: SessionScopedPayload & {

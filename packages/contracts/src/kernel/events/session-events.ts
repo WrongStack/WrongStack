@@ -18,6 +18,8 @@ export interface SessionEventMap {
     waitUntil?: ((work: Promise<void>) => void) | undefined;
   };
   'session.damaged': { sessionId: string; detail: string };
+  /** Per-writer flush health transitions; not evidence of replay completeness. */
+  'session.persistence': { sessionId: string; degraded: boolean };
   /** The session got a new name (e.g. from `session_rename`); history lists refresh. */
   'session.renamed': { sessionId: string; name: string };
   /**

@@ -122,6 +122,18 @@ beforeEach(() => {
   send.mockClear();
 });
 
+it('routes save failures and recovery only to their tab', async () => {
+  const { sessionHandlerMap } = await import('../../src/hooks/ws-handlers/session-handlers');
+  start('saving');
+  start('foreground');
+  for (const degraded of [true, false]) {
+    const payload = { sessionId: 'saving', degraded };
+    sessionHandlerMap['session.persistence']?.({ type: 'session.persistence', payload });
+  }
+  expect(readLane('saving').messages.map((m) => m.isError)).toEqual([true, false]);
+  expect(readLane('foreground').messages).toEqual([]);
+});
+
 describe('session.start — tab isolation', () => {
   it('switches away from a running tab without a toast or a stale replay warning', () => {
     start('destination');

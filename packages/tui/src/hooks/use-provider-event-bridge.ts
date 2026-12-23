@@ -375,6 +375,18 @@ export function useProviderEventBridge({
       pendingDeltaRef.current = '';
       dispatch({ type: 'streamReset' });
     };
+    const offPersistence = events.on('session.persistence', (e) => {
+      if (e.sessionId !== agent.ctx.session.id) return;
+      dispatch({
+        type: 'addEntry',
+        entry: e.degraded
+          ? {
+              kind: 'warn',
+              text: 'Session save failed. Check disk space. Recent messages may be missing on resume.',
+            }
+          : { kind: 'info', text: 'Session saving resumed. Earlier history may be incomplete.' },
+      });
+    });
     const offProviderRouting = subscribeProviderRoutingEvents(events, {
       agent,
       dispatch,
@@ -675,6 +687,7 @@ export function useProviderEventBridge({
       offIterEnd();
       offToolProgress();
       offTool();
+      offPersistence();
       offProviderRouting();
       offProvResp();
       offConfirmNeeded();

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T15:38:12.441Z",
+  "generatedAt": "2026-12-23T16:08:35.880Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7033,
-    "testFiles": 7108,
-    "sourceLines": 1453740,
+    "sourceFiles": 7035,
+    "testFiles": 7109,
+    "sourceLines": 1453827,
     "workspaceEdges": 274,
-    "moduleEdges": 20865,
+    "moduleEdges": 20871,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -403,8 +403,8 @@
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 673,
-      "testFiles": 900,
+      "sourceFiles": 675,
+      "testFiles": 901,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 900
+          "testFiles": 901
         }
       ]
     },
@@ -14387,6 +14387,12 @@
       },
       {
         "file": "packages/core/tests/core/tool-settlement-and-step-id.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/core/turn-completion.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45609,13 +45615,13 @@
     },
     {
       "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 763,
+      "lines": 731,
       "relativeImports": 35
     },
     {
       "file": "packages/core/src/core/agent-tools.ts",
       "lines": 734,
-      "relativeImports": 12
+      "relativeImports": 13
     },
     {
       "file": "packages/core/src/execution/auto-compaction-middleware.ts",
@@ -45856,6 +45862,11 @@
       "file": "packages/tools/src/_util.ts",
       "lines": 739,
       "relativeImports": 3
+    },
+    {
+      "file": "packages/tui/src/hooks/use-provider-event-bridge.ts",
+      "lines": 712,
+      "relativeImports": 11
     },
     {
       "file": "packages/tui/src/reducers/panel-pickers.ts",
@@ -46315,11 +46326,6 @@
       "relativeImports": 8
     },
     {
-      "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 763,
-      "relativeImports": 35
-    },
-    {
       "file": "packages/plugins/src/adversary-mode/index.ts",
       "lines": 763,
       "relativeImports": 5
@@ -46343,6 +46349,11 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
+    },
+    {
+      "file": "packages/tui/src/reducers/panel-pickers.ts",
+      "lines": 762,
+      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

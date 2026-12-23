@@ -95,12 +95,12 @@
       "relativeImports": 8
     },
     "packages/core/src/core/agent-loop.ts": {
-      "lines": 763,
+      "lines": 731,
       "relativeImports": 35
     },
     "packages/core/src/core/agent-tools.ts": {
       "lines": 734,
-      "relativeImports": 12
+      "relativeImports": 13
     },
     "packages/core/src/execution/auto-compaction-middleware.ts": {
       "lines": 732,
@@ -293,6 +293,10 @@
     "packages/tools/src/_util.ts": {
       "lines": 739,
       "relativeImports": 3
+    },
+    "packages/tui/src/hooks/use-provider-event-bridge.ts": {
+      "lines": 712,
+      "relativeImports": 11
     },
     "packages/tui/src/reducers/panel-pickers.ts": {
       "lines": 762,

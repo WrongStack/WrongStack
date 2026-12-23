@@ -51,6 +51,7 @@ export const SERVER_CONVERSATION_MESSAGE_TYPES = [
   'run.result',
   'session.checkpoints',
   'session.damaged',
+  'session.persistence',
   'session.end',
   'session.frames_resumed',
   'session.inspect',

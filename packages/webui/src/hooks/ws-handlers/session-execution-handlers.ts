@@ -507,6 +507,19 @@ export function handleToolLoopDetected(msg: WSServerMessage) {
   toastIfForeground(chat, () => toast.warn('Loop guard stopped the turn'));
 }
 
+export function handleSessionPersistence(msg: WSServerMessage) {
+  if (msg.type !== 'session.persistence' || typeof msg.payload?.degraded !== 'boolean') return;
+  if (!messageSessionId(msg)) return;
+  const chat = chatFor(msg);
+  if (!chat) return;
+  const { degraded } = msg.payload;
+  const content = degraded
+    ? 'Session save failed. Check disk space. Recent messages may be missing on resume.'
+    : 'Session saving resumed. Earlier history may be incomplete.';
+  chat.addMessage({ role: 'system', content, isError: degraded });
+  toastIfForeground(chat, () => (degraded ? toast.warn(content) : toast.info(content)));
+}
+
 export function handleSessionDamaged(msg: WSServerMessage) {
   // A replay diagnostic is only relevant to the session being viewed. Do not
   // let a late diagnostic recreate a retired tab's chat lane.
