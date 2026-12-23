@@ -196,15 +196,18 @@ function stableMachineId(): string {
   return createHash('sha256').update(hostname()).digest('hex').slice(0, 12);
 }
 
-function readSharedIdentity(projectRoot: string): ReturnType<typeof readProjectIdentitySync> {
+/** The project identity that counts for `projectRoot`, and the folder it was read from. */
+function readSharedIdentity(projectRoot: string) {
   try {
-    const main = readProjectIdentitySync(canonicalProjectRoot(projectRoot));
-    if (main) return main;
+    const root = canonicalProjectRoot(projectRoot);
+    const main = readProjectIdentitySync(root);
+    if (main) return { identity: main, root };
   } catch {
     // A damaged main file must not take down a worktree with a sound one. For
     // the main checkout itself the read below reports the same error.
   }
-  return readProjectIdentitySync(projectRoot);
+  const identity = readProjectIdentitySync(projectRoot);
+  return identity ? { identity, root: projectRoot } : undefined;
 }
 
 /**
@@ -213,14 +216,25 @@ function readSharedIdentity(projectRoot: string): ReturnType<typeof readProjectI
  * to 1.8.21 gave it one); HQ must not list that as a second project.
  */
 export function deriveHqProjectId(projectRoot: string, projectAlias?: string): string {
-  const projectIdentity = readSharedIdentity(projectRoot);
-  if (projectIdentity) return projectIdentity.projectId;
+  const shared = readSharedIdentity(projectRoot);
+  if (shared) return shared.identity.projectId;
   const alias = projectAlias?.trim();
   if (!alias && projectRoot.startsWith('alias:')) {
     throw new Error('projectRoot must not use the reserved "alias:" HQ identity prefix');
   }
   const identity = alias ? `alias:${alias}` : projectRoot;
   return createHash('sha256').update(identity).digest('hex').slice(0, 12);
+}
+
+/**
+ * Hosts pass their own folder name. In a linked worktree that is the worktree's
+ * folder, and HQ shows the name of whichever client connected first, so the
+ * folder name must come from the checkout the ID came from.
+ */
+function deriveHqProjectName(projectRoot: string, projectName?: string): string {
+  const folder = basename(projectRoot);
+  if (projectName && projectName !== folder) return projectName;
+  return basename(readSharedIdentity(projectRoot)?.root ?? projectRoot) || 'unknown';
 }
 
 export interface CreateHqPublisherOptions {
@@ -262,8 +276,7 @@ export function createHqPublisherFromEnv(
   const machineId = options.machineId ?? stableMachineId();
   const host = options.hostnameOverride ?? hostname();
   const projectAlias = config.projectAlias?.trim() || undefined;
-  const projectName =
-    projectAlias ?? options.projectName ?? (basename(options.projectRoot) || 'unknown');
+  const projectName = projectAlias ?? deriveHqProjectName(options.projectRoot, options.projectName);
   const version =
     options.clientVersion ?? options.version ?? process.env['WRONGSTACK_VERSION'] ?? CORE_VERSION;
 

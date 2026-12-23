@@ -386,13 +386,29 @@ describe('HQ publisher factory env config', () => {
       git('init', '-q');
       git('commit', '-q', '--allow-empty', '-m', 'first');
       git('worktree', 'add', '-q', worktree);
+      const nameFor = (projectRoot: string, projectName?: string) => {
+        const publisher = createHqPublisherFromEnv({
+          clientKind: 'tui',
+          projectRoot,
+          ...(projectName !== undefined ? { projectName } : {}),
+          config: { url: 'http://127.0.0.1:9', enabled: true },
+        });
+        publisher?.close();
+        return publisher?.project.projectName;
+      };
       const own = (await ensureProjectIdentity(worktree)).identity.projectId;
       // Without a main ID the worktree's own file still counts.
       expect(deriveHqProjectId(worktree)).toBe(own);
+      expect(nameFor(worktree, 'linked')).toBe('linked');
       const shared = (await ensureProjectIdentity(main)).identity.projectId;
       expect(shared).not.toBe(own);
       expect(deriveHqProjectId(worktree)).toBe(shared);
       expect(deriveHqProjectId(main)).toBe(shared);
+      // The name follows the ID: hosts pass their folder name, a chosen name stays.
+      expect(nameFor(worktree, 'linked')).toBe('main');
+      expect(nameFor(worktree)).toBe('main');
+      expect(nameFor(worktree, 'Chosen name')).toBe('Chosen name');
+      expect(nameFor(main, 'main')).toBe('main');
       // A damaged main file stops only the main checkout.
       await fs.writeFile(path.join(main, '.wrongstack', 'project.json'), '{oops');
       expect(() => deriveHqProjectId(main)).toThrow('Invalid JSON');
