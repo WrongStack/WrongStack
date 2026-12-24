@@ -178,14 +178,22 @@ const plugin: Plugin = {
     // Validate the token before mutating host registries or acquiring the poll
     // lock. A failed preflight must leave setup observationally atomic.
     const probe = await bot.health();
-    if (!probe.ok) {
+    if (probe.refused) {
       bot.stop();
       throw new Error(
         `Telegram plugin startup failed: ${probe.error ?? 'unknown error'}. ` +
           `Verify botToken in extensions.telegram (token from @BotFather, format "<id>:<35+ chars>").`,
       );
     }
-    log.info(`Telegram self-test ok: @${probe.username ?? 'unknown'} (api.telegram.org reachable)`);
+    if (probe.ok) {
+      log.info(
+        `Telegram self-test ok: @${probe.username ?? 'unknown'} (api.telegram.org reachable)`,
+      );
+    } else {
+      log.warn(
+        `Telegram is not reachable (${probe.error ?? 'unknown error'}). Messages arrive once the connection is back.`,
+      );
+    }
 
     const cleanups: Array<() => void> = [];
     try {

@@ -159,6 +159,8 @@ export class TelegramOutbox {
     ok: boolean;
     username?: string | undefined;
     error?: string | undefined;
+    /** Telegram itself refused the token; anything else may pass by itself. */
+    refused?: boolean | undefined;
   }> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
@@ -169,7 +171,10 @@ export class TelegramOutbox {
       const user = await this.deps.api().getMe({ signal: combined });
       return { ok: true, username: user.username };
     } catch (err) {
-      if (err instanceof TelegramBotApiError) return { ok: false, error: err.description };
+      if (err instanceof TelegramBotApiError) {
+        const refused = [400, 401, 403, 404].includes(err.errorCode ?? 0);
+        return { ok: false, error: err.description, ...(refused ? { refused } : {}) };
+      }
       if (err instanceof TelegramNetworkError) return { ok: false, error: err.detail };
       return { ok: false, error: (err as Error).message };
     } finally {

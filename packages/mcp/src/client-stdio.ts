@@ -8,7 +8,14 @@ import type { ConnectionState, JsonRpcResponse, MCPTool } from './contracts.js';
 import type { ServerRequestResponder } from './elicitation.js';
 import { isModernError, MODERN_PROTOCOL_VERSION, parseDiscovery } from './modern-protocol.js';
 import { type MCPServerMetadata, parseServerMetadata } from './protocol.js';
+import { StartupOutput } from './startup-output.js';
 import { initialToolCatalog, listAllTools } from './tool-schema.js';
+
+/**
+ * Servers are usually started through npx or uvx, which first fetch the
+ * package; ten seconds ended that and every retry started it over.
+ */
+const DEFAULT_STARTUP_TIMEOUT_MS = 30_000;
 
 export interface ClientStdioHost {
   readonly opts: MCPClientOptions;
@@ -39,6 +46,17 @@ export interface ClientStdioHost {
 }
 
 export async function connectStdio(host: ClientStdioHost): Promise<void> {
+  const output = new StartupOutput();
+  try {
+    await startStdio(host, output);
+  } catch (err) {
+    throw await output.explain(host.opts.name, err);
+  } finally {
+    output.stop();
+  }
+}
+
+async function startStdio(host: ClientStdioHost, output: StartupOutput): Promise<void> {
   if (
     host.opts.protocolMode !== undefined &&
     !['auto', 'modern', 'legacy'].includes(host.opts.protocolMode)
@@ -132,9 +150,7 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
       host.onLine(line);
     }
   });
-  child.stderr?.on('data', () => {
-    // intentionally discard stderr noise from server
-  });
+  output.watch(child);
   child.stdin?.on('error', (err: Error) => {
     // Pipe failures such as EPIPE are emitted asynchronously by Writable;
     // the try/catch around stdin.write() cannot intercept them. Always own
@@ -175,7 +191,7 @@ export async function connectStdio(host: ClientStdioHost): Promise<void> {
     Number.isFinite(host.opts.startupTimeoutMs) &&
     host.opts.startupTimeoutMs > 0
       ? Math.min(host.opts.startupTimeoutMs, 2_147_483_647)
-      : 10_000;
+      : DEFAULT_STARTUP_TIMEOUT_MS;
   if (child.pid === undefined) {
     // The spawn itself failed. Bun destroys stdin at once and emits 'error' a
     // moment later, so a request sent now would fail with "stdin not writable"

@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- GitHub automation: a comment, review, issue or pull request starts a run only when its author owns the repository, is a member of its organization or is a collaborator. Anyone can write on a public repository, and the text becomes part of the agent's task. Add `--any-author` to accept everyone.
+- GitHub automation: a comment, review, issue or pull request starts a run only when its author owns the repository, is a member of its organization or is a collaborator. Anyone can write on a public repository, and the text becomes part of the agent's task. Add `--any-author`, or turn on the option in the automation view of WebUI or Desktop, to accept everyone.
 
 ### Fixed
 
@@ -24,12 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A helper agent that sends the same final report again ends with it, instead of repeating it up to the loop limit.
 - Questions to the user, Loom launch reviews, `telegram_approve` and tools that wait for helper agents no longer fail after five minutes. They wait for the answer, or until you stop the run.
 - `Stop` hooks also run after a turn that you interrupt, as documented. This includes the session recap and desktop notifications.
+- Shell commands that end a process no longer fail with "Failed to acquire lock after 5000ms" on a busy disk.
+- `read`, `write`, `edit`, `skill` and the memory tools have 30 seconds instead of 2 to 5. A slow disk ended a write while it was being made.
 - Tool scripts that a model starts side by side run one after the other. The second was refused as a script inside a script.
 - The loop breaker no longer runs Git after every edit. On a busy machine each edit waited two seconds and the check did not run.
+- An MCP server that does not start is reported with its exit code and its last output, for example a missing setting, instead of "stdin not writable". Started servers have 30 seconds instead of 10, because `npx` and `uvx` first download the package.
 - MCP: sessions no longer lock the task journal every five seconds, which logged "MCP task recovery journal is unavailable" on a busy disk.
 - A goal phase with failed tasks never counts as complete. With `stopOnFailure: false` it was merged, and phases that depend on it started.
+- Memory keeps a corrected number. Remembering "retried at most 5 times" next to "retried at most 3 times" kept the old text and reported success; they are now separate memories.
+- Kanban: a heartbeat without a new expiry renews the lease, so a working agent no longer loses its card when the first lease runs out.
+- Kanban: the `file_matches` check searches files larger than 64k characters to the end instead of reporting a later match as missing.
 - When `/sdd` builds its own task list, the tests and documentation tasks wait for the implementation, and a requirement waits for the ones that block it.
 - A goal phase or SDD task whose commit fails names the real cause, such as a rejected pre-commit hook, and where its work is kept. It reported uncommitted changes or a merge conflict.
+- Telegram stays on when the network drops at startup, and connects once it is back. It was off for the whole session and blamed the bot token.
 - HQ refuses a message with a blank or invalid recipient. A blank one was accepted and reached nobody.
 - Sessions with `auditLevel: "minimal"` show their number of tool calls instead of 0.
 - Local GGUF models found in two folders, or in two Hugging Face snapshots, show the size and part count of one copy.
@@ -41,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/worktree` without arguments opens the worktree panel in the TUI.
 - `wstack sessions` and `wstack modeldiag` fail with exit code 1 on an action that does not exist, instead of printing the default output.
 - `wstack export --out` prints a normal error when the file cannot be written.
+- `wstack sessions`, `projects` and `usage` print JSON with `--json`. `doctor`, `providers`, `plugin`, `config history` and `sessions fork|move|fleet` refuse the flag with exit code 1 instead of ignoring it.
+- Opening several TUI panels no longer logs an event listener leak warning.
+- HQ says that an account sign-in has ended when it expires or HQ restarts, and you can close it. The page waited forever.
+- HQ loads the "Add provider" list again when you return to the tab after a failed load.
+- Desktop: continuation limits that you type for one goal no longer change the saved budget of the next goal.
+- Desktop: Project Sync shows only the error when it cannot read its status. It said that no private repository was connected.
+- Desktop: Project Sync, Kanban Companion, the background engines and the agent sign-in notice are translated into all nine languages.
 - The project sync runner is shown as running after an earlier one crashed.
 - Opening a saved conversation in WebUI or Desktop no longer makes its model the default for new conversations.
 - The WebUI removes a key, description, command or URL that you clear while editing an MCP server. It stayed in the settings.

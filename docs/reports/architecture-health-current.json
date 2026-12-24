@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:38:54.677Z",
+  "generatedAt": "2026-12-24T03:41:50.392Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7040,
-    "testFiles": 7156,
-    "sourceLines": 1454955,
+    "sourceFiles": 7041,
+    "testFiles": 7157,
+    "sourceLines": 1455061,
     "workspaceEdges": 274,
-    "moduleEdges": 20886,
+    "moduleEdges": 20887,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -676,8 +676,8 @@
     {
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
-      "sourceFiles": 79,
-      "testFiles": 148,
+      "sourceFiles": 80,
+      "testFiles": 149,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 148
+          "testFiles": 149
         }
       ]
     },
@@ -22763,6 +22763,12 @@
       },
       {
         "file": "packages/mcp/tests/sse-reader-callback-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/startup-failure-reason.test.ts",
         "projects": [
           "root-node"
         ]

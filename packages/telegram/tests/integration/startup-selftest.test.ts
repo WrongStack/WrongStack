@@ -121,13 +121,22 @@ describe('plugin startup self-test (C7)', () => {
     await expect(plugin.setup(api)).rejects.toThrow(/Forbidden/);
   });
 
-  it('fails setup when the network is unreachable', async () => {
+  it('starts without the network, since only Telegram can refuse a token', async () => {
     globalThis.fetch = vi
       .fn()
       .mockRejectedValue(new Error('ENOTFOUND api.telegram.org')) as never as typeof fetch;
 
+    // A dropped connection at startup used to turn Telegram off for the session.
+    vi.mocked(log.warn).mockClear();
     const api = makeApi();
-    await expect(plugin.setup(api)).rejects.toThrow(/ENOTFOUND api\.telegram\.org/);
+    await plugin.setup(api);
+    try {
+      expect(api.tools.get('telegram_send')).toBeDefined();
+      expect(vi.mocked(log.warn).mock.calls.join()).toMatch(/not reachable.*ENOTFOUND/);
+      expect(vi.mocked(log.warn).mock.calls.join()).not.toContain('botToken');
+    } finally {
+      await plugin.teardown?.(api);
+    }
   });
 
   it('completes setup when getMe returns ok with a username', async () => {

@@ -219,7 +219,7 @@ Behavior notes: denials surface as structured `sandbox_denied` tool errors with 
 | `allowedTools` | `string[]` | all tools | Restrict which tools are registered. |
 | `permission` | `string` | `"confirm"` | Default permission for MCP tools: `auto`, `confirm`, `deny`. |
 | `sandboxTrust` | `boolean` | `false` | Plan 28: bypass the enforced sandbox tier for this server's tools (MCP calls are otherwise `sandbox_denied` under `tools.sandbox.mode: "enforced"`). User-global config only — `mcpServers` is denied in-project, so a repository cannot mark its own servers trusted. |
-| `startupTimeoutMs` | `number` | `10000` | Timeout for initial connection. |
+| `startupTimeoutMs` | `number` | `30000` (stdio), `10000` (HTTP) | Timeout for initial connection. A started program may first have to download its package. |
 | `requestTimeoutMs` | `number` | `60000` | Timeout for individual tool calls. |
 | `tls.ca` | `string` | — | Path to CA certificate file (HTTPS transports). |
 | `tls.rejectUnauthorized` | `boolean` | `true` | Verify server certificate (set `false` for self-signed). |
@@ -392,8 +392,8 @@ Two watchdogs end a model call that has gone silent:
 
 | Field | Default | What it bounds |
 |---|---|---|
-| `hangTimeoutMs` | 60s (240s on MiniMax and Z.AI) | Silence between two chunks of a streaming response |
-| `headersTimeoutMs` | 60s (180s on MiniMax and Z.AI) | Wait for the response headers |
+| `hangTimeoutMs` | 60s (240s on Codex, MiniMax and Z.AI) | Silence between two chunks of a streaming response |
+| `headersTimeoutMs` | 60s (180s on Codex, MiniMax and Z.AI) | Wait for the response headers |
 
 Values are whole seconds in milliseconds, 1–3600 seconds. `0` turns a watchdog
 off, so a dead connection is never detected and only Esc ends the turn. Raise

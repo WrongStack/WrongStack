@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 327,
+      "files": 328,
       "typeOnly": 32,
-      "runtimeOrMixed": 298
+      "runtimeOrMixed": 299
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1100,
+      "files": 1101,
       "typeOnly": 82,
-      "runtimeOrMixed": 1054
+      "runtimeOrMixed": 1055
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -9305,6 +9305,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/mcp/src/startup-output.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/mcp/src/wrap-tool.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -16338,6 +16344,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/mcp/src/server-stdio.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/mcp/src/startup-output.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
