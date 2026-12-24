@@ -19,8 +19,8 @@ describe('StreamTimeoutsSection', () => {
     render(<StreamTimeoutsSection syncPref={vi.fn()} />);
     expect(input('stream-timeout-hangTimeoutMs').value).toBe('');
     expect(input('stream-timeout-headersTimeoutMs').value).toBe('');
-    expect(screen.getByText(/Empty = 60 s \(240 s for MiniMax and Z\.AI\)/)).toBeTruthy();
-    expect(screen.getByText(/Empty = 60 s \(180 s for MiniMax and Z\.AI\)/)).toBeTruthy();
+    expect(screen.getByText(/Empty = 60 s \(240 s for Codex, MiniMax and Z\.AI\)/)).toBeTruthy();
+    expect(screen.getByText(/Empty = 60 s \(180 s for Codex, MiniMax and Z\.AI\)/)).toBeTruthy();
   });
 
   it('shows stored milliseconds as seconds and 0 as off, with the off warning', () => {

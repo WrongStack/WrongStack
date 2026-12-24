@@ -32,7 +32,7 @@ const FIELDS: Array<{ key: FieldKey; label: string; hint: string }> = [
     hint:
       `Longest pause allowed once a reply is streaming before the attempt is failed and retried. ` +
       `Empty = ${secs(STREAM_WATCHDOG_DEFAULTS.hangTimeoutMs)} s ` +
-      `(${secs(STREAM_WATCHDOG_DEFAULTS.slowBackendHangTimeoutMs)} s for MiniMax and Z.AI). ` +
+      `(${secs(STREAM_WATCHDOG_DEFAULTS.slowBackendHangTimeoutMs)} s for Codex, MiniMax and Z.AI). ` +
       'Raise it for models with long silent thinking phases.',
   },
   {
@@ -41,7 +41,7 @@ const FIELDS: Array<{ key: FieldKey; label: string; hint: string }> = [
     hint:
       `How long to wait for the provider to start answering at all. ` +
       `Empty = ${secs(STREAM_WATCHDOG_DEFAULTS.headersTimeoutMs)} s ` +
-      `(${secs(STREAM_WATCHDOG_DEFAULTS.slowBackendHeadersTimeoutMs)} s for MiniMax and Z.AI).`,
+      `(${secs(STREAM_WATCHDOG_DEFAULTS.slowBackendHeadersTimeoutMs)} s for Codex, MiniMax and Z.AI).`,
   },
 ];
 

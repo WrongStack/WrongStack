@@ -53,6 +53,8 @@ describe('slow backend stream floors', () => {
     ['minimax-cn', 'https://api.minimaxi.com/v1'],
     ['zai-coding-plan', 'https://api.z.ai/api/coding/paas/v4'],
     ['my-glm', 'https://open.bigmodel.cn/api/paas/v4'],
+    ['openai-codex-2', 'https://chatgpt.com/backend-api/codex'],
+    ['my-chatgpt', 'https://chatgpt.com/backend-api/codex'],
   ])('raises the built-in budgets for %s', (id, url) => {
     expect(probe(id, url)).toEqual(SLOW);
   });

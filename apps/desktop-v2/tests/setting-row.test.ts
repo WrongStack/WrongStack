@@ -107,7 +107,7 @@ describe('engine settings the WebUI already offered', () => {
   it('shows an unset watchdog as its default and lets it stay empty', () => {
     const watchdog = field('streamTimeouts.hangTimeoutMs') as SettingField;
     const { host, onChange } = row(watchdog, undefined);
-    expect(host.textContent).toContain('Default: 60 s (240 s for MiniMax and Z.AI)');
+    expect(host.textContent).toContain('Default: 60 s (240 s for Codex, MiniMax and Z.AI)');
     const input = host.querySelector('input') as HTMLInputElement;
     expect(input.required).toBe(false);
     expect(input.max).toBe('3600');

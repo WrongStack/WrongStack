@@ -67,9 +67,9 @@ export interface ModelRuntimeConfig {
  * next launch.
  */
 export interface ModelRuntimeStreamingConfig {
-  /** Max gap between body chunks, ms. Default 60000 (240000 for MiniMax and Z.AI); `0` disables. */
+  /** Max gap between body chunks, ms. Default 60000 (240000 for Codex, MiniMax and Z.AI); `0` disables. */
   hangTimeoutMs?: number | undefined;
-  /** Max wait for response headers, ms. Default 60000 (180000 for MiniMax and Z.AI); `0` disables. */
+  /** Max wait for response headers, ms. Default 60000 (180000 for Codex, MiniMax and Z.AI); `0` disables. */
   headersTimeoutMs?: number | undefined;
 }
 
@@ -89,7 +89,7 @@ export const STREAM_WATCHDOG_MAX_SECONDS = 3_600;
 export const STREAM_WATCHDOG_DEFAULTS = {
   hangTimeoutMs: 60_000,
   headersTimeoutMs: 60_000,
-  /** MiniMax and Z.AI, which routinely exceed the minute (stream-timeout-floors.ts). */
+  /** Codex, MiniMax and Z.AI, which routinely exceed the minute (stream-timeout-floors.ts). */
   slowBackendHangTimeoutMs: 240_000,
   slowBackendHeadersTimeoutMs: 180_000,
 } as const;

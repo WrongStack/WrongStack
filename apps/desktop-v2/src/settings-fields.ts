@@ -295,7 +295,7 @@ export const settingsSections = [
         unit: 'seconds',
         scale: 1000,
         max: STREAM_WATCHDOG_MAX_SECONDS,
-        unsetNote: `Default: ${STREAM_WATCHDOG_DEFAULTS.hangTimeoutMs / 1000} s (${STREAM_WATCHDOG_DEFAULTS.slowBackendHangTimeoutMs / 1000} s for MiniMax and Z.AI)`,
+        unsetNote: `Default: ${STREAM_WATCHDOG_DEFAULTS.hangTimeoutMs / 1000} s (${STREAM_WATCHDOG_DEFAULTS.slowBackendHangTimeoutMs / 1000} s for Codex, MiniMax and Z.AI)`,
       },
       {
         key: 'streamTimeouts.headersTimeoutMs',
@@ -306,7 +306,7 @@ export const settingsSections = [
         unit: 'seconds',
         scale: 1000,
         max: STREAM_WATCHDOG_MAX_SECONDS,
-        unsetNote: `Default: ${STREAM_WATCHDOG_DEFAULTS.headersTimeoutMs / 1000} s (${STREAM_WATCHDOG_DEFAULTS.slowBackendHeadersTimeoutMs / 1000} s for MiniMax and Z.AI)`,
+        unsetNote: `Default: ${STREAM_WATCHDOG_DEFAULTS.headersTimeoutMs / 1000} s (${STREAM_WATCHDOG_DEFAULTS.slowBackendHeadersTimeoutMs / 1000} s for Codex, MiniMax and Z.AI)`,
       },
       {
         key: 'cacheTtl',

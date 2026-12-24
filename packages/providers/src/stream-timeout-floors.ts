@@ -6,7 +6,9 @@
  * than a minute while it produces one large tool call (a 35-48KB `write`), and
  * Z.AI GLM-5.3 can take over a minute to send response headers. With 60s
  * budgets every such turn failed all four attempts; with 240s/180s the same
- * jobs completed. A floor applies only where nobody chose a value: an explicit
+ * jobs completed. Codex can think for over a minute without a frame: in the
+ * logs of 2026-12-13 to 12-23 the same request was cut off at 60s and started
+ * again up to four times, and twice the turn failed. A floor applies only where nobody chose a value: an explicit
  * per-instance option or a host-configured budget other than the built-in
  * default always wins.
  *
@@ -24,12 +26,14 @@ function hostOf(url: string): string {
   return upstreamHost(url) ?? '';
 }
 
-/** MiniMax by catalog id family or API host; Z.AI / BigModel by host or id. */
+/** Codex, MiniMax and Z.AI / BigModel, by catalog id family or API host. */
 function isSlowBackend(providerId: string | undefined, baseUrl: string): boolean {
   const id = (providerId ?? '').toLowerCase();
-  if (/^(?:minimax|zai)(?:-|$)/.test(id)) return true;
+  if (/^(?:openai-codex|minimax|zai)(?:-|$)/.test(id)) return true;
   const host = hostOf(baseUrl);
-  return /(?:^|\.)(?:minimax\.io|minimaxi\.com|minimax\.chat|z\.ai|bigmodel\.cn)$/.test(host);
+  return /(?:^|\.)(?:chatgpt\.com|minimax\.io|minimaxi\.com|minimax\.chat|z\.ai|bigmodel\.cn)$/.test(
+    host,
+  );
 }
 
 /**
