@@ -27,6 +27,12 @@ interface WatchEntry {
   toolUseId?: string;
 }
 
+/** A mapped line before correlation. `start` marks the args half of a tool call. */
+interface MappedEntry extends WatchEntry {
+  /** `block`: read from an `llm_response`; `event`: the call's own journal line. */
+  start?: 'block' | 'event';
+}
+
 /** Join the text blocks of a message content value into a single string. */
 function blocksToText(content: unknown): string {
   if (typeof content === 'string') return content;
@@ -54,10 +60,26 @@ function asString(v: unknown): string {
   }
 }
 
-/** Map a raw session event to a watch entry. Returns rich structured data
+/** Map a raw session event to watch entries. At the `minimal` audit level a
+ *  tool call has no line of its own: it is a block inside `llm_response`. */
+function mapWatchEntries(ev: Record<string, unknown>): MappedEntry[] {
+  const entry = mapWatchEntry(ev);
+  const out = entry ? [entry] : [];
+  if (ev['type'] !== 'llm_response' || !Array.isArray(ev['content'])) return out;
+  for (const block of ev['content'] as unknown[]) {
+    if (!block || typeof block !== 'object') continue;
+    const call = block as Record<string, unknown>;
+    if (call['type'] !== 'tool_use' || typeof call['id'] !== 'string') continue;
+    const mapped = mapWatchEntry({ ...call, ts: ev['ts'] });
+    if (mapped) out.push({ ...mapped, start: 'block' });
+  }
+  return out;
+}
+
+/** Map one event to one entry. Returns rich structured data
  *  for tool calls (input + output + duration) so the frontend can render
  *  full detail via WatchMessageBubble — matching the main ChatView. */
-function mapWatchEntry(ev: Record<string, unknown>): WatchEntry | null {
+function mapWatchEntry(ev: Record<string, unknown>): MappedEntry | null {
   const ts = typeof ev['ts'] === 'string' ? (ev['ts'] as string) : '';
   switch (ev['type']) {
     case 'user_input': {
@@ -93,6 +115,7 @@ function mapWatchEntry(ev: Record<string, unknown>): WatchEntry | null {
         tool: toolName,
         text,
         input,
+        start: 'event',
         ...(toolUseId !== undefined ? { toolUseId } : {}),
       };
     }
@@ -119,7 +142,9 @@ function mapWatchEntry(ev: Record<string, unknown>): WatchEntry | null {
           ? String(ev['name'])
           : '↳ result';
       const viewInput = viewName && view?.['input'] !== undefined ? view['input'] : undefined;
-      if (!outStr.trim() && !isError && viewInput === undefined) return null;
+      // An empty result still settles its call; correlation drops it when unpaired.
+      if (!outStr.trim() && !isError && viewInput === undefined && toolUseId === undefined)
+        return null;
       return {
         ts,
         role: isError ? 'error' : 'tool',
@@ -146,41 +171,42 @@ function mapWatchEntry(ev: Record<string, unknown>): WatchEntry | null {
   }
 }
 
-/** Correlate tool_call_start + tool_call_end events by id and merge them
- *  into unified WatchEntry entries with full input+output+duration.
- *  Standalone events (unpaired) pass through as-is. */
-function correlateToolEvents(entries: WatchEntry[]): WatchEntry[] {
-  const pending = new Map<string, WatchEntry>(); // toolUseId → start entry
+/** Fold the halves of each tool call into one entry, at the position where the
+ *  call started. A call can be recorded more than once (response block, own
+ *  line, audit pair) and may never finish; other events pass through as-is. */
+function correlateToolEvents(entries: MappedEntry[]): WatchEntry[] {
+  const calls = new Map<string, { entry: WatchEntry; start: MappedEntry['start'] }>();
   const result: WatchEntry[] = [];
-  for (const e of entries) {
-    if (e.role === 'tool' && e.toolUseId && e.output === undefined && e.durationMs === undefined) {
-      // This is a tool_call_start with no result yet — stash it
-      pending.set(e.toolUseId, e);
+  for (const { start, ...e } of entries) {
+    const id = e.toolUseId;
+    const call = id === undefined ? undefined : calls.get(id);
+    if (call) {
+      const target = call.entry;
+      if (start) {
+        // The call's own line names an ACP tool better than the raw block does.
+        if (start === 'event' && call.start === 'block') {
+          call.start = start;
+          if (e.tool !== undefined) target.tool = e.tool;
+          if (e.input !== undefined) target.input = e.input;
+        }
+        continue;
+      }
+      // Prefer late-resolved ACP view input/tool from the end event when present.
+      if (e.input !== undefined) {
+        target.input = e.input;
+        if (e.tool) target.tool = e.tool;
+      }
+      if (e.text) target.text = e.text;
+      if (e.output !== undefined) target.output = e.output;
+      if (e.durationMs !== undefined) target.durationMs = e.durationMs;
+      if (e.isError) target.role = 'error';
+      target.isError = target.isError === true || e.isError === true;
       continue;
     }
-    if (e.toolUseId && pending.has(e.toolUseId)) {
-      const start = pending.get(e.toolUseId)!;
-      pending.delete(e.toolUseId);
-      // Merge: prefer late-resolved ACP view input/tool from end event when present.
-      const resolvedTool = e.input !== undefined && e.tool ? e.tool : start.tool;
-      const resolvedInput = e.input !== undefined ? e.input : start.input;
-      result.push({
-        ts: start.ts,
-        role: e.isError ? 'error' : 'tool',
-        text: e.text || start.text,
-        ...(e.isError !== undefined ? { isError: e.isError } : {}),
-        ...(resolvedTool !== undefined ? { tool: resolvedTool } : {}),
-        ...(resolvedInput !== undefined ? { input: resolvedInput } : {}),
-        ...(e.output !== undefined ? { output: e.output } : {}),
-        ...(e.durationMs !== undefined ? { durationMs: e.durationMs } : {}),
-        ...(e.toolUseId !== undefined ? { toolUseId: e.toolUseId } : {}),
-      });
-      continue;
-    }
+    if (start && id !== undefined) calls.set(id, { entry: e, start });
+    else if (e.role === 'tool' && !start && !e.text.trim() && e.input === undefined) continue;
     result.push(e);
   }
-  // Unpaired start events: flush at the end
-  for (const e of pending.values()) result.push(e);
   return result;
 }
 
@@ -238,17 +264,17 @@ export async function handleApiSessionEvents(
     // renders. Keep a ring generous enough that a tool `start` is still
     // present when its `end` arrives, and drop everything older.
     const RING = Math.max(limit * 4, 2000);
-    const ring: WatchEntry[] = [];
+    const ring: MappedEntry[] = [];
     let totalRaw = 0;
     let dropped = false;
     for await (const ev of reader.replay(sessionId)) {
-      const mapped = mapWatchEntry(ev as never as Record<string, unknown>);
-      if (!mapped) continue;
-      totalRaw += 1;
-      ring.push(mapped);
-      if (ring.length > RING) {
-        ring.shift();
-        dropped = true;
+      for (const mapped of mapWatchEntries(ev as never as Record<string, unknown>)) {
+        totalRaw += 1;
+        ring.push(mapped);
+        if (ring.length > RING) {
+          ring.shift();
+          dropped = true;
+        }
       }
     }
     // Correlate paired tool call start+end events for rich combined rendering

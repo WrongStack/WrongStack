@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T01:30:13.540Z",
+  "generatedAt": "2026-12-24T01:34:55.292Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7134,
-    "sourceLines": 1454286,
+    "testFiles": 7135,
+    "sourceLines": 1454312,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 392,
-      "testFiles": 496,
+      "testFiles": 497,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 496
+          "testFiles": 497
         }
       ]
     },
@@ -37241,6 +37241,12 @@
       },
       {
         "file": "packages/webui-server/tests/api-session-events-registry-failure.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/api-session-events-tool-calls.test.ts",
         "projects": [
           "root-node"
         ]
