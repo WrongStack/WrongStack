@@ -218,6 +218,28 @@ export function cloneTaskForBoard(
   return task;
 }
 
+/** A parent is done after its children, so a cycle of children can never finish. */
+function assertNoChildCycle(
+  board: KanbanBoard,
+  task: KanbanTask,
+  childTaskIds: readonly string[],
+): void {
+  const added = childTaskIds.filter((id) => !task.childTaskIds?.includes(id));
+  if (added.includes(task.id)) throw new Error('A kanban task cannot be its own child.');
+  const byId = new Map(board.tasks.map((entry) => [entry.id, entry]));
+  const visited = new Set<string>();
+  const pending = [...added];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (id === task.id) {
+      throw new Error(`Adding children ${added.join(', ')} would create a parent/child cycle.`);
+    }
+    if (visited.has(id)) continue;
+    visited.add(id);
+    pending.push(...(byId.get(id)?.childTaskIds ?? []));
+  }
+}
+
 export function applyTaskPatch(
   board: KanbanBoard,
   task: KanbanTask,
@@ -225,6 +247,7 @@ export function applyTaskPatch(
 ): void {
   const now = nowIso();
   const previousColumnId = task.columnId;
+  const previousStatus = task.status;
   const previousChainId = task.chain?.chainId;
   let shouldReorder = false;
   // A park is a verdict about a particular scope of work. Capture the fields
@@ -251,8 +274,12 @@ export function applyTaskPatch(
     const columnId = existingColumnId(board, input.columnId);
     if (!columnId) throw new Error(`Column not found: ${input.columnId}`);
     task.columnId = columnId;
-    if (input.status === undefined) task.status = statusForColumn(columnId);
-    if (previousColumnId !== columnId) shouldReorder = true;
+    // Reordering within a column says nothing about the status: it unblocked
+    // blocked cards and brought archived ones back.
+    if (previousColumnId !== columnId) {
+      if (input.status === undefined) task.status = statusForColumn(columnId);
+      shouldReorder = true;
+    }
   }
   if (input.order !== undefined) {
     task.order = input.order;
@@ -264,7 +291,9 @@ export function applyTaskPatch(
   if (input.type !== undefined) task.type = input.type;
   if (input.status !== undefined) {
     task.status = input.status;
-    if (input.columnId === undefined) {
+    // An unchanged status is no move: `pending` has To Do as its column, so
+    // saving a Backlog card as it was took it there.
+    if (input.columnId === undefined && input.status !== previousStatus) {
       syncTaskColumnForStatus(board, task, previousColumnId);
       shouldReorder = false;
     }
@@ -300,7 +329,9 @@ export function applyTaskPatch(
     else task.parentTaskId = input.parentTaskId;
   }
   if (input.childTaskIds !== undefined) {
-    task.childTaskIds = uniqueStrings(input.childTaskIds);
+    const childTaskIds = uniqueStrings(input.childTaskIds);
+    assertNoChildCycle(board, task, childTaskIds);
+    task.childTaskIds = childTaskIds;
     if (task.childTaskIds.length === 0) delete task.childTaskIds;
   }
   if (input.mergedIntoTaskId !== undefined) {

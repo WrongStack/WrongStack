@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T19:32:49.624Z",
+  "generatedAt": "2026-12-24T19:34:14.309Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7043,
-    "testFiles": 7169,
-    "sourceLines": 1455713,
+    "testFiles": 7170,
+    "sourceLines": 1455759,
     "workspaceEdges": 274,
-    "moduleEdges": 20899,
+    "moduleEdges": 20900,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 112,
-      "testFiles": 141,
+      "testFiles": 142,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 141
+          "testFiles": 142
         }
       ]
     },
@@ -21785,6 +21785,12 @@
       },
       {
         "file": "packages/kanban/tests/task-graph-manual-dependencies.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/task-patch-integrity.test.ts",
         "projects": [
           "root-node"
         ]

@@ -5,7 +5,7 @@ import type {
   RecoverStaleKanbanAssignmentsInput,
   RecoverStaleKanbanAssignmentsResult,
 } from '../types-operations.js';
-import { isAssignmentStale } from './assignment-staleness.js';
+import { isAssignmentStale, isTaskOpenToRecovery } from './assignment-staleness.js';
 import { nowIso } from './basic-helpers.js';
 import { createKanbanEvent, emitKanbanEvent } from './board-events.js';
 import { transitionTask } from './lifecycle/task-transition.js';
@@ -59,6 +59,7 @@ export async function recoverStaleTaskAssignments(
       // `assignment.…` below is `KanbanAgentAssignment | undefined` and the
       // declaration emit fails.
       if (!assignment) continue;
+      if (!isTaskOpenToRecovery(board, task)) continue;
       if (!isAssignmentStale(assignment, checkedAt)) continue;
       const previousColumnId = task.columnId;
       const beforeAssignment = { ...assignment };

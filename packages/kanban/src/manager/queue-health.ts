@@ -15,6 +15,7 @@ import {
   msUntilExpiry,
   nowIso,
 } from './_internal.js';
+import { isTaskOpenToRecovery } from './assignment-staleness.js';
 import { collectBoardsForHealth } from './board-health.js';
 
 import { resolveKindFilter } from './board-kind-filter.js';
@@ -244,10 +245,12 @@ export async function getKanbanQueueHealth(
       if (readyButBlocked || pendingButBlocked) {
         dependencyBlocked.push(result);
       }
-      if (isAssignmentStale(assignment, now)) {
+      const recoverable = isTaskOpenToRecovery(board, task);
+      if (recoverable && isAssignmentStale(assignment, now)) {
         staleAssignments.push(result);
       }
       if (
+        recoverable &&
         assignment &&
         assignment.status === 'running' &&
         assignment.leaseExpiresAt !== undefined &&

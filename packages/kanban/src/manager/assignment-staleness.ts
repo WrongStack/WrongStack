@@ -1,4 +1,4 @@
-import type { KanbanAgentAssignment } from '../types.js';
+import type { KanbanAgentAssignment, KanbanBoard, KanbanTask } from '../types.js';
 
 export const STAMPLESS_ASSIGNMENT_STALE_MS = 10 * 60 * 1000;
 
@@ -29,6 +29,17 @@ export function renewedLeaseExpiry(
   const renewedMs = Date.parse(heartbeatAt) + lengthMs;
   if (!Number.isFinite(renewedMs) || lengthMs <= 0 || renewedMs <= expiresMs) return undefined;
   return new Date(renewedMs).toISOString();
+}
+
+/**
+ * Whether an expired assignment may put this card back to work. An archived or
+ * merged card has left the board, and Done on a managed board is an accepted
+ * contract: a leftover `running` assignment there is no work to recover. On
+ * other boards an active assignment outranks the status, as in reconciliation.
+ */
+export function isTaskOpenToRecovery(board: KanbanBoard, task: KanbanTask): boolean {
+  if (task.status === 'archived' || task.mergedIntoTaskId) return false;
+  return board.lifecycle?.mode !== 'managed' || task.status !== 'completed';
 }
 
 /** Shared by recovery, claiming and queue classification; timestamps are instants. */

@@ -14,6 +14,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { mutateBoard } from '../../src/storage.js';
 import type { KanbanCheck, KanbanVerificationCheckResult } from '../../src/types.js';
 import type { VerificationContext } from '../../src/verification/verification-context.js';
 import type { VerifierPlugin } from '../../src/verification/verifier-plugin.js';
@@ -312,14 +313,22 @@ describe('verifyTaskCompletion', () => {
   it('rejects a cyclic parent/child task graph instead of recursing forever', async () => {
     const root = await mkdtemp(join(tmpdir(), 'kanban-verify-cycle-'));
     roots.push(root);
-    const { createBoard, addTask, updateTask } = await import('../helpers/session-manager.js');
+    const { createBoard, addTask } = await import('../helpers/session-manager.js');
 
     const board = await createBoard(root, { title: 'Test' });
     const a = await addTask(root, board.id, { title: 'A', atomic: true });
     const b = await addTask(root, board.id, { title: 'B', atomic: true });
     if (!a || !b) throw new Error('Failed to add tasks');
-    await updateTask(root, board.id, a.task.id, { childTaskIds: [b.task.id] });
-    await updateTask(root, board.id, b.task.id, { childTaskIds: [a.task.id] });
+    // Card edits refuse a cycle; a board written before they did can hold one.
+    await mutateBoard(root, board.id, (stored) => {
+      for (const [parent, child] of [
+        [a.task.id, b.task.id],
+        [b.task.id, a.task.id],
+      ]) {
+        stored.tasks.find((entry) => entry.id === parent)!.childTaskIds = [child!];
+      }
+      return true;
+    });
 
     const registry = new VerifierRegistry().register(new FakePassPlugin());
     await expect(

@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The suggested Amp install includes the `amp-acp` command.
 - The Connections panel fits an 80-column terminal, with its header and the restart prompt visible.
 - Memory search finds text inside a word, and Chinese and Japanese text anywhere in a sentence. It only found the start of a word.
+- Kanban `git_diff` and file checks work in a project whose git ignores an existing `.temp_files` folder. They could never pass there.
+- Reordering a Kanban card within its column keeps its status. It unblocked blocked cards and brought archived ones back. Saving a Backlog card unchanged no longer moves it to To Do.
+- Recovering stale Kanban assignments leaves accepted cards on managed boards and archived cards alone. It erased the completion date and the result.
+- A Kanban card cannot become its own child, directly or through its children. Such a card could never be done.
 
 ## [1.8.24] — 2026-12-24
 
