@@ -3,6 +3,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parsePythonTree } from '../../codebase/src/py-tree-parser.js';
 import {
   maskGoNonCode,
   parseSymbols as parseGo,
@@ -281,5 +282,76 @@ describe('python toolchain parser', () => {
         /^ws-(?:go|py)-parse-[A-Za-z0-9]{6}$/,
       );
     }
+  });
+});
+
+describe('python without a runtime', () => {
+  const SOURCE = [
+    'from . import util',
+    'import os.path as p',
+    '',
+    'LIMIT: int = 3',
+    'a = b = 1',
+    '',
+    'class Store(Base, Generic[T], metaclass=Meta):',
+    '    """',
+    '    Keeps things.',
+    '    """',
+    '    size: int',
+    '    __secret = 1',
+    '    if LIMIT:',
+    '        def get(self, key, /, default=None, *, strict: bool = False, **kw) -> dict[str, int]:',
+    '            hidden = os.getenv(key); return util.load(util.load(key))',
+    '    @functools.cached_property',
+    '    def total(self): return len(self)',
+    '    @x.setter',
+    '    async def y(self, *values): ...',
+    '',
+    'def main(): pass',
+    '',
+  ].join('\n');
+
+  it('indexes methods, docstrings and references', async () => {
+    const parsed = await parsePythonTree('C:\\pkg\\store.py', SOURCE);
+    expect(parsed?.symbols.map((s) => [s.kind, s.scope, s.signature, s.docComment])).toEqual([
+      ['const', 'store', 'LIMIT: int = ...', ''],
+      ['var', 'store', 'a = ...', ''],
+      ['var', 'store', 'b = ...', ''],
+      ['class', 'store.Store', 'class Store(Base, Generic): ...', 'Keeps things.'],
+      ['var', 'store.Store', 'size: int', ''],
+      ['method', 'store.Store.get', 'def get(self, key, default, *, strict, **kw) -> dict', ''],
+      ['property', 'store.Store.total', 'def total(self)', ''],
+      ['property', 'store.Store.y', 'async def y(self, *values)', ''],
+      ['function', 'store.main', 'def main()', ''],
+    ]);
+    const refs = parsed?.refs?.map((ref) => `${ref.callType}:${ref.module ?? ''}:${ref.toName}`);
+    expect(refs).toEqual(
+      expect.arrayContaining([
+        'import:.:util',
+        'import:os.path:path',
+        'inherit::Base',
+        'inherit::Generic',
+        'call::getenv',
+      ]),
+    );
+    expect(refs?.filter((ref) => ref === 'call::load')).toHaveLength(1);
+  });
+
+  it('keeps the declarations around a syntax error', async () => {
+    const parsed = await parsePythonTree(
+      'm.py',
+      'def ok(): pass\n\nx = = 1\n\ndef after(): pass\n',
+    );
+    expect(parsed?.symbols.map((s) => s.name)).toEqual(expect.arrayContaining(['ok', 'after']));
+  });
+
+  it("agrees with Python's own parser", async (ctx) => {
+    if (!(await resolvePythonBinary())) return ctx.skip();
+    const native = await parsePy({ file: 'store.py', content: SOURCE, lang: 'py' });
+    const fallback = await parsePythonTree('store.py', SOURCE);
+    expect(view(fallback?.symbols ?? [])).toEqual(view(native.symbols));
+    const keys = (refs: typeof native.refs) =>
+      refs?.map((ref) => `${ref.callType}:${ref.module ?? ''}:${ref.toName}:${ref.line}`).sort();
+    expect(keys(fallback?.refs)).toEqual(keys(native.refs));
   });
 });

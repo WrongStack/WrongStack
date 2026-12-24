@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Code search finds the methods, docstrings and references in Python files when Python is not installed. It listed top-level names only.
 - Code search has doc comments and complete signatures for Go files when Go is not installed or too slow to answer.
 - `/techstack` names the advisories of a vulnerable package, with their real severity. Every one was reported as "high" without a name.
 - `/techstack` says so when security advisories could not be checked. Such packages looked clean.

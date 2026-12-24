@@ -153,6 +153,9 @@ const GO_OPT_IN = 'WRONGSTACK_USE_TS_GO';
 const PY_OPT_IN = 'WRONGSTACK_USE_TS_PY';
 const RS_OPT_IN = 'WRONGSTACK_USE_TS_RS';
 
+/** Grammars that stand in when a language's own toolchain does not answer. */
+const FALLBACK_GRAMMAR: Partial<Record<SymbolLang, string>> = { py: 'python' };
+
 function optInEnabled(env: string): boolean {
   return process.env[env] === '1' || process.env[env] === 'true';
 }
@@ -198,7 +201,7 @@ async function loadLanguage(lang: SymbolLang): Promise<CachedLanguage> {
   if (existing) return existing;
 
   const promise = (async (): Promise<CachedLanguage> => {
-    const grammarName = resolveGrammarName(lang);
+    const grammarName = resolveGrammarName(lang) ?? FALLBACK_GRAMMAR[lang];
     if (!grammarName) {
       throw new PermanentGrammarError(`tree-sitter: no grammar registered for lang "${lang}"`);
     }
@@ -308,6 +311,33 @@ export async function parseSymbols(opts: {
     // pathological input — returns empty so the dispatch can fall through
     // to the regex extractor.
     return { file, lang, symbols: [], mtimeMs: Date.now() };
+  }
+}
+
+/**
+ * Run `read` over the syntax tree of `content`, with the cached grammar.
+ * Undefined when the grammar cannot be loaded or the source cannot be parsed.
+ */
+export async function withFallbackTree<T>(
+  lang: SymbolLang,
+  content: string,
+  read: (root: import('web-tree-sitter').Node) => T,
+): Promise<T | undefined> {
+  try {
+    const { Parser } = await getRuntime();
+    const cached = await loadLanguage(lang);
+    const parser = new Parser();
+    let tree: import('web-tree-sitter').Tree | null = null;
+    try {
+      parser.setLanguage(cached.Language);
+      tree = parser.parse(content);
+      return tree ? read(tree.rootNode) : undefined;
+    } finally {
+      tree?.delete();
+      parser.delete();
+    }
+  } catch {
+    return undefined;
   }
 }
 

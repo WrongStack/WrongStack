@@ -24,8 +24,8 @@ import {
 
 /**
  * Prefer Python's `ast` when a runtime is available. When Python is missing
- * or the spawn fails, fall back to the generic regex extractor so `.py` files
- * still enter the index instead of being silently empty.
+ * or the spawn fails, read the file with the bundled grammar, and with the
+ * generic regex extractor when that cannot be loaded either.
  *
  * Syntax errors from a working Python still return zero symbols (ast cannot
  * recover) — that is intentional correctness, not a gap in coverage.
@@ -44,7 +44,8 @@ export async function parseSymbols(opts: {
   } catch {
     /* fall through to generic */
   }
-  return parseGeneric({ file, content, lang: lang === 'py' ? 'py' : lang });
+  const { parsePythonTree } = await import('./py-tree-parser.js');
+  return (await parsePythonTree(file, content)) ?? parseGeneric({ file, content, lang });
 }
 
 export { detectLang } from './languages.js';

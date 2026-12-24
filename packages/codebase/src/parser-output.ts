@@ -198,7 +198,7 @@ export function parseParserBatchOutput(stdout: string, lang: SymbolLang): BatchF
  * Python statement can produce several identical AST nodes (chained calls,
  * grouped imports) and each would otherwise add weight to the same graph edge.
  */
-function dedupeRefs(refs: Ref[]): Ref[] {
+export function dedupeRefs(refs: Ref[]): Ref[] {
   const seen = new Set<string>();
   return refs.filter((ref) => {
     const key = `${ref.toName}:${ref.callType}:${ref.line}:${ref.module ?? ''}`;

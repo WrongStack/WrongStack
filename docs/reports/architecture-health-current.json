@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T21:18:32.405Z",
+  "generatedAt": "2026-12-24T21:26:02.397Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7044,
+    "sourceFiles": 7045,
     "testFiles": 7173,
-    "sourceLines": 1456076,
+    "sourceLines": 1456378,
     "workspaceEdges": 274,
-    "moduleEdges": 20904,
+    "moduleEdges": 20908,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -313,7 +313,7 @@
     {
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
-      "sourceFiles": 116,
+      "sourceFiles": 117,
       "testFiles": 35,
       "workspaceDependencies": [
         "@wrongstack/core",
