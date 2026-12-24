@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:25:59.720Z",
+  "generatedAt": "2026-12-24T03:28:23.032Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7040,
-    "testFiles": 7153,
-    "sourceLines": 1454851,
+    "testFiles": 7154,
+    "sourceLines": 1454868,
     "workspaceEdges": 274,
     "moduleEdges": 20886,
     "nonCommandSlashImports": 0,
@@ -560,7 +560,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 207,
-      "testFiles": 126,
+      "testFiles": 127,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -577,7 +577,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 126
+          "testFiles": 127
         }
       ]
     },
@@ -20453,6 +20453,12 @@
       },
       {
         "file": "packages/hq-next/tests/vault-model.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/vault-signin-ended.test.tsx",
         "projects": [
           "root-node"
         ]

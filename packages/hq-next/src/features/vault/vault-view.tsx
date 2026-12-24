@@ -125,13 +125,10 @@ export function VaultView(): ReactNode {
   useEffect(() => {
     if (!wantCatalog || catalog !== null) return;
     let live = true;
+    setCatalogError(null);
     fetchVaultCatalog()
       .then((result) => live && setCatalog(result.providers))
-      .catch((cause) => {
-        if (!live) return;
-        setCatalog([]);
-        setCatalogError(errorText(cause));
-      });
+      .catch((cause) => live && setCatalogError(errorText(cause)));
     return () => {
       live = false;
     };

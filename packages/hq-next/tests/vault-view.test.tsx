@@ -864,6 +864,38 @@ describe('Provider vault', () => {
     expect(fetchHq.mock.calls.filter(([path]) => path === '/api/vault/status')).toHaveLength(2);
   });
 
+  it('loads the catalog again after a failure when its tab is reopened', async () => {
+    let online = false;
+    fetchHq.mockImplementation(async (path) => {
+      if (path === '/api/vault/catalog') {
+        if (!online) return Response.json({ error: 'HQ is restarting' }, { status: 503 });
+        return Response.json({
+          providers: [
+            {
+              id: 'relay',
+              name: 'Relay',
+              family: 'openai-compatible',
+              apiBase: 'https://relay.example.test',
+              envVars: [],
+              models: [],
+            },
+          ],
+        });
+      }
+      return vaultRead(path, unlocked(), profile);
+    });
+    render(<VaultView />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Add provider' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('HQ is restarting');
+    expect(screen.queryByText(/No provider matches/)).toBeNull();
+
+    online = true;
+    fireEvent.click(screen.getByRole('tab', { name: /^Saved/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Add provider' }));
+    expect(await screen.findByRole('button', { name: 'Add Relay' })).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('loads the catalog on demand and keeps a locked vault read-only while searching it', async () => {
     const status: VaultStatus = {
       state: 'unsealed',

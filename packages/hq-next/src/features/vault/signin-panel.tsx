@@ -10,6 +10,7 @@
  * loopback callback cannot be reached, so the redirected URL is pasted here.
  */
 import { CopyButton } from '@hq/components/hq/primitives';
+import { HqHttpError } from '@hq/data/api';
 import {
   cancelVaultSignIn,
   fetchVaultSignIn,
@@ -29,6 +30,23 @@ import { field, label, MessageLine, primaryButton, smallButton, useVaultAction }
 
 /** Sign-ins of a personal subscription, where sharing across machines is a terms question. */
 const PERSONAL_PLANS = new Set(['chatgpt', 'copilot', 'chatgpt-api']);
+
+/**
+ * HQ answers 404 for an attempt it no longer holds: it expired, or HQ restarted.
+ * That sign-in is over, so it is shown as failed instead of waiting on.
+ */
+async function orEnded(attempt: VaultSignIn, answer: Promise<VaultSignIn>): Promise<VaultSignIn> {
+  try {
+    return await answer;
+  } catch (error) {
+    if (!(error instanceof HqHttpError) || error.status !== 404) throw error;
+    return {
+      ...attempt,
+      phase: 'error',
+      message: 'This sign-in expired or HQ restarted. Close it and start a new one.',
+    };
+  }
+}
 
 export function SignInPanel({
   strategies,
@@ -173,7 +191,7 @@ function SignInFlow({
     if (!waiting || attempt === null) return;
     let active = true;
     const timer = window.setInterval(() => {
-      void fetchVaultSignIn(attempt.attemptId)
+      void orEnded(attempt, fetchVaultSignIn(attempt.attemptId))
         .then((response) => {
           if (active) setAttempt((current) => (current === attempt ? response : current));
         })
@@ -318,7 +336,9 @@ function SignInFlow({
               event.preventDefault();
               if (pasted.trim() === '') return;
               void run(async () => {
-                setAttempt(await sendVaultSignInCode(attempt.attemptId, pasted.trim()));
+                setAttempt(
+                  await orEnded(attempt, sendVaultSignInCode(attempt.attemptId, pasted.trim())),
+                );
                 setPasted('');
               });
             }}
@@ -367,7 +387,7 @@ function SignInFlow({
             className={smallButton}
             onClick={() =>
               void run(async () => {
-                setAttempt(await cancelVaultSignIn(attempt.attemptId));
+                setAttempt(await orEnded(attempt, cancelVaultSignIn(attempt.attemptId)));
               })
             }
           >
