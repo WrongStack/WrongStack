@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Logger, Tool } from '@wrongstack/contracts/types';
 import { createSandboxMcpGate } from '@wrongstack/core/sandbox';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import type { MCPClient } from './client.js';
 import type { MCPTool, ToolCallResult } from './contracts.js';
 import { MODERN_PROTOCOL_VERSION } from './modern-protocol.js';
@@ -40,6 +41,7 @@ export class MCPTaskRecovery {
   private contextProvider?: (() => AgentContext | undefined) | undefined;
   private ticking = false;
   private closed = false;
+  private journalFailed = false;
   constructor(
     directory: string,
     private readonly host: RecoveryHost,
@@ -67,8 +69,18 @@ export class MCPTaskRecovery {
         if (!sameTaskOwner(job.owner, taskOwner(job.context))) job.pause.abort();
       const context = this.contextProvider?.();
       if (context && !context.signal.aborted)
-        void this.recover(context).catch(() =>
-          this.host.log.warn('MCP task recovery journal is unavailable'),
+        void this.recover(context).then(
+          () => {
+            this.journalFailed = false;
+          },
+          (error: unknown) => {
+            // Asked again every few seconds: report an outage once, with its cause.
+            if (this.journalFailed) return;
+            this.journalFailed = true;
+            this.host.log.warn(
+              `MCP task recovery journal is unavailable: ${toErrorMessage(error)}`,
+            );
+          },
         );
     } catch {
       this.host.log.warn('MCP task recovery context is unavailable');
@@ -88,6 +100,7 @@ export class MCPTaskRecovery {
     const owner = taskOwner(context);
     if (this.closed || !owner) throw new Error('MCP task observation unavailable');
     // Validate the directory and journal before attaching a filesystem watcher.
+    await this.journal.prepare();
     await this.journal.list(owner);
     if (this.closed || !sameTaskOwner(owner, taskOwner(context)))
       throw new Error('MCP task owner changed');

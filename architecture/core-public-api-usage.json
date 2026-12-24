@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1096,
+      "files": 1098,
       "typeOnly": 81,
-      "runtimeOrMixed": 1050
+      "runtimeOrMixed": 1052
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16331,6 +16331,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/mcp/src/task-recovery.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/mcp/src/token-store.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -16356,6 +16362,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/mcp/tests/mcp-schema.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/mcp/tests/task-journal-idle-read.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

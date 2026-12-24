@@ -169,7 +169,9 @@ export async function startProjectSyncRunner(input: {
       .writeFile(
         path.join(dir, RUNNER_STATUS),
         JSON.stringify({ running: true, pid: child.pid, startedAt }),
-        { flag: 'wx', mode: 0o600 },
+        // This process owns the lock, so a file already here is what a crashed
+        // owner left: keeping it reported the new runner as stopped.
+        { mode: 0o600 },
       )
       .catch(() => undefined);
     logger?.info(`Project sync runner started (pid ${child.pid ?? '?'})`);

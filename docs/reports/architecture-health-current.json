@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T02:42:58.728Z",
+  "generatedAt": "2026-12-24T02:47:24.628Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7038,
-    "testFiles": 7139,
-    "sourceLines": 1454494,
+    "testFiles": 7140,
+    "sourceLines": 1454521,
     "workspaceEdges": 274,
     "moduleEdges": 20878,
     "nonCommandSlashImports": 0,
@@ -677,7 +677,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 79,
-      "testFiles": 147,
+      "testFiles": 148,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 147
+          "testFiles": 148
         }
       ]
     },
@@ -22793,6 +22793,12 @@
       },
       {
         "file": "packages/mcp/tests/task-journal-conversation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/task-journal-idle-read.test.ts",
         "projects": [
           "root-node"
         ]

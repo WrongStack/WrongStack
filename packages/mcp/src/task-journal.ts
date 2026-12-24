@@ -71,35 +71,47 @@ export class MCPTaskJournal {
       throw error;
     }
   }
-  private async locked<T>(write: boolean, run: (journal: Journal) => T | Promise<T>): Promise<T> {
+  /** Create the directory a watcher attaches to, or refuse an unsafe one. */
+  async prepare(): Promise<void> {
     await fs.mkdir(this.directory, { recursive: true, mode: 0o700 });
+    await this.assertSafeDirectory();
+  }
+  private async assertSafeDirectory(): Promise<void> {
     const stat = await fs.lstat(this.directory);
     if (!stat.isDirectory() || stat.isSymbolicLink())
       throw new Error('Unsafe MCP task journal directory');
+  }
+  private async locked<T>(run: (journal: Journal) => T | Promise<T>): Promise<T> {
+    await this.prepare();
     const result = await withFileLock(this.file, async () => {
       const journal = await this.read(),
         result = await run(journal);
-      if (write) {
-        const text = JSON.stringify(journal) + '\n';
-        if (Buffer.byteLength(text) > MAX_BYTES)
-          throw new Error('MCP task journal exceeds size limit');
-        await atomicWrite(this.file, text, { mode: 0o600 });
-      }
+      const text = JSON.stringify(journal) + '\n';
+      if (Buffer.byteLength(text) > MAX_BYTES)
+        throw new Error('MCP task journal exceeds size limit');
+      await atomicWrite(this.file, text, { mode: 0o600 });
       return structuredClone(result);
     });
-    if (write) {
-      try {
-        this.changed?.();
-      } catch {
-        /* Observation is best effort. */
-      }
+    try {
+      this.changed?.();
+    } catch {
+      /* Observation is best effort. */
     }
     return result;
   }
+  /**
+   * Lock-free: writers replace the file as a whole, so a read sees one complete
+   * version. Every session asks every few seconds, mostly with no journal at
+   * all; taking the lock for that failed whenever the disk was busy.
+   */
   async list(owner: MCPTaskOwner): Promise<MCPTaskReceipt[]> {
-    return this.locked(false, (j) =>
-      j.entries.filter((e) => sameTaskOwner(owner, e)).map(publicReceipt),
-    );
+    try {
+      await this.assertSafeDirectory();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
+    }
+    return (await this.read()).entries.filter((e) => sameTaskOwner(owner, e)).map(publicReceipt);
   }
   async create(
     owner: MCPTaskOwner,
@@ -109,7 +121,7 @@ export class MCPTaskJournal {
     task: MCPTask,
     token: string,
   ): Promise<MCPTaskReceipt> {
-    return this.locked(true, (j) => {
+    return this.locked((j) => {
       const prior = j.entries.find((e) => e.binding === binding && e.taskId === task.taskId);
       if (prior) {
         if (
@@ -150,7 +162,7 @@ export class MCPTaskJournal {
     binding: string,
     token: string,
   ): Promise<MCPTaskReceipt | undefined> {
-    return this.locked(true, (j) => {
+    return this.locked((j) => {
       const e = j.entries.find(
         (item) => item.id === id && item.binding === binding && sameTaskOwner(owner, item),
       );
@@ -170,7 +182,7 @@ export class MCPTaskJournal {
       retryAfter?: number;
     } = {},
   ): Promise<void> {
-    await this.locked(true, (j) => {
+    await this.locked((j) => {
       const e = j.entries.find((item) => item.id === id);
       if (!e?.lease || e.lease.token !== token || e.lease.until <= Date.now())
         throw new Error('MCP task observer lease lost');
@@ -189,7 +201,7 @@ export class MCPTaskJournal {
     });
   }
   async release(id: string, token: string): Promise<void> {
-    await this.locked(true, (j) => {
+    await this.locked((j) => {
       const e = j.entries.find((item) => item.id === id);
       if (e?.lease?.token === token) delete e.lease;
     });

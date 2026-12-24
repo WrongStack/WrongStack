@@ -142,12 +142,23 @@ describe('project sync runner ownership', () => {
       await fs.mkdir(dir, { recursive: true, mode: 0o700 });
       // A stale lock from a pid that no longer exists must be taken over.
       await fs.writeFile(lockPath(root), JSON.stringify({ pid: 2147483000 }), 'utf8');
+      // So must the status the dead owner left behind (F3404).
+      await fs.writeFile(
+        statusPath(root),
+        JSON.stringify({ running: true, pid: 2147483000, startedAt: 'long ago' }),
+        'utf8',
+      );
       const first = await startProjectSyncRunner({
         projectRoot: root,
         env: env0.env,
         scriptPath: fixture,
+        now: () => new Date(0),
       });
       expect(first?.owned).toBe(true);
+      expect(JSON.parse(await fs.readFile(statusPath(root), 'utf8'))).toMatchObject({
+        running: true,
+        startedAt: '1970-01-01T00:00:00.000Z',
+      });
       first?.stop();
       // stop() releases the lock asynchronously; wait for it before staging
       // the live-owner lock, or the async unlink would delete the guard's lock.
