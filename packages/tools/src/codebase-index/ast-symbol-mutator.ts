@@ -4,6 +4,7 @@ import type * as TS from '@typescript/typescript6';
 import { atomicWrite } from '@wrongstack/core/utils';
 import { isBinaryBuffer, isValidUtf8 } from '../_util.js';
 import { type InvariantViolation, polyglotInvariantEngine } from './ast-invariant-engine.js';
+import { bodyOf, NON_DECLARATION_TYPES } from './ast-symbol-reader.js';
 import { enqueueReindex } from './background-indexer.js';
 import { detectLang } from './languages.js';
 import type { SymbolLang } from './schema.js';
@@ -400,32 +401,6 @@ async function mutateTsSymbol(
   };
 }
 
-/**
- * Node types that carry a `name`/`declarator` field without being a
- * replaceable declaration: parameters, call arguments (`f(name=1)`), struct
- * fields, and the inner `*_declarator` of a C definition (which would
- * otherwise duplicate its own `function_definition`).
- */
-const NON_DECLARATION_TYPES = /parameter|argument|declarator$|^field_declaration$|^field$/;
-
-const TREE_SITTER_BODY_TYPES = [
-  'compound_statement',
-  'statement_block',
-  'block',
-  'function_body',
-  'body_statement',
-  'code_block',
-  'do_block',
-];
-
-function bodyOf(node: import('web-tree-sitter').Node): import('web-tree-sitter').Node | null {
-  return (
-    node.childForFieldName('body') ??
-    node.children.find((c) => c !== null && TREE_SITTER_BODY_TYPES.includes(c.type)) ??
-    null
-  );
-}
-
 /** Indent unit used inside an existing brace body (tab for Go when undetectable). */
 function indentUnit(bodyText: string, declIndent: string, lang: SymbolLang): string {
   for (const line of bodyText.split('\n').slice(1)) {
@@ -450,7 +425,11 @@ async function mutateTreeSitterSymbol(
   target: 'body' | 'full' = 'body',
 ): Promise<MutateSymbolResult | null> {
   const parsed = await parseTreeSitterAst({ content, lang });
-  if (!parsed) return null;
+  if (!parsed) {
+    throw new Error(
+      `codebase-ast-replace has no parser for ${lang} files ('${symbolName}'); use the edit tool.`,
+    );
+  }
 
   const { tree, parser } = parsed;
   type TsNode = import('web-tree-sitter').Node;
@@ -537,6 +516,14 @@ async function mutateTreeSitterSymbol(
     }
 
     const replaceTarget: TsNode = target === 'full' ? match.node : (match.body as TsNode);
+    // Kotlin `fun f() = expr`: the grammar would accept bare statements after the
+    // header as top-level code, so the new body must say which form it is.
+    const isExpressionBody = target === 'body' && lang === 'kotlin' && match.body?.text[0] === '=';
+    if (isExpressionBody && !/^[={]/.test(newBody.trim())) {
+      throw new Error(
+        `'${match.qualified}' (L${match.line}) has an expression body. Pass newBody as "= expression" or "{ … }".`,
+      );
+    }
     const startPos = replaceTarget.startIndex;
     const endPos = replaceTarget.endIndex;
 
@@ -548,7 +535,9 @@ async function mutateTreeSitterSymbol(
       const declIndent = indentAt(content, match.node.startIndex);
       const lineStart = content.lastIndexOf('\n', startPos - 1) + 1;
       const lead = content.slice(lineStart, startPos);
-      if (replaceTarget.text.startsWith('{')) {
+      if (isExpressionBody) {
+        // Taken as written: it brings its own "=" or braces.
+      } else if (replaceTarget.text.startsWith('{')) {
         // Brace-delimited body: the replacement must stay a block, indented one
         // level below the declaration in the file's own indent unit.
         if (!formattedReplacement.startsWith('{')) {

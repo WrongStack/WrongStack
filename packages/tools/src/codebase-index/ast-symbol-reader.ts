@@ -263,19 +263,26 @@ async function readTsSymbol(
   };
 }
 
-const NON_DECLARATION_TYPES = /parameter|argument|declarator$|^field_declaration$|^field$/;
+/**
+ * Node types that carry a `name`/`declarator` field without being a
+ * declaration of their own: parameters, call arguments (`f(name=1)`), struct
+ * fields, and the inner `*_declarator` of a C definition (which would
+ * otherwise duplicate its own `function_definition`).
+ */
+export const NON_DECLARATION_TYPES = /parameter|argument|declarator$|^field_declaration$|^field$/;
 
 const TREE_SITTER_BODY_TYPES = [
   'compound_statement',
   'statement_block',
   'block',
   'function_body',
+  'class_body',
   'body_statement',
   'code_block',
   'do_block',
 ];
 
-function bodyOf(node: import('web-tree-sitter').Node): import('web-tree-sitter').Node | null {
+export function bodyOf(node: import('web-tree-sitter').Node): import('web-tree-sitter').Node | null {
   return (
     node.childForFieldName('body') ??
     node.children.find((c) => c !== null && TREE_SITTER_BODY_TYPES.includes(c.type)) ??
@@ -303,7 +310,11 @@ async function readTreeSitterSymbol(
   opts: { includeDocs?: boolean | undefined; target?: 'full' | 'body' | undefined },
 ): Promise<ReadSymbolResult | null> {
   const parsed = await parseTreeSitterAst({ content, lang });
-  if (!parsed) return null;
+  if (!parsed) {
+    throw new Error(
+      `codebase-read-symbol has no parser for ${lang} files ('${relPath}'); use the read tool.`,
+    );
+  }
 
   const { tree, parser } = parsed;
   type TsNode = import('web-tree-sitter').Node;

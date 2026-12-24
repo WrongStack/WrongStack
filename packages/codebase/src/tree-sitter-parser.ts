@@ -372,13 +372,30 @@ export async function parseTreeSitterAst(opts: { content: string; lang: SymbolLa
  * `identifier`); comparing or reporting the OUTER declarator's text yields
  * `add(int a, int b)` instead of `add`.
  */
+const KOTLIN_NAMED = new Set([
+  'class_declaration',
+  'object_declaration',
+  'function_declaration',
+  'property_declaration',
+  'type_alias',
+]);
+
+/** The Kotlin grammar has no `name` field: the name is a direct identifier child. */
+function kotlinDeclarationName(node: import('web-tree-sitter').Node): string | undefined {
+  if (!KOTLIN_NAMED.has(node.type)) return undefined;
+  const children = node.namedChildren;
+  const holder =
+    children.find((child) => child?.type === 'variable_declaration')?.namedChildren ?? children;
+  return holder.find((child) => child && /^(?:type|simple)_identifier$/.test(child.type))?.text;
+}
+
 export function treeSitterDeclarationName(
   node: import('web-tree-sitter').Node,
 ): string | undefined {
   const named = node.childForFieldName('name');
   if (named) return named.text;
   let declarator: import('web-tree-sitter').Node | null = node.childForFieldName('declarator');
-  if (!declarator) return undefined;
+  if (!declarator) return kotlinDeclarationName(node);
   for (;;) {
     const inner: import('web-tree-sitter').Node | null = declarator.childForFieldName('declarator');
     if (!inner) break;

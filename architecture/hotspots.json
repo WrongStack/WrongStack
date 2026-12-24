@@ -262,10 +262,6 @@
       "lines": 701,
       "relativeImports": 12
     },
-    "packages/tools/src/codebase-index/ast-symbol-mutator.ts": {
-      "lines": 703,
-      "relativeImports": 6
-    },
     "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts": {
       "lines": 742,
       "relativeImports": 10

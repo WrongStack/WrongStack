@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:53:07.755Z",
+  "generatedAt": "2026-12-24T03:56:20.221Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7041,
-    "testFiles": 7161,
-    "sourceLines": 1455179,
+    "testFiles": 7162,
+    "sourceLines": 1455196,
     "workspaceEdges": 274,
-    "moduleEdges": 20889,
+    "moduleEdges": 20890,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 430,
+      "testFiles": 431,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 430
+          "testFiles": 431
         }
       ]
     },
@@ -32206,6 +32206,12 @@
         ]
       },
       {
+        "file": "packages/tools/tests/kotlin-symbols.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tools/tests/language-diagnostics.test.ts",
         "projects": [
           "root-node"
@@ -46141,11 +46147,6 @@
       "file": "packages/tools/src/bash-stream.ts",
       "lines": 701,
       "relativeImports": 12
-    },
-    {
-      "file": "packages/tools/src/codebase-index/ast-symbol-mutator.ts",
-      "lines": 703,
-      "relativeImports": 6
     },
     {
       "file": "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts",
