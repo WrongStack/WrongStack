@@ -60,6 +60,8 @@ export interface AutomationJobInput {
               draft?: boolean | undefined;
               conclusion?: string | undefined;
               excludeBots?: boolean | undefined;
+              /** Comments and reviews by people without repository access also start runs. */
+              anyCommenter?: boolean | undefined;
             }
           | undefined;
       }
@@ -193,7 +195,10 @@ export async function automationRequest<T>(
 ): Promise<T> {
   const cleanRoute = route.replace(/^\/+/, '');
   const queryAt = cleanRoute.indexOf('?');
-  const routePath = (queryAt === -1 ? cleanRoute : cleanRoute.slice(0, queryAt)).replace(/\/+$/, '');
+  const routePath = (queryAt === -1 ? cleanRoute : cleanRoute.slice(0, queryAt)).replace(
+    /\/+$/,
+    '',
+  );
   const resource = `/api/automation/${cleanRoute}${sessionId ? `${cleanRoute.includes('?') ? '&' : '?'}sessionId=${encodeURIComponent(sessionId)}` : ''}`;
   const response = await fetch(resource, {
     method,

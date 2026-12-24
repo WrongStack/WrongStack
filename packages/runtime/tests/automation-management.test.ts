@@ -397,7 +397,7 @@ describe('GitHub conditions and launch plans', () => {
     repository: { full_name: 'fixture/repo' },
     action: 'created',
     issue: { number: 1, labels: [{ name: 'agent' }] },
-    comment: { body: '@wrongstack investigate' },
+    comment: { body: '@wrongstack investigate', author_association: 'MEMBER' },
     sender: { type: 'User', login: 'tester' },
   };
   it('explains each unmet condition and preserves unconditional legacy triggers', () => {
@@ -439,7 +439,9 @@ describe('GitHub conditions and launch plans', () => {
         { TEST_KEY: 'fixture-secret' },
       );
     };
-    expect(await send({ ...payload, comment: { body: 'unrelated' } }, 'ignored')).toBeNull();
+    expect(
+      await send({ ...payload, comment: { ...payload.comment, body: 'unrelated' } }, 'ignored'),
+    ).toBeNull();
     const run = await send(payload, 'accepted');
     expect(run).not.toBeNull();
     expect((await send(payload, 'accepted'))!.id).toBe(run!.id);

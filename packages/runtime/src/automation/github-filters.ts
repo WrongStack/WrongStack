@@ -5,16 +5,25 @@ export interface GitHubFilters {
   draft?: boolean | undefined;
   conclusion?: string | undefined;
   excludeBots?: boolean | undefined;
+  /**
+   * Let anyone's comment or review start a run. Without it only the repository's
+   * owner, members and collaborators can: on a public repository everybody else
+   * can comment too, and the comment becomes part of the agent's task.
+   */
+  anyCommenter?: boolean | undefined;
 }
+
+const TRUSTED_ASSOCIATIONS: readonly unknown[] = ['OWNER', 'MEMBER', 'COLLABORATOR'];
+const BOOLEAN_FILTERS = ['draft', 'excludeBots', 'anyCommenter'];
 
 export function validateGitHubFilters(filters: GitHubFilters): void {
   if (!filters || typeof filters !== 'object' || Array.isArray(filters))
     throw new Error('Invalid GitHub filters');
   for (const [key, value] of Object.entries(filters)) {
-    if (!['draft', 'excludeBots', 'mention', 'label', 'branch', 'conclusion'].includes(key))
+    if (![...BOOLEAN_FILTERS, 'mention', 'label', 'branch', 'conclusion'].includes(key))
       throw new Error('Unknown GitHub filter');
     if (value === undefined) continue;
-    if (key === 'draft' || key === 'excludeBots') {
+    if (BOOLEAN_FILTERS.includes(key)) {
       if (typeof value !== 'boolean') throw new Error(`Invalid GitHub ${key} filter`);
     } else if (['mention', 'label', 'branch', 'conclusion'].includes(key)) {
       if (
@@ -41,13 +50,20 @@ export function evaluateGitHubFilters(
 ): { matches: boolean; reasons: string[] } {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload))
     throw new Error('Invalid GitHub event');
-  if (!filters) return { matches: true, reasons: [] };
-  validateGitHubFilters(filters);
   const data = record(payload);
+  const reasons: string[] = [];
+  const authored = data['comment'] ?? data['review'];
+  if (
+    authored !== undefined &&
+    filters?.anyCommenter !== true &&
+    !TRUSTED_ASSOCIATIONS.includes(record(authored)['author_association'])
+  )
+    reasons.push('commenter');
+  if (!filters) return { matches: reasons.length === 0, reasons };
+  validateGitHubFilters(filters);
   const issue = record(data['pull_request'] ?? data['issue']);
   const comment = record(data['comment']);
   const check = record(data['check_run'] ?? data['check_suite']);
-  const reasons: string[] = [];
   if (
     filters.mention &&
     (typeof comment['body'] !== 'string' || !comment['body'].includes(filters.mention))

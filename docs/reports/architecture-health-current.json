@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T01:14:28.072Z",
+  "generatedAt": "2026-12-24T01:21:26.696Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7133,
-    "sourceLines": 1454234,
+    "testFiles": 7134,
+    "sourceLines": 1454261,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 152,
-      "testFiles": 124,
+      "testFiles": 125,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 124
+          "testFiles": 125
         }
       ]
     },
@@ -27125,6 +27125,12 @@
       },
       {
         "file": "packages/runtime/tests/automation-cancel-handoff.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/automation-comment-author.test.ts",
         "projects": [
           "root-node"
         ]

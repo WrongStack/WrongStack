@@ -344,7 +344,7 @@ describe('GitHub intake', () => {
         action: 'created',
         repository: { full_name: 'org/repo' },
         issue: { number: 12 },
-        comment: { body: 'Fix tests' },
+        comment: { body: 'Fix tests', author_association: 'OWNER' },
       }),
     );
     const headers = {

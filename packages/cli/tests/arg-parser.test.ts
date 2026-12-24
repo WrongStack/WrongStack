@@ -450,6 +450,20 @@ describe('parseArgs — inline boolean values', () => {
     expect(flags['model']).toBe('true');
   });
 
+  it('switches the GitHub automation conditions on in every spelling (F3403)', () => {
+    const { flags, positional } = parseArgs([
+      'automation',
+      '--exclude-bots=true',
+      '--exclude-drafts',
+      'preview',
+      '--any-commenter=false',
+    ]);
+    expect(flags['exclude-bots']).toBe(true);
+    expect(flags['exclude-drafts']).toBe(true);
+    expect(flags['any-commenter']).toBe(false);
+    expect(positional).toEqual(['automation', 'preview']);
+  });
+
   it('uses a null-prototype flags map so __proto__ and toString are safe (F294)', () => {
     const { flags } = parseArgs(['--__proto__', 'evil']);
     expect(Object.getOwnPropertyDescriptor(flags, '__proto__')?.value).toBe('evil');
