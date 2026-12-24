@@ -147,6 +147,13 @@ describe('createLifecycleHooksExtension', () => {
     expect(stopFn).toHaveBeenCalled();
   });
 
+  it('afterRun: an interrupted turn does not wait for its Stop hooks', async () => {
+    const stopFn = vi.fn(() => new Promise(() => {}));
+    const ext = createLifecycleHooksExtension({ has: () => true, stop: stopFn } as never);
+    await ext.afterRun?.({} as never, { status: 'aborted' } as never);
+    expect(stopFn).toHaveBeenCalledOnce();
+  });
+
   it('afterRun: does not call hookRunner.stop when hook is not registered', async () => {
     const stopFn = vi.fn();
     const hookRunner = {

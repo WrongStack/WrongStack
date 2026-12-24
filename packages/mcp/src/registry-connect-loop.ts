@@ -1,7 +1,7 @@
 import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { Logger } from '@wrongstack/contracts/types';
 import type { ToolRegistry } from '@wrongstack/core/registry';
-import { expectDefined } from '@wrongstack/core/utils';
+import { expectDefined, toErrorMessage } from '@wrongstack/core/utils';
 import { MCPClient } from './client.js';
 import { expandMcpEnvPlaceholders } from './config-env.js';
 import { MCP_CONSTANTS, MCPUnsupportedProtocolVersionError } from './constants.js';
@@ -426,13 +426,16 @@ export async function attemptConnectSlot(
       if (!terminal) {
         ctx.log.warn(`MCP server "${slot.cfg.name}" connect attempt ${attempt} failed`, err);
       }
-      if (terminal || attempt >= MAX_ATTEMPTS) {
+      // A second full wait that ends in silence is not worth a third: a one-shot
+      // run waits for every server before it starts.
+      const silent = attempt > 1 && /timed out after \d+ms/.test(toErrorMessage(err));
+      if (terminal || silent || attempt >= MAX_ATTEMPTS) {
         // Only say "exhausted N attempts" when N attempts actually ran; a
         // refusal stops at one and must not claim otherwise.
         ctx.log.error(
           terminal
             ? `MCP server "${slot.cfg.name}" will not speak a protocol revision we implement — not retrying`
-            : `MCP server "${slot.cfg.name}" connect exhausted after ${MAX_ATTEMPTS} attempts`,
+            : `MCP server "${slot.cfg.name}" connect exhausted after ${attempt} attempts`,
           err,
         );
         if (slot.client) {

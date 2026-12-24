@@ -375,6 +375,19 @@ export class DirectorTaskRegistry {
     );
   }
 
+  /** A stopped result for each id that was never assigned. */
+  unknownTaskResults(taskIds: readonly string[]): TaskResult[] {
+    return taskIds.filter((id) => !this.isKnownTask(id)).map((id) => this.unknownTaskResult(id));
+  }
+
+  private unknownTaskResult(taskId: string): TaskResult {
+    return this.makeStoppedResult(
+      taskId,
+      'director',
+      `Unknown task id "${taskId}" — never assigned`,
+    );
+  }
+
   private awaitTask(taskId: string): Promise<TaskResult> {
     const cached = this.completed.get(taskId);
     if (cached) return Promise.resolve(cached);
@@ -386,9 +399,7 @@ export class DirectorTaskRegistry {
     // (and, on the kanban path, keep renewing the lease for hours). Return a
     // synthetic stopped result immediately instead.
     if (!this.isKnownTask(taskId)) {
-      return Promise.resolve(
-        this.makeStoppedResult(taskId, 'director', `Unknown task id "${taskId}" — never assigned`),
-      );
+      return Promise.resolve(this.unknownTaskResult(taskId));
     }
     let resolve!: (result: TaskResult) => void;
     const promise = new Promise<TaskResult>((done) => {

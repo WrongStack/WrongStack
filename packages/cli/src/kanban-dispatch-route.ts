@@ -61,13 +61,20 @@ export function resolveKanbanDispatchRoute(
       ...(spawnOpts.tier ? { tier: spawnOpts.tier } : {}),
       ...(spawnOpts.role ? { role: spawnOpts.role } : {}),
     });
-    if (resolved?.model) {
+    const tierProvider = resolved?.provider ?? config.provider;
+    // A pinned model, or a provider the tier does not use, is not completed from
+    // the tier: that asked one provider for a model of another.
+    if (resolved?.model && !model && (!provider || provider === tierProvider)) {
       tier = resolved.tier;
-      provider = provider ?? resolved.provider ?? config.provider;
-      model = model ?? resolved.model;
+      provider = tierProvider;
+      model = resolved.model;
       fallbackModels = fallbackModels ?? resolved.fallbackModels?.slice() ?? undefined;
     }
   }
+
+  // Only the default provider has a model to fall back on; the worker would ask
+  // any other one for the default provider's model.
+  if (provider && !model && provider !== config.provider) provider = undefined;
 
   return { provider, model, fallbackModels, ...(tier ? { tier } : {}) };
 }

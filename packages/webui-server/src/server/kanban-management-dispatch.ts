@@ -14,21 +14,21 @@ export function registeredKanbanTools(deps: WebuiDeps) {
 }
 
 /**
- * The provider and model of a worker. Both come from the same place: a model
- * without a provider belongs to the conversation, and a provider without a
- * model gets the model that is in use there.
+ * The provider and model of a worker. Both come from the same place: a pinned
+ * model without a provider belongs to the conversation, and a provider without
+ * a model gets the model in use there. A provider that is in use nowhere names
+ * no model, so the conversation's route is taken.
  */
 function workerRoute(
   route: { provider?: string | undefined; model?: string | undefined } | undefined,
   owner: { provider?: { id: string } | undefined; model: string },
   config: { provider?: string | undefined; model?: string | undefined },
 ): { provider?: string | undefined; model?: string | undefined } {
-  const own = owner.provider?.id ?? config.provider;
-  const provider = route?.provider ?? own;
-  const model =
-    route?.model ??
-    (provider === own ? owner.model : provider === config.provider ? config.model : undefined);
-  return { provider, model };
+  const own = { provider: owner.provider?.id ?? config.provider, model: owner.model };
+  if (route?.model) return { provider: route.provider ?? own.provider, model: route.model };
+  return route?.provider === config.provider && route?.provider !== own.provider && config.model
+    ? { provider: config.provider, model: config.model }
+    : own;
 }
 
 /** Standalone WebUI uses the same isolated factory as its SDD workers. */
@@ -61,6 +61,9 @@ export function createManagementDispatcher(
       options.provider || options.model
         ? { provider: options.provider, model: options.model }
         : undefined;
+    // A profile or tier that names only a model means the default provider's.
+    const named = <T extends { provider?: string | undefined }>(route: T | undefined) =>
+      route && { ...route, provider: route.provider ?? config.provider };
     const id = `kanban-manager-${randomUUID()}`;
     let prompt = description;
     for (const skill of options.skills ?? []) {
@@ -83,7 +86,7 @@ export function createManagementDispatcher(
           originSessionId: sessionId,
           prompt,
           tools: options.tools ?? ['kanban', 'read', 'grep', 'glob', 'tree'],
-          ...workerRoute(primary ?? pinned ?? tier, owner.ctx, config),
+          ...workerRoute(named(primary) ?? pinned ?? named(tier), owner.ctx, config),
           fallbackModels:
             options.fallbackModels ??
             (chain.length ? chain.slice(1) : tier?.fallbackModels?.slice()),

@@ -242,3 +242,29 @@ describe('Director.awaitTasksAny', () => {
     }
   });
 });
+
+describe('Director.awaitTasksAny with an id that was never assigned', () => {
+  it('reports it at once instead of waiting for a result that cannot come', async () => {
+    const { director, gateFor } = buildGatedDirector();
+    try {
+      await expect(director.awaitTasksAny(['typo'])).resolves.toMatchObject({
+        completed: [{ taskId: 'typo', status: 'stopped' }],
+        pending: [],
+      });
+
+      const gate = gateFor('real');
+      const subagentId = await director.spawn({ name: 'worker', role: 'generic' });
+      await director.assign({ id: 'real', subagentId, description: 'work' });
+      await expect(director.awaitTasksAny(['real', 'typo'])).resolves.toMatchObject({
+        completed: [{ taskId: 'typo', status: 'stopped' }],
+        pending: ['real'],
+      });
+      gate.release();
+      await expect(director.awaitTasksAny(['real'])).resolves.toMatchObject({
+        completed: [{ taskId: 'real', status: 'success' }],
+      });
+    } finally {
+      await director.shutdown();
+    }
+  });
+});

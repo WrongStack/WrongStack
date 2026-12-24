@@ -72,7 +72,11 @@ describe('standalone management dispatch', () => {
     // Codex for a Qwen model every five minutes.
     const session = { ctx: { session: { id: 's' }, provider: { id: 'qwen' }, model: 'qwen-max' } };
     const mixed = { ...deps, agent: session } as unknown as WebuiDeps;
-    const config = { provider: 'codex', model: 'gpt' };
+    const config = {
+      provider: 'codex',
+      model: 'gpt',
+      fallbackProfiles: { cheap: ['gpt-mini'] },
+    };
     const mixedState = { ...state, getConfig: () => config } as unknown as WebuiMutableState;
     mocks.factory.mockRejectedValue(new Error('not run'));
     const routeOf = async (route: Record<string, unknown>) => {
@@ -88,6 +92,12 @@ describe('standalone management dispatch', () => {
     expect(await routeOf({})).toEqual({ provider: 'qwen', model: 'qwen-max' });
     expect(await routeOf({ model: 'qwen-mini' })).toEqual({ provider: 'qwen', model: 'qwen-mini' });
     expect(await routeOf({ provider: 'codex' })).toEqual({ provider: 'codex', model: 'gpt' });
+    // Nothing says which model of this provider is meant.
+    expect(await routeOf({ provider: 'zai' })).toEqual({ provider: 'qwen', model: 'qwen-max' });
+    expect(await routeOf({ fallbackProfile: 'cheap' })).toEqual({
+      provider: 'codex',
+      model: 'gpt-mini',
+    });
     expect(await routeOf({ provider: 'zai', model: 'glm' })).toEqual({
       provider: 'zai',
       model: 'glm',

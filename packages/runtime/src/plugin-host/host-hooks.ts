@@ -65,8 +65,13 @@ export function createLifecycleHooksExtension(hookRunner: HookRunner): AgentExte
         ctx.systemPrompt.push({ type: 'text', text: r.additionalContext });
       }
     },
-    afterRun: async (ctx) => {
-      if (hookRunner.has('Stop')) await hookRunner.stop(ctx);
+    afterRun: async (ctx, result) => {
+      if (!hookRunner.has('Stop')) return;
+      const done = hookRunner.stop(ctx);
+      // Stop hooks only have side effects. Whoever interrupts a turn wants the
+      // prompt back at once, and nothing can interrupt the hooks then.
+      if (result.status === 'aborted') void done.catch(() => {});
+      else await done;
     },
   };
 }

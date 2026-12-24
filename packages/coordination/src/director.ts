@@ -295,7 +295,13 @@ export class Director extends DirectorCore implements DirectorFleetHost, ICoordi
     return observeTaskFromHost(this.directorTaskNotesHost(), taskId, cb);
   }
 
-  awaitTasksAny(taskIds: string[], opts?: { timeoutMs?: number }): Promise<AwaitAnyResult> {
+  async awaitTasksAny(taskIds: string[], opts?: { timeoutMs?: number }): Promise<AwaitAnyResult> {
+    // A mistyped id never settles, so waiting for it would never end.
+    const unknown = this.tasks.unknownTaskResults(taskIds);
+    if (unknown.length > 0) {
+      const reported = new Set(unknown.map((result) => result.taskId));
+      return { completed: unknown, pending: taskIds.filter((id) => !reported.has(id)) };
+    }
     return this.tasks.awaitTasksAny(taskIds, opts);
   }
 

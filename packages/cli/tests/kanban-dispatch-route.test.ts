@@ -59,6 +59,21 @@ describe('resolveKanbanDispatchRoute', () => {
     expect(route).toMatchObject({ model: 'haiku-x', tier: 'budget' });
   });
 
+  it('never completes a pinned provider or model from another provider', () => {
+    // The tier names an anthropic model; asking openai for it can only fail.
+    const config = makeConfig({ modelTiers: TIERS });
+    expect(
+      resolveKanbanDispatchRoute(config, { provider: 'openai', tier: 'premium' }),
+    ).toMatchObject(
+      config.provider === 'openai'
+        ? { provider: 'openai', model: undefined }
+        : { provider: undefined, model: undefined },
+    );
+    expect(
+      resolveKanbanDispatchRoute(config, { model: 'pinned-x', tier: 'premium' }),
+    ).toMatchObject({ provider: undefined, model: 'pinned-x' });
+  });
+
   it('lets an explicit profile win over the tier — the board made the more specific call', () => {
     const route = resolveKanbanDispatchRoute(makeConfig({ modelTiers: TIERS }), {
       fallbackProfile: 'rich',
