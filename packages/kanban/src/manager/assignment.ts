@@ -18,6 +18,7 @@ import type {
   ReleaseKanbanTaskClaimInput,
 } from '../types-operations.js';
 import { resolveGateEnforcement } from '../verification/completion-gate.js';
+import { isKanbanCriterionJudgeAvailable } from '../verification/plugins/system-one.js';
 import { verificationStateFingerprint } from '../verification/task-inputs.js';
 import { VerificationContext } from '../verification/verification-context.js';
 import {
@@ -55,7 +56,13 @@ async function captureAssignmentBaseline(
     !board ||
     !task ||
     (!task.expectedFileChanges?.length &&
-      !task.successCriteria?.some((check) => check.type === 'git_diff'))
+      !task.successCriteria?.some(
+        (check) =>
+          check.type === 'git_diff' ||
+          // A judge decides these from the changes since the task started.
+          ((check.type === 'agent' || check.escalation === 'agent') &&
+            isKanbanCriterionJudgeAvailable()),
+      ))
   )
     return undefined;
   if (

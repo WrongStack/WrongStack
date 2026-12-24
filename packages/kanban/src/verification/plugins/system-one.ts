@@ -74,6 +74,11 @@ export function setKanbanCriterionJudge(
   installedIsAvailable = getJudge === undefined ? undefined : options.isAvailable;
 }
 
+/** Whether an `agent` check of the current call would be offered to a judge. */
+export function isKanbanCriterionJudgeAvailable(): boolean {
+  return installed !== undefined && (installedIsAvailable?.() ?? true);
+}
+
 /** Whether this process has a judge getter installed (cheap; no account lookup). */
 export function hasInstalledKanbanCriterionJudge(): boolean {
   return installed !== undefined;
@@ -98,6 +103,11 @@ export async function runInstalledKanbanCriterionJudge(
 const MAX_DIFF_CHARS = 24_000;
 const MAX_FILES = 40;
 
+/** WrongStack's own project state (boards, memories, …): not work, and not for a judge to read. */
+function isProjectState(path: string): boolean {
+  return /^\.wrongstack(?:[\\/]|$)/.test(path);
+}
+
 export interface SystemOneVerifierOptions {
   passAt?: number | undefined;
   failAt?: number | undefined;
@@ -115,7 +125,7 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
   }
 
   canHandle(checkType: string): boolean {
-    return checkType === 'agent' && installed !== undefined && (installedIsAvailable?.() ?? true);
+    return checkType === 'agent' && isKanbanCriterionJudgeAvailable();
   }
 
   /** Human-set status is not re-judged; automated outcomes must be refreshed. */
@@ -154,6 +164,7 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
     } catch {
       return undecided('The changes could not be read; dispatch an agent.');
     }
+    allChanged = allChanged.filter((path) => !isProjectState(path));
     if (allChanged.length === 0) {
       return undecided('No changed files to judge the criterion against.');
     }

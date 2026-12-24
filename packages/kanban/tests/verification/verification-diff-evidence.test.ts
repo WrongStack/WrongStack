@@ -7,6 +7,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { addCheckToTask, assignTask, verifyTaskCompletion } from '../../src/index.js';
 import type { KanbanBoard, KanbanCheck, KanbanTask } from '../../src/types.js';
 import { createDefaultRegistry } from '../../src/verification/plugins/index.js';
 import {
@@ -14,6 +15,7 @@ import {
   setKanbanCriterionJudge,
 } from '../../src/verification/plugins/system-one.js';
 import { VerificationContext } from '../../src/verification/verification-context.js';
+import { addTask, createBoard } from '../helpers/session-manager.js';
 
 const roots: string[] = [];
 
@@ -166,6 +168,48 @@ describe('the diff a System One judge decides from', () => {
 
     const result = await createDefaultRegistry().verify(criterion('agent'), context);
     expect(result.status).toBe('passed');
+  });
+
+  it('is the work of an assigned task, without older files or board state', async () => {
+    const root = await repository({ 'a.ts': 'one\n' });
+    await write(root, { 'older.txt': '--json\n' });
+    const seen = judgeByDiff();
+    const board = await createBoard(root, { title: 'Judge' });
+    const added = await addTask(root, board.id, { title: 'Add --json' });
+    const taskId = added!.task.id;
+    const session = { sessionId: 'diff-evidence' };
+    await addCheckToTask(
+      root,
+      board.id,
+      taskId,
+      { description: 'Adds a --json flag', type: 'agent' },
+      session,
+    );
+    await assignTask(root, board.id, taskId, { agentId: 'worker', status: 'running' }, session);
+
+    const idle = await verifyTaskCompletion(root, board.id, taskId);
+    expect(idle.report.checks[0]?.status).toBe('skipped');
+    expect(seen).toEqual([]);
+
+    await write(root, { 'a.ts': 'one\n--json\n' });
+    git(root, 'commit', '-q', '-m', 'work', 'a.ts');
+    const done = await verifyTaskCompletion(root, board.id, taskId);
+    expect(done.report.checks[0]?.status).toBe('passed');
+    expect(seen[0]?.changedFiles).toEqual(['a.ts']);
+    expect(seen[0]?.diff).not.toContain('.wrongstack');
+  });
+
+  it('leaves board state out for a task without a baseline', async () => {
+    const root = await repository({ 'a.ts': 'one\n' });
+    const seen = judgeByDiff();
+    await write(root, { 'a.ts': 'one\n--json\n', '.wrongstack/kanbans/b.json': '{}\n' });
+    const context = new VerificationContext({
+      projectRoot: root,
+      board: {} as KanbanBoard,
+      task: { title: 'Add --json' } as KanbanTask,
+    });
+    await createDefaultRegistry().verify(criterion('agent'), context);
+    expect(seen[0]?.changedFiles).toEqual(['a.ts']);
   });
 
   it('stays open when the diff cannot be read', async () => {
