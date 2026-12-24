@@ -1,7 +1,7 @@
 import type { Plugin } from '@wrongstack/contracts/types';
 import {
+  fileFingerprint,
   fingerprint,
-  gitDiffFingerprint,
   isOscillating,
   normalizeError,
 } from './loop-breaker-fingerprint.js';
@@ -19,9 +19,9 @@ interface LoopBreakerRunState {
   recent: string[];
   /** Deferred block raised by a PostToolUse no-progress detector. */
   pendingBlockReason: string | null;
-  /** Last observed git diff fingerprint after a mutating tool. */
+  /** Fingerprint of the file the last mutating tool touched. */
   lastDiffFingerprint: string | null;
-  /** Consecutive successful mutating tools that did not change the diff. */
+  /** Consecutive successful mutating tools that left the file unchanged. */
   noDiffStreak: number;
   /** Last normalized error fingerprint. */
   lastErrorFingerprint: string | null;
@@ -498,7 +498,7 @@ const plugin: Plugin = {
         toolInput['file'];
       const targetPath = typeof rawTarget === 'string' ? rawTarget : undefined;
       if (typeof targetPath !== 'string' || targetPath.length === 0) return;
-      const diffFingerprint = await gitDiffFingerprint(
+      const diffFingerprint = await fileFingerprint(
         input.cwd ?? process.cwd(),
         targetPath,
         runtime.signal,

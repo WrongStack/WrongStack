@@ -175,7 +175,6 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   'plugins/src/git-autocommit/git-operations.ts': REASON_PLUGIN_RUNNER,
   'plugins/src/import-organizer/commands.ts': REASON_PLUGIN_RUNNER,
   'plugins/src/lint-gate/linter-runner.ts': REASON_PLUGIN_RUNNER,
-  'plugins/src/loop-breaker/loop-breaker-fingerprint.ts': REASON_PLUGIN_RUNNER,
   'plugins/src/pr-drafter/index.ts': REASON_PLUGIN_RUNNER,
   'plugins/src/release-notes-generator/index.ts': REASON_PLUGIN_RUNNER,
   'plugins/src/semver-bump/semver-operations.ts': REASON_PLUGIN_RUNNER,

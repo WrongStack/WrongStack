@@ -868,3 +868,27 @@ describe('issue #371: windowed pattern scanning', () => {
     expect(maxInput).toBeLessThanOrEqual(SCAN_WINDOW_LIMIT);
   });
 });
+
+describe('prompt-firewall log', () => {
+  it('warns once while the same secrets stay in the context', async () => {
+    // Every request carries the whole conversation, so one key warned each time.
+    const api = setup({ mode: 'warn' });
+    const key = (c: string) => `AKIA${c.repeat(16)}`;
+    const send = (sessionId: string, content: string) =>
+      api._wrap?.(
+        { session: { id: sessionId } },
+        { messages: [{ role: 'user', content }] },
+        async () => ({}),
+      );
+
+    await send('s1', key('A'));
+    await send('s1', key('A'));
+    expect(api.log.warn).toHaveBeenCalledTimes(1);
+
+    await send('s1', `${key('A')} ${key('B')}`);
+    expect(api.log.warn).toHaveBeenCalledTimes(2);
+
+    await send('s2', key('A'));
+    expect(api.log.warn).toHaveBeenCalledTimes(3);
+  });
+});

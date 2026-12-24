@@ -148,6 +148,8 @@ interface PromptFirewallState {
   responseTruncated: boolean;
   byKind: Map<string, number>;
   lastDetection: { where: string; kinds: string[]; when: string } | null;
+  /** What was last logged for each session, to log a finding once. */
+  loggedBySession: Map<string, string>;
   extensionUnregister: null | (() => void);
 }
 
@@ -164,6 +166,7 @@ function createState(): PromptFirewallState {
     responseTruncated: false,
     byKind: new Map(),
     lastDetection: null,
+    loggedBySession: new Map(),
     extensionUnregister: null,
   };
 }
@@ -300,7 +303,14 @@ const plugin: Plugin = {
             const kinds = detections.map((d) => d.kind);
             state.lastDetection = { where: 'request', kinds, when: new Date().toISOString() };
             api.metrics.counter('request_leaks', 1);
-            api.log.warn('prompt-firewall: secrets detected in outgoing request', { kinds });
+            // Each request carries the whole conversation: say it again only
+            // when the findings changed.
+            const session = (_ctx as { session?: { id?: string } } | undefined)?.session?.id ?? '';
+            const found = detections.map((d) => `${d.kind}:${d.count}`).join();
+            if (state.loggedBySession.get(session) !== found) {
+              state.loggedBySession.set(session, found);
+              api.log.warn('prompt-firewall: secrets detected in outgoing request', { kinds });
+            }
             api.emitCustom('prompt-firewall:leak', { where: 'request', kinds });
 
             if (cfg.mode === 'block') {
@@ -435,6 +445,7 @@ const plugin: Plugin = {
     state.responseTruncated = false;
     state.byKind.clear();
     state.lastDetection = null;
+    state.loggedBySession.clear();
     api.log.info('prompt-firewall: teardown complete', { final });
   },
 
