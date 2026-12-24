@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:35:57.882Z",
+  "generatedAt": "2026-12-24T03:38:54.677Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7040,
-    "testFiles": 7154,
-    "sourceLines": 1454938,
+    "testFiles": 7156,
+    "sourceLines": 1454955,
     "workspaceEdges": 274,
     "moduleEdges": 20886,
     "nonCommandSlashImports": 0,
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 427,
+      "testFiles": 429,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 427
+          "testFiles": 429
         }
       ]
     },
@@ -31798,6 +31798,12 @@
         ]
       },
       {
+        "file": "packages/tools/tests/file-tool-time-limit.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tools/tests/file-tools-input-coverage.test.ts",
         "projects": [
           "root-node"
@@ -32615,6 +32621,12 @@
       },
       {
         "file": "packages/tools/tests/process-registry-posix.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tools/tests/process-registry-read-without-lock.test.ts",
         "projects": [
           "root-node"
         ]

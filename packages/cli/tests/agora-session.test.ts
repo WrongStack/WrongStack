@@ -198,7 +198,8 @@ async function lifecycle(hostMode = false) {
   });
   if (!handle) throw new Error('Missing Agora session');
   const ctx = { workingDir: stateDir };
-  const opts = { signal: AbortSignal.timeout(5000) };
+  // One signal for a whole scenario: its many small file writes add up.
+  const opts = { signal: AbortSignal.timeout(60_000) };
   const call = (action: string, path = 'file.txt') =>
     fake.registered[0]?.execute({ action, cardId: 'card', path }, ctx, opts);
   const bash = () => fake.wrapped.bash?.execute({ command: 'echo test' }, ctx, opts);
@@ -397,7 +398,8 @@ it('E1 binds a new host transcript at the leader turn boundary without inheritin
   session.id = 'sess_B';
   const ext = extension.mock.calls[0]?.[0];
   await ext?.beforeRun?.(fake.agent.ctx, { text: 'start', content: [], ctx: fake.agent.ctx });
-  const opts = { signal: AbortSignal.timeout(5000) };
+  // One signal for a whole scenario: its many small file writes add up.
+  const opts = { signal: AbortSignal.timeout(60_000) };
   await expect(
     fake.registered[0]?.execute({ action: 'status' }, { workingDir: stateDir }, opts),
   ).resolves.toMatchObject({ ownPaths: [] });

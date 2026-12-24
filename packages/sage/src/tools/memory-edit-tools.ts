@@ -38,7 +38,7 @@ export function memoryUpdateTool(
     permission: 'confirm',
     mutating: true,
     riskTier: 'standard',
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.write'],
     icon: 'settings',
     inputSchema: objectSchema(
@@ -195,7 +195,7 @@ export function memoryDeleteTool(
     permission: 'confirm',
     mutating: true,
     riskTier: 'standard',
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.delete'],
     icon: 'settings',
     inputSchema: objectSchema(

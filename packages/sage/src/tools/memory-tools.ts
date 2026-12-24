@@ -147,7 +147,7 @@ function memoryRememberTool(memory: SageServiceLike): Tool<RememberToolInput, Sa
     permission: 'confirm',
     mutating: true,
     riskTier: 'standard',
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.write'],
     icon: 'settings',
     inputSchema: objectSchema(
@@ -289,7 +289,7 @@ function memoryForgetTool(
     permission: 'confirm',
     mutating: true,
     riskTier: 'standard',
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.delete'],
     icon: 'settings',
     inputSchema: objectSchema(
@@ -367,7 +367,7 @@ function memoryRecoverTool(
     permission: 'confirm',
     mutating: true,
     riskTier: 'standard',
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.recover'],
     icon: 'settings',
     inputSchema: objectSchema(
@@ -427,7 +427,7 @@ function memoryBackfillRecoverableTool(
     permission: 'confirm',
     mutating: false, // default dry-run; flips to true when apply is requested — see execute()
     riskTier: 'standard',
-    timeoutMs: 5_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.backfill'],
     icon: 'search',
     inputSchema: objectSchema(

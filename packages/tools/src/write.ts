@@ -67,7 +67,7 @@ export const writeTool: Tool<WriteInput, WriteOutput> = {
   // written, so trust rules can scope by path.
   subjectKey: 'path',
   mutating: true,
-  timeoutMs: 5_000,
+  timeoutMs: 30_000,
   maxOutputBytes: 262_144,
   capabilities: ['fs.write'],
   icon: 'file',

@@ -23,6 +23,7 @@ import {
   acquireLock,
   isNodeError,
   readRegistryFile,
+  readRegistrySnapshot,
   registryEntryKey,
   writeRegistryFile,
 } from './process-registry-lock.js';
@@ -437,45 +438,35 @@ export class PersistentProcessRegistry {
    * Check if a PID belongs to a WrongStack process and should be protected.
    */
   async isProtectedPid(pid: number): Promise<boolean> {
-    const release = await acquireLock(this.lockPath);
-    try {
-      const data = await readRegistryFile(this.registryPath);
-      const entry = data.instances.get(registryEntryKey(os.hostname(), pid));
+    const data = await readRegistrySnapshot(this.registryPath);
+    const entry = data.instances.get(registryEntryKey(os.hostname(), pid));
 
-      if (!entry) return false;
+    if (!entry) return false;
 
-      // Check if stale
-      if (Date.now() - entry.lastHeartbeat > STALE_THRESHOLD_MS) {
-        return false;
-      }
-
-      return entry.protected;
-    } finally {
-      await release();
+    // Check if stale
+    if (Date.now() - entry.lastHeartbeat > STALE_THRESHOLD_MS) {
+      return false;
     }
+
+    return entry.protected;
   }
 
   /**
    * Get all protected PIDs from all WrongStack instances.
    */
   async getAllProtectedPids(): Promise<number[]> {
-    const release = await acquireLock(this.lockPath);
-    try {
-      const data = await readRegistryFile(this.registryPath);
-      const now = Date.now();
-      const protectedPids: number[] = [];
+    const data = await readRegistrySnapshot(this.registryPath);
+    const now = Date.now();
+    const protectedPids: number[] = [];
 
-      for (const [_pidStr, entry] of data.instances) {
-        if (!isEntryFromThisHost(entry)) continue;
-        if (entry.protected && now - entry.lastHeartbeat < STALE_THRESHOLD_MS) {
-          protectedPids.push(entry.pid);
-        }
+    for (const [_pidStr, entry] of data.instances) {
+      if (!isEntryFromThisHost(entry)) continue;
+      if (entry.protected && now - entry.lastHeartbeat < STALE_THRESHOLD_MS) {
+        protectedPids.push(entry.pid);
       }
-
-      return protectedPids;
-    } finally {
-      await release();
     }
+
+    return protectedPids;
   }
 
   /**
@@ -487,32 +478,27 @@ export class PersistentProcessRegistry {
     protectedCount: number;
     staleCount: number;
   }> {
-    const release = await acquireLock(this.lockPath);
-    try {
-      const data = await readRegistryFile(this.registryPath);
-      const now = Date.now();
-      const instances = new Map<string, PersistentProcessEntry[]>();
-      let protectedCount = 0;
-      let staleCount = 0;
+    const data = await readRegistrySnapshot(this.registryPath);
+    const now = Date.now();
+    const instances = new Map<string, PersistentProcessEntry[]>();
+    let protectedCount = 0;
+    let staleCount = 0;
 
-      for (const [_pidStr, entry] of data.instances) {
-        const instanceEntries = instances.get(entry.instanceId) ?? [];
-        instanceEntries.push(entry);
-        instances.set(entry.instanceId, instanceEntries);
+    for (const [_pidStr, entry] of data.instances) {
+      const instanceEntries = instances.get(entry.instanceId) ?? [];
+      instanceEntries.push(entry);
+      instances.set(entry.instanceId, instanceEntries);
 
-        if (entry.protected) protectedCount++;
-        if (now - entry.lastHeartbeat > STALE_THRESHOLD_MS) staleCount++;
-      }
-
-      return {
-        instances,
-        totalProcesses: data.instances.size,
-        protectedCount,
-        staleCount,
-      };
-    } finally {
-      await release();
+      if (entry.protected) protectedCount++;
+      if (now - entry.lastHeartbeat > STALE_THRESHOLD_MS) staleCount++;
     }
+
+    return {
+      instances,
+      totalProcesses: data.instances.size,
+      protectedCount,
+      staleCount,
+    };
   }
 
   /**

@@ -228,6 +228,37 @@ export async function readRegistryFile(filePath: string): Promise<PersistentRegi
     throw err; // genuine IO error (EACCES, EMFILE…) — surface it
   }
 
+  return parseRegistry(content);
+}
+
+const SNAPSHOT_RETRY_MS = 50;
+const SNAPSHOT_ATTEMPTS = 40;
+
+/**
+ * The registry as last written, without the writers' lock. Writers replace the
+ * file whole, so a reader sees one version or the next. Kill checks waited for
+ * the lock, and a busy disk that held it past five seconds failed the command.
+ *
+ * Windows can refuse the read while the file is being replaced; that is tried
+ * again. A missing file means "nothing is protected", so it has to be missing
+ * twice.
+ */
+export async function readRegistrySnapshot(filePath: string): Promise<PersistentRegistryData> {
+  let missing = false;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return parseRegistry(await fs.readFile(filePath, 'utf-8'));
+    } catch (err) {
+      const isMissing = isNodeError(err) && err.code === 'ENOENT';
+      if (isMissing && missing) return freshRegistryData();
+      if (!isMissing && attempt >= SNAPSHOT_ATTEMPTS) throw err;
+      missing = isMissing;
+      await new Promise((r) => setTimeout(r, SNAPSHOT_RETRY_MS));
+    }
+  }
+}
+
+function parseRegistry(content: string): PersistentRegistryData {
   // A torn write (crash mid-persist) or hand-corruption must NOT throw here:
   // that would propagate through every kill-guard and wedge them forever with
   // no self-heal. Parse defensively and fall back to empty; the next write

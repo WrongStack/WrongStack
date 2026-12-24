@@ -98,7 +98,7 @@ export const editTool: Tool<EditInput, EditOutput> = {
   mutating: true,
   capabilities: ['fs.write'],
   icon: 'edit',
-  timeoutMs: 5_000,
+  timeoutMs: 30_000,
   maxOutputBytes: 262_144,
   inputSchema: {
     type: 'object',

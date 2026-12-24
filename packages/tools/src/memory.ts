@@ -64,7 +64,7 @@ export function rememberTool(memory: MemoryStore): Tool<RememberInput, RememberO
       'Better to remember a fact now than rediscover it next session.',
     permission: 'confirm',
     mutating: true,
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.write'],
     icon: 'settings',
     inputSchema: {
@@ -133,7 +133,7 @@ export function forgetTool(memory: MemoryStore): Tool<ForgetInput, ForgetOutput>
     // being forgotten.
     subjectKey: 'query',
     mutating: true,
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.delete'],
     icon: 'settings',
     inputSchema: {
@@ -222,7 +222,7 @@ export function searchMemoryTool(memory: MemoryStore): Tool<SearchMemoryInput, S
       '- `limit` caps results (default 5, max 20).',
     permission: 'auto',
     mutating: false,
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.read'],
     inputSchema: {
       type: 'object',
@@ -288,7 +288,7 @@ export function relatedMemoryTool(
       '- `limit` caps results (default 5, max 20).',
     permission: 'auto',
     mutating: false,
-    timeoutMs: 2_000,
+    timeoutMs: 30_000,
     capabilities: ['memory.read'],
     inputSchema: {
       type: 'object',

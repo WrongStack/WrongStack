@@ -118,7 +118,7 @@ export function makeSkillTool(skillLoader: SkillLoader): Tool<SkillToolInput, Sk
     preserveFullOutput: true,
     capabilities: ['fs.read'],
     icon: 'document',
-    timeoutMs: 5_000,
+    timeoutMs: 30_000,
     inputSchema: {
       type: 'object',
       properties: {

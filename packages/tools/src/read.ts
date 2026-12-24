@@ -238,7 +238,7 @@ export const readTool: Tool<ReadInput, ReadOutput> = {
   capabilities: ['fs.read'],
   icon: 'file',
   maxOutputBytes: 262_144,
-  timeoutMs: 5_000,
+  timeoutMs: 30_000,
   inputSchema: {
     type: 'object',
     properties: {
