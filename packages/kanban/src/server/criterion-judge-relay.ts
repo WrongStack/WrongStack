@@ -27,8 +27,8 @@ import { sendFrame } from './project-server-frames.js';
 import type { KanbanCriterionJudgeFrame } from './protocol.js';
 
 /**
- * Well under the client's 30s request timeout: a judge that does not answer
- * must leave the criterion open, not time out the whole verification call.
+ * A judge that does not answer must leave the criterion open, not hold up the
+ * whole verification call.
  */
 export const CRITERION_JUDGE_TIMEOUT_MS = 15_000;
 

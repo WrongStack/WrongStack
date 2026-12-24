@@ -5,9 +5,38 @@
  */
 
 import type { KanbanCheck, KanbanVerificationCheckResult } from '../../types.js';
-import { capSubject, compileSafeRegex } from '../safe-regex.js';
+import { capSubject, compileSafeRegex, MAX_SUBJECT_LEN } from '../safe-regex.js';
 import type { VerificationContext } from '../verification-context.js';
 import type { VerifierPlugin } from '../verifier-plugin.js';
+
+/**
+ * Search the part of `content` behind the regex subject cap, line by line, so
+ * the subject stays bounded. `line` is the first match; `complete` says whether
+ * "no match" can be trusted. A file-level anchor or a negative lookaround means
+ * something else on a lone line, so such a pattern is not searched here at all;
+ * a pattern that can span lines, or a line longer than the cap, can be missed.
+ */
+function searchBehindCap(
+  content: string,
+  pattern: string,
+  flags: string,
+): { line?: number; complete: boolean } {
+  const bare = pattern.replace(/\\[\s\S]/g, '').replace(/\[[^\]]*\]/g, '');
+  const fileAnchored = !flags.includes('m') && /[\^$]/.test(bare);
+  if (fileAnchored || flags.includes('y') || /\(\?<?!/.test(pattern)) return { complete: false };
+  const compiled = compileSafeRegex(pattern, flags.replace('g', ''));
+  if (!compiled.ok) return { complete: false };
+
+  const start = content.lastIndexOf('\n', MAX_SUBJECT_LEN - 1) + 1;
+  let line = content.slice(0, start).split('\n').length;
+  let complete = !flags.includes('s') && !/\\[nrsWDPxuc]|\[\^|[\r\n]/.test(pattern);
+  for (const text of content.slice(start).split('\n')) {
+    if (compiled.regex.test(capSubject(text))) return { line, complete: true };
+    if (text.length > MAX_SUBJECT_LEN) complete = false;
+    line += 1;
+  }
+  return { complete };
+}
 
 export class FileMatchesPlugin implements VerifierPlugin {
   readonly id = 'file_matches';
@@ -117,19 +146,40 @@ export class FileMatchesPlugin implements VerifierPlugin {
         }
       }
 
+      let matched = match !== null;
+      if (!matched && content.length > MAX_SUBJECT_LEN) {
+        const rest = searchBehindCap(content, config.pattern, config.flags ?? '');
+        if (rest.line !== undefined) {
+          matched = true;
+          lineNumbers.push(rest.line);
+        } else if (!rest.complete) {
+          return {
+            checkId: check.id,
+            description: check.description,
+            type: check.type,
+            status: 'error',
+            evidence: { path: config.file, pattern: config.pattern },
+            error:
+              `Pattern "${config.pattern}" was not found, but ${config.file} is larger than the ` +
+              `${MAX_SUBJECT_LEN} characters it can be searched in as a whole. ` +
+              'Use a pattern that matches within one line, without file anchors or negative lookarounds.',
+          };
+        }
+      }
+
       return {
         checkId: check.id,
         description: check.description,
         type: check.type,
-        status: match ? 'passed' : 'failed',
+        status: matched ? 'passed' : 'failed',
         evidence: {
           path: config.file,
           pattern: config.pattern,
-          matched: match !== null,
+          matched,
           matchCount: lineNumbers.length,
           lineNumbers: lineNumbers.length > 0 ? lineNumbers : undefined,
         },
-        error: match ? undefined : `Pattern "${config.pattern}" not found in ${config.file}.`,
+        error: matched ? undefined : `Pattern "${config.pattern}" not found in ${config.file}.`,
       };
     } catch (err) {
       return {

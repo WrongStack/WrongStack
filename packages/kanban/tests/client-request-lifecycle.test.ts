@@ -11,6 +11,7 @@ type Connection = NonNullable<Awaited<ReturnType<typeof getKanbanServerConnectio
 const cleanups: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
@@ -85,6 +86,38 @@ describe('Kanban client request lifecycle', () => {
     connection.close();
     await expect(pending).rejects.toThrow('Connection closed');
     expect(state.pending.size).toBe(0);
+  });
+
+  // The daemon runs a card's checks inside these calls, and one check may take
+  // three minutes. The client gave up after 30 s while the daemon went on and
+  // stored the verdict the caller never saw.
+  it.each(['verifyTaskCompletion', 'finalizeTaskCompletion', 'completeKanbanDispatch'] as const)(
+    'waits for %s past the general request limit',
+    async (operation) => {
+      const { connection, state } = await connect();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const settled = vi.fn();
+      const pending = connection.request('domainCall', { operation, wireArgs: [] } as never);
+      void pending.then(settled, settled);
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(settled).not.toHaveBeenCalled();
+      expect(state.pending.size).toBe(1);
+
+      connection.close();
+      await expect(pending).rejects.toThrow();
+    },
+  );
+
+  it('still limits every other domain call', async () => {
+    const { connection } = await connect();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const pending = connection.request('domainCall', {
+      operation: 'getBoard',
+      wireArgs: [],
+    } as never);
+    const rejected = expect(pending).rejects.toThrow('timed out');
+    await vi.advanceTimersByTimeAsync(31_000);
+    await rejected;
   });
 
   it('does not retain a request when serialization fails', async () => {

@@ -144,6 +144,7 @@ Rules:
 3. A heartbeat refresh updates lease timing fields only. It must not overwrite
    `agentId`, `subagentId`, `runTaskId`, `lastResult`, or `error` unless the
    caller explicitly supplies those fields.
+   Without a new `leaseExpiresAt`, it renews the lease for the length it had.
 4. A lease is stale when `leaseExpiresAt` is present and earlier than the
    recovery check time.
 5. If `leaseExpiresAt` is absent, recovery may fall back to `heartbeatAt`,

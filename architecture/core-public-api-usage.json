@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 125,
+      "files": 126,
       "typeOnly": 26,
-      "runtimeOrMixed": 114
+      "runtimeOrMixed": 115
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -4614,6 +4614,12 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/tools/tests/clarify-waits-for-person.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/tools/tests/kanban-outlasts-tool-limit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

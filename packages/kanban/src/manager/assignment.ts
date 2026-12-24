@@ -31,6 +31,7 @@ import {
   nowIso,
   syncTaskColumnForStatus,
 } from './_internal.js';
+import { renewedLeaseExpiry } from './assignment-staleness.js';
 import { resolveKindFilter } from './board-kind-filter.js';
 import { listBoards } from './boards.js';
 import { areDependenciesMet } from './dependencies.js';
@@ -417,9 +418,12 @@ export async function heartbeatTaskAssignment(
     const beforeAssignment = { ...task.assignment };
     const now = nowIso();
     task.assignment.heartbeatAt = input.heartbeatAt ?? now;
-    if (input.leaseExpiresAt !== undefined) {
-      task.assignment.leaseExpiresAt = input.leaseExpiresAt;
-    }
+    // A heartbeat that names no expiry still renews the lease, for as long as
+    // the lease ran before: moving only `heartbeatAt` left a live worker to be
+    // recovered the moment its first lease ran out.
+    const leaseExpiresAt =
+      input.leaseExpiresAt ?? renewedLeaseExpiry(beforeAssignment, task.assignment.heartbeatAt);
+    if (leaseExpiresAt !== undefined) task.assignment.leaseExpiresAt = leaseExpiresAt;
     task.updatedAt = now;
     board.updatedAt = now;
     event = createKanbanEvent(board.id, task, 'task.assignment.heartbeat', {

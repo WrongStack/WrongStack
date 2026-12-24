@@ -24,6 +24,7 @@ import {
   retireOlderDaemon,
   shouldReplaceOlderDaemon,
 } from '@wrongstack/primitives';
+import type { KanbanDomainOperation } from '../domain-operations.js';
 import {
   decodeLifecycleIssues,
   KanbanLifecycleError,
@@ -45,6 +46,18 @@ import {
 const MAX_FRAME_CHARS = 8 * 1024 * 1024;
 const CONNECT_TIMEOUT_MS = 5_000;
 const REQUEST_TIMEOUT_MS = 30_000;
+/**
+ * Domain calls that run a card's checks in the daemon. Each check has its own
+ * limit (minutes for a test suite) and a card may carry many, so the call as a
+ * whole gets none: a daemon that stops answering fails the ping in
+ * `startHeartbeat`, which rejects every pending request.
+ */
+const VERIFYING_OPERATIONS: ReadonlySet<unknown> = new Set<KanbanDomainOperation>([
+  'verifyTaskCompletion',
+  'finalizeTaskCompletion',
+  'completeKanbanDispatch',
+]);
+const MAX_TIMER_MS = 2_147_483_647;
 /** How long to keep retrying a connect after spawning a daemon. */
 const SPAWN_CONNECT_DEADLINE_MS = 5_000;
 const SPAWN_CONNECT_RETRY_MS = 50;
@@ -469,9 +482,12 @@ class KanbanServerConnection {
     const encoded = JSON.stringify(frame) + '\n';
     const socket = this.socket;
     if (this.destroyed || !socket || socket.destroyed) throw new Error('Connection closed');
-    const rawTimeoutMs = opts.timeoutMs ?? REQUEST_TIMEOUT_MS;
+    const verifies =
+      method === 'domainCall' &&
+      VERIFYING_OPERATIONS.has((params as { operation?: unknown }).operation);
+    const rawTimeoutMs = opts.timeoutMs ?? (verifies ? MAX_TIMER_MS : REQUEST_TIMEOUT_MS);
     const timeoutMs = Number.isFinite(rawTimeoutMs)
-      ? Math.max(0, Math.min(2_147_483_647, rawTimeoutMs))
+      ? Math.max(0, Math.min(MAX_TIMER_MS, rawTimeoutMs))
       : REQUEST_TIMEOUT_MS;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {

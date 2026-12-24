@@ -53,7 +53,9 @@ export const kanbanTool: Tool<KanbanToolInput, KanbanToolOutput> = {
   mutating: true,
   capabilities: ['fs.write'],
   icon: 'task',
-  timeoutMs: 30_000,
+  // Verifying a card runs its test suite. Every daemon request and every check
+  // has its own limit.
+  managesOwnTimeout: true,
   inputSchema: KANBAN_INPUT_SCHEMA,
   outputSchema: {
     type: 'object',

@@ -14,6 +14,23 @@ export function isLeaseExpired(expiresAt: string | undefined, now: string): bool
   return !Number.isFinite(expiresMs) || expiresMs <= nowMs;
 }
 
+/**
+ * Expiry of `previous`'s lease when it is renewed at `heartbeatAt` for its own
+ * length. Never earlier than the current expiry; `undefined` (leave it as it
+ * is) without a lease or when a timestamp does not parse.
+ */
+export function renewedLeaseExpiry(
+  previous: KanbanAgentAssignment,
+  heartbeatAt: string,
+): string | undefined {
+  if (previous.leaseExpiresAt === undefined) return undefined;
+  const expiresMs = Date.parse(previous.leaseExpiresAt);
+  const lengthMs = expiresMs - Date.parse(previous.heartbeatAt ?? previous.claimedAt ?? '');
+  const renewedMs = Date.parse(heartbeatAt) + lengthMs;
+  if (!Number.isFinite(renewedMs) || lengthMs <= 0 || renewedMs <= expiresMs) return undefined;
+  return new Date(renewedMs).toISOString();
+}
+
 /** Shared by recovery, claiming and queue classification; timestamps are instants. */
 export function isAssignmentStale(
   assignment: KanbanAgentAssignment | undefined,

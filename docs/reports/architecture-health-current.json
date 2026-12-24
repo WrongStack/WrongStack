@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:46:23.613Z",
+  "generatedAt": "2026-12-24T03:50:01.355Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7041,
-    "testFiles": 7158,
-    "sourceLines": 1455078,
+    "testFiles": 7161,
+    "sourceLines": 1455167,
     "workspaceEdges": 274,
-    "moduleEdges": 20887,
+    "moduleEdges": 20889,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 112,
-      "testFiles": 138,
+      "testFiles": 140,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 138
+          "testFiles": 140
         }
       ]
     },
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 429,
+      "testFiles": 430,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 429
+          "testFiles": 430
         }
       ]
     },
@@ -21412,6 +21412,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/heartbeat-renews-lease.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/internal-helpers.test.ts",
         "projects": [
           "root-node"
@@ -21863,6 +21869,12 @@
       },
       {
         "file": "packages/kanban/tests/verification/plugins/coverage-gaps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/verification/plugins/file-matches-large-file.test.ts",
         "projects": [
           "root-node"
         ]
@@ -32123,6 +32135,12 @@
       },
       {
         "file": "packages/tools/tests/kanban-no-dead-ends.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tools/tests/kanban-outlasts-tool-limit.test.ts",
         "projects": [
           "root-node"
         ]
