@@ -31,6 +31,19 @@ vi.mock('../src/server/connections-health-route.js', () => ({
 vi.mock('../src/server/codebase-index-server-control.js', () => ({
   handleCodebaseIndexServerControl: vi.fn(async () => false),
 }));
+const supervisorDeps = vi.hoisted(() => ({
+  log: undefined as ((message: string) => void) | undefined,
+}));
+vi.mock('../src/server/kanban-supervisor.js', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/server/kanban-supervisor.js')>();
+  return {
+    ...original,
+    createKanbanSupervisor: (deps: Parameters<typeof original.createKanbanSupervisor>[0]) => {
+      supervisorDeps.log = deps.log;
+      return original.createKanbanSupervisor(deps);
+    },
+  };
+});
 
 // NOTE: route-family-dispatcher is deliberately NOT mocked here.
 
@@ -196,4 +209,11 @@ describe('ensureCurrentSession gate (cross-session rejection regression)', () =>
     expect(sentFrames(ws).find((m) => m.type === 'error')).toBeUndefined();
     expect(clients.get(ws)?.sessionId).toBeNull();
   });
+});
+
+it('writes a Kanban supervisor message to the log with its own prefix only', () => {
+  const { opts } = makeOpts('session-1');
+  createMessageDispatcher(opts);
+  supervisorDeps.log?.('[KanbanSupervisor] board-1: failed');
+  expect(opts.deps.logger.warn).toHaveBeenCalledWith('[KanbanSupervisor] board-1: failed');
 });

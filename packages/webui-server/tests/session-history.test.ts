@@ -74,3 +74,29 @@ describe('session history wire projection', () => {
     expect(payload.toolBreakdown['toString']).toBe(2);
   });
 });
+
+describe('buildInspectPayload tool counts', () => {
+  const ts = '2026-12-24T00:00:00.000Z';
+  const usage = { input: 1, output: 1 };
+  const fallback = { id: 's', title: 't', model: 'm', provider: 'p', startedAt: ts };
+  const response = {
+    type: 'llm_response',
+    ts,
+    content: [{ type: 'tool_use', id: '1', name: 'read', input: {} }],
+    stopReason: 'tool_use',
+    usage,
+  };
+  const result = { type: 'tool_result', ts, id: '1', content: 'x', isError: false };
+  const start = { type: 'tool_call_start', ts, name: 'read', id: '1', input: {} };
+
+  it('counts calls of a journal that keeps no tool_call_start', () => {
+    const payload = buildInspectPayload(undefined, [response, result] as never, fallback);
+    expect(payload.toolCallCount).toBe(1);
+    expect(payload.toolBreakdown).toEqual({ read: 1 });
+  });
+
+  it('counts a call once when the journal keeps both records', () => {
+    const payload = buildInspectPayload(undefined, [response, start, result] as never, fallback);
+    expect(payload.toolCallCount).toBe(1);
+  });
+});

@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 251,
+      "files": 252,
       "typeOnly": 73,
-      "runtimeOrMixed": 218
+      "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
       "files": 51,
@@ -12074,6 +12074,12 @@
       "file": "packages/webui-server/src/server/session-checkpoint-handlers.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 3
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
+      "file": "packages/webui-server/src/server/session-history.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/storage",

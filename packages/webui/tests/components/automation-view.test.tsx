@@ -250,6 +250,28 @@ describe.each([['WebUI', WebWorkspace]] as const)(
       expect(spec.yolo).toBe(false);
       expect(spec.envNames).toEqual(['FIRST_KEY', 'SECOND_KEY']);
     });
+    it('lets events by people without repository access start runs only when chosen', async () => {
+      request.mockImplementation(async (route: string, _method: string, body: { spec: object }) =>
+        route === 'jobs' ? { ...body.spec, id: 'fixture-id', revision: 1 } : empty,
+      );
+      render(<Workspace />);
+      await screen.findByText('No jobs in this project.');
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Triage' } });
+      fireEvent.change(screen.getByLabelText('Runtime image'), { target: { value: 'trusted:1' } });
+      fireEvent.change(screen.getByLabelText('Task'), { target: { value: 'Triage issues' } });
+      fireEvent.change(screen.getByLabelText('Repository'), { target: { value: 'owner/repo' } });
+      const anyAuthor = screen.getByLabelText(
+        /people without repository access/,
+      ) as HTMLInputElement;
+      expect(anyAuthor.checked).toBe(false);
+      fireEvent.click(anyAuthor);
+      fireEvent.click(screen.getByLabelText('Ignore bot events'));
+      fireEvent.click(screen.getByRole('button', { name: 'Create job' }));
+      await screen.findByRole('button', { name: 'Save changes' });
+      const call = request.mock.calls.find(([route]) => route === 'jobs')!;
+      const spec = (call[2] as { spec: AutomationJobInput }).spec;
+      expect(spec.github?.filters).toEqual({ anyAuthor: true, excludeBots: true });
+    });
     it('binds manual dispatch to the active session and observed job revision', async () => {
       const job = {
         id: 'fixture-id',

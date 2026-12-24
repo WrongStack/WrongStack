@@ -610,6 +610,7 @@
         "export { SessionAnalyzer } from './session-analyzer.js';",
         "export { SessionCheckpointCas, type SessionCheckpointCasOptions, } from './session-checkpoint-cas.js';",
         "export { SessionRegistry as LegacySessionRegistry } from '../session-catalog/session-registry.js';",
+        "export { ToolCallCounter } from './tool-call-counter.js';",
         "export { addPlanItem, attachPlanCheckpoint, clearPlan, deriveTodosFromPlanItem, emptyPlan, formatPlan, loadPlan, mutatePlan, type PlanFile, type PlanItem, removePlanItem, savePlan, setPlanItemStatus, } from './plan-store.js';",
         "export { appendJournal, emptyGoal, formatGoal, type GoalFile, goalFilePath, type JournalEntry, loadGoal, MAX_JOURNAL_ENTRIES, MAX_PROGRESS_HISTORY, type ProgressSnapshot, parseProgressFromText, recordProgress, replaceGoalMission, saveGoal, setProgress, summarizeUsage, updateGoal, } from './goal-store.js';",
         "export { applyGoalDeliverableCompletions, type CompletedGoalDeliverable, type CoordinateGoalIterationOptions, coordinateGoalIteration, type GoalCoordinationResult, isGoalDeliverableComplete, parseCompletedGoalDeliverables, recomputeGoalProgress, stripGoalDeliverableMarker, } from './goal-coordination.js';",
@@ -1235,7 +1236,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 133,
-      "sourceLines": 31012
+      "sourceLines": 31013
     },
     {
       "directory": "tasking",

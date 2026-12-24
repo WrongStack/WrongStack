@@ -5,6 +5,7 @@ import {
   totalUsageTokens,
 } from '@wrongstack/contracts/types';
 import { normalizeSubagentModelPlan } from '@wrongstack/coordination';
+import { ToolCallCounter } from '@wrongstack/core/storage';
 import { LEADER_EFFORT_META_KEY, readLeaderEffortOverride } from '@wrongstack/core/utils';
 
 /**
@@ -469,6 +470,7 @@ export function buildInspectPayload(
   let lastEventType: SessionEvent['type'] | undefined;
   let hadSessionError = false;
   const computedToolBreakdown: Record<string, number> = Object.create(null);
+  const toolCalls = new ToolCallCounter();
 
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
@@ -481,6 +483,12 @@ export function buildInspectPayload(
       detail: detailForEvent(e),
     };
 
+    const toolName = toolCalls.observe(e);
+    if (toolName !== undefined) {
+      computedToolCallCount++;
+      computedToolBreakdown[toolName] = (computedToolBreakdown[toolName] ?? 0) + 1;
+    }
+
     if (e.type === 'file_event') {
       fileEvents.push({
         operation: e.operation,
@@ -490,12 +498,6 @@ export function buildInspectPayload(
       });
     } else if (e.type === 'file_snapshot') {
       computedFileChangeCount += e.files.length;
-    } else if (e.type === 'tool_call_start') {
-      computedToolCallCount++;
-      const current = Object.hasOwn(computedToolBreakdown, e.name)
-        ? (computedToolBreakdown[e.name] ?? 0)
-        : 0;
-      computedToolBreakdown[e.name] = current + 1;
     } else if (e.type === 'tool_result') {
       if (e.isError) computedToolErrorCount++;
     } else if (e.type === 'compaction') {

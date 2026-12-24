@@ -363,3 +363,4 @@ export {
   type ToolAuditLogOptions,
   type VerifyResult,
 } from './tool-audit-log.js';
+export { ToolCallCounter } from './tool-call-counter.js';

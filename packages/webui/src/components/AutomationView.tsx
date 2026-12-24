@@ -521,19 +521,23 @@ export function AutomationWorkspace({ sessionId }: { sessionId?: string | undefi
                 />
               </label>
             ))}
-            <label className="automation-check">
-              <input
-                type="checkbox"
-                checked={github.filters?.excludeBots ?? false}
-                onChange={(event) =>
-                  change('github', {
-                    ...github,
-                    filters: { ...github.filters, excludeBots: event.target.checked },
-                  })
-                }
-              />
-              Ignore bot events
-            </label>
+            {(['excludeBots', 'anyAuthor'] as const).map((key) => (
+              <label key={key} className="automation-check">
+                <input
+                  type="checkbox"
+                  checked={github.filters?.[key] ?? false}
+                  onChange={(event) =>
+                    change('github', {
+                      ...github,
+                      filters: { ...github.filters, [key]: event.target.checked },
+                    })
+                  }
+                />
+                {key === 'excludeBots'
+                  ? 'Ignore bot events'
+                  : 'Comments, issues and pull requests by people without repository access also start runs'}
+              </label>
+            ))}
             <label className="automation-check">
               <input
                 type="checkbox"

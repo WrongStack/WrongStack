@@ -450,7 +450,7 @@ export function createMessageDispatcher(
     projectRoot: () => state.getProjectRoot(),
     broadcast: (message: { type: string; payload: unknown }) =>
       broadcast(state.getClients(), message),
-    log: (message) => deps.logger.warn?.(`[KanbanSupervisor] ${message}`),
+    log: (message) => deps.logger.warn?.(message),
     dispatchTask: createManagementDispatcher(deps, state),
   });
   // Opt-in server-side watchdog (env WRONGSTACK_AUTO_HEAL_SERVICES=1): reuses
