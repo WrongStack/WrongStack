@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Loom: a cron trigger no longer starts a new run while the previous one waits for an approval, unless it sets `overlap: allow`.
+- Loom: a run answered in another process still gets its next approval timeout, and is taken over if that process dies.
+- Loom: a trigger that is armed again no longer fires at once for the time it was disarmed.
+- Loom on Windows: saving a run no longer fails while the WebUI reads it.
+- Loom: a webhook request that is cut off no longer reports an internal error or keeps `loom serve` from stopping.
+- Loom: file triggers ignore `node_modules` inside workspace packages.
+- Kanban checks no longer count files outside the project as deleted when the project is a subfolder of its repository. A `git_diff` check could pass without any work.
+- A System One check sees committed work and new files, and ignores changes from before the task started.
+- `wstack acp doctor` reports a configured command that does not exist.
+- The suggested Amp install includes the `amp-acp` command.
+- The Connections panel fits an 80-column terminal, with its header and the restart prompt visible.
+
 ## [1.8.24] — 2026-12-24
 
 ### Changed
