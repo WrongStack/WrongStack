@@ -19,7 +19,11 @@ const mocks = vi.hoisted(() => ({
     handleProviderModelsSearch: vi.fn(),
     adoptDefaultProviderIfUnset: vi.fn(),
   })),
-  createSessionHandlers: vi.fn(() => ({ kind: 'session' })),
+  createSessionHandlers: vi.fn(
+    (_context: {
+      applyModelSwitch?: (provider: string, model: string, sessionId?: string) => Promise<void>;
+    }) => ({ kind: 'session' }),
+  ),
 }));
 
 vi.mock('../src/server/autonomy-routes.js', () => ({
@@ -257,6 +261,8 @@ describe('buildRoutes composition', () => {
         logger: { warn: vi.fn(), level: 'info' },
         toolRegistry: { list: vi.fn(() => []) },
         profileConfigPath: 'D:\\global\\profiles\\default.json',
+        getAgent: vi.fn(() => ({ ctx: context })),
+        peekAgent: vi.fn(() => ({ ctx: context })),
       },
       { get: (target, property) => Reflect.get(target, property) ?? {} },
     );
@@ -284,5 +290,16 @@ describe('buildRoutes composition', () => {
       context,
     );
     expect(cb.sessionStartPayload).toHaveBeenCalled();
+    // A picked model becomes the default for new conversations.
+    expect(cb.updateGlobalConfig).toHaveBeenCalledOnce();
+    expect(config).toMatchObject({ provider: 'new-provider', model: 'new-model' });
+
+    // F3307: opening a saved conversation restores ITS model and nothing else.
+    const session = mocks.createSessionHandlers.mock.calls.at(-1)?.[0];
+    await session?.applyModelSwitch?.('old-provider', 'old-model', 'session-1');
+    expect(context.model).toBe('old-model');
+    expect(cb.updateGlobalConfig).toHaveBeenCalledOnce();
+    expect(deps.configStore.update).toHaveBeenCalledOnce();
+    expect(config).toMatchObject({ provider: 'new-provider', model: 'new-model' });
   });
 });

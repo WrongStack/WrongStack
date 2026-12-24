@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T01:52:42.532Z",
+  "generatedAt": "2026-12-24T02:33:25.638Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7036,
-    "testFiles": 7136,
-    "sourceLines": 1454315,
+    "sourceFiles": 7037,
+    "testFiles": 7138,
+    "sourceLines": 1454376,
     "workspaceEdges": 274,
-    "moduleEdges": 20875,
+    "moduleEdges": 20876,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1282,8 +1282,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 392,
-      "testFiles": 497,
+      "sourceFiles": 393,
+      "testFiles": 499,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 497
+          "testFiles": 499
         }
       ]
     },
@@ -37738,6 +37738,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/credential-watcher-removed-account.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/custom-context-modes-save-order.test.ts",
         "projects": [
           "root-node"
@@ -38405,6 +38411,12 @@
       },
       {
         "file": "packages/webui-server/tests/loom-chat-routes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/loom-cli-resolution.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46136,11 +46148,6 @@
       "relativeImports": 3
     },
     {
-      "file": "packages/webui-server/src/server/loom-host.ts",
-      "lines": 705,
-      "relativeImports": 1
-    },
-    {
       "file": "packages/webui-server/src/server/memory-handlers.ts",
       "lines": 790,
       "relativeImports": 5
@@ -50437,7 +50444,7 @@
       "name": "LoomChatPusher"
     },
     {
-      "file": "packages/webui-server/src/server/loom-host.ts",
+      "file": "packages/webui-server/src/server/loom-cli.ts",
       "name": "locateCli"
     },
     {

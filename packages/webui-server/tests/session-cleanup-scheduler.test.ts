@@ -115,6 +115,20 @@ describe('ownerless empty session cleanup', () => {
     expect(fixture.logger.error).not.toHaveBeenCalled();
   });
 
+  // F3306: every open surface sweeps the same project, so two of them can pick
+  // the same empty session.
+  it('treats a session another surface already deleted as done, not as an error', async () => {
+    const fixture = context({ ids: ['gone', 'free'] });
+    fixture.store.delete.mockRejectedValueOnce(new Error('Session not found: gone'));
+
+    await expect(cleanupOwnerlessEmptySessions(fixture.ctx)).resolves.toEqual({
+      deleted: 1,
+      errors: 0,
+    });
+
+    expect(fixture.logger.error).not.toHaveBeenCalled();
+  });
+
   it('uses the default interval for missing or invalid environment values', () => {
     expect(resolveEmptySessionCleanupInterval(undefined)).toBe(
       DEFAULT_EMPTY_SESSION_CLEANUP_INTERVAL_MS,

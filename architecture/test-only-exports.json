@@ -2169,7 +2169,7 @@
     "packages/webui-server/src/server/loom-chat-push.ts": [
       "LoomChatPusher"
     ],
-    "packages/webui-server/src/server/loom-host.ts": [
+    "packages/webui-server/src/server/loom-cli.ts": [
       "locateCli"
     ],
     "packages/webui-server/src/server/mcp-tool-handlers.ts": [

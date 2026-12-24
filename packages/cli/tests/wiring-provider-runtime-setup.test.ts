@@ -455,6 +455,17 @@ describe('setupProviderRuntime — config watchers', () => {
         .next(),
     ).rejects.toThrow('auth profile');
     expect(old.stream).not.toHaveBeenCalled();
+    // F3305: a later change that does not bring the account back must not
+    // rebuild its provider from nothing.
+    const blocked = deps.context.provider;
+    snapshotByPath['/home/profiles/default.json'] = {
+      providers: {},
+      snapshotHasProviders: true,
+      baseUrl: 'https://other.example/v1',
+    };
+    await runtime.reloadProviderConfig();
+    expect(build).not.toHaveBeenCalled();
+    expect(deps.context.provider).toBe(blocked);
     const replacement = fakeProvider('work');
     build.mockImplementation(() => replacement);
     snapshotByPath['/home/profiles/default.json'] = {

@@ -482,6 +482,10 @@ export function setupProviderRuntime(deps: ProviderRuntimeDeps): ProviderRuntime
     // A memory-only HQ lease arriving, changing or lapsing changes no file but
     // must rebuild the provider (see leased-credentials in @wrongstack/providers).
     let builtLeaseGeneration = leasedCredentialsGeneration();
+    // The provider blocked because its saved account was removed. It stays
+    // blocked, without a rebuild from nothing, until the account or a leased
+    // credential arrives.
+    let blockedAccount: Provider | undefined;
     const reloadFromDisk = async (): Promise<void> => {
       const leaseGeneration = leasedCredentialsGeneration();
       const leaseMoved = leaseGeneration !== builtLeaseGeneration;
@@ -510,6 +514,13 @@ export function setupProviderRuntime(deps: ProviderRuntimeDeps): ProviderRuntime
         !Object.hasOwn(nextConfig.providers ?? {}, activeId);
 
       configStore.replace(nextConfig);
+      if (
+        blockedAccount !== undefined &&
+        observedProvider === blockedAccount &&
+        !Object.hasOwn(nextConfig.providers ?? {}, activeId) &&
+        !leaseMoved
+      )
+        return;
       // Only rebuild the active provider if its credential config changed.
       // Routing-only edits (fallbackProfiles, modelMatrix, etc.) reach
       // ConfigStore above but never need a provider rebuild.
@@ -531,6 +542,7 @@ export function setupProviderRuntime(deps: ProviderRuntimeDeps): ProviderRuntime
               activeId,
               context.provider?.capabilities ?? observedProvider.capabilities,
             );
+            blockedAccount = removedAccount ? context.provider : undefined;
           }
           logger.warn(
             `Credential hot-reload failed for ${activeId}: ${(err as Error).message ?? String(err)}`,

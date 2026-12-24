@@ -99,6 +99,10 @@ export function ServerDialog({
         }
       }
     }
+    // An update keeps the saved value of every absent field, so a field the user
+    // emptied is sent as empty. Env text that did not parse is not a removal.
+    const cleared = (saved: string | undefined) => (saved ? '' : undefined);
+    const envCleared = !env.trim() && Object.keys(server?.env ?? {}).length > 0;
     onSave({
       ...(prefillConfig
         ? {
@@ -109,15 +113,15 @@ export function ServerDialog({
         : {}),
       name: name.trim(),
       transport,
-      description: description.trim() || undefined,
+      description: description.trim() || cleared(server?.description),
       enabled,
-      command: command.trim() || undefined,
+      command: command.trim() || cleared(server?.command),
       args:
         transport === 'stdio'
           ? args.split(/\r?\n/).filter((arg) => arg.trim().length > 0)
           : undefined,
-      env: Object.keys(parsedEnv).length > 0 ? parsedEnv : undefined,
-      url: url.trim() || undefined,
+      env: Object.keys(parsedEnv).length > 0 || envCleared ? parsedEnv : undefined,
+      url: url.trim() || cleared(server?.url),
       lazy,
     });
     onOpenChange(false);

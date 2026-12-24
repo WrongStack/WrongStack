@@ -382,10 +382,6 @@
       "lines": 723,
       "relativeImports": 3
     },
-    "packages/webui-server/src/server/loom-host.ts": {
-      "lines": 705,
-      "relativeImports": 1
-    },
     "packages/webui-server/src/server/memory-handlers.ts": {
       "lines": 790,
       "relativeImports": 5

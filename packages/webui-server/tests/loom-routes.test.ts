@@ -4,7 +4,8 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { locateCli, loomHostFor } from '../src/server/loom-host.js';
+import { locateCli } from '../src/server/loom-cli.js';
+import { loomHostFor } from '../src/server/loom-host.js';
 import { handleLoomRoute, type LoomRouteContext } from '../src/server/loom-routes.js';
 
 /**

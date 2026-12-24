@@ -97,9 +97,11 @@ export async function applyEmbeddedModelSwitch(
    */
   targetContext?: Context | undefined,
   onTransitionStart?: (ctx: Context) => void,
+  /** False when a conversation takes a model nobody just picked, such as a reopened one. */
+  saveAsDefault = true,
 ): Promise<void> {
   const agentContext = targetContext ?? ctx.agent.ctx;
-  const commitDefault = reserveModelDefault(ctx.agent);
+  const commitDefault = saveAsDefault ? reserveModelDefault(ctx.agent) : undefined;
   await agentContext.runModelTransition(async () => {
     onTransitionStart?.(agentContext);
     const saved = await ctx.loadSavedProviders();
@@ -139,7 +141,7 @@ export async function applyEmbeddedModelSwitch(
     const maxContext = resolved?.capabilities.maxContext ?? nextProvider.capabilities.maxContext;
     nextProvider.capabilities.maxContext = maxContext;
     if (ctx.persistPrefs)
-      await commitDefault(async () => {
+      await commitDefault?.(async () => {
         await ctx.persistPrefs?.({ provider: providerId, model: modelId });
       });
 

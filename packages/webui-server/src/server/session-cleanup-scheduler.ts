@@ -160,6 +160,8 @@ export async function cleanupOwnerlessEmptySessions(
       // conflict, which is the expected outcome, not a failure. Skip it the
       // same way the catalog's own prune does; anything else is a real error.
       if ((error as Error | undefined)?.name === 'SessionOwnershipConflictError') continue;
+      // Every open surface sweeps the same project: another one got there first.
+      if (toErrorMessage(error).startsWith('Session not found:')) continue;
       errors++;
       ctx.logger.error('Empty session cleanup failed for session', {
         event: 'webui.empty_session_cleanup_error',

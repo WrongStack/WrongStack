@@ -83,6 +83,10 @@ export function setupWebuiCredentialWatcher(options: {
   } = options;
   let lastActiveCfg = activeProviderConfigKey(state.getConfig(), deps.context.provider.id);
   let lastUiLocale: string | undefined = state.getConfig().uiLocale;
+  // The provider blocked because its saved account was removed. It stays
+  // blocked, without a rebuild from nothing, until the account or a leased
+  // credential arrives.
+  let blockedAccount: { provider: WebuiDeps['context']['provider']; lease: number } | undefined;
   // A file watch and a lease change can fire overlapping reloads. The layered
   // loader awaits, so an older reload can resume after a newer one installed
   // its provider and clobber it. Only the newest generation may publish.
@@ -167,6 +171,12 @@ export function setupWebuiCredentialWatcher(options: {
     // An agent leader holds no credentials of its own, and a rebuilt one
     // would orphan the live agent sessions the current instance owns.
     if (isHostBuiltLeader(activeId)) return;
+    if (
+      blockedAccount?.provider === deps.context.provider &&
+      blockedAccount.lease === leasedCredentialsGeneration() &&
+      !Object.hasOwn(nextConfig.providers ?? {}, activeId)
+    )
+      return;
     const newCfgStr = activeProviderConfigKey(nextConfig, activeId);
     if (newCfgStr === lastActiveCfg && !removedAccount) return;
     lastActiveCfg = newCfgStr;
@@ -221,6 +231,9 @@ export function setupWebuiCredentialWatcher(options: {
     } catch (err) {
       const blocked = unavailableProviderCredentials(activeId, previousProvider.capabilities);
       deps.context.provider = blocked;
+      blockedAccount = removedAccount
+        ? { provider: blocked, lease: leasedCredentialsGeneration() }
+        : undefined;
       fanOutProviderRebuild({
         sessionAgentIds: deps.sessionAgentIds,
         peekAgent: deps.peekAgent,

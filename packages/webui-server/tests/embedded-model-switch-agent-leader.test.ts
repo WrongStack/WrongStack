@@ -112,6 +112,26 @@ describe('applyEmbeddedModelSwitch to an agent leader', () => {
     expect(broadcast).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'session.start' }));
   });
 
+  it('leaves the saved default alone when a reopened conversation restores its own model', async () => {
+    const agent = mockAgent();
+    const persistPrefs = vi.fn(async () => {});
+    const ctx = {
+      agent,
+      modeStore: undefined,
+      modelsRegistry: catalogWithoutLeader(),
+      buildProvider: buildLeader,
+      buildSessionStart: vi.fn(async () => ({})),
+      loadSavedProviders: async () => ({}),
+      persistPrefs,
+      broadcast: vi.fn(),
+      send: vi.fn(),
+      log: vi.fn(),
+    };
+    await applyEmbeddedModelSwitch(ctx, 'acp', 'claude-code', agent.ctx, undefined, false);
+    expect(agent.ctx.model).toBe('claude-code');
+    expect(persistPrefs).not.toHaveBeenCalled();
+  });
+
   it('reports the live predecessor for queued switches, failures and duplicate replies', async () => {
     const agent = mockAgent();
     const context = new Context({

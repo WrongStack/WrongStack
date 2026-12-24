@@ -226,13 +226,16 @@ export function createEmbeddedMessageRouter(
     },
     // ...and the runtime has to follow it: the new tab's Context is cloned
     // from the leader's, so without this it would RUN the leader's model
-    // while its record named the default.
+    // while its record named the default. A resume restores the saved model.
+    // Neither is a pick, so the default stays.
     applyModelSwitch: (providerId, modelId, sessionId) =>
       applyEmbeddedModelSwitch(
         deps.agentConfigCtx,
         providerId,
         modelId,
         sessionContextOf(sessionId),
+        undefined,
+        false,
       ),
   });
   const project = createEmbeddedProjectRoutes(deps.projectCtx);

@@ -42,11 +42,13 @@ export function createApplyModelSwitch(
     newModel: string,
     sessionId?: string,
     onTransitionStart?: (ctx: Context) => void,
+    /** False when a conversation takes a model nobody just picked, such as a reopened one. */
+    saveAsDefault = true,
   ): Promise<void> {
     // Target the requesting tab's context. Without a sessionId (the
     // adopt-first-provider boot path) this is still the root context.
     const targetCtx = sessionContext(sessionId);
-    const commitDefault = reserveModelDefault(state);
+    const commitDefault = saveAsDefault ? reserveModelDefault(state) : undefined;
     await targetCtx.runModelTransition(async () => {
       onTransitionStart?.(targetCtx);
       // provider.add persists the record directly to the profile file
@@ -80,7 +82,7 @@ export function createApplyModelSwitch(
       );
       // Persist only after the target provider has been constructed. A failed
       // build must leave both the live session and durable selection untouched.
-      await commitDefault(async () => {
+      await commitDefault?.(async () => {
         await cb.updateGlobalConfig((config) => {
           config.provider = newProvider;
           config.model = newModel;

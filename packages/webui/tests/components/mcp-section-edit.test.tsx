@@ -163,3 +163,29 @@ it('preserves preset restrictions and authentication when saving disabled recomm
   fireEvent.click(screen.getByRole('button', { name: i18n.t('settings:mcp.addServer') }));
   expect(save).toHaveBeenCalledWith(expect.objectContaining(config));
 });
+
+it('sends cleared fields when editing, so a removed credential does not stay saved', () => {
+  render(<MCPSection />);
+  emitServerList([
+    {
+      name: 'github',
+      transport: 'stdio',
+      status: 'stopped',
+      enabled: false,
+      description: 'GitHub tools',
+      command: 'npx',
+      args: ['server'],
+      env: { GITHUB_TOKEN: 'configured-token' },
+    },
+  ]);
+  fireEvent.click(screen.getByTitle('Edit'));
+  fireEvent.change(screen.getByDisplayValue('GITHUB_TOKEN=configured-token'), {
+    target: { value: '' },
+  });
+  fireEvent.change(screen.getByDisplayValue('GitHub tools'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  // `mcp.update` keeps the stored value of every absent field.
+  expect(client.updateMcpServer).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'github', command: 'npx', description: '', env: {} }),
+  );
+});
