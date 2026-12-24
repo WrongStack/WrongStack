@@ -372,6 +372,11 @@
       "fingerprint": "851959725da22f9f"
     },
     {
+      "file": "packages/loom/tests/trigger-io-regressions.test.ts",
+      "kind": "runIf",
+      "fingerprint": "9b0760b1228092f0"
+    },
+    {
       "file": "packages/mcp/tests/client-windows-lifecycle.test.ts",
       "kind": "runIf",
       "fingerprint": "5760e7fd5b745740"
