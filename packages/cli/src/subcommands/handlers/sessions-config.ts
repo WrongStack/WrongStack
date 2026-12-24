@@ -113,6 +113,16 @@ export const sessionsCmd: SubcommandHandler = async (args, deps) => {
       return 1;
     }
   }
+  // Listing for an action that does not exist made `sessions delete <id>`
+  // look like it had worked.
+  if (sub !== undefined && sub !== 'list' && !sub.startsWith('-')) {
+    deps.renderer.writeError(
+      sub === 'resume'
+        ? `"sessions resume" is not a command. Use: wstack resume ${args[1] ?? '<id>'}\n`
+        : `Unknown sessions subcommand: ${sub}. Use list, fork, move, doctor or fleet.\n`,
+    );
+    return 1;
+  }
   const list = await deps.sessionStore.list(20);
   if (list.length === 0) {
     deps.renderer.write('No sessions found.\n');

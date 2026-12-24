@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T01:46:50.873Z",
+  "generatedAt": "2026-12-24T01:52:42.532Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7135,
-    "sourceLines": 1454322,
+    "testFiles": 7136,
+    "sourceLines": 1454315,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 695,
-      "testFiles": 810,
+      "testFiles": 811,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 810
+          "testFiles": 811
         }
       ]
     },
@@ -10409,6 +10409,12 @@
       },
       {
         "file": "packages/cli/tests/subcommand-sessions-fleet.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/subcommand-unknown-action.test.ts",
         "projects": [
           "root-node"
         ]

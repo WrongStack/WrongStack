@@ -182,12 +182,11 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
   // -- Session list / resume / show / fork --------------------------------
   sessions: {
     name: 'sessions',
-    title: 'wstack sessions — list and resume recent sessions',
+    title: 'wstack sessions — list and manage recent sessions',
     description:
-      'List recent sessions, show one session in detail, resume a ' +
-      "session, or inspect a session's audit log. The audit log is " +
-      "stored as JSONL next to each session's recording.",
-    usage: 'wstack sessions [list|show|resume|fork|move|doctor|config|fleet] [...]',
+      'List recent sessions, fork or move one, check the journals, or ' +
+      'inspect fleet runs. To continue a session, run `wstack resume <id>`.',
+    usage: 'wstack sessions [list|fork|move|doctor|fleet] [...]',
     subcommands: [
       { name: 'list', description: 'List the most recent sessions.' },
       {
@@ -199,8 +198,6 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
           'rebuilds only derived artifacts (summary sidecars + the catalog ' +
           'index); journals are never edited.',
       },
-      { name: 'show <id>', description: 'Show one session in detail.' },
-      { name: 'resume [<id>]', description: 'Resume a session (latest if no id given).' },
       {
         name: 'fork [<id>] [--to N]',
         description: 'Create an isolated child journal at a persisted boundary.',
@@ -211,8 +208,7 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
           'Move a closed session to another git worktree of this repository, or to ' +
           'another project (its journal moves to that project).',
       },
-      { name: 'config', description: 'Show or edit session-specific config.' },
-      { name: 'fleet', description: 'List the active fleet of sessions.' },
+      { name: 'fleet [<runId>]', description: 'List fleet runs, or inspect one.' },
     ],
     seeAlso: 'wstack audit (the session-level audit log reader)',
   },

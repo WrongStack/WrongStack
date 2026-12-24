@@ -86,8 +86,26 @@ function checkHasKey(pid: string, config: ModelDiagConfig): boolean {
   return false;
 }
 
+const ACTIONS = new Set([
+  'full',
+  'preflight',
+  'keys',
+  'caps',
+  'suggest',
+  'test',
+  'bench',
+  'eval',
+  'evall',
+]);
+
 export const modeldiagCmd: SubcommandHandler = async (args, deps) => {
   const sub = args[0]?.toLowerCase() || 'full';
+  if (!sub.startsWith('-') && !ACTIONS.has(sub)) {
+    deps.renderer.writeError(
+      `Unknown modeldiag subcommand: ${sub}. Use preflight, keys, caps, suggest, test, bench or eval.\n`,
+    );
+    return 1;
+  }
 
   if (sub === 'preflight') {
     const { inspectProviderPreflight } = await import('@wrongstack/providers');

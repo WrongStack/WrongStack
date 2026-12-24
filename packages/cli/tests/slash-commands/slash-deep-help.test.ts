@@ -200,9 +200,7 @@ describe('slash-deep-help — renderSlashDeepHelp', () => {
       ['plugin', 'disable'],
       ['models', 'add'],
       ['models', 'remove'],
-      ['sessions', 'resume'],
       ['sessions', 'fleet'],
-      ['sessions', 'show'],
       // The three auth entries added so the slash-command surface
       // for `/auth status help` / `/help auth status` is consistent
       // with the top-level `wstack auth status --help`.

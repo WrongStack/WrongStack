@@ -14,7 +14,7 @@ Resume is a launcher alias rather than a nested `sessions` action:
 wstack resume <session-id>
 ```
 
-`wstack sessions resume <id>` and `wstack sessions delete <id>` are **not registered actions**. With those arguments, the current handler simply prints the normal session list.
+`wstack sessions resume <id>` and `wstack sessions delete <id>` are **not registered actions**. An action that does not exist prints an error and exits 1.
 
 ### Fork a session journal
 

@@ -107,7 +107,12 @@ export const exportCmd: SubcommandHandler = async (args, deps) => {
     return 1;
   }
   if (output) {
-    await writeHardenedSessionExport(path.resolve(deps.cwd, output), rendered);
+    try {
+      await writeHardenedSessionExport(path.resolve(deps.cwd, output), rendered);
+    } catch (err) {
+      deps.renderer.writeError(`Export failed: ${toErrorMessage(err)}`);
+      return 1;
+    }
     deps.renderer.write(`Wrote ${rendered.length} bytes to ${output}\n`);
   } else {
     deps.renderer.write(rendered);

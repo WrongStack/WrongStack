@@ -153,16 +153,15 @@ describe('configHelp', () => {
 });
 
 describe('sessionsHelp', () => {
-  it('renders the sessions subcommand table with list / show / resume / config / fleet', () => {
+  it('renders the sessions subcommand table with list / fork / move / fleet', () => {
     const renderer = makeRenderer();
     expect(renderFocusedHelp('sessions', renderer)).toBe(true);
     const out = capture(renderer);
     expect(out).toContain('wstack sessions');
     expect(out).toContain('Subcommands');
     expect(out).toContain('list');
-    expect(out).toContain('show <id>');
-    expect(out).toContain('resume');
-    expect(out).toContain('config');
+    expect(out).toContain('fork [<id>]');
+    expect(out).toContain('move <id>');
     expect(out).toContain('fleet');
   });
 });
@@ -403,14 +402,7 @@ describe('audit:list / replay:list deep help', () => {
   });
 });
 
-describe('sessions:resume / sessions:fork / sessions:fleet / sessions:show deep help', () => {
-  it('sessions:resume mentions the optional positional [<id>]', () => {
-    const renderer = makeRenderer();
-    renderDeepHelp('sessions:resume', renderer);
-    const out = capture(renderer);
-    expect(out).toContain('[<id>]');
-  });
-
+describe('sessions:fork / sessions:fleet deep help', () => {
   it('sessions:fork documents checkpoint and shared-workspace semantics', () => {
     const renderer = makeRenderer();
     renderDeepHelp('sessions:fork', renderer);
@@ -425,13 +417,6 @@ describe('sessions:resume / sessions:fork / sessions:fleet / sessions:show deep 
     renderDeepHelp('sessions:fleet', renderer);
     const out = capture(renderer);
     expect(out).toContain('fleet');
-  });
-
-  it('sessions:show mentions the <id> positional', () => {
-    const renderer = makeRenderer();
-    renderDeepHelp('sessions:show', renderer);
-    const out = capture(renderer);
-    expect(out).toContain('<id>');
   });
 });
 
@@ -528,7 +513,7 @@ describe('deepSubcommandsWithFocusedHelp', () => {
     //   - `plugin:add`/`remove`/`enable`/`disable`/`toggle`/`list`/`report`/`menu`/`official`
     //   - `models:add`/`remove`/`refresh`/`list`
     //   - `audit --list`/`replay --list`
-    //   - `sessions:resume`/`fork`/`fleet`/`show`/`list`/`config`
+    //   - `sessions:fork`/`fleet`/`list`
     //   - `config:show`/`edit`/`history`/`restore`
     //   - `rewind:list`/`all`/`last`/`to`/`resume`
     //   - `auth:list`/`auth:status`/`auth:remove`/`auth:local`
@@ -554,12 +539,9 @@ describe('deepSubcommandsWithFocusedHelp', () => {
       'models:list',
       'audit:list',
       'replay:list',
-      'sessions:resume',
       'sessions:fork',
       'sessions:fleet',
-      'sessions:show',
       'sessions:list',
-      'sessions:config',
       'config:show',
       'config:edit',
       'config:history',

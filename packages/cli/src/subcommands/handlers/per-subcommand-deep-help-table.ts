@@ -180,21 +180,6 @@ export const deepHelpTable: Record<string, PerSubcommandHelp> = {
   },
 
   // -- sessions (deep subcommands) ---------------------------------------
-  'sessions:resume': {
-    name: 'sessions:resume',
-    title: 'wstack sessions resume [<id>] — resume a prior session',
-    description:
-      'Resume a session by id, or the most recent one if no id is given. ' +
-      "The REPL replays the session's history into the new run so context " +
-      'is preserved. Use the most recent id when the user just asked ' +
-      '"pick up where we left off" without naming a specific session.',
-    usage: 'wstack sessions resume [<id>]',
-    subcommands: [
-      { name: '[<id>]', description: 'Session id to resume (defaults to the most recent).' },
-    ],
-    seeAlso:
-      'wstack sessions list (find a recent id); wstack sessions show <id> (preview before resuming)',
-  },
   'sessions:fork': {
     name: 'sessions:fork',
     title: 'wstack sessions fork [<id>] [--to N] — branch a session journal',
@@ -210,7 +195,7 @@ export const deepHelpTable: Record<string, PerSubcommandHelp> = {
       { name: '[<id>]', description: 'Parent session id (defaults to the most recent).' },
       { name: '--to N', description: 'Fork at checkpoint prompt index N.' },
     ],
-    seeAlso: 'wstack rewind --list (find checkpoints); wstack sessions resume <child-id>',
+    seeAlso: 'wstack rewind --list (find checkpoints); wstack resume <child-id>',
   },
   'sessions:fleet': {
     name: 'sessions:fleet',
@@ -223,16 +208,6 @@ export const deepHelpTable: Record<string, PerSubcommandHelp> = {
     usage: 'wstack sessions fleet',
     seeAlso: 'wstack sessions list (single-agent sessions); /fleet (the in-REPL equivalent)',
   },
-  'sessions:show': {
-    name: 'sessions:show',
-    title: 'wstack sessions show <id> — preview a session in detail',
-    description:
-      'Print the session metadata, the first N turns, the token/cost ' +
-      'totals, and any errors. Use this to decide whether to resume a ' +
-      'session before committing to it.',
-    usage: 'wstack sessions show <id>',
-    subcommands: [{ name: '<id>', description: 'The session id to show.' }],
-  },
   'sessions:list': {
     name: 'sessions:list',
     title: 'wstack sessions list — list recent single-agent sessions',
@@ -240,22 +215,11 @@ export const deepHelpTable: Record<string, PerSubcommandHelp> = {
       'Print a one-line summary per recorded session (id, timestamp, ' +
       'last prompt, model, token totals). Distinct from ' +
       '`wstack sessions fleet` which shows active multi-agent ' +
-      'runs. Use this to find a session id to resume, show, or ' +
+      'runs. Use this to find a session id to resume or ' +
       'export.',
     usage: 'wstack sessions list',
-    seeAlso: 'wstack sessions fleet (active runs); wstack sessions resume <id> (resume one)',
+    seeAlso: 'wstack sessions fleet (active runs); wstack resume <id> (resume one)',
   },
-  'sessions:config': {
-    name: 'sessions:config',
-    title: 'wstack sessions config — session-specific config',
-    description:
-      'Show or edit the session-specific config overrides (e.g. ' +
-      'per-session provider + model). Subcommand: see the underlying ' +
-      'config-history commands for the full surface — this is the ' +
-      'shortcut alias.',
-    usage: 'wstack sessions config',
-  },
-
   // -- config (subcommands of the top-level config) ---------------------
   'config:show': {
     name: 'config:show',
@@ -393,7 +357,7 @@ export const deepHelpTable: Record<string, PerSubcommandHelp> = {
       'runs).',
     usage: 'wstack rewind [<sessionId>] {--all|--last <N>|--to <idx>} --resume',
     seeAlso:
-      'wstack rewind --list (find checkpoints); wstack sessions resume <id> (resume a rewound session)',
+      'wstack rewind --list (find checkpoints); wstack resume <id> (resume a rewound session)',
   },
 
   // -- mcp:restart (REPL-only) -----------------------------------------
