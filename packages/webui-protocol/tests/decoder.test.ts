@@ -94,26 +94,62 @@ describe('decodeProtocolMessage', () => {
     }
   });
 
-  it('rejects constructor and prototype keys', () => {
+  // F3300: tool input and output are user data. A server frame naming one of
+  // these keys used to be dropped whole, so the message never appeared.
+  it('accepts constructor and prototype as data in server frames only', () => {
     for (const key of ['constructor', 'prototype']) {
-      const frame = JSON.stringify({
-        type: 'session.start',
-        payload: { [key]: 'x' },
-      });
-      const result = decodeProtocolFrame(frame, 'server');
-      expect(result.ok, `key ${key} should be rejected`).toBe(false);
+      const payload = { input: { [key]: 'x' } };
+      const server = decodeProtocolFrame(
+        JSON.stringify({ type: 'tool.started', payload }),
+        'server',
+      );
+      expect(server.ok, `server key ${key}`).toBe(true);
+      if (server.ok) expect(server.message.payload).toEqual(payload);
+
+      const client = decodeProtocolFrame(JSON.stringify({ type: 'ping', payload }), 'client');
+      expect(client.ok, `client key ${key}`).toBe(false);
+      if (!client.ok) expect(client.issue.code).toBe('unsafe_key');
     }
   });
 
-  it('rejects payloads deeper than MAX_PAYLOAD_DEPTH and accepts exact depth 32', () => {
-    let atLimit: unknown = 1;
-    for (let i = 0; i < 31; i++) atLimit = { nested: atLimit };
-    expect(decodeProtocolMessage({ type: 'session.start', payload: atLimit }, 'server').ok).toBe(
-      true,
-    );
+  it('rejects an own __proto__ key in both directions', () => {
+    const payload = '{"input":{"__proto__":{"polluted":true}}}';
+    for (const [type, direction] of [
+      ['tool.started', 'server'],
+      ['ping', 'client'],
+    ] as const) {
+      const result = decodeProtocolFrame(
+        `{"type":"${type}","payload":${payload}}`,
+        direction as 'server',
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.issue.path).toBe('$.payload.input.__proto__');
+    }
+  });
 
-    const overLimit = { nested: atLimit };
-    const result = decodeProtocolMessage({ type: 'session.start', payload: overLimit }, 'server');
+  it('limits nesting to 32 levels from clients and 256 from the server', () => {
+    // `levels` counts from the envelope, whose payload is level 1.
+    const nested = (levels: number) => {
+      let value: unknown = 1;
+      for (let i = 1; i < levels; i++) value = { nested: value };
+      return value;
+    };
+    for (const [type, direction, limit] of [
+      ['ping', 'client', 32],
+      ['session.start', 'server', 256],
+    ] as const) {
+      const decode = (levels: number) =>
+        decodeProtocolMessage({ type, payload: nested(levels) }, direction as 'server');
+      expect(decode(limit).ok, `${direction} at the limit`).toBe(true);
+      const over = decode(limit + 1);
+      expect(over.ok, `${direction} over the limit`).toBe(false);
+      if (!over.ok) expect(over.issue.code).toBe('too_deep');
+    }
+  });
+
+  it('refuses absurd nesting without exhausting the stack', () => {
+    const frame = `{"type":"session.start","payload":${'['.repeat(5000)}${']'.repeat(5000)}}`;
+    const result = decodeProtocolFrame(frame, 'server');
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issue.code).toBe('too_deep');
   });

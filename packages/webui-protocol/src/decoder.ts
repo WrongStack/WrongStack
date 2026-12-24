@@ -8,8 +8,20 @@ import type {
   ProtocolEnvelope,
 } from './types.js';
 
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const MAX_PAYLOAD_DEPTH = 32;
+interface InspectionLimits {
+  forbiddenKeys: ReadonlySet<string>;
+  maxDepth: number;
+}
+
+/**
+ * Client frames are untrusted requests. Server frames carry user data such as
+ * tool input and output, where `constructor` and `prototype` are ordinary own
+ * keys; refusing one would drop the whole frame and its message never shows.
+ */
+const LIMITS: Record<ProtocolDirection, InspectionLimits> = {
+  client: { forbiddenKeys: new Set(['__proto__', 'constructor', 'prototype']), maxDepth: 32 },
+  server: { forbiddenKeys: new Set(['__proto__']), maxDepth: 256 },
+};
 
 /**
  * The first unsafe spot in `value`, as an issue whose `path` is relative to
@@ -20,17 +32,17 @@ const MAX_PAYLOAD_DEPTH = 32;
  */
 type PathedIssue = ProtocolDecodeIssue & { path: string };
 
-function inspectValue(value: unknown, depth: number): PathedIssue | null {
-  if (depth > MAX_PAYLOAD_DEPTH) {
+function inspectValue(value: unknown, depth: number, limits: InspectionLimits): PathedIssue | null {
+  if (depth > limits.maxDepth) {
     return { code: 'too_deep', message: 'Protocol payload exceeds the nesting limit', path: '' };
   }
   if (value === null || typeof value !== 'object') return null;
 
   for (const key of Object.keys(value)) {
-    if (FORBIDDEN_KEYS.has(key)) {
+    if (limits.forbiddenKeys.has(key)) {
       return { code: 'unsafe_key', message: `Unsafe protocol key: ${key}`, path: `.${key}` };
     }
-    const issue = inspectValue((value as Record<string, unknown>)[key], depth + 1);
+    const issue = inspectValue((value as Record<string, unknown>)[key], depth + 1, limits);
     if (issue) return { ...issue, path: `.${key}${issue.path}` };
   }
   return null;
@@ -82,7 +94,7 @@ export function decodeProtocolMessage(
       };
     }
 
-    const issue = inspectValue(envelope, 0);
+    const issue = inspectValue(envelope, 0, LIMITS[direction]);
     if (issue) return { ok: false, issue: { ...issue, path: `$${issue.path}` } };
     return { ok: true, message: input as ProtocolEnvelope };
   } catch {
