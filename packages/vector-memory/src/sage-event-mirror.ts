@@ -37,6 +37,7 @@ import type { Sage } from '@wrongstack/sage';
 import { getSageSurface } from '@wrongstack/sage';
 
 import type { VectorMemoryStore } from './store.js';
+import type { VectorEntryInput } from './types.js';
 
 export interface VectorMemoryMirrorOptions {
   store: VectorMemoryStore;
@@ -156,21 +157,7 @@ export function subscribeVectorMemoryToSage(
       // the source of truth.
       await forgetAllMirrorRows(memoryId);
       if (disposed) return;
-      await store.remember({
-        text: memory.text,
-        ...(memory.summary ? { summary: memory.summary } : {}),
-        tags: memory.tags ?? [],
-        scope: 'project',
-        kind: 'note',
-        metadata: {
-          source: 'sage',
-          sageId: memory.id,
-          sageKind: memory.kind,
-          sageScope: memory.scope,
-          importance: memory.importance,
-          confidence: memory.confidence,
-        },
-      });
+      await store.remember(mirrorEntry(memory));
     } catch (err) {
       log?.warn?.(`vector-memory mirror remember failed for ${memoryId}: ${errMsg(err)}`);
     }
@@ -261,6 +248,25 @@ export function subscribeVectorMemoryToSage(
   };
 }
 
+/** The vector row of one SAGE memory. */
+function mirrorEntry(memory: Sage): VectorEntryInput {
+  return {
+    text: memory.text,
+    ...(memory.summary ? { summary: memory.summary } : {}),
+    tags: memory.tags ?? [],
+    scope: 'project',
+    kind: 'note',
+    metadata: {
+      source: 'sage',
+      sageId: memory.id,
+      sageKind: memory.kind,
+      sageScope: memory.scope,
+      importance: memory.importance,
+      confidence: memory.confidence,
+    },
+  };
+}
+
 /** SAGE statuses whose memories can surface in recall and so deserve a vector row. */
 function isMirroredStatus(status: Sage['status']): boolean {
   return status === 'active' || status === 'stale';
@@ -269,7 +275,9 @@ function isMirroredStatus(status: Sage['status']): boolean {
 /**
  * Garbage-collect vector entries whose underlying SAGE memory is gone.
  * Walks the store, looks up each `metadata.sageId` in the SAGE surface,
- * and forgets entries whose SAGE id no longer resolves.
+ * and forgets entries whose SAGE id no longer resolves. An entry whose text or
+ * tags differ from the memory is written again: a hygiene merge gives the
+ * surviving memory the richest text without a per-memory event.
  *
  * This is the safety net for bulk operations — hygiene's archive/purge
  * passes, `memory.cleared` — which emit a single top-level event rather than
@@ -331,6 +339,11 @@ export async function forgetStaleSageMirrors(
         // only place those rows are ever dropped. A later un-archive fires
         // `memory.updated`, which re-mirrors it.
         if (memory !== null && memory.scope !== 'session' && isMirroredStatus(memory.status)) {
+          if (typeof memory.text !== 'string') continue;
+          const sameTags = JSON.stringify(entry.tags) === JSON.stringify(memory.tags ?? []);
+          if (entry.text === memory.text && sameTags) continue;
+          // `remember` returns an existing row for the same text unchanged.
+          if (await store.forget(entry.id)) await store.remember(mirrorEntry(memory));
           continue;
         }
         if (await store.forget(entry.id)) removed++;

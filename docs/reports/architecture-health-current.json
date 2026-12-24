@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T19:47:48.081Z",
+  "generatedAt": "2026-12-24T19:49:37.597Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7044,
-    "testFiles": 7172,
-    "sourceLines": 1456016,
+    "testFiles": 7173,
+    "sourceLines": 1456029,
     "workspaceEdges": 274,
-    "moduleEdges": 20903,
+    "moduleEdges": 20904,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vector-memory",
       "dir": "packages/vector-memory",
       "sourceFiles": 18,
-      "testFiles": 32,
+      "testFiles": 33,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1196,7 +1196,7 @@
         {
           "path": "packages/vector-memory/tsconfig.test.json",
           "error": null,
-          "testFiles": 32
+          "testFiles": 33
         }
       ]
     },
@@ -36659,6 +36659,12 @@
       },
       {
         "file": "packages/vector-memory/tests/sage-sweep-claim.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vector-memory/tests/sage-sweep-refresh.test.ts",
         "projects": [
           "root-node"
         ]

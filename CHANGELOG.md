@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Kanban card cannot become its own child, directly or through its children, when it is edited or created. Such a card could never be done.
 - A Kanban metric check fails when a value is not set, is not a number, or the direction is unknown. Such a metric could pass.
 - Kanban queue health no longer counts an accepted card on a managed board as running or queued because of a leftover assignment.
+- Vector memory search uses the new text of a memory after maintenance merges duplicates into it. It kept the old text until the next daily sync.
 
 ## [1.8.24] — 2026-12-24
 
