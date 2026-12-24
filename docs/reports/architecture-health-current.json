@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T19:37:47.258Z",
+  "generatedAt": "2026-12-24T19:43:54.599Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7044,
-    "testFiles": 7171,
-    "sourceLines": 1455917,
+    "testFiles": 7172,
+    "sourceLines": 1455996,
     "workspaceEdges": 274,
-    "moduleEdges": 20902,
+    "moduleEdges": 20903,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 55,
-      "testFiles": 77,
+      "testFiles": 78,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 77
+          "testFiles": 78
         }
       ]
     },
@@ -30041,6 +30041,12 @@
       },
       {
         "file": "packages/techstack/tests/adapters/transitive-inventory.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/advisory-findings.test.ts",
         "projects": [
           "root-node"
         ]

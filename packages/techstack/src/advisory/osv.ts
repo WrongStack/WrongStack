@@ -116,8 +116,14 @@ function mapSeverity(
 }
 
 const OSV_VULN_PATH_PREFIX = '/v1/vulns/';
-/** Cap on GET /v1/vulns/{id} hydration lookups per call (cache hits are free). */
-const DEFAULT_MAX_VULN_LOOKUPS = 25;
+/**
+ * Cap on GET /v1/vulns/{id} hydration lookups per call (cache hits are free).
+ * One old package can have dozens of advisories; at 25 the rest of the project
+ * was rated 'info', critical ones included.
+ */
+const DEFAULT_MAX_VULN_LOOKUPS = 1000;
+const VULN_LOOKUP_CONCURRENCY = 10;
+const NOT_LOADED = 'Details could not be loaded; the severity is unknown';
 
 /** Process-level hydration cache: one GET per vuln id per process. */
 const vulnDetailCache = new Map<string, OsvVulnRecord>();
@@ -237,29 +243,31 @@ export async function queryOsvBatch(
   // stub mapping without throwing.
   const budget = Math.max(0, options.maxSeverityLookups ?? DEFAULT_MAX_VULN_LOOKUPS);
   const detailsById = new Map<string, OsvVulnRecord>();
-  let lookups = 0;
-  for (const stubs of stubsByPurl.values()) {
-    for (const vuln of stubs) {
-      if (detailsById.has(vuln.id)) continue;
-      const cached = vulnDetailCache.get(vuln.id);
-      if (cached) {
-        detailsById.set(vuln.id, cached);
-        continue;
-      }
-      if (lookups >= budget) continue;
-      lookups++;
-      const detail = await fetchVulnDetail(vuln.id, options.signal);
-      if (detail) {
-        vulnDetailCache.set(vuln.id, detail);
-        detailsById.set(vuln.id, detail);
-      }
-    }
+  const toLoad: string[] = [];
+  for (const id of new Set([...stubsByPurl.values()].flat().map((vuln) => vuln.id))) {
+    const cached = vulnDetailCache.get(id);
+    if (cached) detailsById.set(id, cached);
+    else if (toLoad.length < budget) toLoad.push(id);
   }
+  let next = 0;
+  const loadNext = async (): Promise<void> => {
+    for (let id = toLoad[next++]; id !== undefined; id = toLoad[next++]) {
+      options.signal?.throwIfAborted();
+      const detail = await fetchVulnDetail(id, options.signal);
+      if (!detail) continue;
+      vulnDetailCache.set(id, detail);
+      detailsById.set(id, detail);
+    }
+  };
+  await Promise.all(Array.from({ length: VULN_LOOKUP_CONCURRENCY }, loadNext));
+  const unrated = new Set<string>();
   for (const [purl, vulns] of stubsByPurl) {
     advisories.set(
       purl,
       vulns.map((vuln) => {
         const record = detailsById.get(vuln.id) ?? vuln;
+        const rated = record.severity ?? record.database_specific ?? record.affected;
+        if (!detailsById.has(vuln.id) && !rated) unrated.add(vuln.id);
         return {
           id: vuln.id,
           summary:
@@ -267,7 +275,7 @@ export async function queryOsvBatch(
             record.details ??
             vuln.summary ??
             vuln.details ??
-            'No summary available',
+            (budget > 0 && unrated.has(vuln.id) ? NOT_LOADED : 'No summary available'),
           severity: mapSeverity(
             record.severity ?? vuln.severity,
             record.database_specific?.severity ??
@@ -285,7 +293,9 @@ export async function queryOsvBatch(
     kind: 'osv',
     source: 'https://api.osv.dev/v1/querybatch',
     retrievedAt: new Date().toISOString(),
-    detail: `Queried ${purls.length} packages in ${batches.length} batch(es)`,
+    detail:
+      `Queried ${purls.length} packages in ${batches.length} batch(es)` +
+      (budget > 0 && unrated.size > 0 ? `; severity unknown for ${unrated.size} advisories` : ''),
   };
 
   return { advisories, evidence };

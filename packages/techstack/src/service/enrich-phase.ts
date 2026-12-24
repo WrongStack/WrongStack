@@ -1,4 +1,4 @@
-import { queryOsvBatch } from '../advisory/osv.js';
+import { type OsvAdvisory, queryOsvBatch } from '../advisory/osv.js';
 import { createLicenseFinding } from '../policy/license.js';
 import { detectWorkspaceMisalignments } from '../policy/misalignment.js';
 import {
@@ -14,7 +14,11 @@ import {
 } from '../registry/client.js';
 import { parsePurl } from '../registry/purl.js';
 import type { DependencyObservation, EcosystemId, Evidence, Finding, Snapshot } from '../types.js';
-import { createFindingForStatus } from './finding-factory.js';
+import {
+  createAdvisoryGapFinding,
+  createFindingForStatus,
+  createVulnerabilityFinding,
+} from './finding-factory.js';
 
 /** Ecosystems whose registry lookup carries no license data at all. */
 const LICENSE_BLIND_ECOSYSTEMS: ReadonlySet<string> = new Set([
@@ -45,6 +49,8 @@ export async function runEnrichPhase(
   }
   const enriched = new Map<string, DependencyObservation>();
   const findings: Finding[] = [...snapshot.findings];
+  const unchecked: string[] = [];
+  let uncheckedReason = '';
   for (const [ecosystem, dependencies] of grouped) {
     for (const name of new Set(dependencies.map((dependency) => dependency.name))) {
       if (options.signal?.aborted) throw new DOMException('TechStack job cancelled', 'AbortError');
@@ -104,6 +110,7 @@ export async function runEnrichPhase(
       // Per purl, not per name: a vulnerable `minimist@0.0.8` in one
       // workspace must not mark a patched `minimist@1.2.8` vulnerable.
       const advisoryByPurl = new Map<string, AdvisoryStatusData>();
+      const advisoriesByPurl = new Map<string, readonly OsvAdvisory[]>();
       try {
         // Only purls that pin a version: asked about a bare `pkg:npm/react`,
         // OSV returns every advisory ever filed for the package, which marked
@@ -116,15 +123,20 @@ export async function runEnrichPhase(
         if (purls.length > 0) {
           const result = await queryOsvBatch(purls, { signal: options.signal });
           for (const [purl, items] of result.advisories) {
-            if (items.length > 0)
-              advisoryByPurl.set(purl, { hasAdvisory: true, evidence: [result.evidence] });
+            if (items.length === 0) continue;
+            advisoryByPurl.set(purl, { hasAdvisory: true, evidence: [result.evidence] });
+            advisoriesByPurl.set(purl, items);
           }
         }
-      } catch {
+      } catch (error) {
         if (options.signal?.aborted) {
           throw new DOMException('TechStack job cancelled', 'AbortError');
         }
-        // Registry evidence still produces a useful deterministic snapshot.
+        // Registry evidence still produces a useful snapshot, but these packages
+        // were not checked: the snapshot must not read as if they were clean.
+        for (const dependency of dependencies)
+          if (dependency.name === name) unchecked.push(dependency.id);
+        uncheckedReason ||= error instanceof Error ? error.message : String(error);
       }
       for (const dependency of dependencies) {
         if (dependency.name !== name) continue;
@@ -146,7 +158,14 @@ export async function runEnrichPhase(
           evidence,
         });
         if (status !== 'current' && status !== 'local_path' && status !== 'git_dependency')
-          findings.push(createFindingForStatus(dependency.id, status));
+          findings.push(
+            status === 'vulnerable'
+              ? createVulnerabilityFinding(
+                  dependency.id,
+                  (dependency.purl && advisoriesByPurl.get(dependency.purl)) || [],
+                )
+              : createFindingForStatus(dependency.id, status),
+          );
         // A registry that never publishes licenses says nothing about the
         // package's license; "No license declared" at confidence 1.0 was
         // raised for every Go, NuGet and pub dependency.
@@ -158,6 +177,9 @@ export async function runEnrichPhase(
       }
     }
   }
+  const [firstUnchecked, ...otherUnchecked] = unchecked;
+  if (firstUnchecked !== undefined)
+    findings.push(createAdvisoryGapFinding([firstUnchecked, ...otherUnchecked], uncheckedReason));
   const enrichedDeps = snapshot.dependencies.map(
     (dependency) => enriched.get(dependency.id) ?? dependency,
   );

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `/techstack` names the advisories of a vulnerable package, with their real severity. Every one was reported as "high" without a name.
+- `/techstack` says so when security advisories could not be checked. Such packages looked clean.
 - `/security scan` reads more than the first 2000 characters of each file: 20,000, or 400,000 with `--depth deep`, so a scan can use more tokens. The report lists what was not fully read.
 - `/security scan` no longer reports "no issues" when the model's answer was cut off, had no list, or failed. The report names those files.
 - `/security scan` masks the secrets it recognises before it sends files such as `.env` and `.npmrc` to the model.

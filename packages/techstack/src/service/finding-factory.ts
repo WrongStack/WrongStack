@@ -1,3 +1,4 @@
+import type { OsvAdvisory } from '../advisory/osv.js';
 import type { DependencyObservation, Finding } from '../types.js';
 
 export function computeDependencyFingerprint(
@@ -16,6 +17,52 @@ export function computeDependencyFingerprint(
     hash |= 0;
   }
   return `ts-${Math.abs(hash).toString(36)}`;
+}
+
+const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
+const MAX_LISTED_ADVISORIES = 5;
+
+/** A vulnerability finding that names its advisories and carries the worst severity. */
+export function createVulnerabilityFinding(
+  dependencyId: string,
+  advisories: readonly OsvAdvisory[],
+): Finding {
+  const base = createFindingForStatus(dependencyId, 'vulnerable');
+  if (advisories.length === 0) return base;
+  const worstFirst = [...advisories].sort(
+    (a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity),
+  );
+  const worst = worstFirst[0]?.severity;
+  const listed = worstFirst.slice(0, MAX_LISTED_ADVISORIES).map((advisory) => {
+    const summary = advisory.summary.replace(/\s+/g, ' ').trim();
+    const short = summary.length > 120 ? `${summary.slice(0, 119).trimEnd()}…` : summary;
+    return `${advisory.id} (${advisory.severity === 'info' ? 'unrated' : advisory.severity}): ${short}`;
+  });
+  const more = advisories.length - listed.length;
+  if (more > 0) listed.push(`and ${more} more`);
+  return {
+    ...base,
+    // 'info' is what an advisory without a rating gets, not a harmless one.
+    severity: worst && worst !== 'info' ? worst : base.severity,
+    rationale: `${advisories.length} known security ${advisories.length === 1 ? 'advisory' : 'advisories'}: ${listed.join('; ')}`,
+  };
+}
+
+/** One finding for all packages whose advisories could not be looked up. */
+export function createAdvisoryGapFinding(
+  dependencyIds: readonly [string, ...string[]],
+  reason: string,
+): Finding {
+  return {
+    id: 'finding-advisory-lookup-failed',
+    dependencyId: dependencyIds[0],
+    type: 'investigate',
+    severity: 'medium',
+    action: 'investigate',
+    confidence: 1,
+    rationale: `Security advisories could not be checked for ${dependencyIds.length} ${dependencyIds.length === 1 ? 'package' : 'packages'}: ${reason}`,
+    evidence: [],
+  };
 }
 
 export function createFindingForStatus(dependencyId: string, status: string): Finding {
