@@ -110,7 +110,7 @@ edges:
   - note -> move
 `;
 
-function queueSetup(shellCode = 0) {
+function queueSetup(shellCode = 0, now?: () => number) {
   const kanban = new FakeKanban();
   const shell = fakeShell(() => exit(shellCode));
   const engine = engineFor(box, new FakeAgent(() => done('x')), shell.runner, { kanban });
@@ -122,6 +122,7 @@ function queueSetup(shellCode = 0) {
     kanban,
     state,
     sessionId: 'loom-serve:test',
+    now,
     onNotice: (m) => notices.push(m),
   });
   return { kanban, shell, engine, state, queue, notices };
@@ -186,7 +187,10 @@ describe('Kanban queue', () => {
 
   it('heartbeats live claims and cancels the run when the lease is lost', async () => {
     await box.library.save('pipeline', 'project', 'work', QUEUE_PIPELINE);
-    const { kanban, queue, notices } = queueSetup(0);
+    // Each reading of the clock is a second later. With the real clock two settles
+    // can share a millisecond, and the 1 ms lease is then not due for a heartbeat.
+    let clock = Date.now();
+    const { kanban, queue, notices } = queueSetup(0, () => (clock += 1000));
     kanban.queue.push(task('t1'));
     const { pipeline } = await box.library.loadPipeline('project:work');
     // A lease of 1 ms is always under half its TTL, so settle heartbeats it.
@@ -206,7 +210,7 @@ describe('Kanban queue', () => {
     expect((await box.runs.readMeta(runId as string)).status).toBe('cancelled');
   });
 
-  it('keeps a finished run\'s claim for a later settle when the board is unreachable and the lease expired', async () => {
+  it("keeps a finished run's claim for a later settle when the board is unreachable and the lease expired", async () => {
     await box.library.save('pipeline', 'project', 'work', QUEUE_PIPELINE);
     const { kanban, engine, queue, state } = queueSetup(0);
     kanban.queue.push(task('t1'));
