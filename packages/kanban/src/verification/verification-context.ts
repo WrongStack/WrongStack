@@ -123,6 +123,12 @@ export class VerificationContext {
 
   /** Optional pre-execution git snapshot for diff comparison. */
   private snapshot: TreeSnapshot | null = null;
+  /**
+   * Tree of the baseline this context was given, taken when the task started.
+   * Unset when the snapshot is first captured at verification time: nothing
+   * done before it can be measured against it.
+   */
+  readonly taskBaselineTree: string | undefined;
   private readonly processRunner: VerificationProcessRunner;
 
   constructor(opts: {
@@ -151,6 +157,7 @@ export class VerificationContext {
           treeHash: opts.snapshot.treeHash,
         }
       : null;
+    this.taskBaselineTree = this.snapshot?.treeHash;
 
     const allowlist = buildAllowlist(opts.commandAllowlist);
     this.cmdAllow = allowlist.allow;
@@ -194,7 +201,11 @@ export class VerificationContext {
     return snapshot;
   }
 
-  /** Compute the worktree diff since the captured snapshot. */
+  /**
+   * Compute the worktree diff since the captured snapshot. `--relative`: only
+   * the project's own files, named from the project root. Without it a project
+   * in a subfolder of its repository saw every file outside it as deleted.
+   */
   async diffSince(_snapshot?: TreeSnapshot): Promise<FileDiffEntry[]> {
     const useSnapshot = _snapshot ?? this.snapshot;
     if (!useSnapshot || !/^[0-9a-f]{40,64}$/.test(useSnapshot.treeHash)) return [];
@@ -203,6 +214,7 @@ export class VerificationContext {
       const [numstat, nameStatus] = await Promise.all([
         this.runGitCommand([
           'diff',
+          '--relative',
           '--no-renames',
           '--numstat',
           '-z',
@@ -211,6 +223,7 @@ export class VerificationContext {
         ]),
         this.runGitCommand([
           'diff',
+          '--relative',
           '--no-renames',
           '--name-status',
           '-z',
@@ -237,16 +250,26 @@ export class VerificationContext {
     return this.snapshot;
   }
 
-  /** Get a full diff (unified format) for a set of files. */
+  /**
+   * Get a full diff (unified format) for a set of files: from the task's
+   * baseline (HEAD without one) to the worktree, so that committed work and
+   * new, untracked files are in it.
+   */
   async gitDiffForFiles(filePaths: string[]): Promise<string> {
     if (filePaths.length === 0) return '';
     try {
+      const currentTree = await this.captureWorktreeTree();
       const { stdout } = await this.runGitCommand([
+        // A file name is a name, also when it holds `[` or `*`.
+        '--literal-pathspecs',
         'diff',
+        '--relative',
+        '--no-renames',
         // A diff driver or textconv the repository assigns runs on patch output.
         '--no-ext-diff',
         '--no-textconv',
-        'HEAD',
+        this.taskBaselineTree ?? 'HEAD',
+        currentTree,
         '--',
         ...filePaths,
       ]);

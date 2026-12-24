@@ -9,10 +9,10 @@
  *
  * When a host has installed a criterion judge (a TypeSafe System One Noul,
  * see `setKanbanCriterionJudge`), this plugin answers `agent` checks from the
- * current diff:
+ * diff since the task started:
  *
  *   - probability ≥ `passAt` with changed files to cite  → passed
- *   - probability ≤ `failAt`                              → failed
+ *   - probability ≤ `failAt` with the whole diff shown    → failed
  *   - anything else, no evidence, or no judge / failure   → skipped, exactly
  *     the result the agent placeholder gives, so the escalation stays open.
  *
@@ -143,15 +143,25 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
     const judge = installed?.();
     if (!judge) return undecided('No System One judge available; dispatch an agent.');
 
-    const [diffEntries, status] = await Promise.all([context.diffSince(), context.gitStatus()]);
-    const changedFiles = [...new Set([...diffEntries.map((d) => d.path), ...status.files])].slice(
-      0,
-      MAX_FILES,
-    );
-    if (changedFiles.length === 0) {
+    let allChanged: string[];
+    try {
+      allChanged = (await context.diffSince()).map((entry) => entry.path);
+      // Only without a baseline: the working tree also holds changes that were
+      // there before the task started, and those are not its work.
+      if (!context.taskBaselineTree) {
+        allChanged = [...new Set([...allChanged, ...(await context.gitStatus()).files])];
+      }
+    } catch {
+      return undecided('The changes could not be read; dispatch an agent.');
+    }
+    if (allChanged.length === 0) {
       return undecided('No changed files to judge the criterion against.');
     }
-    const diff = (await context.gitDiffForFiles(changedFiles)).slice(0, MAX_DIFF_CHARS);
+    const changedFiles = allChanged.slice(0, MAX_FILES);
+    const fullDiff = await context.gitDiffForFiles(changedFiles);
+    if (!fullDiff.trim()) return undecided('The changes have no readable diff; dispatch an agent.');
+    const diff = fullDiff.slice(0, MAX_DIFF_CHARS);
+    const partial = changedFiles.length < allChanged.length || diff.length < fullDiff.length;
 
     let verdict: KanbanCriterionJudgeResult | undefined;
     try {
@@ -186,6 +196,11 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
         backingRefs,
       };
     }
+    if (p <= this.failAt && partial) {
+      return undecided(
+        'System One did not see the criterion met, but it saw only part of the changes; dispatch an agent.',
+      );
+    }
     if (p <= this.failAt) {
       return {
         checkId: check.id,
@@ -194,7 +209,7 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
         status: 'failed',
         evidence,
         backingRefs,
-        error: 'The current diff does not show this criterion being met.',
+        error: 'The changes do not show this criterion being met.',
       };
     }
     return undecided(

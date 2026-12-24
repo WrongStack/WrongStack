@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T14:16:20.695Z",
+  "generatedAt": "2026-12-24T14:22:57.253Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7042,
-    "testFiles": 7166,
-    "sourceLines": 1455397,
+    "testFiles": 7167,
+    "sourceLines": 1455435,
     "workspaceEdges": 274,
     "moduleEdges": 20895,
     "nonCommandSlashImports": 0,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 112,
-      "testFiles": 140,
+      "testFiles": 141,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 140
+          "testFiles": 141
         }
       ]
     },
@@ -21905,6 +21905,12 @@
       },
       {
         "file": "packages/kanban/tests/verification/plugins/test.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/verification/verification-diff-evidence.test.ts",
         "projects": [
           "root-node"
         ]

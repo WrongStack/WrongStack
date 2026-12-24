@@ -1199,7 +1199,7 @@ production registry (`createDefaultRegistry()`) registers seven of them:
 | `file-exists` | `file_exists` | Presence of a path |
 | `file-matches` | `file_matches` | A regex over file contents (guarded by `safe-regex.ts`) |
 | `metric` | `metric` | A goal metric reaching its target |
-| `system-one` | `agent` | A host-installed System One judge reading the current diff — inert without one |
+| `system-one` | `agent` | A host-installed System One judge reading the diff since the task started — inert without one |
 
 `agent` (`AgentVerifierPlugin`) and `council` (`CouncilVerifierPlugin`) exist as
 escalation contracts but are **not registered** anywhere outside tests; an
