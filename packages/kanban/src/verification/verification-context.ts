@@ -594,7 +594,14 @@ export class VerificationContext {
     const env = { ...process.env, GIT_INDEX_FILE: indexPath };
     try {
       if (head) await this.runGitCommand(['read-tree', head], 30_000, env);
-      await this.runGitCommand(['add', '--all', '--', '.', ':(exclude).temp_files'], 30_000, env);
+      // `[s]`: git refuses a pathspec that names an ignored path, also to
+      // exclude it, but not a pattern. Named plainly, a project that ignores
+      // an existing .temp_files never got a baseline.
+      await this.runGitCommand(
+        ['add', '--all', '--', '.', ':(exclude).temp_file[s]/*'],
+        30_000,
+        env,
+      );
       const { stdout } = await this.runGitCommand(['write-tree'], 30_000, env);
       return stdout.trim();
     } finally {

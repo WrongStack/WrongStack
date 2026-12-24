@@ -106,6 +106,21 @@ describe('a project in a subfolder of its repository', () => {
   });
 });
 
+describe('a project with a .temp_files folder', () => {
+  it.each(['ignored by git', 'not ignored'])('gets a task baseline when it is %s', async (mode) => {
+    const root = await repository({
+      'a.ts': 'one\n',
+      '.gitignore': mode === 'not ignored' ? '!.temp_files/\n' : '.temp_files/\n',
+    });
+    await write(root, { '.temp_files/before.log': 'x\n' });
+    const context = await startTask(root);
+    expect(context.taskBaselineTree).toMatch(/^[0-9a-f]{40,64}$/);
+
+    await write(root, { 'a.ts': 'one\ntwo\n', '.temp_files/deep/after.log': 'x\n' });
+    expect((await context.diffSince()).map((entry) => entry.path)).toEqual(['a.ts']);
+  });
+});
+
 describe('the diff a System One judge decides from', () => {
   it('holds work that was committed', async () => {
     const root = await repository({ 'a.ts': 'one\n' });
