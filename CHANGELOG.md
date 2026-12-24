@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A mistyped launch flag stops with a suggestion. `wstack --restrictd "fix it"` dropped the task and started without the restriction. Other unknown flags are reported.
+- A mistyped command such as `wstack confg` is no longer sent to the model as a task.
 - Loom: a cron trigger no longer starts a new run while the previous one waits for an approval, unless it sets `overlap: allow`.
 - Loom: a run answered in another process still gets its next approval timeout, and is taken over if that process dies.
 - Loom: a trigger that is armed again no longer fires at once for the time it was disarmed.
@@ -22,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wstack acp doctor` reports a configured command that does not exist.
 - The suggested Amp install includes the `amp-acp` command.
 - The Connections panel fits an 80-column terminal, with its header and the restart prompt visible.
+- Memory search finds text inside a word, and Chinese and Japanese text anywhere in a sentence. It only found the start of a word.
 
 ## [1.8.24] — 2026-12-24
 

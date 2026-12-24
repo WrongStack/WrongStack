@@ -85,7 +85,7 @@ export async function runUpdateCommand(args: string[], deps: UpdateCommandDeps):
   ];
   const unknown = Object.keys(flags).find((flag) => !supported.includes(flag));
   if (unknown) {
-    deps.renderer.write(`Unknown update option: --${unknown}\n`);
+    deps.renderer.write(`Unknown update option: --${unknown}. Use --check-only or --no-desktop.\n`);
     return 1;
   }
   let legacyOptions = Object.keys(flags).some((flag) =>

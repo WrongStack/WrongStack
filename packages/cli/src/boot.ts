@@ -24,6 +24,7 @@ import {
   resolveLaunchAllowedTools,
   resolveToolRestriction,
 } from './boot/tool-restriction-flags.js';
+import { checkLaunchInput } from './boot/unknown-launch-input.js';
 import { bootConfig } from './boot-config.js';
 import { applyBootLaunchChoices } from './boot-launch-choices.js';
 import { wstackPathWarning } from './boot-path-warning.js';
@@ -134,6 +135,16 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
   if (positional[0] === 'resume' && positional[1] && !subcommands['__noop_resume_marker']) {
     flags['resume'] = positional[1];
     positional.splice(0, 2);
+  }
+
+  const inputProblem = checkLaunchInput({
+    flags,
+    positional,
+    commands: [...Object.keys(subcommands), 'quick'],
+  });
+  if (inputProblem) {
+    writeErr(inputProblem.message);
+    if (inputProblem.stop) return 2;
   }
 
   // Agora reopens host-mode runs without necessarily repeating --tui; keep

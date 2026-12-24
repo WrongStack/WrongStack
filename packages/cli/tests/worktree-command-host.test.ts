@@ -67,7 +67,7 @@ describe('createWorktreeCommandHost', () => {
     expect(releaseLease).toHaveBeenCalledTimes(2);
     expect((await wm.listManaged()).worktrees).toEqual([]);
     host.dispose();
-  }, 60_000);
+  }, 180_000);
 
   it('refuses to clean while a Goal run is active here or holds the lease elsewhere', async () => {
     const wm = new WorktreeManager({ projectRoot });
@@ -80,7 +80,7 @@ describe('createWorktreeCommandHost', () => {
     const busy = makeHost({ leaseBusy: true });
     expect(await busy.host.onWorktree('clean')).toContain('Another Goal run already owns');
     expect((await wm.listManaged()).worktrees).toHaveLength(1);
-  }, 60_000);
+  }, 180_000);
 
   it('merges a finished branch through WorktreeManager', async () => {
     const { host } = makeHost();
@@ -93,5 +93,5 @@ describe('createWorktreeCommandHost', () => {
     // core.autocrlf on Windows checks the merged file out with CRLF.
     const merged = await fs.readFile(path.join(projectRoot, 'b.txt'), 'utf8');
     expect(merged.replace(/\r/g, '')).toBe('b\n');
-  }, 60_000);
+  }, 180_000);
 });

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T19:04:14.744Z",
+  "generatedAt": "2026-12-24T19:18:26.633Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7042,
-    "testFiles": 7168,
-    "sourceLines": 1455548,
+    "sourceFiles": 7043,
+    "testFiles": 7169,
+    "sourceLines": 1455706,
     "workspaceEdges": 274,
-    "moduleEdges": 20897,
+    "moduleEdges": 20899,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1137
+    "testOnlyExports": 1138
   },
   "errors": [],
   "packageCycles": [],
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 695,
-      "testFiles": 812,
+      "sourceFiles": 696,
+      "testFiles": 813,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 812
+          "testFiles": 813
         }
       ]
     },
@@ -7025,6 +7025,12 @@
       },
       {
         "file": "packages/cli/tests/boot/tui-session-resume.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/boot/unknown-launch-input.test.ts",
         "projects": [
           "root-node"
         ]
@@ -47520,6 +47526,10 @@
     {
       "file": "packages/cli/src/boot/tui-session-stub-enrich.ts",
       "name": "enrichStubSummaries"
+    },
+    {
+      "file": "packages/cli/src/boot/unknown-launch-input.ts",
+      "name": "LAUNCH_VALUE_FLAGS"
     },
     {
       "file": "packages/cli/src/cli-entry-point.ts",

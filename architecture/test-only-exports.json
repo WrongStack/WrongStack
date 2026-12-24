@@ -473,6 +473,9 @@
       "containedJsonlPath",
       "enrichStubSummaries"
     ],
+    "packages/cli/src/boot/unknown-launch-input.ts": [
+      "LAUNCH_VALUE_FLAGS"
+    ],
     "packages/cli/src/cli-entry-point.ts": [
       "scheduleForcedExit"
     ],
