@@ -133,9 +133,12 @@ export function parseGoWithoutToolchain(
   let braces = 0;
   let parens = 0;
   let group: 'const' | 'var' | 'type' | null = null;
+  let offset = 0;
 
   for (const [idx, line] of codeLines.entries()) {
     const trimmed = line.trimStart();
+    const start = offset + line.length - trimmed.length;
+    offset += line.length + 1;
     const add = (kind: IndexSymbol['kind'], name: string, scope: string): void => {
       if (name === '_') return;
       addFallbackSymbol(symbols, {
@@ -145,7 +148,11 @@ export function parseGoWithoutToolchain(
         name,
         line: idx + 1,
         col: line.length - trimmed.length,
-        signature: (srcLines[idx] ?? '').trim(),
+        signature:
+          kind === 'function' || kind === 'method'
+            ? funcSignature(code, start)
+            : (srcLines[idx] ?? '').trim(),
+        doc: docAbove(srcLines, codeLines, idx),
         scope,
       });
     };
@@ -188,6 +195,45 @@ export function parseGoWithoutToolchain(
   return { file: filePath, lang, symbols, mtimeMs: Date.now() };
 }
 
+/** A declaration from `func` to its body, on one line, as the toolchain gives it. */
+function funcSignature(code: string, start: number): string {
+  let depth = 0;
+  let end = start;
+  for (; end < code.length; end++) {
+    const ch = code[end];
+    if (ch === '(' || ch === '[') depth++;
+    else if (ch === ')' || ch === ']') depth--;
+    else if (ch === '{') {
+      // `interface{}` and `struct{…}` are types in the header, not the body.
+      if (depth === 0 && !/\b(?:interface|struct)\s*$/.test(code.slice(start, end))) break;
+      depth++;
+    } else if (ch === '}') depth--;
+    else if (ch === '\n' && depth === 0) break;
+  }
+  // `code` has its comments blanked: one between two parameters is not signature.
+  return code
+    .slice(start, end)
+    .replace(/\s+/g, ' ')
+    .replace(/([([]) /g, '$1')
+    .replace(/,? ([)\]])/g, '$1')
+    .trim();
+}
+
+/** First line of the comment that ends on the line above, `//go:` directives aside. */
+function docAbove(srcLines: string[], codeLines: string[], idx: number): string {
+  let first = idx;
+  while (first > 0 && srcLines[first - 1]?.trim() && !codeLines[first - 1]?.trim()) first--;
+  for (const line of srcLines.slice(first, idx)) {
+    if (/^\s*\/\/\w+:\S/.test(line)) continue;
+    const text = line
+      .replace(/^\s*(?:\/\/|\/\*+|\*(?!\/))?/, '')
+      .replace(/\*\/\s*$/, '')
+      .trim();
+    if (text) return [...text].slice(0, 200).join('');
+  }
+  return '';
+}
+
 function addFallbackSymbol(
   symbols: IndexSymbol[],
   opts: {
@@ -198,6 +244,7 @@ function addFallbackSymbol(
     line: number;
     col: number;
     signature: string;
+    doc: string;
     scope: string;
   },
 ): void {
@@ -210,9 +257,9 @@ function addFallbackSymbol(
     line: opts.line,
     col: opts.col,
     signature: opts.signature,
-    docComment: '',
+    docComment: opts.doc,
     scope: opts.scope,
-    text: `${opts.name} ${opts.signature}`.trim(),
+    text: [opts.name, opts.signature, opts.doc].filter(Boolean).join(' '),
   });
 }
 

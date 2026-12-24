@@ -100,13 +100,14 @@ describe.skipIf(!HAS_GO)('go toolchain parser', () => {
     const previous = process.cwd();
     process.chdir(dir);
     try {
-      const { symbols } = await parseGo({
+      const { symbols, refs } = await parseGo({
         file: 'hello.go',
         content: 'package main\n\nfunc Hello[T any]() {}\n',
         lang: 'go',
       });
-      // The native signature (no body) proves `go run` succeeded; the regex
-      // fallback would have kept the raw line.
+      // Only `go run` returns references, also when there are none; the regex
+      // fallback leaves them out.
+      expect(refs).toBeDefined();
       expect(symbols.find((s) => s.name === 'Hello')?.signature).toBe('func Hello[T any]()');
     } finally {
       process.chdir(previous);
@@ -152,6 +153,54 @@ describe('go regex fallback', () => {
       'var:y',
     ]);
     expect(symbols.find((s) => s.name === 'Get')?.scope).toBe('tools.Box.Get');
+  });
+
+  const DECLARATIONS = [
+    'package shapes',
+    '',
+    '/*',
+    'Area adds up.',
+    '*/',
+    'func Area(',
+    '\tw, h int, // both',
+    '\topts ...interface{},',
+    ') (total int, err error) {',
+    '\treturn w * h, nil',
+    '}',
+    '',
+    '//go:noinline',
+    '// Each calls f.',
+    '// It stops early.',
+    'func (l *List[T]) Each(f func(x struct{ A int }) bool) { l.walk(f) }',
+    '',
+    '// Not a doc comment.',
+    '',
+    'func Plain() {}',
+    '',
+    'const (',
+    '\t// Small is small.',
+    '\tSmall = 1',
+    ')',
+    '',
+  ].join('\n');
+  const described = (symbols: readonly IndexSymbol[]) =>
+    symbols.map((s) => [s.name, s.kind === 'const' ? '' : s.signature, s.docComment]);
+
+  it('gives signatures without the body, and doc comments', () => {
+    const { symbols } = parseGoWithoutToolchain('/p/shapes.go', DECLARATIONS);
+    expect(described(symbols)).toEqual([
+      ['Area', 'func Area(w, h int, opts ...interface{}) (total int, err error)', 'Area adds up.'],
+      ['Each', 'func (l *List[T]) Each(f func(x struct{ A int }) bool)', 'Each calls f.'],
+      ['Plain', 'func Plain()', ''],
+      ['Small', '', 'Small is small.'],
+    ]);
+  });
+
+  it.skipIf(!HAS_GO)('agrees with the toolchain', { timeout: 120_000 }, async () => {
+    const native = await parseGo({ file: 'shapes.go', content: DECLARATIONS, lang: 'go' });
+    expect(native.refs).toBeDefined();
+    const fallback = parseGoWithoutToolchain('shapes.go', DECLARATIONS);
+    expect(described(fallback.symbols)).toEqual(described(native.symbols));
   });
 
   it('still refuses genuinely unbalanced source', () => {
