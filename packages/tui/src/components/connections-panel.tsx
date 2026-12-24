@@ -6,8 +6,10 @@ import {
   type ConnectionsHealthReport,
   collectConnectionsHealth,
 } from '../connections-health.js';
+import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
+import { wrappedRows } from '../layout-engine.js';
 import { usePanelInput as useInput, usePanelShortcutsEnabled } from './monitor-shell.js';
 
 /** Refresh interval for auto-updating service status. */
@@ -97,7 +99,10 @@ function ServiceRow({
         ) : null}
       </Box>
       <Box marginLeft={4}>
-        <Text dimColor>{service.detail}</Text>
+        {/* One row each; the selected service shows its whole detail. */}
+        <Text dimColor wrap={isSelected ? 'wrap' : 'truncate-end'}>
+          {service.detail}
+        </Text>
       </Box>
       {metaParts.length > 0 ? (
         <Box marginLeft={4}>
@@ -169,13 +174,21 @@ export function ConnectionsPanel({
 
   const selected = services[safeIndex];
 
+  // Narrower than the panel on purpose: word wrap and an open sidebar both cost
+  // rows, and a panel that is too tall pushes its own header off the screen.
+  const { columns } = useTerminalSize();
+  const textWidth = Math.max(1, Math.min(columns - 16, 64));
   const dynamicChrome =
-    pendingAction != null ? 3 : actionResult != null || actionInProgress ? 1 : 0;
+    (pendingAction != null ? 3 : 0) +
+    (actionInProgress ? 1 : 0) +
+    (actionResult != null ? wrappedRows(actionResult.message, textWidth) : 0) +
+    (selected ? wrappedRows(selected.detail, textWidth) - 1 : 0);
   const { start, end, hasAbove, hasBelow } = useWindowedPicker({
     total: services.length,
     selected: safeIndex,
     rowSpan: 3,
-    chromeRows: 4 + dynamicChrome,
+    // Borders, footer, and a header that takes two rows at 80 columns.
+    chromeRows: 5 + dynamicChrome,
     markerRows: 2,
     maxRows,
     minVisible: 2,

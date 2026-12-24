@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-24T14:22:57.253Z
+**Generated:** 2026-12-24T14:26:06.107Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,10 +9,10 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7042 |
-| Production source lines | 1455435 |
+| Production source lines | 1455448 |
 | Test files | 7167 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20895 |
+| Relative module edges | 20897 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -147,7 +147,7 @@ None.
 
 ## Exports only tests reference
 
-- 1138 runtime exports are referenced by tests and by no other production file.
+- 1137 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 

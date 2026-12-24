@@ -2016,8 +2016,7 @@
       "computeEntryChars",
       "computeEntryRows",
       "computeOverflow",
-      "visibleChars",
-      "wrappedRows"
+      "visibleChars"
     ],
     "packages/tui/src/live-stream-store.ts": [
       "EMPTY_LIVE_STREAM",

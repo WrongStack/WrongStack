@@ -268,4 +268,37 @@ describe('ConnectionsPanel component', () => {
       expect(scrolled).toContain('more above');
     });
   });
+
+  it('stays within its rows when the service details are long', async () => {
+    const mismatch =
+      'Single shared project-server owns kanban state (v12). Daemon WrongStack 1.8.24; client ' +
+      '1.8.23. Version mismatch: align client and daemon installations, then restart the daemon ' +
+      'from Connections.';
+    const services = Array.from({ length: 7 }, (_, index) => ({
+      ...mockReport.services[0]!,
+      id: index === 0 ? ('session-catalog' as const) : (`service-${index}` as never),
+      label: `Service ${index}`,
+      detail: mismatch,
+    }));
+    mocks.collectConnectionsHealth.mockResolvedValue({ ...mockReport, services });
+    const maxRows = 24;
+    const view = renderRealTty(
+      <ConnectionsPanel projectRoot="C:/repo" onClose={vi.fn()} maxRows={maxRows} />,
+      { columns: 80, rows: 40 },
+    );
+    const height = () => view.lastFrame().trimEnd().split('\n').length;
+
+    try {
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('Service 0'));
+      expect(height()).toBeLessThanOrEqual(maxRows);
+      // The selected service still tells the whole story.
+      expect(view.lastFrame()).toContain('from Connections.');
+
+      view.stdin.write('\r');
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('Restart Service 0?'));
+      expect(height()).toBeLessThanOrEqual(maxRows);
+    } finally {
+      view.unmount();
+    }
+  });
 });

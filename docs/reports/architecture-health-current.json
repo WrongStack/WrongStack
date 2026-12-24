@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T14:22:57.253Z",
+  "generatedAt": "2026-12-24T14:26:06.107Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,15 +14,15 @@
     "packages": 52,
     "sourceFiles": 7042,
     "testFiles": 7167,
-    "sourceLines": 1455435,
+    "sourceLines": 1455448,
     "workspaceEdges": 274,
-    "moduleEdges": 20895,
+    "moduleEdges": 20897,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1137
   },
   "errors": [],
   "packageCycles": [],
@@ -50350,10 +50350,6 @@
     {
       "file": "packages/tui/src/layout-engine.ts",
       "name": "visibleChars"
-    },
-    {
-      "file": "packages/tui/src/layout-engine.ts",
-      "name": "wrappedRows"
     },
     {
       "file": "packages/tui/src/live-stream-store.ts",
