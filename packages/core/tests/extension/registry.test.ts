@@ -259,6 +259,19 @@ describe('ExtensionRegistry — wrapProviderRunner abort logging', () => {
       expect.any(Error),
     );
   });
+
+  it('does not blame a wrapper for the provider error it passes on', async () => {
+    const reg = new ExtensionRegistry();
+    const log = noopLogger();
+    reg.setLogger(log as never);
+    for (const name of ['fallback-model', 'llm-cache']) {
+      reg.register({ name, wrapProviderRunner: (ctx, req, next) => next(ctx, req) });
+    }
+    const composed = reg.wrapProviderRunner(vi.fn().mockRejectedValue(new Error('p HTTP 400')));
+
+    await expect(composed({} as never, {} as never)).rejects.toThrow('p HTTP 400');
+    expect(log.error).not.toHaveBeenCalled();
+  });
 });
 
 describe('ExtensionRegistry — wrapProviderRunner', () => {

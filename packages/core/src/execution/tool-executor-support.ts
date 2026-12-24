@@ -95,7 +95,7 @@ export function extractMalformedRaw(input: unknown): string | undefined {
 }
 
 /** Upper bound on `detail`; it lands in a durable log line, not a transcript. */
-const MAX_VALIDATION_DETAIL = 300;
+const MAX_ERROR_DETAIL = 300;
 
 /**
  * Describe WHICH validation failed.
@@ -128,7 +128,11 @@ function validationDetail(err: Error): string {
   // Never return an empty detail: a caller reading `errorDetail` must be able
   // to distinguish "no message" from "field missing" without a special case.
   if (!safe) return 'validation';
-  return safe.length > MAX_VALIDATION_DETAIL ? `${safe.slice(0, MAX_VALIDATION_DETAIL)}…` : safe;
+  return capDetail(safe);
+}
+
+function capDetail(safe: string): string {
+  return safe.length > MAX_ERROR_DETAIL ? `${safe.slice(0, MAX_ERROR_DETAIL)}…` : safe;
 }
 
 /**
@@ -201,7 +205,9 @@ export function classifyToolError(err: unknown): {
     return {
       category,
       retryable: wse.recoverable,
-      detail: `${wse.code} [${wse.subsystem}]`,
+      // The code alone names no cause: a missing file, a directory and an
+      // oversized file all read "FS_READ_FAILED [fs]" in the log.
+      detail: capDetail(scrubErrorText(`${wse.code} [${wse.subsystem}]: ${wse.message}`)),
     };
   }
 

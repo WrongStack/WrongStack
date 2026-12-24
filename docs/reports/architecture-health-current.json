@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:05:05.229Z",
+  "generatedAt": "2026-12-24T03:08:57.614Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7039,
-    "testFiles": 7142,
-    "sourceLines": 1454616,
+    "sourceFiles": 7040,
+    "testFiles": 7146,
+    "sourceLines": 1454715,
     "workspaceEdges": 274,
-    "moduleEdges": 20879,
+    "moduleEdges": 20882,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 260,
+      "testFiles": 261,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,15 +396,15 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 260
+          "testFiles": 261
         }
       ]
     },
     {
       "name": "@wrongstack/core",
       "dir": "packages/core",
-      "sourceFiles": 675,
-      "testFiles": 920,
+      "sourceFiles": 676,
+      "testFiles": 923,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 920
+          "testFiles": 923
         }
       ]
     },
@@ -13126,6 +13126,12 @@
         ]
       },
       {
+        "file": "packages/coordination/tests/submit-result-repeat.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/coordination/tests/system-one-tier-timeout.test.ts",
         "projects": [
           "root-node"
@@ -13829,6 +13835,12 @@
       },
       {
         "file": "packages/core/tests/core/agent-loop-detection.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/core/agent-loop-tool-answer.test.ts",
         "projects": [
           "root-node"
         ]
@@ -15395,6 +15407,12 @@
       },
       {
         "file": "packages/core/tests/hooks/shell-executor.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/hooks/stop-after-interrupt.test.ts",
         "projects": [
           "root-node"
         ]
@@ -17879,6 +17897,12 @@
       },
       {
         "file": "packages/core/tests/storage/tool-audit-log.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/tool-call-count-minimal-audit.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45825,7 +45849,7 @@
     },
     {
       "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 735,
+      "lines": 744,
       "relativeImports": 35
     },
     {

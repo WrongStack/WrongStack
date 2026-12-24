@@ -40,7 +40,7 @@ These are the lifecycle points a hook can attach to:
 | `PostToolUse` | After a tool returns | — | append `additionalContext` to the result |
 | `UserPromptSubmit` | Before a user turn is processed | ✅ (turn ends, no model call) | append `additionalContext` to the user message |
 | `SessionStart` | Once, on the first turn of the session | — | append `additionalContext` to the system prompt (persists for the session) |
-| `Stop` | At the end of every turn | — | side effects only |
+| `Stop` | At the end of every turn, also one you interrupt | — | side effects only |
 | `Notification` | The run is waiting on the user: a permission prompt or a structured question | — | side effects only |
 | `SubagentStart` | A delegated subagent starts | — | side effects only |
 | `SubagentStop` | A delegated subagent settles (success, timeout, error, …) | — | side effects only |

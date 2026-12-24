@@ -99,7 +99,7 @@
       "relativeImports": 8
     },
     "packages/core/src/core/agent-loop.ts": {
-      "lines": 735,
+      "lines": 744,
       "relativeImports": 35
     },
     "packages/core/src/core/agent-tools.ts": {

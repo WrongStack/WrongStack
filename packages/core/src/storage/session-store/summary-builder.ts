@@ -4,6 +4,7 @@ import type { SessionEvent, SessionSummary } from '@wrongstack/contracts/types/s
 import { sessionContentPreview, userInputTitle } from '../session-helpers.js';
 import { isSessionErrorEvent, resolveSessionOutcome } from '../session-outcome.js';
 import { scrubPersistedSessionEvent } from '../session-read-scrubber.js';
+import { ToolCallCounter } from '../tool-call-counter.js';
 import { createTranscriptLineReader, stripTranscriptBom } from './transcript-io.js';
 
 export async function summarizeSessionFile(opts: {
@@ -43,6 +44,7 @@ async function summarizeSessionEventSequence(opts: {
     let tokenOut = 0;
     let iterationCount = 0;
     let toolCallCount = 0;
+    const toolCalls = new ToolCallCounter();
     let toolErrorCount = 0;
     let fileChangeCount = 0;
     let compactionCount = 0;
@@ -72,6 +74,14 @@ async function summarizeSessionEventSequence(opts: {
     let activeBranchId = 'main';
 
     for await (const e of events) {
+      const calledTool = toolCalls.observe(e);
+      if (calledTool !== undefined) {
+        toolCallCount++;
+        const prev = Object.hasOwn(toolBreakdown, calledTool)
+          ? (toolBreakdown[calledTool] ?? 0)
+          : 0;
+        toolBreakdown[calledTool] = prev + 1;
+      }
       lastEventType = e.type;
       const eventActivityMs = Date.parse(e.ts);
       if (
@@ -166,11 +176,7 @@ async function summarizeSessionEventSequence(opts: {
         // count live and from the catalog, and none from the disk summary path.
         compactionCount++;
       } else if (e.type === 'in_flight_start') iterationCount++;
-      else if (e.type === 'tool_call_start') {
-        toolCallCount++;
-        const prev = Object.hasOwn(toolBreakdown, e.name) ? (toolBreakdown[e.name] ?? 0) : 0;
-        toolBreakdown[e.name] = prev + 1;
-      } else if (e.type === 'tool_result' && e.isError) toolErrorCount++;
+      else if (e.type === 'tool_result' && e.isError) toolErrorCount++;
       else if (e.type === 'file_snapshot') fileChangeCount += e.files.length;
       else if (e.type === 'session_forked') forkedFrom = e.parentSessionId;
       else if (e.type === 'branch_created') branchNames.set(e.newBranchId, e.name);

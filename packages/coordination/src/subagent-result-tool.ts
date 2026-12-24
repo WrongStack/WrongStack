@@ -1,5 +1,8 @@
 import { ToolValidationError } from '@wrongstack/contracts/types/errors';
-import type { SubagentStructuredReport } from '@wrongstack/contracts/types/multi-agent';
+import {
+  RUN_ANSWER_META_KEY,
+  type SubagentStructuredReport,
+} from '@wrongstack/contracts/types/multi-agent';
 import type { Tool } from '@wrongstack/contracts/types/tool';
 import type { Context } from '@wrongstack/core/agent';
 import { ToolCapabilities } from '@wrongstack/core/security';
@@ -141,12 +144,19 @@ export function makeSubagentResultTool(): Tool {
             'Invalid report: summary/findings/files_examined/confidence/suggested_next_steps are required, confidence must be 0..1, and completion="partial" needs remaining_work.',
         });
       }
+      // Some models answer the receipt by submitting the same report again, up
+      // to the loop limit. It is delivered, so the run ends with it.
+      const previous = readSubagentStructuredReport(ctx);
+      if (previous && JSON.stringify(previous) === JSON.stringify(report)) {
+        ctx.meta[RUN_ANSWER_META_KEY] = report.summary;
+      }
       ctx.meta[SUBAGENT_STRUCTURED_REPORT_META_KEY] = report;
       return {
         ok: true,
         findings: report.findings.length,
         filesExamined: report.files_examined.length,
         confidence: report.confidence,
+        next: 'Report received. Finish with a short final text; do not call submit_result again unless the report changed.',
       };
     },
   };

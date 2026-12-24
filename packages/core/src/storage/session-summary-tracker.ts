@@ -9,6 +9,7 @@ import type {
 } from '@wrongstack/contracts/types/session';
 import { sessionContentPreview, userInputTitle } from './session-helpers.js';
 import { isSessionErrorEvent, resolveSessionOutcome } from './session-outcome.js';
+import { ToolCallCounter } from './tool-call-counter.js';
 
 export interface SessionSummaryTrackerOptions {
   id: string;
@@ -49,6 +50,7 @@ export class SessionSummaryTracker {
   /** Type of the newest observed event; the terminal-marker signal. */
   private lastEventType: SessionEvent['type'] | undefined;
   private openToolUses = new Set<string>();
+  private toolCalls = new ToolCallCounter();
   private branchNames = new Map<string, string>([['main', 'main']]);
   private activeBranchId = 'main';
   /**
@@ -180,14 +182,16 @@ export class SessionSummaryTracker {
         if (block.type === 'tool_use') this.openToolUses.add(block.id);
       }
     }
+    const calledTool = this.toolCalls.observe(event);
+    if (calledTool !== undefined) {
+      this.toolCallCount++;
+      const prevCount = Object.hasOwn(this.toolBreakdown, calledTool)
+        ? (this.toolBreakdown[calledTool] ?? 0)
+        : 0;
+      this.toolBreakdown[calledTool] = prevCount + 1;
+    }
     if (event.type === 'tool_use') {
       this.openToolUses.add(event.id);
-    } else if (event.type === 'tool_call_start') {
-      this.toolCallCount++;
-      const prevCount = Object.hasOwn(this.toolBreakdown, event.name)
-        ? (this.toolBreakdown[event.name] ?? 0)
-        : 0;
-      this.toolBreakdown[event.name] = prevCount + 1;
     } else if (event.type === 'tool_result') {
       this.openToolUses.delete(event.id);
       // Counted, but NOT an errored session: a failed tool call is ordinary
@@ -284,6 +288,7 @@ export class SessionSummaryTracker {
     this.hadSessionError = false;
     this.lastEventType = undefined;
     this.openToolUses = new Set<string>();
+    this.toolCalls = new ToolCallCounter();
     this.branchNames = new Map([['main', 'main']]);
     this.activeBranchId = 'main';
     this.tokenIn = 0;
@@ -390,6 +395,7 @@ export class SessionSummaryTracker {
     this.hadSessionError = false;
     this.lastEventType = undefined;
     this.openToolUses = new Set<string>();
+    this.toolCalls = new ToolCallCounter();
     this.branchNames = new Map([['main', 'main']]);
     this.activeBranchId = 'main';
     this.summary = {

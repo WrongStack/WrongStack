@@ -494,6 +494,9 @@ export interface TaskResult<T = unknown> {
   durationMs: number;
 }
 
+/** Context metadata key: a tool sets it to end the run successfully with this text. */
+export const RUN_ANSWER_META_KEY = 'runAnswer';
+
 export interface TaskSpec {
   id: string;
   description: string;

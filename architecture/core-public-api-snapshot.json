@@ -1095,7 +1095,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 85,
-      "sourceLines": 18084
+      "sourceLines": 18101
     },
     {
       "directory": "design",
@@ -1109,21 +1109,21 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31721
+      "sourceLines": 31727
     },
     {
       "directory": "extension",
       "classification": "agent-domain contract",
       "intendedOwner": "Core plugin/extension contract",
       "sourceFiles": 2,
-      "sourceLines": 460
+      "sourceLines": 471
     },
     {
       "directory": "hooks",
       "classification": "product feature",
       "intendedOwner": "feature/plugin owner",
       "sourceFiles": 8,
-      "sourceLines": 1835
+      "sourceLines": 1840
     },
     {
       "directory": "infrastructure",
@@ -1214,7 +1214,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "project-scoped ownership and catalog subsystem",
       "sourceFiles": 20,
-      "sourceLines": 5857
+      "sourceLines": 5859
     },
     {
       "directory": "skills",
@@ -1234,8 +1234,8 @@
       "directory": "storage",
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
-      "sourceFiles": 132,
-      "sourceLines": 30967
+      "sourceFiles": 133,
+      "sourceLines": 31012
     },
     {
       "directory": "tasking",

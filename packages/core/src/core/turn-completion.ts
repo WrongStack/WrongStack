@@ -1,3 +1,4 @@
+import { RUN_ANSWER_META_KEY } from '@wrongstack/contracts/types/multi-agent';
 import { formatTodosForModel, hasKanbanBoundTodos, hasOpenTodos } from '../utils/todos-format.js';
 import type { AgentInternals } from './agent-internals.js';
 import { readNextStepsMode } from './next-steps-required.js';
@@ -25,6 +26,13 @@ export function createTurnCompletionPolicy() {
     }
     return input.continueRequested ? { kind: 'continue' } : { kind: 'finish' };
   };
+}
+
+/** The answer a tool left for this run, taken so that the next run starts clean. */
+export function takeRunAnswer(ctx: Pick<AgentInternals['ctx'], 'meta'>): string | undefined {
+  const answer = ctx.meta[RUN_ANSWER_META_KEY];
+  delete ctx.meta[RUN_ANSWER_META_KEY];
+  return typeof answer === 'string' ? answer : undefined;
 }
 
 export function todoReconciliation(

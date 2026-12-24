@@ -387,7 +387,12 @@ export class HookRunner {
 
   async stop(env: HookRunEnv): Promise<void> {
     const payload: HookInput = { event: 'Stop', ...this.base(env) };
-    await this.collectContext('Stop', undefined, payload, env);
+    // An interrupted turn has ended too, but its signal is already aborted and
+    // would skip every hook. Their own time limits still bound them.
+    const live = env.signal?.aborted
+      ? { cwd: env.cwd, workingDir: env.workingDir, session: env.session }
+      : env;
+    await this.collectContext('Stop', undefined, payload, live);
   }
 
   /**

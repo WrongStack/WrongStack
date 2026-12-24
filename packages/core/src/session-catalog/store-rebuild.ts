@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { totalUsageTokens } from '@wrongstack/contracts/types/provider';
 import type { SessionEvent, SessionSummary } from '@wrongstack/contracts/types/session';
 import { shouldSkipSessionDirectoryEntry } from '../storage/session-store/directory-scan.js';
+import { ToolCallCounter } from '../storage/tool-call-counter.js';
 import {
   isSessionTranscriptFileName,
   stripSessionTranscriptExtension,
@@ -48,6 +49,7 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
   let messageCount = 0;
   let iterationCount = 0;
   let toolCallCount = 0;
+  const toolCalls = new ToolCallCounter();
   let toolErrorCount = 0;
   let compactionCount = 0;
   let fileChangeCount = 0;
@@ -87,7 +89,7 @@ export function summarizeTranscriptFile(transcriptFilePath: string, id: string):
     }
     if (event.type === 'enhance_usage') tokenTotal += totalUsageTokens(event.usage);
     if (event.type === 'in_flight_start') iterationCount++;
-    if (event.type === 'tool_call_start') toolCallCount++;
+    if (toolCalls.observe(event) !== undefined) toolCallCount++;
     if (event.type === 'tool_result' && event.isError) toolErrorCount++;
     if (event.type === 'file_snapshot') fileChangeCount += event.files.length;
     if (event.type === 'compaction') compactionCount++;

@@ -110,6 +110,6 @@ describe('classifyToolError — WrongStackError subclasses', () => {
     const result = classifyToolError(
       new FsError({ message: 'disk full', code: 'FS_WRITE_FAILED', path: '/x' }),
     );
-    expect(result.detail).toBe('FS_WRITE_FAILED [fs]');
+    expect(result.detail).toMatch(/^FS_WRITE_FAILED \[fs\]: ./);
   });
 });

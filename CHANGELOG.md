@@ -9,9 +9,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub automation: a comment, review, issue or pull request starts a run only when its author owns the repository, is a member of its organization or is a collaborator. Anyone can write on a public repository, and the text becomes part of the agent's task. Add `--any-author` to accept everyone.
+
 ### Fixed
 
 - HQ names a worktree's project after its main checkout instead of the worktree folder.
+- Read-only and plan mode refuse MCP tools that insert, execute, drop, push or merge. Tools with a parameter such as `offset` or `input` no longer count as writing.
+- Codex models may think for up to four minutes without sending data. They were cut off after 60 seconds and started again, up to four times. A value that you set for the stream timeout still applies.
+- The Kanban task manager uses the provider and model of its conversation. It combined the default provider with the conversation's model, so every review failed when the two differed.
+- A Codex run no longer ends with "websocket connection limit reached (60 minutes)": the connection is replaced in time, and a response that is cut off is tried again.
+- On Windows, `exec` and the test, lint and install tools accept arguments with `|`, `<`, `>`, quotes, `%` and `^` for programs installed by npm, pnpm or Bun, such as a test name filter. They used to be refused.
+- A helper agent that sends the same final report again ends with it, instead of repeating it up to the loop limit.
+- Questions to the user, Loom launch reviews, `telegram_approve` and tools that wait for helper agents no longer fail after five minutes. They wait for the answer, or until you stop the run.
+- `Stop` hooks also run after a turn that you interrupt, as documented. This includes the session recap and desktop notifications.
+- Tool scripts that a model starts side by side run one after the other. The second was refused as a script inside a script.
+- The loop breaker no longer runs Git after every edit. On a busy machine each edit waited two seconds and the check did not run.
+- MCP: sessions no longer lock the task journal every five seconds, which logged "MCP task recovery journal is unavailable" on a busy disk.
+- A goal phase with failed tasks never counts as complete. With `stopOnFailure: false` it was merged, and phases that depend on it started.
+- When `/sdd` builds its own task list, the tests and documentation tasks wait for the implementation, and a requirement waits for the ones that block it.
+- A goal phase or SDD task whose commit fails names the real cause, such as a rejected pre-commit hook, and where its work is kept. It reported uncommitted changes or a merge conflict.
+- HQ refuses a message with a blank or invalid recipient. A blank one was accepted and reached nobody.
+- Sessions with `auditLevel: "minimal"` show their number of tool calls instead of 0.
+- Local GGUF models found in two folders, or in two Hugging Face snapshots, show the size and part count of one copy.
+- `wstack automation`: `--exclude-bots=true` and `--exclude-drafts=true` switch the condition on; both were ignored in that spelling.
+- `grep` searches every path of a list such as `src,tests` or `src tests`.
+- The log says why a tool failed, for example "file not found", instead of only an error code.
+- The log no longer reports provider errors as failures of an extension, and `prompt-firewall` logs a finding once instead of on every request.
+- `/system-prompt` says which surfaces use the saved prompt, and that a terminal launch starts with Quick unless you pass `--host-profile`.
+- `/worktree` without arguments opens the worktree panel in the TUI.
+- `wstack sessions` and `wstack modeldiag` fail with exit code 1 on an action that does not exist, instead of printing the default output.
+- `wstack export --out` prints a normal error when the file cannot be written.
+- The project sync runner is shown as running after an earlier one crashed.
+- Opening a saved conversation in WebUI or Desktop no longer makes its model the default for new conversations.
+- The WebUI removes a key, description, command or URL that you clear while editing an MCP server. It stayed in the settings.
+- After the active account is deleted, its provider stays blocked until the account returns. Any settings change rebuilt it without credentials.
+- Code search keeps working when the index server answers late at startup, and the first indexing run tries again.
+- Loom looks for the CLI again after it was not found once, without a restart of the app.
+- Desktop shows interrupted tool calls, and calls without output, by name and in their place in the fleet activity and office views.
+- An empty session that another window already deleted is no longer logged as an error.
+- WebUI and Desktop show messages whose tool data uses the keys `constructor` or `prototype`; the whole message was dropped.
 
 ## [1.8.23] — 2026-12-23
 

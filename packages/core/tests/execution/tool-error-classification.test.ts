@@ -138,7 +138,7 @@ describe('classifyToolError', () => {
     expect(classifyToolError(err)).toEqual({
       category: ToolErrorCategory.TRANSIENT,
       retryable: true,
-      detail: `${ERROR_CODES.UNKNOWN} [general]`,
+      detail: expect.stringContaining(`${ERROR_CODES.UNKNOWN} [general]: `),
     });
   });
 
@@ -147,7 +147,7 @@ describe('classifyToolError', () => {
     expect(classifyToolError(err)).toEqual({
       category: ToolErrorCategory.FATAL,
       retryable: false,
-      detail: `${ERROR_CODES.UNKNOWN} [general]`,
+      detail: expect.stringContaining(`${ERROR_CODES.UNKNOWN} [general]: `),
     });
   });
 
@@ -156,7 +156,7 @@ describe('classifyToolError', () => {
     expect(classifyToolError(err)).toEqual({
       category: ToolErrorCategory.FATAL,
       retryable: false,
-      detail: `${ERROR_CODES.UNKNOWN} [general]`,
+      detail: expect.stringContaining(`${ERROR_CODES.UNKNOWN} [general]: `),
     });
   });
 
@@ -167,7 +167,9 @@ describe('classifyToolError', () => {
       recoverable: true,
       severity: 'warning',
     });
-    expect(classifyToolError(err)).toMatchObject({ detail: 'FS_WRITE_FAILED [fs]' });
+    expect(classifyToolError(err)).toMatchObject({
+      detail: expect.stringMatching(/^FS_WRITE_FAILED \[fs\]: ./),
+    });
   });
 
   // --- Default / unclassified ---

@@ -48,7 +48,11 @@ import {
 import { isSealedAgent } from './sealed-agent.js';
 import { flushSessionBoundary, writeSessionCritical } from './session-persistence.js';
 import { createToolCoach, isToolCoachEnabled } from './tool-coach.js';
-import { createTurnCompletionPolicy, todoReconciliation } from './turn-completion.js';
+import {
+  createTurnCompletionPolicy,
+  takeRunAnswer,
+  todoReconciliation,
+} from './turn-completion.js';
 import { createTurnToolGuidance } from './turn-tool-guidance.js';
 
 export { signalAbortReason } from './agent-loop-retry.js';
@@ -709,6 +713,11 @@ export function createAgentLoopHandler(
         });
         await a.extensions.runAfterIteration(a.ctx, i);
 
+        const answer = takeRunAnswer(a.ctx);
+        if (answer !== undefined) {
+          const result = await finish(answer);
+          if (result) return result;
+        }
         if (autonomousContinue && responseResult.directive === 'continue') {
           continue;
         }

@@ -342,9 +342,20 @@ export class ExtensionRegistry implements ExtensionRegistryPort {
         if (!this.extensions.includes(wrapper.ext)) {
           return next(ctx, req);
         }
+        let passedOn: unknown;
+        const inside: ProviderRunnerFn = async (innerCtx, innerReq) => {
+          try {
+            return await next(innerCtx, innerReq);
+          } catch (err) {
+            passedOn = err;
+            throw err;
+          }
+        };
         try {
-          return await wrapper.wrap(ctx, req, next);
+          return await wrapper.wrap(ctx, req, inside);
         } catch (err) {
+          // The provider's own error, which the run reports: not this wrapper's.
+          if (err === passedOn) throw err;
           // A run torn down mid-request (session end, Ctrl+C) surfaces here as
           // the abort it is; logging it at error level printed a failure at the
           // end of every headless run that delegated work.

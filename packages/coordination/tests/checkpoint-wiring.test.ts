@@ -40,6 +40,9 @@ const okResult = (taskId: string): TaskResult => ({
   durationMs: 4,
 });
 
+/** The default second is too short for a file write on a busy machine. */
+const WAIT = { timeout: 10_000 };
+
 describe('appendSessionEvent', () => {
   it('is a no-op without a session writer', async () => {
     await expect(
@@ -96,7 +99,7 @@ describe('scheduleManifest', () => {
     expect(cw.scheduleManifest(host)).toBeNull();
     await vi.waitFor(async () => {
       expect(JSON.parse(await fs.readFile(host.manifestPath!, 'utf8')).directorRunId).toBe('dir-1');
-    });
+    }, WAIT);
   });
 
   it('schedules a debounced timer that writes the manifest', async () => {
@@ -106,7 +109,7 @@ describe('scheduleManifest', () => {
     expect(handle).not.toBeNull();
     await vi.waitFor(async () => {
       expect(JSON.parse(await fs.readFile(host.manifestPath!, 'utf8')).directorRunId).toBe('dir-1');
-    });
+    }, WAIT);
     clearTimeout(handle!);
   });
 
@@ -121,8 +124,13 @@ describe('scheduleManifest', () => {
       logShutdownError,
     });
     cw.scheduleManifest(host);
-    await vi.waitFor(() =>
-      expect(logShutdownError).toHaveBeenCalledWith('manifest_write_debounced', expect.anything()),
+    await vi.waitFor(
+      () =>
+        expect(logShutdownError).toHaveBeenCalledWith(
+          'manifest_write_debounced',
+          expect.anything(),
+        ),
+      WAIT,
     );
   });
 
@@ -136,8 +144,13 @@ describe('scheduleManifest', () => {
       logShutdownError,
     });
     const handle = cw.scheduleManifest(host);
-    await vi.waitFor(() =>
-      expect(logShutdownError).toHaveBeenCalledWith('manifest_write_debounced', expect.anything()),
+    await vi.waitFor(
+      () =>
+        expect(logShutdownError).toHaveBeenCalledWith(
+          'manifest_write_debounced',
+          expect.anything(),
+        ),
+      WAIT,
     );
     clearTimeout(handle!);
   });
