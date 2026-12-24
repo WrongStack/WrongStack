@@ -81,13 +81,17 @@ export function launchAcpAgentLogin(
 
   try {
     if (platform === 'win32') {
-      const title = `WrongStack ACP Login - ${entry.displayName}`;
+      const title = `WrongStack ACP Login - ${entry.displayName.replace(/["%&|<>^]/g, ' ')}`;
       const cmdLine = [quoteWinArg(resolvedBin), ...args.map(quoteWinArg)].join(' ');
-      const child = spawnProcess('cmd.exe', ['/c', 'start', title, 'cmd.exe', '/k', cmdLine], {
+      // Built by hand and passed verbatim: Node escapes the quotes of a path with a
+      // space as \", which cmd.exe does not read. `/s` drops the outer pair only.
+      const line = `"start "${title}" cmd.exe /s /k "${cmdLine}""`;
+      const child = spawnProcess('cmd.exe', ['/s', '/c', line], {
         detached: true,
         stdio: 'ignore',
         env,
         windowsHide: false,
+        windowsVerbatimArguments: true,
       });
       child.unref();
     } else if (platform === 'darwin') {

@@ -1,4 +1,8 @@
-import type { ChildProcess, spawn } from 'node:child_process';
+import { type ChildProcess, type SpawnOptions, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { launchAcpAgentLogin } from '../src/index.js';
 
@@ -35,17 +39,59 @@ describe('launchAcpAgentLogin', () => {
     expect(spawnProcess).toHaveBeenCalledWith(
       'cmd.exe',
       [
+        '/s',
         '/c',
-        'start',
-        'WrongStack ACP Login - GitHub Copilot CLI',
-        'cmd.exe',
-        '/k',
-        'C:\\Users\\test\\AppData\\Roaming\\npm\\copilot.cmd login',
+        String.raw`"start "WrongStack ACP Login - GitHub Copilot CLI" cmd.exe /s /k "C:\Users\test\AppData\Roaming\npm\copilot.cmd login""`,
       ],
-      expect.objectContaining({ detached: true, windowsHide: false }),
+      expect.objectContaining({
+        detached: true,
+        windowsHide: false,
+        windowsVerbatimArguments: true,
+      }),
     );
     expect(unref).toHaveBeenCalledOnce();
   });
+
+  it.skipIf(process.platform !== 'win32')(
+    'runs a login command whose path has a space',
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'wstack login '));
+      const bin = join(dir, 'codex.cmd');
+      writeFileSync(bin, '@echo RAN %*\r\n');
+      let output = '';
+      let closed: Promise<unknown> = Promise.resolve();
+      try {
+        const result = launchAcpAgentLogin('codex-cli', {
+          platform: 'win32',
+          live: null,
+          resolveCommandPath: () => bin,
+          // The real command line, but in this console and ending by itself.
+          spawnProcess: ((command: string, args: string[], options: SpawnOptions) => {
+            const here = args.map((arg) =>
+              arg.replace('start "', 'start /b /wait "').replace(' /k ', ' /c '),
+            );
+            const child = spawn(command, here, {
+              ...options,
+              detached: false,
+              stdio: ['ignore', 'pipe', 'pipe'],
+              windowsHide: true,
+            });
+            for (const stream of [child.stdout, child.stderr])
+              stream?.on('data', (chunk) => {
+                output += chunk;
+              });
+            closed = once(child, 'close');
+            return child;
+          }) as never,
+        });
+        expect(result.ok).toBe(true);
+        await closed;
+        expect(output.trim()).toBe('RAN login --device-auth');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   it('starts Codex device-code sign-in from the ACP registry alias', () => {
     const spawnProcess = vi.fn(() => ({ unref: vi.fn() }) as unknown as ChildProcess);
