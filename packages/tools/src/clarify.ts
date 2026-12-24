@@ -70,6 +70,8 @@ export const clarifyTool: Tool<ClarifyQuestionInput, ClarifyOutput> = {
   icon: 'meta',
   permission: 'auto',
   mutating: false,
+  // It waits for a person, who may be away for longer than any fixed limit.
+  managesOwnTimeout: true,
   description:
     'Pause and ask the user for required decisions in one structured, tabbed form. Supports single-select, multi-select, free text, option descriptions, write-ins, and explicitly recommended answers. Submit returns all answers to the model at once.',
   usageHint:

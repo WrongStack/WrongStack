@@ -326,3 +326,9 @@ it('reports a waiting decision but permits cancellation, not approval', async ()
   });
   expect(await call('loom_status', { runId })).toMatchObject({ status: 'cancelled' });
 }, 45000);
+
+it('lets the person review a launch longer than the general tool time limit', () => {
+  const waiting = tools.filter((tool) => tool.managesOwnTimeout).map((tool) => tool.name);
+  expect(waiting).toEqual(tools.filter((tool) => tool.mutating).map((tool) => tool.name));
+  expect(waiting).toContain('loom_run');
+});

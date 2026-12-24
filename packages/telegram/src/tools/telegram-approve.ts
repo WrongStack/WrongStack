@@ -100,7 +100,8 @@ export function makeTelegramApproveTool(opts: {
     mutating: true,
     riskTier: 'standard',
     capabilities: [TELEGRAM_APPROVAL_CAPABILITY],
-    timeoutMs: 610_000,
+    // `timeout_ms` ends the wait; the general limit is below its maximum.
+    managesOwnTimeout: true,
     async execute(input, ctx, toolOpts) {
       const chatId = resolveTelegramOutboundTarget(input.chat_id, opts);
       const timeoutMs = Math.min(Math.max(input.timeout_ms ?? 60_000, 1000), 600_000);

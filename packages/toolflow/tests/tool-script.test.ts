@@ -20,10 +20,15 @@ function harness(answer: (call: Call) => Promise<NestedToolCallResult>) {
       return answer(call);
     }) as NestedToolCaller,
   };
-  const run = (script: string, extra: Record<string, unknown> = {}, signal?: AbortSignal) =>
+  const run = (
+    script: string,
+    extra: Record<string, unknown> = {},
+    signal?: AbortSignal,
+    toolUseId = 'call_1',
+  ) =>
     toolScriptTool.execute({ script, ...extra } as never, ctx as never, {
       signal: signal ?? new AbortController().signal,
-      toolUseId: 'call_1',
+      toolUseId,
     });
   return { run, calls, ctx };
 }
@@ -325,10 +330,6 @@ describe('tool_script', () => {
     expect(out).toContain('The script reached its limit of 2 tool calls.');
     expect(out).toContain('A tool script cannot run another tool script.');
     expect(h.calls).toHaveLength(2);
-
-    // Reached through `tool_use`, the inner script finds the outer one running.
-    h.ctx.meta.toolScriptRunning = true;
-    await expect(h.run('return 1')).rejects.toThrow('cannot run inside another tool script');
   });
 
   it('stops when the run is aborted', async () => {
@@ -345,7 +346,7 @@ describe('tool_script', () => {
     await expect(pending).rejects.toThrow('the run was stopped');
     // Keep the context locked until already-started effects settle.
     expect(h.ctx.meta.toolScriptRunning).toBe(true);
-    await expect(h.run('return 1')).rejects.toThrow('inside another tool script');
+    await expect(h.run('return 1')).rejects.toThrow('started calls that still run');
     complete?.({ content: 'done', isError: false });
     await new Promise((resolve) => setImmediate(resolve));
     expect(h.ctx.meta.toolScriptRunning).toBeUndefined();
@@ -405,18 +406,48 @@ describe('tool_script', () => {
     expect(await h.run('return "recovered";')).toContain('recovered');
   });
 
-  it('does not run two scripts concurrently on the same context', async () => {
+  it('runs scripts started side by side one after the other', async () => {
+    // The ids are what `tool_use` gives them: "<its own call>~1".
+    let active = 0;
+    let most = 0;
     const h = harness(async (call) => {
+      most = Math.max(most, ++active);
       await new Promise((resolve) => setTimeout(resolve, 20));
+      active -= 1;
       return echo(call);
     });
-    const results = await Promise.allSettled([
-      h.run('return await tools.read({});'),
-      h.run('return await tools.read({});'),
-    ]);
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    expect(h.calls).toHaveLength(1);
+    const ids = ['call_a~1', 'call_b~1', 'call_c~1'];
+    const results = await Promise.all(
+      ids.map((id) => h.run(`return await tools.read({ id: '${id}' });`, {}, undefined, id)),
+    );
+    ids.forEach((id, i) => {
+      expect(results[i]).toContain(id);
+    });
+    expect(most).toBe(1);
     expect(h.ctx.meta.toolScriptRunning).toBeUndefined();
+  });
+
+  it('refuses a script that the running script started through another tool', async () => {
+    let inner: Promise<unknown> | undefined;
+    const h = harness(async () => {
+      inner = h.run('return 1', {}, undefined, 'call_a~1~1').catch((err: Error) => err.message);
+      return { content: String(await inner), isError: true };
+    });
+    await h.run(`return await tools.read({});`, {}, undefined, 'call_a').catch(() => {});
+    expect(await inner).toContain('cannot run inside another tool script');
+  });
+
+  it('stops a waiting script when the run is aborted', async () => {
+    const h = harness(async (call) => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return echo(call);
+    });
+    const controller = new AbortController();
+    const first = h.run('return await tools.read({});', {}, undefined, 'call_a');
+    const second = h.run('return 1', {}, controller.signal, 'call_b');
+    setTimeout(() => controller.abort(), 20);
+    await expect(second).rejects.toThrow('the run was stopped');
+    await expect(first).resolves.toContain('read');
   });
 
   it('returns console output with the result', async () => {

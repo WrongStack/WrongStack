@@ -621,6 +621,8 @@ export function createLoomAgentTools(
         riskTier: mutating ? 'destructive' : 'safe',
         retrySafe: !mutating,
         ...(name === 'loom_status' ? { timeoutMs: 35000 } : {}),
+        // These wait for a person to review them.
+        ...(mutating ? { managesOwnTimeout: true } : {}),
         capabilities: launch
           ? ['shell.arbitrary', 'subagent.spawn', 'fs.write', 'net.outbound']
           : remember

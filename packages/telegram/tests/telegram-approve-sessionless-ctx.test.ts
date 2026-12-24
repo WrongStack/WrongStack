@@ -60,4 +60,8 @@ describe('telegram_approve with a context that has no session', () => {
     const sentText = (sendMessageWithKeyboard.mock.calls[0] as unknown[])?.[1] as string;
     expect(sentText.length).toBeLessThanOrEqual(200);
   });
+
+  it('waits as long as timeout_ms allows, past the general tool time limit', () => {
+    expect(makeTelegramApproveTool({} as never).managesOwnTimeout).toBe(true);
+  });
 });

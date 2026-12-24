@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-24T03:01:23.410Z
+**Generated:** 2026-12-24T03:05:05.229Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7038 |
-| Production source lines | 1454538 |
-| Test files | 7141 |
+| Production source files | 7039 |
+| Production source lines | 1454616 |
+| Test files | 7142 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20878 |
+| Relative module edges | 20879 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -67,8 +67,8 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/security-scanner | 21 | 47 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/techstack | 55 | 77 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 57 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
-| @wrongstack/toolflow | 6 | 6 | @wrongstack/contracts |
-| @wrongstack/tools | 336 | 426 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
+| @wrongstack/toolflow | 7 | 6 | @wrongstack/contracts |
+| @wrongstack/tools | 336 | 427 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 525 | 534 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 32 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
 | @wrongstack/vibeui | 109 | 71 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |

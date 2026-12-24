@@ -98,6 +98,8 @@ export function makeAwaitTasksTool(director: Host.DirectorAssignmentPort): Tool 
       'Block until one or more `taskId`s complete, then return their results. The subagents keep running in the background — only the leader\'s iteration pauses, which is the point: this is the correct tool to retrieve a result you started earlier with `assign_task`. mode:"all" (default) blocks until EVERY named task completes. mode:"any" returns as soon as AT LEAST ONE completes — use it for independent tasks so you can handle each finisher immediately (reassign work, spawn helpers) instead of idling on the slowest; call again with the returned `pending` ids to pick up the next finisher. The pattern "fan out via assign_task, then await_tasks({mode:\'any\'})" is the async replacement for serial `delegate` calls.',
     permission: 'auto',
     mutating: false,
+    // It waits for helpers, whose own budgets end them.
+    managesOwnTimeout: true,
     capabilities: [ToolCapabilities.COORDINATION_FLEET_READ],
     inputSchema: {
       type: 'object',

@@ -753,4 +753,10 @@ describe('collab_debug tool', () => {
       ),
     ).rejects.toThrow(/collab_debug failed: collab boom/);
   });
+
+  it('lets tools that wait for helpers outlast the general tool time limit', () => {
+    expect(makeAwaitTasksTool(asDir()).managesOwnTimeout).toBe(true);
+    expect(makeQualityGateTool(asDir()).managesOwnTimeout).toBe(true);
+    expect(makeCollabDebugTool(asDir()).managesOwnTimeout).toBe(true);
+  });
 });

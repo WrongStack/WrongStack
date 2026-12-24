@@ -23,6 +23,7 @@ import { TOOL_MEMORY_GUARD_BYTES } from '@wrongstack/contracts/types';
 import { toolDiscoveryMetadata } from '@wrongstack/contracts/types/tool';
 import type { QuickJSContext, QuickJSHandle, QuickJSWASMModule } from 'quickjs-emscripten-core';
 import { formatToolCatalogSignatures, formatToolSignature } from './compact-signature.js';
+import { SCRIPT_RUNNING_META_KEY, takeScriptTurn } from './script-turn.js';
 import { stripTypeScriptToJs } from './strip-typescript.js';
 import {
   attachApiGlobal,
@@ -40,7 +41,6 @@ export interface ToolScriptInput {
 
 export const TOOL_SCRIPT_NAME = 'tool_script';
 /** Set on the context while a script runs. */
-const SCRIPT_RUNNING_META_KEY = 'toolScriptRunning';
 const RESERVED_TOOL_HELPERS = new Set(['call', 'data', 'json', 'names', 'describe', 'signatures']);
 const RESERVED_FUNCTION_PROPS = new Set([
   'name',
@@ -137,6 +137,13 @@ function render(value: unknown): string {
   }
 }
 
+const TURN_REFUSALS = {
+  nested: 'A tool script cannot run inside another tool script.',
+  'unfinished-calls':
+    'An earlier tool script started calls that still run. Wait for them to finish, then try again.',
+  aborted: 'The script was stopped: the run was stopped.',
+};
+
 /** The error a script failure is reported as, with what already ran. */
 class ToolScriptError extends Error {}
 
@@ -231,11 +238,6 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     if (!caller) {
       throw new ToolScriptError('This agent cannot run tool scripts (no tool gate is attached).');
     }
-    // A script reached from inside a script (through `tool_use`) would run on
-    // the same agent with a fresh budget each time.
-    if (ctx.meta[SCRIPT_RUNNING_META_KEY] === true) {
-      throw new ToolScriptError('A tool script cannot run inside another tool script.');
-    }
     const parentToolUseId = opts.toolUseId ?? `script-${Date.now().toString(36)}`;
     const timeoutMs = scriptTimeout(input.timeout_ms);
     const maxCalls = callLimit(input.max_calls);
@@ -252,13 +254,10 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     const toolNames = catalog.map((tool) => tool.name);
 
     const module = await loadQuickJs();
-    // Another call may have acquired the context while WebAssembly was loading.
-    if (ctx.meta[SCRIPT_RUNNING_META_KEY] === true) {
-      throw new ToolScriptError('A tool script cannot run inside another tool script.');
-    }
-    if (opts.signal.aborted)
-      throw new ToolScriptError('The script was stopped: the run was stopped.');
-    ctx.meta[SCRIPT_RUNNING_META_KEY] = true;
+    const turn = opts.signal.aborted
+      ? ({ ok: false, reason: 'aborted' } as const)
+      : await takeScriptTurn(ctx.meta, opts.toolUseId, opts.signal);
+    if (!turn.ok) throw new ToolScriptError(TURN_REFUSALS[turn.reason]);
     const runtime = module.newRuntime();
     runtime.setMemoryLimit(TOOL_MEMORY_GUARD_BYTES);
     runtime.setMaxStackSize(STACK_LIMIT_BYTES);
@@ -666,6 +665,7 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
     } finally {
       finished = true;
       if (state.pending.size === 0) delete ctx.meta[SCRIPT_RUNNING_META_KEY];
+      turn.end();
       for (const entry of state.pending) entry.dispose();
       try {
         jsonParseFn.dispose();

@@ -59,6 +59,8 @@ export function makeCollabDebugTool(director: Host.DirectorCollabPort): Tool {
     // read files. Without it, capability allowlists and `isSensitiveReadCall`
     // (which gates on FS_READ or a read-tool name) could not see the read at all
     // (WS-2026-09-17-01).
+    // It waits for helpers, whose own budgets end them.
+    managesOwnTimeout: true,
     capabilities: [ToolCapabilities.SUBAGENT_SPAWN, ToolCapabilities.FS_READ],
     inputSchema: {
       type: 'object',

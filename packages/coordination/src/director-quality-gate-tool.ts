@@ -59,6 +59,8 @@ export function makeQualityGateTool(
       'Use after code-changing work. Provide implementerTaskIds when available. Add repairSubagentId to iterate fixes automatically. Verdict only passes when every enabled reviewer/verifier explicitly passes.',
     permission: 'auto',
     mutating: false,
+    // It waits for helpers, whose own budgets end them.
+    managesOwnTimeout: true,
     capabilities: [ToolCapabilities.SUBAGENT_SPAWN],
     inputSchema: {
       type: 'object',

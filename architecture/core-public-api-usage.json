@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 582,
-      "typeOnly": 414,
+      "files": 583,
+      "typeOnly": 415,
       "runtimeOrMixed": 199
     },
     "@wrongstack/core/boot": {
@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 124,
+      "files": 125,
       "typeOnly": 26,
-      "runtimeOrMixed": 113
+      "runtimeOrMixed": 114
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -2339,6 +2339,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/tools/tests/clarify-waits-for-person.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/tools/tests/codebase-index-atomic.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -4602,6 +4608,12 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/tools/tests/builtin-executor-smoke.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/tools/tests/clarify-waits-for-person.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
