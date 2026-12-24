@@ -456,11 +456,11 @@ describe('parseArgs — inline boolean values', () => {
       '--exclude-bots=true',
       '--exclude-drafts',
       'preview',
-      '--any-commenter=false',
+      '--any-author=false',
     ]);
     expect(flags['exclude-bots']).toBe(true);
     expect(flags['exclude-drafts']).toBe(true);
-    expect(flags['any-commenter']).toBe(false);
+    expect(flags['any-author']).toBe(false);
     expect(positional).toEqual(['automation', 'preview']);
   });
 

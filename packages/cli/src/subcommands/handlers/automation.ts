@@ -40,7 +40,7 @@ add --name <name> --image <trusted-image> --prompt <task>
     [--cron "0 9 * * 1-5" --timezone Europe/Istanbul]
     [--mention @wrongstack] [--label agent] [--branch main]
     [--conclusion failure] [--exclude-bots] [--exclude-drafts]
-    [--any-commenter] Let comments by people without access to the repository start runs
+    [--any-author] Let comments, issues and pull requests by people without repository access start runs
     [--verify <newline-separated argv commands>] [--verify-timeout <seconds>]
     [--environment-file <json>] Reusable setup, services, caches and local preview ports
 environment-template --image <trusted-image> Print a portable environment profile to customize
@@ -218,7 +218,7 @@ export const automationCmd: SubcommandHandler = async (args, deps) => {
                 conclusion: value('conclusion'),
                 draft: flags['exclude-drafts'] === true ? false : undefined,
                 excludeBots: flags['exclude-bots'] === true ? true : undefined,
-                anyCommenter: flags['any-commenter'] === true ? true : undefined,
+                anyAuthor: flags['any-author'] === true ? true : undefined,
               },
             }
           : undefined,

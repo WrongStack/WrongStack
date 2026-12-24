@@ -60,8 +60,8 @@ export interface AutomationJobInput {
               draft?: boolean | undefined;
               conclusion?: string | undefined;
               excludeBots?: boolean | undefined;
-              /** Comments and reviews by people without repository access also start runs. */
-              anyCommenter?: boolean | undefined;
+              /** Comments, reviews, issues and pull requests by outsiders also start runs. */
+              anyAuthor?: boolean | undefined;
             }
           | undefined;
       }

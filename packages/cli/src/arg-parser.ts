@@ -6,7 +6,7 @@
 /** Flags that are boolean-only (no value expected after them). */
 export const BOOLEAN_FLAGS = new Set([
   // GitHub automation conditions: a stored string would leave them switched off.
-  'any-commenter',
+  'any-author',
   'exclude-bots',
   'exclude-drafts',
   'yolo',

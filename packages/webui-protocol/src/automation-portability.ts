@@ -71,5 +71,12 @@ export function importAutomationJob(raw: unknown): AutomationJobInput {
   )
     throw new Error('Credential values cannot be imported');
   // Imports need an explicit local review before they can dispatch.
-  return { ...(structuredClone(spec) as AutomationJobInput), enabled: false, yolo: false };
+  const job: AutomationJobInput = {
+    ...(structuredClone(spec) as AutomationJobInput),
+    enabled: false,
+    yolo: false,
+  };
+  // Who may start runs is decided here, never by the imported file.
+  if (job.github?.filters) delete job.github.filters.anyAuthor;
+  return job;
 }

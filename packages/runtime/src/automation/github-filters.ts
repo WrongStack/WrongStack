@@ -6,15 +6,16 @@ export interface GitHubFilters {
   conclusion?: string | undefined;
   excludeBots?: boolean | undefined;
   /**
-   * Let anyone's comment or review start a run. Without it only the repository's
-   * owner, members and collaborators can: on a public repository everybody else
-   * can comment too, and the comment becomes part of the agent's task.
+   * Let anyone start a run by writing a comment, review, issue or pull request.
+   * Without it only the repository's owner, members and collaborators can: on a
+   * public repository everybody else can write too, and the text becomes part of
+   * the agent's task.
    */
-  anyCommenter?: boolean | undefined;
+  anyAuthor?: boolean | undefined;
 }
 
 const TRUSTED_ASSOCIATIONS: readonly unknown[] = ['OWNER', 'MEMBER', 'COLLABORATOR'];
-const BOOLEAN_FILTERS = ['draft', 'excludeBots', 'anyCommenter'];
+const BOOLEAN_FILTERS = ['draft', 'excludeBots', 'anyAuthor'];
 
 export function validateGitHubFilters(filters: GitHubFilters): void {
   if (!filters || typeof filters !== 'object' || Array.isArray(filters))
@@ -43,6 +44,23 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * Did someone without repository access cause this event with their own text?
+ * An outsider's issue that a maintainer labels, assigns or closes is the
+ * maintainer's decision, so then the sender is not the author.
+ */
+function isOutsiderText(data: Record<string, unknown>): boolean {
+  const reply = data['comment'] ?? data['review'];
+  const post = data['pull_request'] ?? data['issue'];
+  if (reply === undefined) {
+    if (post === undefined) return false;
+    const author = record(record(post)['user'])['login'];
+    const sender = record(data['sender'])['login'];
+    if (typeof author === 'string' && typeof sender === 'string' && author !== sender) return false;
+  }
+  return !TRUSTED_ASSOCIATIONS.includes(record(reply ?? post)['author_association']);
+}
+
 /** Used by signed ingestion and read-only preview; missing fields never satisfy a filter. */
 export function evaluateGitHubFilters(
   filters: GitHubFilters | undefined,
@@ -52,13 +70,7 @@ export function evaluateGitHubFilters(
     throw new Error('Invalid GitHub event');
   const data = record(payload);
   const reasons: string[] = [];
-  const authored = data['comment'] ?? data['review'];
-  if (
-    authored !== undefined &&
-    filters?.anyCommenter !== true &&
-    !TRUSTED_ASSOCIATIONS.includes(record(authored)['author_association'])
-  )
-    reasons.push('commenter');
+  if (filters?.anyAuthor !== true && isOutsiderText(data)) reasons.push('author');
   if (!filters) return { matches: reasons.length === 0, reasons };
   validateGitHubFilters(filters);
   const issue = record(data['pull_request'] ?? data['issue']);

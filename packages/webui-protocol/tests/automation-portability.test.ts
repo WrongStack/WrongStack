@@ -34,6 +34,18 @@ describe('portable automation definitions', () => {
       ).toThrow('Credential values cannot');
     },
   );
+  it('does not let an imported file decide who may start runs', () => {
+    const document = exportAutomationJob({
+      ...job,
+      github: {
+        repository: 'org/repo',
+        events: ['issues.opened'],
+        secretEnv: 'HOOK_SECRET',
+        filters: { anyAuthor: true, label: 'agent' },
+      },
+    });
+    expect(importAutomationJob(document).github?.filters).toEqual({ label: 'agent' });
+  });
   it('supports jobs without credential references', () => {
     const { credentials: _credentials, ...withoutCredentials } = job;
     expect(

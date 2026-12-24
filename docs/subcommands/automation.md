@@ -183,12 +183,14 @@ conditions run after signature/repository/event checks and before queueing.
 Use `preview --event-file sample.json` or the UI sample payload to evaluate the
 conditions without creating a run; this preview does not authenticate a webhook.
 
-A comment or review starts a run only when its author owns the repository, is a
-member of its organization or is a collaborator (`author_association` is `OWNER`,
-`MEMBER` or `COLLABORATOR`). Everyone can comment on a public repository, and the
-comment becomes part of the agent's task. Add `--any-commenter` (`anyCommenter`
-in `filters`) to accept comments by anyone. A preview reports an ignored author
-as `commenter`.
+A comment, review, issue or pull request starts a run only when its author owns
+the repository, is a member of its organization or is a collaborator
+(`author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`). Everyone can write
+on a public repository, and the text becomes part of the agent's task. An
+outsider's issue still starts a run when someone else acts on it, for example a
+maintainer who adds a label. Add `--any-author` (`anyAuthor` in `filters`) to
+accept everyone; importing a job switches it off. A preview reports an ignored
+author as `author`.
 
 Additional authenticated management routes are `POST /v1/jobs`,
 `PUT /v1/jobs/<id>` with `expectedRevision`, `POST /v1/jobs/<id>/enabled`,

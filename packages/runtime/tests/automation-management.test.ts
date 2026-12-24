@@ -352,7 +352,7 @@ describe('GitHub conditions and launch plans', () => {
       JSON.stringify({
         repository: { full_name: 'fixture/repo' },
         action: 'created',
-        issue: { number: 1 },
+        issue: { number: 1, author_association: 'MEMBER' },
       }),
     );
     await expect(
@@ -569,7 +569,7 @@ describe('GitHub conditions and launch plans', () => {
       JSON.stringify({
         repository: { full_name: 'wrongstack/repo' },
         action: 'created',
-        issue: { number: 12 },
+        issue: { number: 12, author_association: 'MEMBER' },
       }),
     );
     const run = await ingestGitHubEvent(
