@@ -78,6 +78,7 @@ export {
 } from './task-column-helpers.js';
 export {
   applyTaskPatch,
+  assertNoChildCycle,
   cloneChecks,
   cloneGoalMetrics,
   cloneTaskForBoard,

@@ -8,8 +8,8 @@
  * - verify returns a structured KanbanVerificationCheckResult
  */
 import { describe, expect, it } from 'vitest';
-import { MetricPlugin } from '../../../src/verification/plugins/metric.js';
 import type { KanbanCheck } from '../../../src/types.js';
+import { MetricPlugin } from '../../../src/verification/plugins/metric.js';
 import type { VerificationContext } from '../../../src/verification/verification-context.js';
 
 describe('MetricPlugin', () => {
@@ -71,6 +71,19 @@ describe('MetricPlugin', () => {
     it('returns a structured result (not thrown)', async () => {
       const result = await plugin.verify(mockCheck, mockContext);
       expect(result).toBeDefined();
+    });
+
+    it.each([
+      ['no current value', { target: 5, current: null, direction: 'at_most' }],
+      ['no target', { target: null, current: 1 }],
+      ['a boolean', { target: 1, current: true }],
+      ['a list', { target: 0, current: [] }],
+      ['an unknown direction', { target: 5, current: 9, direction: 'below' }],
+    ])('does not pass a metric with %s', async (_name, metric) => {
+      const context = { task: { goalMetrics: [{ id: 'm', name: 'errors', ...metric }] } };
+      const result = await plugin.verify(mockCheck, context as unknown as VerificationContext);
+      expect(result.status).toBe('failed');
+      expect(result.evidence).toMatchObject({ metrics: [{ reason: expect.any(String) }] });
     });
   });
 });

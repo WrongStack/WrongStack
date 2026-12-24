@@ -33,7 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kanban `git_diff` and file checks work in a project whose git ignores an existing `.temp_files` folder. They could never pass there.
 - Reordering a Kanban card within its column keeps its status. It unblocked blocked cards and brought archived ones back. Saving a Backlog card unchanged no longer moves it to To Do.
 - Recovering stale Kanban assignments leaves accepted cards on managed boards and archived cards alone. It erased the completion date and the result.
-- A Kanban card cannot become its own child, directly or through its children. Such a card could never be done.
+- A Kanban card cannot become its own child, directly or through its children, when it is edited or created. Such a card could never be done.
+- A Kanban metric check fails when a value is not set, is not a number, or the direction is unknown. Such a metric could pass.
+- Kanban queue health no longer counts an accepted card on a managed board as running or queued because of a leftover assignment.
 
 ## [1.8.24] — 2026-12-24
 

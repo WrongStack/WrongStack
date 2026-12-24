@@ -6,6 +6,7 @@ import {
   assignTask,
   createManagedLifecyclePolicy,
   getBoard,
+  getKanbanOrchestrationSnapshot,
   getKanbanQueueHealth,
   recoverStaleTaskAssignments,
   transitionTask,
@@ -152,6 +153,10 @@ describe('recovering stale assignments', () => {
       const now = later();
       const health = await getKanbanQueueHealth(root, { boardId: board.id, now });
       expect(health.staleAssignments.count).toBe(0);
+      expect(health.counts).toMatchObject({ running: 0, completed: 1 });
+      const snapshot = await getKanbanOrchestrationSnapshot(root, { boardId: board.id });
+      expect(snapshot.running).toEqual([]);
+      expect(snapshot.completed).toHaveLength(1);
       expect(await recoverStaleTaskAssignments(root, board.id, { mode, now }, session)).toBeNull();
       expect(await task(board.id, id)).toEqual(accepted);
     },
@@ -182,5 +187,21 @@ describe('child tasks', () => {
       updateTask(root, board.id, child, { childTaskIds: [parent], atomic: true }),
     ).rejects.toThrow('cycle');
     expect((await task(board.id, child))?.childTaskIds).toBeUndefined();
+  });
+
+  it('refuses a cycle in new cards too', async () => {
+    const board = await createBoard(root, { title: 'Plain' });
+    await expect(
+      addTask(root, board.id, { id: 'x', title: 'X', childTaskIds: ['x'] }),
+    ).rejects.toThrow('own child');
+    await expect(
+      createBoard(root, {
+        title: 'Two',
+        tasks: [
+          { id: 'p', title: 'P', childTaskIds: ['q'] },
+          { id: 'q', title: 'Q', childTaskIds: ['p'] },
+        ],
+      }),
+    ).rejects.toThrow('cycle');
   });
 });

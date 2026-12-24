@@ -22,6 +22,7 @@ import type {
 import {
   applyTaskPatch,
   areDependenciesMet,
+  assertNoChildCycle,
   cloneTaskForBoard,
   createKanbanEvent,
   createTaskObject,
@@ -107,6 +108,7 @@ export async function addTask(
       throw new Error(`Duplicate kanban task id: ${input.id.trim()}`);
     }
     const task = createTaskObject(board, input);
+    assertNoChildCycle(board, task, task.childTaskIds ?? []);
     initializeAndValidateManagedTask(board, task);
     if (input.atomicityAssessment === undefined) stampAtomicityAssessment(board, task);
     board.tasks.push(task);

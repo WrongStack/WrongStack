@@ -219,12 +219,11 @@ export function cloneTaskForBoard(
 }
 
 /** A parent is done after its children, so a cycle of children can never finish. */
-function assertNoChildCycle(
+export function assertNoChildCycle(
   board: KanbanBoard,
   task: KanbanTask,
-  childTaskIds: readonly string[],
+  added: readonly string[],
 ): void {
-  const added = childTaskIds.filter((id) => !task.childTaskIds?.includes(id));
   if (added.includes(task.id)) throw new Error('A kanban task cannot be its own child.');
   const byId = new Map(board.tasks.map((entry) => [entry.id, entry]));
   const visited = new Set<string>();
@@ -330,7 +329,12 @@ export function applyTaskPatch(
   }
   if (input.childTaskIds !== undefined) {
     const childTaskIds = uniqueStrings(input.childTaskIds);
-    assertNoChildCycle(board, task, childTaskIds);
+    // Only what this edit adds: a board that already holds a cycle stays editable.
+    assertNoChildCycle(
+      board,
+      task,
+      childTaskIds.filter((id) => !task.childTaskIds?.includes(id)),
+    );
     task.childTaskIds = childTaskIds;
     if (task.childTaskIds.length === 0) delete task.childTaskIds;
   }

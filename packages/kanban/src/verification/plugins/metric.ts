@@ -32,8 +32,14 @@ export class MetricPlugin implements VerifierPlugin {
     }
 
     const results = metrics.map((m) => {
-      if (m.target === undefined || m.current === undefined) {
+      // Values and direction come from stored cards. `Number()` reads null, true
+      // and [] as numbers, so an unset value passed as 0.
+      const isValue = (value: unknown) => typeof value === 'number' || typeof value === 'string';
+      if (!isValue(m.target) || !isValue(m.current)) {
         return { ...m, met: false, reason: 'Target or current value not set.' };
+      }
+      if (m.direction && m.direction !== 'at_least' && m.direction !== 'at_most') {
+        return { ...m, met: false, reason: 'Direction must be at_least or at_most.' };
       }
       // Blank strings are "not set" in string form: Number('') is 0, and
       // treating it as a real target would mark at_least metrics met with a

@@ -19,6 +19,7 @@ import type {
 } from '../types-operations.js';
 import {
   areDependenciesMet,
+  assertNoChildCycle,
   assertNoDependencyCycles,
   cloneTaskForBoard,
   createBoardHistoryEntry,
@@ -100,6 +101,7 @@ export async function createBoard(
       }
     }
     assertNoDependencyCycles(board);
+    for (const task of board.tasks) assertNoChildCycle(board, task, task.childTaskIds ?? []);
 
     const chainIds = new Set<string>();
     for (const task of board.tasks) {

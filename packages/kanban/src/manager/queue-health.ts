@@ -88,10 +88,13 @@ export async function getKanbanOrchestrationSnapshot(
           : {}),
       };
       if (isTaskReadyForWork(board, task)) snapshot.ready.push(result);
-      if (task.assignment?.status === 'queued' || task.assignment?.status === 'assigned') {
+      const assignmentStatus = isTaskOpenToRecovery(board, task)
+        ? task.assignment?.status
+        : undefined;
+      if (assignmentStatus === 'queued' || assignmentStatus === 'assigned') {
         snapshot.queued.push(result);
       }
-      if (task.assignment?.status === 'running' || task.status === 'in_progress') {
+      if (assignmentStatus === 'running' || task.status === 'in_progress') {
         snapshot.running.push(result);
       }
       if (
@@ -219,10 +222,13 @@ export async function getKanbanQueueHealth(
         });
       }
       const dependencyUnmet = !areDependenciesMet(board, task.id);
+      // A leftover assignment on an accepted or archived card is no live work.
+      const recoverable = isTaskOpenToRecovery(board, task);
       const isRunning =
         task.status === 'in_progress' ||
-        (assignment !== undefined && assignment.status === 'running');
+        (recoverable && assignment !== undefined && assignment.status === 'running');
       const isQueued =
+        recoverable &&
         assignment !== undefined &&
         (assignment.status === 'queued' || assignment.status === 'assigned');
       // Each task is counted exactly once. The semantic priority for the
@@ -245,7 +251,6 @@ export async function getKanbanQueueHealth(
       if (readyButBlocked || pendingButBlocked) {
         dependencyBlocked.push(result);
       }
-      const recoverable = isTaskOpenToRecovery(board, task);
       if (recoverable && isAssignmentStale(assignment, now)) {
         staleAssignments.push(result);
       }
