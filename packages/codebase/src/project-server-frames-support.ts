@@ -11,6 +11,7 @@ import {
   delay,
   isProjectIndexServerAvailable,
   isProjectIndexServerHealth,
+  markServerUnreachable,
   type PendingRequest,
   type ProjectIndexServerClientHealth,
   type ProjectIndexServerConnectionStatus,
@@ -446,7 +447,7 @@ export class ProjectServerConnection {
       }
       await delay(75);
     }
-    throw lastError;
+    throw markServerUnreachable(lastError);
   }
 
   private connectOnce(): Promise<void> {

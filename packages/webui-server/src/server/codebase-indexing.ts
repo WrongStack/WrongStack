@@ -67,6 +67,7 @@ export function setupWebUICodebaseIndexing(deps: WebUICodebaseIndexingDeps): Web
       indexDir,
       signal: deps.context.signal,
       timeoutMs: idx.indexTimeoutMs,
+      waitForServer: true,
     })
       .then((result) => {
         deps.logger.info(

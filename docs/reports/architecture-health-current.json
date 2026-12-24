@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T02:33:25.638Z",
+  "generatedAt": "2026-12-24T02:36:55.367Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,15 +12,15 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7037,
-    "testFiles": 7138,
-    "sourceLines": 1454376,
+    "sourceFiles": 7038,
+    "testFiles": 7139,
+    "sourceLines": 1454440,
     "workspaceEdges": 274,
-    "moduleEdges": 20876,
+    "moduleEdges": 20878,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 36,
+    "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1138
   },
@@ -313,8 +313,8 @@
     {
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
-      "sourceFiles": 115,
-      "testFiles": 34,
+      "sourceFiles": 116,
+      "testFiles": 35,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -11489,6 +11489,12 @@
       },
       {
         "file": "packages/codebase/tests/resolve-last-error-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/startup-index-server-unreachable.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44459,6 +44465,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/startup-index-server-unreachable.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/vector-search-proto.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -45744,8 +45757,8 @@
     },
     {
       "file": "packages/codebase/src/background-indexer.ts",
-      "lines": 761,
-      "relativeImports": 17
+      "lines": 770,
+      "relativeImports": 18
     },
     {
       "file": "packages/codebase/src/infra-parser.ts",
@@ -46490,6 +46503,11 @@
       "relativeImports": 13
     },
     {
+      "file": "packages/codebase/src/background-indexer.ts",
+      "lines": 770,
+      "relativeImports": 18
+    },
+    {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
       "lines": 767,
       "relativeImports": 19
@@ -46523,11 +46541,6 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
-    },
-    {
-      "file": "packages/tui/src/reducers/panel-pickers.ts",
-      "lines": 762,
-      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

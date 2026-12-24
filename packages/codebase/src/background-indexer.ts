@@ -42,6 +42,7 @@ import {
 import { type CircuitSnapshot, indexCircuitBreaker } from './circuit-breaker.js';
 import type { ContextResult } from './context-retrieval.js';
 import type { CallOpts } from './index-inline.js';
+import { retryWhileUnreachable } from './index-server-wait.js';
 import type { IncomingCallsResult, OutgoingCallsResult } from './index-service.js';
 import {
   dispatchIndexOp,
@@ -61,7 +62,7 @@ import {
   resolveProjectIndexDaemonAvailability,
   shutdownProjectIndexServer,
 } from './project-server-client.js';
-import { publishConnectionState } from './project-server-client-state.js';
+import { isServerUnreachable, publishConnectionState } from './project-server-client-state.js';
 import type { CodeMapGraph, IndexResult, IndexStats } from './schema.js';
 import type {
   CallRefsOpArgs,
@@ -364,6 +365,11 @@ export async function runStartupIndex(opts: {
   signal?: AbortSignal | undefined;
   /** Watchdog timeout for the whole run. Default: 120s. */
   timeoutMs?: number | undefined;
+  /**
+   * Run again, a bounded number of times, while no project server answers. For
+   * the background run at session start, where nobody waits for the result.
+   */
+  waitForServer?: boolean | undefined;
 }): Promise<IndexResult> {
   // Circuit breaker: fail fast instead of queuing behind a possibly-wedged pipeline.
   const admission = indexCircuitBreaker.admit();
@@ -376,7 +382,7 @@ export async function runStartupIndex(opts: {
     emitState();
     let result: IndexResult;
     try {
-      result = await runIndexPass(opts);
+      result = await retryWhileUnreachable(() => runIndexPass(opts), opts);
     } catch (err) {
       // Auto-recovery: SQLite constraint failures indicate index DB corruption
       // from a previous interrupted write (e.g., process killed mid-insert).
@@ -402,7 +408,10 @@ export async function runStartupIndex(opts: {
     // not a broken index: recording "Indexing cancelled" here made every read
     // tool refuse with "Index build failed" until the next full run, although
     // the persisted index was untouched and fully readable.
-    if (!opts.signal?.aborted) {
+    // Neither is a server that did not answer. The read tools refuse on this
+    // error before they contact the server, so it would keep search off after
+    // the server is up; without it their own call reports what is wrong.
+    if (!opts.signal?.aborted && !isServerUnreachable(err)) {
       _lastError = err instanceof Error ? err.message : String(err);
       _lastErrorAt = Date.now();
     }

@@ -59,8 +59,8 @@
       "relativeImports": 4
     },
     "packages/codebase/src/background-indexer.ts": {
-      "lines": 761,
-      "relativeImports": 17
+      "lines": 770,
+      "relativeImports": 18
     },
     "packages/codebase/src/infra-parser.ts": {
       "lines": 904,

@@ -109,7 +109,7 @@ describe('setupCodebaseIndexing — startup', () => {
       watchExternal: false,
       debounceMs: 400,
     });
-    expect(runStartupIndexMock).toHaveBeenCalledWith({ projectRoot: PROJECT });
+    expect(runStartupIndexMock).toHaveBeenCalledWith({ projectRoot: PROJECT, waitForServer: true });
   });
 
   it('does not block setup on the startup index completing', async () => {

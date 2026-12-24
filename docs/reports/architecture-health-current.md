@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-24T02:33:25.638Z
+**Generated:** 2026-12-24T02:36:55.367Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,15 +8,15 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7037 |
-| Production source lines | 1454376 |
-| Test files | 7138 |
+| Production source files | 7038 |
+| Production source lines | 1454440 |
+| Test files | 7139 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20876 |
+| Relative module edges | 20878 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
-| Tests without TypeScript test-project coverage | 36 |
+| Tests without TypeScript test-project coverage | 37 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
@@ -35,7 +35,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/chronicle | 54 | 73 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/cli | 695 | 811 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/bench, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/hq-next, @wrongstack/kanban, @wrongstack/kanban-mcp, @wrongstack/loom, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/persistence, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/requirement-intake-mcp, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/security-scanner, @wrongstack/techstack, @wrongstack/telegram, @wrongstack/tools, @wrongstack/tui, @wrongstack/vector-memory, @wrongstack/vibeui, @wrongstack/webui, @wrongstack/webui-protocol, @wrongstack/webui-server, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/client | 7 | 15 | @wrongstack/webui-protocol |
-| @wrongstack/codebase | 115 | 34 | @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
+| @wrongstack/codebase | 116 | 35 | @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/codebase-index-mcp | 6 | 7 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/tools |
 | @wrongstack/contracts | 140 | 19 | @wrongstack/kanban, @wrongstack/primitives |
 | @wrongstack/coordination | 198 | 260 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
@@ -136,6 +136,7 @@ None.
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
 | 770 | `apps/desktop-v2/src/ProjectGoals.tsx` |
+| 770 | `packages/codebase/src/background-indexer.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
 | 764 | `packages/project-surfaces/src/loom/LoomChat.tsx` |
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
@@ -143,7 +144,6 @@ None.
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 | 763 | `packages/tools/src/read.ts` |
 | 763 | `packages/webui-server/src/server/http-server.ts` |
-| 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 
 ## Exports only tests reference
 
@@ -153,7 +153,7 @@ None.
 
 ## TypeScript test coverage debt
 
-- 36 test files are not included in a package TypeScript test project.
+- 37 test files are not included in a package TypeScript test project.
 - 0 test files are included in more than one package TypeScript project.
 
 > This report is generated. Change architecture registry inputs or source code, then regenerate it; do not hand-edit measurements.

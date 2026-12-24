@@ -106,6 +106,7 @@ describe('WebUI codebase indexing', () => {
       indexDir: 'D:/idx',
       signal,
       timeoutMs: 456,
+      waitForServer: true,
     });
   });
 

@@ -33,6 +33,19 @@ export class StaleProjectIndexServerError extends Error {
   }
 }
 
+const unreachableErrors = new WeakSet<object>();
+
+/** Mark the error a connection attempt gave up with; its message and type stay as they are. */
+export function markServerUnreachable(error: unknown): unknown {
+  if (typeof error === 'object' && error !== null) unreachableErrors.add(error);
+  return error;
+}
+
+/** True when the operation never ran because no project server answered. */
+export function isServerUnreachable(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && unreachableErrors.has(error);
+}
+
 export interface PendingRequest {
   resolve(value: unknown): void;
   reject(error: unknown): void;
