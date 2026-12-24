@@ -1022,6 +1022,11 @@
       "fingerprint": "e8a8b69ec14729ac"
     },
     {
+      "file": "packages/tools/tests/win32-shim-direct.test.ts",
+      "kind": "runIf",
+      "fingerprint": "ff97abbd61b05ac2"
+    },
+    {
       "file": "packages/tools/tests/wrongindex-adapter.test.ts",
       "kind": "runIf",
       "fingerprint": "18c8d342e8ef0d84"

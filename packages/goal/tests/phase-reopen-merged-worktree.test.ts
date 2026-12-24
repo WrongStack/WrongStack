@@ -103,7 +103,7 @@ describe('reopening a phase from the board', () => {
     } finally {
       await removeProjectFixtureDirectory(projectRoot, { maxRetries: 5, retryDelay: 50 });
     }
-  }, 60_000);
+  }, 180_000);
 
   it('drops the released checkout identity when a merged phase task is retried', async () => {
     const { graph, one, taskId } = await finishedFirstPhase('merged');

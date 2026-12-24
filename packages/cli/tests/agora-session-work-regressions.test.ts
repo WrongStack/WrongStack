@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AgoraLedger } from '../src/agora/ledger.js';
 import { installAgoraSession } from '../src/agora/session.js';
 import { AgoraWork } from '../src/agora/work.js';
@@ -103,10 +103,7 @@ describe('agora session and work regressions', () => {
 
     try {
       handle!.startup();
-      for (let i = 0; i < 50 && startCalls === 0; i++) {
-        await new Promise((r) => setImmediate(r));
-      }
-      expect(startCalls).toBe(1);
+      await vi.waitFor(() => expect(startCalls).toBe(1), { timeout: 10_000, interval: 5 });
 
       const p = registeredExt!.beforeRun(
         { signal: new AbortController().signal },

@@ -64,7 +64,12 @@ describe('createFallbackGate (runtime)', () => {
     expect(() => previewSchedule({ intervalMs: 1000 }, Number.NaN, 2)).toThrow(
       'Invalid schedule timestamp',
     );
-    expect(evaluateGitHubFilters({ label: 'bug' }, { issue: { labels: ['bug'] } })).toEqual({
+    expect(
+      evaluateGitHubFilters(
+        { label: 'bug' },
+        { issue: { author_association: 'OWNER', labels: ['bug'] } },
+      ),
+    ).toEqual({
       matches: true,
       reasons: [],
     });
