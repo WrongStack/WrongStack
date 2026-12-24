@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-23T23:39:37.775Z
+**Generated:** 2026-12-24T01:10:30.248Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7036 |
-| Production source lines | 1454175 |
-| Test files | 7131 |
+| Production source lines | 1454220 |
+| Test files | 7132 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 20875 |
 | Non-command slash imports | 0 |
@@ -50,7 +50,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/kanban-mcp | 6 | 7 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/loom | 59 | 26 | @wrongstack/primitives |
 | @wrongstack/mailbox-mcp | 7 | 13 | @wrongstack/coordination, @wrongstack/core, @wrongstack/mcp |
-| @wrongstack/mcp | 79 | 146 | @wrongstack/contracts, @wrongstack/core |
+| @wrongstack/mcp | 79 | 147 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/persistence | 12 | 36 | — |
 | @wrongstack/plug-lsp | 52 | 76 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugin-sdk | 14 | 20 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |

@@ -21,13 +21,57 @@ import { renderStructuredResult } from './structured-result.js';
 import type { MCPTaskContext as AgentContext } from './task-identity.js';
 
 /**
- * Keywords that indicate a mutating operation.
- * Applied to both the tool name and its inputSchema property names.
+ * What a tool changes is guessed from its name: the server's own annotations are
+ * untrusted. Read-only mode, plan mode and parallel execution rely on the guess,
+ * so a missed verb lets a write through there.
  */
-const MUTATING_RE = /create|update|delete|write|send|set|put|post|patch|remove|rename|move/i;
+const MUTATING_NAME_RE = /create|update|delete|write|send|put|post|patch|remove|rename|move/i;
+const MUTATING_WORDS = new Set(
+  (
+    'create update delete write send set put post patch remove rename move ' +
+    'insert upsert add append edit modify replace drop truncate clear reset purge destroy ' +
+    'execute exec eval deploy publish upload install uninstall enable disable ' +
+    'kill terminate cancel revoke grant approve reject transfer invoke save'
+  ).split(' '),
+);
+/** Also nouns: `get_run` and `get_merge_request` only read. */
+const MUTATING_VERBS_OR_NOUNS = new Set(
+  (
+    'run merge commit push start stop restart trigger import apply submit assign archive ' +
+    'close reopen lock unlock schedule fork sync restore rollback click type fill press'
+  ).split(' '),
+);
+const READING_VERBS = new Set(
+  'get list read search find fetch describe show view count browse query check inspect'.split(' '),
+);
+
+/** Words that merely contain one of the verbs above. */
+const NOT_MUTATING_WORDS = new Set(
+  'input inputs output outputs compute computed computer computers dispute reputation'.split(' '),
+);
+/** A parameter like `deleteTable` names an action; `add` or `edit` rarely does. */
+const PARAMETER_VERBS = new Set(
+  'create update delete write send set put post patch remove rename move insert drop'.split(' '),
+);
+
+/** `dropTable`, `drop_table` and `DROP-TABLE` are all `drop`, `table`. */
+function words(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
 
 function isMutatingTool(mcpTool: MCPTool): boolean {
-  if (MUTATING_RE.test(mcpTool.name)) return true;
+  const name = words(mcpTool.name);
+  // Lower-case compounds such as `sendmail` have no word boundary to split at.
+  const compound = name.some(
+    (word) => !NOT_MUTATING_WORDS.has(word) && MUTATING_NAME_RE.test(word),
+  );
+  if (compound || name.some((word) => MUTATING_WORDS.has(word))) return true;
+  if (!READING_VERBS.has(name[0] ?? '') && name.some((word) => MUTATING_VERBS_OR_NOUNS.has(word)))
+    return true;
   // Check property names in the input schema for mutating intent.
   // e.g. { properties: { createTable: {...}, dropIndex: {...} } }
   const schema = mcpTool.inputSchema;
@@ -35,7 +79,8 @@ function isMutatingTool(mcpTool: MCPTool): boolean {
     const props = (schema as { properties?: Record<string, unknown> }).properties;
     if (props) {
       for (const key of Object.keys(props)) {
-        if (MUTATING_RE.test(key)) return true;
+        // Whole words: `offset` holds "set" and `input` holds "put".
+        if (words(key).some((word) => PARAMETER_VERBS.has(word))) return true;
       }
     }
   }
