@@ -51,6 +51,7 @@ import {
   rankingSortKeys,
 } from './sqlite-search-cursor.js';
 import type { SqliteAdminHost } from './sqlite-store-admin.js';
+import { escapeLikePattern } from './sqlite-store-pagination.js';
 import {
   appendFreshnessClauses,
   buildPathExistsClause,
@@ -64,6 +65,7 @@ import {
   ftsPrefixTerms,
   sqliteRowsToMemories,
 } from './sqlite-store-search-helpers.js';
+import { withSageTextIndex } from './sqlite-store-text-index.js';
 import type { MemoryAnchor, MemoryAudienceSelector, Sage, SageStatus } from './types.js';
 
 const DEFAULT_LIMIT = 50;
@@ -226,6 +228,13 @@ export function executeUnifiedSearch(
     // Non-FTS path — plain SELECT on memories, ORDER BY ranking.
     const sharedWhere: string[] = [`status IN (${statusPlaceholders})`];
     const params: SQLInputValue[] = [...statusFilter];
+    // Text without a full-text term (`C++`, `*`, one letter) still restricts
+    // the search: dropping it here answered with every memory in the store.
+    const substring = query.text?.trim().normalize('NFKC').toLowerCase();
+    if (substring) {
+      sharedWhere.push("unicode_text LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLikePattern(substring)}%`);
+    }
     if (query.kinds && query.kinds.length > 0) {
       sharedWhere.push(`kind IN (${query.kinds.map(() => '?').join(',')})`);
       params.push(...query.kinds);
@@ -272,9 +281,14 @@ export function executeUnifiedSearch(
       ` LIMIT ${sqlLimit + 1}`;
     const countSql = `SELECT COUNT(*) AS n FROM memories` + baseWhereSql;
 
-    dataRows = host.stmt(dataSql).all(...dataParams) as Array<{ data: string }>;
-    totalRow = host.stmt(countSql).get(...params) as unknown as { n: number };
-    matchReason = 'recency';
+    const read = () => ({
+      rows: host.stmt(dataSql).all(...dataParams) as Array<{ data: string }>,
+      total: host.stmt(countSql).get(...params) as unknown as { n: number },
+    });
+    const page = substring ? withSageTextIndex((sql) => host.stmt(sql), read) : read();
+    dataRows = page.rows;
+    totalRow = page.total;
+    matchReason = substring ? 'lexical' : 'recency';
   }
 
   // Decode rows, carry the per-row bm25 rank alongside, apply JS-side
@@ -426,7 +440,8 @@ export function executeUnifiedSearch(
  * ensures all terms must match.
  *
  * Returns `undefined` for empty / whitespace / sanitized-to-empty
- * queries, signalling "no FTS constraint".
+ * queries, signalling "no FTS constraint". The plain channel then matches
+ * a non-blank text as a substring.
  */
 function buildMatchExpr(query: SearchQuery): string | undefined {
   if (query.text === undefined || query.text === null) return undefined;

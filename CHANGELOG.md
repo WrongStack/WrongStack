@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MCP: sessions no longer lock the task journal every five seconds, which logged "MCP task recovery journal is unavailable" on a busy disk.
 - A goal phase with failed tasks never counts as complete. With `stopOnFailure: false` it was merged, and phases that depend on it started.
 - Memory keeps a corrected number. Remembering "retried at most 5 times" next to "retried at most 3 times" kept the old text and reported success; they are now separate memories.
+- Memory search in the WebUI finds the memories that contain a text such as "C++" or a single letter. It listed every memory.
+- Recovering a deleted memory that was learned again returns the active copy instead of creating a second one.
 - Kanban: a heartbeat without a new expiry renews the lease, so a working agent no longer loses its card when the first lease runs out.
 - Kanban: the `file_matches` check searches files larger than 64k characters to the end instead of reporting a later match as missing.
 - Kanban: checking a card whose tests run longer than 30 seconds no longer fails with "Request domainCall timed out".

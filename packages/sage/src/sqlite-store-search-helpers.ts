@@ -81,13 +81,16 @@ const MAX_FTS_PREFIX_TERMS = 64;
 
 export function ftsPrefixTerms(query: string): string[] {
   const terms: string[] = [];
-  for (const term of query.split(/\s+/)) {
+  // Stored text is NFKC: a decomposed letter would be split at its mark.
+  for (const term of query.normalize('NFKC').split(/\s+/)) {
     if (!term) continue;
     for (const token of term.split(/[^\p{L}\p{N}_]+/u)) {
       if (!token) continue;
       // Drop pure-numeric noise and single-character tokens that explode
       // the prefix index without improving recall.
       if (token.length < 2) continue;
+      // FTS5 finds no word in `__`, and ANDing it in matched nothing at all.
+      if (/^_+$/.test(token)) continue;
       // Quoted, like the sibling builder in codebase-index/writer-search.ts.
       // FTS5 has BAREWORD operators — `AND`, `OR`, `NOT`, `NEAR` — so an
       // unquoted token emitted `… AND* …`, which is a hard `fts5: syntax error`

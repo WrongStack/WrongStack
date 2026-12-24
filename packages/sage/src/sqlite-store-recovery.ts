@@ -61,6 +61,13 @@ function duplicateKey(memory: Sage): string {
   return `${memory.scope}\u0000${memory.ownerSessionId ?? ''}\u0000${text}`;
 }
 
+function activeCopyOf(ctx: SqliteRecoveryContext, memory: Sage): Sage | undefined {
+  const key = duplicateKey(memory);
+  return ctx
+    .listMemories()
+    .find((other) => other.status === 'active' && duplicateKey(other) === key);
+}
+
 export async function recoverSqliteSage(
   ctx: SqliteRecoveryContext,
   id: string,
@@ -107,6 +114,18 @@ export async function recoverSqliteSage(
       });
       ctx.emit('memory.recover_noop', { requestedId: id, activeId: successorHead.id });
       return successorHead;
+    }
+    // The fact may also have been learned again since: `rememberSage` never
+    // merges into a tombstone, so the newer copy is a separate active row.
+    const relearned = activeCopyOf(ctx, fresh);
+    if (relearned) {
+      ctx.audit('memory.recover_noop', {
+        memoryId: id,
+        reason: 'The same knowledge is already active; returning that memory.',
+        details: { activeId: relearned.id },
+      });
+      ctx.emit('memory.recover_noop', { requestedId: id, activeId: relearned.id });
+      return relearned;
     }
     const now = ctx.nowIso();
     const restored: Sage = {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T04:16:22.889Z",
+  "generatedAt": "2026-12-24T04:22:27.335Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7042,
-    "testFiles": 7162,
-    "sourceLines": 1455263,
+    "testFiles": 7164,
+    "sourceLines": 1455300,
     "workspaceEdges": 274,
-    "moduleEdges": 20893,
+    "moduleEdges": 20895,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 216,
+      "testFiles": 218,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 216
+          "testFiles": 218
         }
       ]
     },
@@ -28522,6 +28522,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/recover-relearned-memory.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/recovery-find-file-coverage.test.ts",
         "projects": [
           "root-node"
@@ -28685,6 +28691,12 @@
       },
       {
         "file": "packages/sage/tests/sage-validity-whitespace-path.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/search-text-without-terms.test.ts",
         "projects": [
           "root-node"
         ]
