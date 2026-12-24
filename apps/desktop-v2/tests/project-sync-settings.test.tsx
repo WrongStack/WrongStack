@@ -108,3 +108,22 @@ it('remounts per project so scheduling state cannot leak between projects', asyn
     host.remove();
   }
 });
+
+it('does not call a project unbound before its status is known', async () => {
+  const { host, root } = mount();
+  try {
+    http.mockImplementation(() => new Promise(() => {}));
+    await act(async () => root.render(<ProjectSyncSettings key="wait" projectId="p1" />));
+    expect(host.textContent).not.toContain('No private repository binding');
+
+    http.mockRejectedValue(new Error('engine offline'));
+    await act(async () => root.render(<ProjectSyncSettings key="fail" projectId="p1" />));
+    await vi.waitFor(() =>
+      expect(host.querySelector('[role=alert]')?.textContent).toContain('engine offline'),
+    );
+    expect(host.textContent).not.toContain('No private repository binding');
+  } finally {
+    root.unmount();
+    host.remove();
+  }
+});

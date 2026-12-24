@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "Silencio entre fragmentos",
         "description": "Pausa más larga permitida durante la transmisión de una respuesta antes de que el intento falle y se reintente. Auméntala para modelos con largas fases de pensamiento silencioso. 0 la desactiva.",
-        "unset": "Predeterminado: 60 s (240 s para MiniMax y Z.AI)"
+        "unset": "Predeterminado: 60 s (240 s para Codex, MiniMax y Z.AI)"
       },
       "headersTimeoutMs": {
         "label": "Espera de cabeceras de respuesta",
         "description": "Cuánto esperar a que el proveedor empiece a responder. 0 lo desactiva.",
-        "unset": "Predeterminado: 60 s (180 s para MiniMax y Z.AI)"
+        "unset": "Predeterminado: 60 s (180 s para Codex, MiniMax y Z.AI)"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "Automatización GitHub {{key}}",
     "excludeBots": "Excluir eventos de bots",
     "excludeBotsLabel": "Automatización GitHub excluir bots",
+    "anyAuthor": "Los comentarios, issues y pull requests de personas sin acceso al repositorio también inician ejecuciones",
+    "anyAuthorLabel": "Automatización GitHub cualquier autor",
     "draftStatus": "Estado de borrador de la pull request",
     "draftStatusLabel": "Filtro de borrador de GitHub de la automatización",
     "anyStatus": "Cualquier estado",
@@ -9908,7 +9910,9 @@
     "reachedAt": "Límite alcanzado · {{time}}",
     "noModels": "No hay modelos disponibles.",
     "agents": "Agentes",
-    "providers": "Proveedores"
+    "providers": "Proveedores",
+    "needsLogin": "Requiere iniciar sesión",
+    "needsLoginCommand": "Requiere iniciar sesión · {{command}}"
   },
   "githubPage": {
     "targetLabel": "Conversación de destino para el traspaso de GitHub",
@@ -9997,5 +10001,53 @@
     "showPanel": "Mostrar panel de terminal",
     "moveToTab": "Mover terminal a pestaña",
     "dock": "Acoplar terminal"
+  },
+  "engineCleanup": {
+    "title": "Motores en segundo plano",
+    "scan": "Buscar motores huérfanos",
+    "description": "Busca procesos de motor del escritorio que ya no pertenecen a ningún host de sesión. Los hosts activos y sus motores no se tocan.",
+    "working": "Comprobando los procesos de motor…",
+    "stopped": "Motor con PID {{pid}} detenido.",
+    "unsupported": "La limpieza de motores solo está disponible en Windows por ahora.",
+    "empty": "No se encontraron motores huérfanos confirmados.",
+    "error": "La limpieza de motores falló:",
+    "pid": "PID {{pid}}",
+    "confirm": "Forzar la detención del PID {{pid}}",
+    "stop": "Detener el PID {{pid}}",
+    "detailsTitle": "PID de motores huérfanos (todo el escritorio)",
+    "detailsError": "No se pudieron buscar motores huérfanos.",
+    "refreshPids": "Actualizar PID"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "El motor del proyecto no confirmó el cambio. Inténtalo de nuevo.",
+    "label": "Asistente de Kanban (todo el proyecto)",
+    "eyebrow": "TODO EL PROYECTO",
+    "title": "Asistente de Kanban",
+    "intro": "Un interruptor para todo este proyecto, no para tu perfil. El asistente lleva los requisitos entrantes al tablero, ayuda a asignar la siguiente tarea y mantiene el tablero ordenado.",
+    "switchTitle": "Activar el asistente de Kanban",
+    "switchHelp": "Se aplica de inmediato a todas las sesiones de este proyecto; se guarda en el host de Kanban del proyecto, no en estos ajustes.",
+    "noProject": "Abre un proyecto para gestionar su asistente de Kanban.",
+    "unreported": "El motor del proyecto aún no lo ha confirmado",
+    "on": "Activado para este proyecto",
+    "off": "Desactivado para este proyecto",
+    "retry": "Reintentar"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "El motor no confirmó el cambio."
+  },
+  "projectSync": {
+    "title": "Sincronización del proyecto",
+    "unbound": "Esta copia de trabajo no tiene configurado ningún vínculo con un repositorio privado. Regístralo mediante el archivo de vínculo de confianza fuera del repositorio (docs/project-state.md); las claves permanecen en el almacén y nunca se introducen aquí.",
+    "repository": "Repositorio privado",
+    "device": "Este dispositivo",
+    "account": "Cuenta",
+    "interval": "Intervalo",
+    "intervalValue": "{{minutes}} minutos",
+    "manual": "Solo manual",
+    "state": "Sincronizador",
+    "running": "En ejecución (pid {{pid}})",
+    "stopped": "Detenido",
+    "disable": "Desactivar la sincronización al iniciar",
+    "enable": "Sincronizar al iniciar"
   }
 }

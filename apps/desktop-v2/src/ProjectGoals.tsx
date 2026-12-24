@@ -22,8 +22,10 @@ import { Badge, Button, SearchField } from './ui';
 import './project-goals.css';
 
 import { GoalTaskWorkspace } from './GoalTaskWorkspace';
-import { label, reportedCount, statusText, type RequestKind } from './goal-view-values';
+import { label, type RequestKind, reportedCount, statusText } from './goal-view-values';
+
 let assessmentSequence = Date.now();
+const noResumeLimits = { tasks: '', minutes: '', tokens: '', cost: '' };
 
 /** A project-owned view over the engine's Goal catalog and per-goal state. */
 export function ProjectGoals({
@@ -78,11 +80,8 @@ export function ProjectGoals({
   const [budgetTasks, setBudgetTasks] = useState(''),
     [budgetMinutes, setBudgetMinutes] = useState(''),
     [budgetTokens, setBudgetTokens] = useState(''),
-    [resumeTasks, setResumeTasks] = useState(''),
-    [resumeMinutes, setResumeMinutes] = useState(''),
-    [resumeTokens, setResumeTokens] = useState(''),
     [budgetCost, setBudgetCost] = useState(''),
-    [resumeCost, setResumeCost] = useState('');
+    [resume, setResume] = useState(noResumeLimits);
   const [action, setAction] = useState('');
   const [error, setError] = useState('');
   const [stopConfirm, setStopConfirm] = useState(false);
@@ -123,6 +122,8 @@ export function ProjectGoals({
     void send('goal.list').catch((e) => setError(String(e)));
   }, [send]);
   useEffect(() => {
+    // Limits typed for one goal must not replace the saved budget of the next one.
+    setResume(noResumeLimits);
     if (!selected) return;
     setStopConfirm(false);
     if (selected !== pendingStart) {
@@ -506,16 +507,16 @@ export function ProjectGoals({
                     step={1}
                     aria-label={t('goals.resumeTasksLabel')}
                     placeholder={t('goals.taskLimit')}
-                    value={resumeTasks}
-                    onChange={(e) => setResumeTasks(e.target.value)}
+                    value={resume.tasks}
+                    onChange={(e) => setResume({ ...resume, tasks: e.target.value })}
                   />
                   <input
                     type="number"
                     min={1}
                     aria-label={t('goals.resumeMinutesLabel')}
                     placeholder={t('goals.minutesPlaceholder')}
-                    value={resumeMinutes}
-                    onChange={(e) => setResumeMinutes(e.target.value)}
+                    value={resume.minutes}
+                    onChange={(e) => setResume({ ...resume, minutes: e.target.value })}
                   />
                   <input
                     type="number"
@@ -523,8 +524,8 @@ export function ProjectGoals({
                     step={1}
                     aria-label={t('goals.resumeTokensLabel')}
                     placeholder={t('goals.tokensPlaceholder')}
-                    value={resumeTokens}
-                    onChange={(e) => setResumeTokens(e.target.value)}
+                    value={resume.tokens}
+                    onChange={(e) => setResume({ ...resume, tokens: e.target.value })}
                   />
                   <input
                     type="number"
@@ -532,8 +533,8 @@ export function ProjectGoals({
                     step={0.01}
                     aria-label={t('goals.resumeCostLabel')}
                     placeholder="USD"
-                    value={resumeCost}
-                    onChange={(e) => setResumeCost(e.target.value)}
+                    value={resume.cost}
+                    onChange={(e) => setResume({ ...resume, cost: e.target.value })}
                   />
                 </details>
               )}
@@ -549,10 +550,10 @@ export function ProjectGoals({
                         status === 'paused'
                           ? undefined
                           : goalBudgetPayload(
-                              resumeTasks,
-                              resumeMinutes,
-                              resumeTokens,
-                              resumeCost,
+                              resume.tasks,
+                              resume.minutes,
+                              resume.tokens,
+                              resume.cost,
                               budgetWords,
                             );
                     } catch (e) {

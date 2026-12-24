@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "块之间的静默",
         "description": "允许的最长暂停时间，一旦回复开始传输，如果超过该时间尝试将失败并重试。对于有长时间沉默思考阶段的模型可增加此值。设置为 0 则关闭。",
-        "unset": "默认：60 秒（MiniMax 和 Z.AI 为 240 秒）"
+        "unset": "默认：60 秒（Codex、MiniMax 和 Z.AI 为 240 秒）"
       },
       "headersTimeoutMs": {
         "label": "等待响应头",
         "description": "等待提供商开始回应的最长时间。设置为 0 则关闭。",
-        "unset": "默认：60 秒（MiniMax 和 Z.AI 为 180 秒）"
+        "unset": "默认：60 秒（Codex、MiniMax 和 Z.AI 为 180 秒）"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "自动化 GitHub {{key}}",
     "excludeBots": "排除机器人事件",
     "excludeBotsLabel": "自动化 GitHub 排除机器人",
+    "anyAuthor": "没有仓库访问权限的人发表的评论、issue 和拉取请求也会启动运行",
+    "anyAuthorLabel": "自动化 GitHub 任何作者",
     "draftStatus": "拉取请求草稿状态",
     "draftStatusLabel": "自动化 GitHub 草稿过滤器",
     "anyStatus": "任何状态",
@@ -9908,7 +9910,9 @@
     "reachedAt": "已达到限制 · {{time}}",
     "noModels": "无可用模型。",
     "agents": "智能体",
-    "providers": "提供商"
+    "providers": "提供商",
+    "needsLogin": "需要登录",
+    "needsLoginCommand": "需要登录 · {{command}}"
   },
   "githubPage": {
     "targetLabel": "GitHub 转交目标对话",
@@ -9997,5 +10001,53 @@
     "showPanel": "显示终端面板",
     "moveToTab": "将终端移至标签页",
     "dock": "停靠终端"
+  },
+  "engineCleanup": {
+    "title": "后台引擎",
+    "scan": "扫描孤立引擎",
+    "description": "查找不再属于任何会话主机的桌面引擎进程。活动的主机及其引擎不受影响。",
+    "working": "正在检查引擎进程…",
+    "stopped": "已停止 PID 为 {{pid}} 的引擎。",
+    "unsupported": "引擎清理目前仅支持 Windows。",
+    "empty": "未发现已确认的孤立引擎。",
+    "error": "引擎清理失败：",
+    "pid": "PID {{pid}}",
+    "confirm": "强制停止 PID {{pid}}",
+    "stop": "停止 PID {{pid}}",
+    "detailsTitle": "孤立引擎的 PID（整个桌面端）",
+    "detailsError": "无法扫描孤立引擎。",
+    "refreshPids": "刷新 PID"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "项目引擎未确认此更改。请重试。",
+    "label": "看板助手（整个项目）",
+    "eyebrow": "整个项目",
+    "title": "看板助手",
+    "intro": "此开关作用于整个项目，而不是您的个人资料。助手会将新需求放到看板上，协助分派下一个任务，并保持看板整洁。",
+    "switchTitle": "启用看板助手",
+    "switchHelp": "立即应用于此项目的所有会话；它保存在项目的看板主机上，而不是这些设置中。",
+    "noProject": "打开一个项目以管理其看板助手。",
+    "unreported": "项目引擎尚未确认",
+    "on": "已为此项目启用",
+    "off": "已为此项目停用",
+    "retry": "重试"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "引擎未确认此更改。"
+  },
+  "projectSync": {
+    "title": "项目同步",
+    "unbound": "此工作副本未配置私有仓库绑定。请通过仓库之外的受信任绑定文件进行注册（docs/project-state.md）；密钥保留在保管库中，绝不会在此处输入。",
+    "repository": "私有仓库",
+    "device": "此设备",
+    "account": "账户",
+    "interval": "间隔",
+    "intervalValue": "{{minutes}} 分钟",
+    "manual": "仅手动",
+    "state": "同步程序",
+    "running": "运行中（pid {{pid}}）",
+    "stopped": "已停止",
+    "disable": "关闭启动时同步",
+    "enable": "启动时同步"
   }
 }

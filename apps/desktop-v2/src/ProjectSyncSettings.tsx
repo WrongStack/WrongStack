@@ -78,7 +78,7 @@ export function ProjectSyncSettings({ projectId }: { projectId: string }) {
         <RefreshCw size={16} aria-hidden="true" />
         <h3>{t('projectSync.title', { defaultValue: 'Project Sync' })}</h3>
       </header>
-      {!status?.bound ? (
+      {!status ? null : !status.bound ? (
         <p className="quiet-state">
           {t('projectSync.unbound', {
             defaultValue:

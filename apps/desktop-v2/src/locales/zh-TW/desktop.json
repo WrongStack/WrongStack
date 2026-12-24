@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "區塊之間的靜默",
         "description": "允許回覆傳輸期間無輸出的最長時間；超過後，此次嘗試會失敗並重試。對於思考階段較長、暫時沒有輸出的模型，可提高此值。設為 0 則關閉。",
-        "unset": "預設值：60 秒（MiniMax 和 Z.AI 為 240 秒）"
+        "unset": "預設值：60 秒（Codex、MiniMax 和 Z.AI 為 240 秒）"
       },
       "headersTimeoutMs": {
         "label": "等待回應標頭",
         "description": "等待供應商開始回應的時間。設為 0 則關閉。",
-        "unset": "預設值：60 秒（MiniMax 和 Z.AI 為 180 秒）"
+        "unset": "預設值：60 秒（Codex、MiniMax 和 Z.AI 為 180 秒）"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "自動化 GitHub {{key}}",
     "excludeBots": "排除機器人事件",
     "excludeBotsLabel": "自動化 GitHub 排除機器人",
+    "anyAuthor": "沒有儲存庫存取權限的人發表的留言、issue 和拉取請求也會啟動執行",
+    "anyAuthorLabel": "自動化 GitHub 任何作者",
     "draftStatus": "拉取請求草稿狀態",
     "draftStatusLabel": "自動化 GitHub 草稿過濾器",
     "anyStatus": "任何狀態",
@@ -9908,7 +9910,9 @@
     "reachedAt": "已達到限制 · {{time}}",
     "noModels": "無可用模型。",
     "agents": "代理",
-    "providers": "供應商"
+    "providers": "供應商",
+    "needsLogin": "需要登入",
+    "needsLoginCommand": "需要登入 · {{command}}"
   },
   "githubPage": {
     "targetLabel": "GitHub 目標交接對話",
@@ -9997,5 +10001,53 @@
     "showPanel": "顯示終端機面板",
     "moveToTab": "將終端機移至分頁",
     "dock": "停靠終端機"
+  },
+  "engineCleanup": {
+    "title": "背景引擎",
+    "scan": "掃描孤立引擎",
+    "description": "尋找不再屬於任何工作階段主機的桌面引擎程序。使用中的主機及其引擎不受影響。",
+    "working": "正在檢查引擎程序…",
+    "stopped": "已停止 PID 為 {{pid}} 的引擎。",
+    "unsupported": "引擎清理目前僅支援 Windows。",
+    "empty": "未發現已確認的孤立引擎。",
+    "error": "引擎清理失敗：",
+    "pid": "PID {{pid}}",
+    "confirm": "強制停止 PID {{pid}}",
+    "stop": "停止 PID {{pid}}",
+    "detailsTitle": "孤立引擎的 PID（整個桌面版）",
+    "detailsError": "無法掃描孤立引擎。",
+    "refreshPids": "重新整理 PID"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "專案引擎未確認此變更。請再試一次。",
+    "label": "看板助手（整個專案）",
+    "eyebrow": "整個專案",
+    "title": "看板助手",
+    "intro": "此開關作用於整個專案，而不是您的個人設定檔。助手會將新需求放到看板上，協助分派下一個任務，並保持看板整潔。",
+    "switchTitle": "啟用看板助手",
+    "switchHelp": "立即套用至此專案的所有工作階段；它儲存在專案的看板主機上，而不是這些設定中。",
+    "noProject": "開啟一個專案以管理其看板助手。",
+    "unreported": "專案引擎尚未確認",
+    "on": "已為此專案啟用",
+    "off": "已為此專案停用",
+    "retry": "再試一次"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "引擎未確認此變更。"
+  },
+  "projectSync": {
+    "title": "專案同步",
+    "unbound": "此工作副本未設定私人儲存庫繫結。請透過儲存庫之外的受信任繫結檔案進行註冊（docs/project-state.md）；金鑰保留在保管庫中，絕不會在此處輸入。",
+    "repository": "私人儲存庫",
+    "device": "此裝置",
+    "account": "帳戶",
+    "interval": "間隔",
+    "intervalValue": "{{minutes}} 分鐘",
+    "manual": "僅手動",
+    "state": "同步程式",
+    "running": "執行中（pid {{pid}}）",
+    "stopped": "已停止",
+    "disable": "關閉啟動時同步",
+    "enable": "啟動時同步"
   }
 }

@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "Pause zwischen Chunks",
         "description": "Längste erlaubte Pause, sobald eine Antwort streamt, bevor der Versuch als fehlgeschlagen gilt und wiederholt wird. Erhöhe sie für Modelle mit langen stillen Denkphasen. 0 schaltet sie ab.",
-        "unset": "Standard: 60 s (240 s für MiniMax und Z.AI)"
+        "unset": "Standard: 60 s (240 s für Codex, MiniMax und Z.AI)"
       },
       "headersTimeoutMs": {
         "label": "Auf Antwort-Header warten",
         "description": "Wie lange gewartet wird, bis der Anbieter überhaupt zu antworten beginnt. 0 schaltet es ab.",
-        "unset": "Standard: 60 s (180 s für MiniMax und Z.AI)"
+        "unset": "Standard: 60 s (180 s für Codex, MiniMax und Z.AI)"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "Automation GitHub {{key}}",
     "excludeBots": "Bot-Ereignisse ausschließen",
     "excludeBotsLabel": "Automation GitHub Bots ausschließen",
+    "anyAuthor": "Kommentare, Issues und Pull Requests von Personen ohne Repository-Zugriff starten ebenfalls Ausführungen",
+    "anyAuthorLabel": "Automation GitHub alle Autoren",
     "draftStatus": "Entwurfsstatus des Pull Requests",
     "draftStatusLabel": "Entwurfsfilter der GitHub-Automation",
     "anyStatus": "Beliebiger Status",
@@ -9908,7 +9910,9 @@
     "reachedAt": "Limit erreicht · {{time}}",
     "noModels": "Keine Modelle verfügbar.",
     "agents": "Agenten",
-    "providers": "Anbieter"
+    "providers": "Anbieter",
+    "needsLogin": "Anmeldung nötig",
+    "needsLoginCommand": "Anmeldung nötig · {{command}}"
   },
   "githubPage": {
     "targetLabel": "Zielkonversation für die GitHub-Übergabe",
@@ -9997,5 +10001,53 @@
     "showPanel": "Terminal-Panel einblenden",
     "moveToTab": "Terminal in Tab verschieben",
     "dock": "Terminal andocken"
+  },
+  "engineCleanup": {
+    "title": "Hintergrund-Engines",
+    "scan": "Nach verwaisten Engines suchen",
+    "description": "Findet Desktop-Engine-Prozesse, die keinem Sitzungshost mehr gehören. Aktive Hosts und ihre Engines bleiben unberührt.",
+    "working": "Engine-Prozesse werden geprüft…",
+    "stopped": "Engine mit PID {{pid}} beendet.",
+    "unsupported": "Die Engine-Bereinigung ist derzeit nur unter Windows verfügbar.",
+    "empty": "Keine bestätigten verwaisten Engines gefunden.",
+    "error": "Engine-Bereinigung fehlgeschlagen:",
+    "pid": "PID {{pid}}",
+    "confirm": "PID {{pid}} zwangsweise beenden",
+    "stop": "PID {{pid}} beenden",
+    "detailsTitle": "PIDs verwaister Engines (gesamter Desktop)",
+    "detailsError": "Suche nach verwaisten Engines nicht möglich.",
+    "refreshPids": "PIDs aktualisieren"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "Die Projekt-Engine hat die Umschaltung nicht bestätigt. Versuchen Sie es erneut.",
+    "label": "Kanban-Begleiter (projektweit)",
+    "eyebrow": "PROJEKTWEIT",
+    "title": "Kanban-Begleiter",
+    "intro": "Ein Schalter für dieses gesamte Projekt, nicht für Ihr Profil. Der Begleiter ordnet eingehende Anforderungen dem Board zu, hilft beim Vergeben der nächsten Aufgabe und hält das Board sauber.",
+    "switchTitle": "Kanban-Begleiter aktivieren",
+    "switchHelp": "Gilt sofort für jede Sitzung in diesem Projekt; gespeichert wird auf dem Kanban-Host des Projekts, nicht in diesen Einstellungen.",
+    "noProject": "Öffnen Sie ein Projekt, um seinen Kanban-Begleiter zu verwalten.",
+    "unreported": "Von der Projekt-Engine noch nicht bestätigt",
+    "on": "Für dieses Projekt aktiviert",
+    "off": "Für dieses Projekt deaktiviert",
+    "retry": "Erneut versuchen"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "Die Engine hat die Änderung nicht bestätigt."
+  },
+  "projectSync": {
+    "title": "Projektsynchronisierung",
+    "unbound": "Für diesen Checkout ist keine Verbindung zu einem privaten Repository eingerichtet. Richten Sie sie über die vertrauenswürdige Bindungsdatei außerhalb des Repositorys ein (docs/project-state.md); Schlüssel bleiben im Tresor und werden hier nie eingegeben.",
+    "repository": "Privates Repository",
+    "device": "Dieses Gerät",
+    "account": "Konto",
+    "interval": "Intervall",
+    "intervalValue": "{{minutes}} Minuten",
+    "manual": "Nur manuell",
+    "state": "Synchronisierungsdienst",
+    "running": "Läuft (PID {{pid}})",
+    "stopped": "Gestoppt",
+    "disable": "Synchronisierung beim Start ausschalten",
+    "enable": "Beim Start synchronisieren"
   }
 }

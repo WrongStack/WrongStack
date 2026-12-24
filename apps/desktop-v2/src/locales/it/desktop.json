@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "Silenzio tra i blocchi",
         "description": "Pausa più lunga consentita durante lo streaming di una risposta prima che il tentativo fallisca e venga ripetuto. Aumentala per i modelli con lunghe fasi di ragionamento silenzioso. 0 la disattiva.",
-        "unset": "Predefinito: 60 s (240 s per MiniMax e Z.AI)"
+        "unset": "Predefinito: 60 s (240 s per Codex, MiniMax e Z.AI)"
       },
       "headersTimeoutMs": {
         "label": "Attesa delle intestazioni di risposta",
         "description": "Quanto attendere che il provider inizi a rispondere. 0 la disattiva.",
-        "unset": "Predefinito: 60 s (180 s per MiniMax e Z.AI)"
+        "unset": "Predefinito: 60 s (180 s per Codex, MiniMax e Z.AI)"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "Automazione GitHub {{key}}",
     "excludeBots": "Escludi gli eventi dei bot",
     "excludeBotsLabel": "Automazione GitHub escludi bot",
+    "anyAuthor": "Anche commenti, issue e pull request di persone senza accesso al repository avviano esecuzioni",
+    "anyAuthorLabel": "Automazione GitHub qualsiasi autore",
     "draftStatus": "Stato bozza della pull request",
     "draftStatusLabel": "Filtro bozza GitHub dell'automazione",
     "anyStatus": "Qualsiasi stato",
@@ -9908,7 +9910,9 @@
     "reachedAt": "Limite raggiunto · {{time}}",
     "noModels": "Nessun modello disponibile.",
     "agents": "Agenti",
-    "providers": "Provider"
+    "providers": "Provider",
+    "needsLogin": "Accesso richiesto",
+    "needsLoginCommand": "Accesso richiesto · {{command}}"
   },
   "githubPage": {
     "targetLabel": "Conversazione di destinazione per il passaggio GitHub",
@@ -9997,5 +10001,53 @@
     "showPanel": "Mostra pannello terminale",
     "moveToTab": "Sposta terminale in una scheda",
     "dock": "Ancora terminale"
+  },
+  "engineCleanup": {
+    "title": "Motori in background",
+    "scan": "Cerca motori orfani",
+    "description": "Trova i processi motore del desktop che non appartengono più a nessun host di sessione. Gli host attivi e i loro motori non vengono toccati.",
+    "working": "Controllo dei processi motore…",
+    "stopped": "Motore con PID {{pid}} arrestato.",
+    "unsupported": "La pulizia dei motori è al momento disponibile solo su Windows.",
+    "empty": "Nessun motore orfano confermato.",
+    "error": "Pulizia dei motori non riuscita:",
+    "pid": "PID {{pid}}",
+    "confirm": "Forza l’arresto del PID {{pid}}",
+    "stop": "Arresta il PID {{pid}}",
+    "detailsTitle": "PID dei motori orfani (tutto il desktop)",
+    "detailsError": "Impossibile cercare i motori orfani.",
+    "refreshPids": "Aggiorna PID"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "Il motore del progetto non ha confermato la modifica. Riprova.",
+    "label": "Assistente Kanban (tutto il progetto)",
+    "eyebrow": "TUTTO IL PROGETTO",
+    "title": "Assistente Kanban",
+    "intro": "Un solo interruttore per tutto questo progetto, non per il tuo profilo. L’assistente porta le richieste in arrivo sulla bacheca, aiuta ad assegnare l’attività successiva e tiene in ordine la bacheca.",
+    "switchTitle": "Attiva l’assistente Kanban",
+    "switchHelp": "Vale subito per ogni sessione di questo progetto; viene salvato sull’host Kanban del progetto, non in queste impostazioni.",
+    "noProject": "Apri un progetto per gestire il suo assistente Kanban.",
+    "unreported": "Non ancora confermato dal motore del progetto",
+    "on": "Attivo per questo progetto",
+    "off": "Disattivato per questo progetto",
+    "retry": "Riprova"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "Il motore non ha confermato la modifica."
+  },
+  "projectSync": {
+    "title": "Sincronizzazione del progetto",
+    "unbound": "Per questa copia di lavoro non è configurato alcun collegamento a un repository privato. Registralo con il file di collegamento attendibile fuori dal repository (docs/project-state.md); le chiavi restano nella cassaforte e non vengono mai inserite qui.",
+    "repository": "Repository privato",
+    "device": "Questo dispositivo",
+    "account": "Account",
+    "interval": "Intervallo",
+    "intervalValue": "{{minutes}} minuti",
+    "manual": "Solo manuale",
+    "state": "Sincronizzatore",
+    "running": "In esecuzione (pid {{pid}})",
+    "stopped": "Fermo",
+    "disable": "Disattiva la sincronizzazione all’avvio",
+    "enable": "Sincronizza all’avvio"
   }
 }

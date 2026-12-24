@@ -1,7 +1,7 @@
 import type { QuotaSnapshot } from '@wrongstack/project-surfaces/providers/provider-quota-store';
 import { Check, ChevronDown, KeyRound, LoaderCircle, Search, TimerOff } from 'lucide-react';
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { useDesktopText } from './desktop-i18n';
+import { englishText, localizedText, useDesktopText } from './desktop-i18n';
 import { displayLocale } from './display-dates';
 import { type EngineState, emptyEngineState } from './engine-state';
 import { entries } from './engine-values';
@@ -88,7 +88,9 @@ function LiveSwitcher({ session, onSessionPick: choose, onAllModels, onSettings 
                   const loginCommand =
                     typeof item['loginCommand'] === 'string' ? item['loginCommand'] : '';
                   if (id && authStatus === 'unauthenticated') {
-                    subtitles[id] = loginCommand ? `Needs login · ${loginCommand}` : 'Needs login';
+                    subtitles[id] = loginCommand
+                      ? englishText('switcher', 'needsLoginCommand', { command: loginCommand })
+                      : englishText('switcher', 'needsLogin');
                   }
                 }
                 const allowed = selectableCatalogModels(raw.map(pickerModel), 'acp', prefs);
@@ -211,7 +213,9 @@ function LiveSwitcher({ session, onSessionPick: choose, onAllModels, onSettings 
                       />
                       <span className="model-switcher-copy">
                         <strong>{row.name}</strong>
-                        {row.subtitle && <small>{row.subtitle}</small>}
+                        {row.subtitle && (
+                          <small>{localizedText(row.subtitle, 'switcher', t)}</small>
+                        )}
                       </span>
                       <StatusNote status={row.status} />
                       {row.current && (

@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "Silence between chunks",
         "description": "Longest pause allowed once a reply is streaming before the attempt is failed and retried. Raise it for models with long silent thinking phases. 0 turns it off.",
-        "unset": "Default: 60 s (240 s for MiniMax and Z.AI)"
+        "unset": "Default: 60 s (240 s for Codex, MiniMax and Z.AI)"
       },
       "headersTimeoutMs": {
         "label": "Wait for response headers",
         "description": "How long to wait for the provider to start answering at all. 0 turns it off.",
-        "unset": "Default: 60 s (180 s for MiniMax and Z.AI)"
+        "unset": "Default: 60 s (180 s for Codex, MiniMax and Z.AI)"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "Automation GitHub {{key}}",
     "excludeBots": "Exclude bot events",
     "excludeBotsLabel": "Automation GitHub exclude bots",
+    "anyAuthor": "Comments, issues and pull requests by people without repository access also start runs",
+    "anyAuthorLabel": "Automation GitHub any author",
     "draftStatus": "Pull request draft status",
     "draftStatusLabel": "Automation GitHub draft filter",
     "anyStatus": "Any status",
@@ -9908,7 +9910,9 @@
     "reachedAt": "Limit reached · {{time}}",
     "noModels": "No models available.",
     "agents": "Agents",
-    "providers": "Providers"
+    "providers": "Providers",
+    "needsLogin": "Needs login",
+    "needsLoginCommand": "Needs login · {{command}}"
   },
   "githubPage": {
     "targetLabel": "GitHub hand-off target conversation",
@@ -9997,5 +10001,53 @@
     "showPanel": "Show terminal panel",
     "moveToTab": "Move terminal to tab",
     "dock": "Dock terminal"
+  },
+  "engineCleanup": {
+    "title": "Background engines",
+    "scan": "Scan for orphaned engines",
+    "description": "Find desktop engine processes that are no longer owned by a session host. Active hosts and their engines are left alone.",
+    "working": "Checking engine processes…",
+    "stopped": "Stopped engine PID {{pid}}.",
+    "unsupported": "Engine cleanup is currently available on Windows only.",
+    "empty": "No confirmed orphaned engines found.",
+    "error": "Engine cleanup failed:",
+    "pid": "PID {{pid}}",
+    "confirm": "Force stop PID {{pid}}",
+    "stop": "Stop PID {{pid}}",
+    "detailsTitle": "Orphaned engine PIDs (desktop-wide)",
+    "detailsError": "Could not scan for orphaned engines.",
+    "refreshPids": "Refresh PIDs"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "The project engine did not confirm the switch. Try again.",
+    "label": "Kanban Companion (project-wide)",
+    "eyebrow": "PROJECT-WIDE",
+    "title": "Kanban Companion",
+    "intro": "One switch for this whole project, not your profile. The companion routes incoming requirements onto the board, helps dispatch the next task, and keeps the board clean.",
+    "switchTitle": "Enable the Kanban Companion",
+    "switchHelp": "Applies to every session in this project immediately; it is saved on the project's Kanban host, not in these settings.",
+    "noProject": "Open a project to manage its Kanban Companion.",
+    "unreported": "Not confirmed by the project engine yet",
+    "on": "Enabled for this project",
+    "off": "Disabled for this project",
+    "retry": "Try again"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "The engine did not confirm the change."
+  },
+  "projectSync": {
+    "title": "Project Sync",
+    "unbound": "No private repository binding is configured for this checkout. Enroll through the trusted binding file outside the repository (docs/project-state.md); keys stay in the vault and are never entered here.",
+    "repository": "Private repository",
+    "device": "This device",
+    "account": "Account",
+    "interval": "Interval",
+    "intervalValue": "{{minutes}} minutes",
+    "manual": "Manual only",
+    "state": "Runner",
+    "running": "Running (pid {{pid}})",
+    "stopped": "Stopped",
+    "disable": "Disable startup sync",
+    "enable": "Sync on startup"
   }
 }

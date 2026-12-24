@@ -24,8 +24,7 @@ export function companionEnabled(status: Record<string, unknown>): boolean | nul
  * beside it, it is not part of the settings draft: it asks this project's Kanban host
  * (`kanban.companion.get` / `kanban.companion.set`, replies correlated by requestId on the
  * project's journal tail) and shows only what the server confirms, converging on the host's
- * request-less `kanban.companion.status` broadcasts while the settings are open. The strings
- * fall back to English until `kanbanCompanion.*` lands in the desktop catalogs.
+ * request-less `kanban.companion.status` broadcasts while the settings are open.
  */
 export function KanbanCompanionSettings({ projectId }: { projectId: string }) {
   const { t } = useDesktopText();

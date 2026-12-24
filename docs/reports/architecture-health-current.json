@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:23:40.724Z",
+  "generatedAt": "2026-12-24T03:25:59.720Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7040,
-    "testFiles": 7149,
-    "sourceLines": 1454833,
+    "testFiles": 7153,
+    "sourceLines": 1454851,
     "workspaceEdges": 274,
     "moduleEdges": 20886,
     "nonCommandSlashImports": 0,
@@ -429,7 +429,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 632,
-      "testFiles": 443,
+      "testFiles": 447,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 443
+          "testFiles": 447
         }
       ]
     },
@@ -1564,6 +1564,12 @@
         ]
       },
       {
+        "file": "apps/desktop-v2/tests/automation-any-author.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "apps/desktop-v2/tests/automation-draft.test.ts",
         "projects": [
           "root-node"
@@ -1937,6 +1943,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/council-decisions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/default-texts-i18n.test.ts",
         "projects": [
           "root-node"
         ]
@@ -2938,6 +2950,12 @@
         ]
       },
       {
+        "file": "apps/desktop-v2/tests/model-switcher-login-text.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "apps/desktop-v2/tests/model-switcher-model.test.ts",
         "projects": [
           "root-node"
@@ -3125,6 +3143,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/project-github.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/project-goals-resume-limits.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -46297,7 +46321,7 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 770,
+      "lines": 771,
       "relativeImports": 13
     },
     {
@@ -46559,7 +46583,7 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 770,
+      "lines": 771,
       "relativeImports": 13
     },
     {

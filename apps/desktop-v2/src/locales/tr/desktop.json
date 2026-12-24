@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "Parçalar arası sessizlik",
         "description": "Bir yanıt akmaya başladıktan sonra deneme başarısız sayılıp yeniden denenmeden önce izin verilen en uzun duraklama. Uzun sessiz düşünme evreleri olan modeller için artır. 0 kapatır.",
-        "unset": "Varsayılan: 60 sn (MiniMax ve Z.AI için 240 sn)"
+        "unset": "Varsayılan: 60 sn (Codex, MiniMax ve Z.AI için 240 sn)"
       },
       "headersTimeoutMs": {
         "label": "Yanıt başlıklarını bekle",
         "description": "Sağlayıcının yanıt vermeye başlaması için ne kadar bekleneceği. 0 kapatır.",
-        "unset": "Varsayılan: 60 sn (MiniMax ve Z.AI için 180 sn)"
+        "unset": "Varsayılan: 60 sn (Codex, MiniMax ve Z.AI için 180 sn)"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "Otomasyon GitHub {{key}}",
     "excludeBots": "Bot olaylarını hariç tut",
     "excludeBotsLabel": "Otomasyon GitHub botları hariç tut",
+    "anyAuthor": "Depoya erişimi olmayanların yorum, issue ve PR'ları da iş başlatsın",
+    "anyAuthorLabel": "Otomasyon GitHub herkesin yazdıkları",
     "draftStatus": "Pull request taslak durumu",
     "draftStatusLabel": "Otomasyon GitHub taslak filtresi",
     "anyStatus": "Her durum",
@@ -9908,7 +9910,9 @@
     "reachedAt": "Limit doldu · {{time}}",
     "noModels": "Kullanılabilir model yok.",
     "agents": "Ajanlar",
-    "providers": "Sağlayıcılar"
+    "providers": "Sağlayıcılar",
+    "needsLogin": "Giriş gerekli",
+    "needsLoginCommand": "Giriş gerekli · {{command}}"
   },
   "githubPage": {
     "targetLabel": "GitHub devri için hedef konuşma",
@@ -9997,5 +10001,53 @@
     "showPanel": "Terminal panelini göster",
     "moveToTab": "Terminali sekmeye taşı",
     "dock": "Terminali alta sabitle"
+  },
+  "engineCleanup": {
+    "title": "Arka plan motorları",
+    "scan": "Sahipsiz motorları tara",
+    "description": "Artık hiçbir oturum sunucusuna ait olmayan masaüstü motor süreçlerini bulur. Etkin sunuculara ve motorlarına dokunulmaz.",
+    "working": "Motor süreçleri denetleniyor…",
+    "stopped": "PID {{pid}} numaralı motor durduruldu.",
+    "unsupported": "Motor temizliği şu anda yalnızca Windows’ta kullanılabilir.",
+    "empty": "Doğrulanmış sahipsiz motor bulunamadı.",
+    "error": "Motor temizliği başarısız oldu:",
+    "pid": "PID {{pid}}",
+    "confirm": "PID {{pid}} sürecini zorla durdur",
+    "stop": "PID {{pid}} sürecini durdur",
+    "detailsTitle": "Sahipsiz motor PID’leri (tüm masaüstü)",
+    "detailsError": "Sahipsiz motorlar taranamadı.",
+    "refreshPids": "PID’leri yenile"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "Proje motoru değişikliği onaylamadı. Yeniden deneyin.",
+    "label": "Kanban Yardımcısı (proje geneli)",
+    "eyebrow": "PROJE GENELİ",
+    "title": "Kanban Yardımcısı",
+    "intro": "Profiliniz için değil, bu projenin tamamı için tek anahtar. Yardımcı, gelen istekleri panoya yerleştirir, sıradaki görevin verilmesine yardım eder ve panoyu düzenli tutar.",
+    "switchTitle": "Kanban Yardımcısını etkinleştir",
+    "switchHelp": "Bu projedeki her oturuma hemen uygulanır; bu ayarlara değil, projenin Kanban sunucusuna kaydedilir.",
+    "noProject": "Kanban Yardımcısını yönetmek için bir proje açın.",
+    "unreported": "Proje motoru henüz onaylamadı",
+    "on": "Bu proje için açık",
+    "off": "Bu proje için kapalı",
+    "retry": "Yeniden dene"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "Motor değişikliği onaylamadı."
+  },
+  "projectSync": {
+    "title": "Proje eşitleme",
+    "unbound": "Bu çalışma kopyası için özel depo bağlantısı ayarlanmamış. Depo dışındaki güvenilir bağlantı dosyasıyla kaydedin (docs/project-state.md); anahtarlar kasada kalır, buraya asla girilmez.",
+    "repository": "Özel depo",
+    "device": "Bu cihaz",
+    "account": "Hesap",
+    "interval": "Aralık",
+    "intervalValue": "{{minutes}} dakika",
+    "manual": "Yalnızca elle",
+    "state": "Eşitleyici",
+    "running": "Çalışıyor (pid {{pid}})",
+    "stopped": "Durdu",
+    "disable": "Başlangıçta eşitlemeyi kapat",
+    "enable": "Başlangıçta eşitle"
   }
 }

@@ -331,6 +331,20 @@ export function AutomationConfiguration({
                 />
                 {t('autoConfig.excludeBots')}
               </label>
+              <label className="feature-checkbox">
+                <input
+                  aria-label={t('autoConfig.anyAuthorLabel')}
+                  type="checkbox"
+                  checked={draft.github.filters?.anyAuthor ?? false}
+                  onChange={(event) =>
+                    changeGithub({
+                      ...draft.github!,
+                      filters: { ...draft.github!.filters, anyAuthor: event.target.checked },
+                    })
+                  }
+                />
+                {t('autoConfig.anyAuthor')}
+              </label>
               <label>
                 {t('autoConfig.draftStatus')}
                 <select

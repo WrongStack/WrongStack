@@ -16,7 +16,10 @@ vi.mock('../src/engine-stream', () => ({
 vi.mock('../src/useEngine', () => ({
   useProfileEngine: () => ({ command: profile.command, state: { connected: true, results: {} } }),
 }));
-vi.mock('../src/desktop-i18n', () => ({ useDesktopText: () => ({ t: (key: string) => key }) }));
+vi.mock('../src/desktop-i18n', async () => ({
+  ...(await vi.importActual<object>('../src/desktop-text')),
+  useDesktopText: () => ({ t: (key: string) => key }),
+}));
 vi.mock('../src/RuntimeGate', () => ({
   RuntimeGate: ({ children }: { children: ReactNode }) => children,
 }));

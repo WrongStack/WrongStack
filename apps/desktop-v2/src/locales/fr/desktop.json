@@ -500,12 +500,12 @@
       "hangTimeoutMs": {
         "label": "Silence entre les fragments",
         "description": "Pause la plus longue autorisée pendant la diffusion d'une réponse avant que la tentative soit considérée en échec et relancée. Augmentez-la pour les modèles aux longues phases de réflexion silencieuse. 0 la désactive.",
-        "unset": "Par défaut : 60 s (240 s pour MiniMax et Z.AI)"
+        "unset": "Par défaut : 60 s (240 s pour Codex, MiniMax et Z.AI)"
       },
       "headersTimeoutMs": {
         "label": "Attente des en-têtes de réponse",
         "description": "Durée d'attente avant que le fournisseur commence à répondre. 0 la désactive.",
-        "unset": "Par défaut : 60 s (180 s pour MiniMax et Z.AI)"
+        "unset": "Par défaut : 60 s (180 s pour Codex, MiniMax et Z.AI)"
       }
     },
     "cacheTtl": {
@@ -2707,6 +2707,8 @@
     "filterLabel": "Automatisation GitHub {{key}}",
     "excludeBots": "Exclure les événements de bots",
     "excludeBotsLabel": "Automatisation GitHub exclure les bots",
+    "anyAuthor": "Les commentaires, issues et pull requests de personnes sans accès au dépôt lancent aussi des exécutions",
+    "anyAuthorLabel": "Automatisation GitHub tous les auteurs",
     "draftStatus": "Statut de brouillon de la pull request",
     "draftStatusLabel": "Filtre de brouillon GitHub de l’automatisation",
     "anyStatus": "N'importe quel statut",
@@ -9908,7 +9910,9 @@
     "reachedAt": "Limite atteinte · {{time}}",
     "noModels": "Aucun modèle disponible.",
     "agents": "Agents",
-    "providers": "Fournisseurs"
+    "providers": "Fournisseurs",
+    "needsLogin": "Connexion requise",
+    "needsLoginCommand": "Connexion requise · {{command}}"
   },
   "githubPage": {
     "targetLabel": "Conversation cible pour la transmission GitHub",
@@ -9997,5 +10001,53 @@
     "showPanel": "Afficher le panneau terminal",
     "moveToTab": "Déplacer le terminal dans un onglet",
     "dock": "Ancrer le terminal"
+  },
+  "engineCleanup": {
+    "title": "Moteurs en arrière-plan",
+    "scan": "Rechercher les moteurs orphelins",
+    "description": "Recherche les processus moteur du bureau qui n’appartiennent plus à aucun hôte de session. Les hôtes actifs et leurs moteurs ne sont pas touchés.",
+    "working": "Vérification des processus moteur…",
+    "stopped": "Moteur PID {{pid}} arrêté.",
+    "unsupported": "Le nettoyage des moteurs n’est disponible que sous Windows pour le moment.",
+    "empty": "Aucun moteur orphelin confirmé.",
+    "error": "Échec du nettoyage des moteurs :",
+    "pid": "PID {{pid}}",
+    "confirm": "Forcer l’arrêt du PID {{pid}}",
+    "stop": "Arrêter le PID {{pid}}",
+    "detailsTitle": "PID des moteurs orphelins (tout le bureau)",
+    "detailsError": "Impossible de rechercher les moteurs orphelins.",
+    "refreshPids": "Actualiser les PID"
+  },
+  "kanbanCompanion": {
+    "unconfirmed": "Le moteur du projet n’a pas confirmé le changement. Réessayez.",
+    "label": "Compagnon Kanban (tout le projet)",
+    "eyebrow": "TOUT LE PROJET",
+    "title": "Compagnon Kanban",
+    "intro": "Un seul réglage pour tout ce projet, pas pour votre profil. Le compagnon place les demandes entrantes sur le tableau, aide à attribuer la tâche suivante et garde le tableau en ordre.",
+    "switchTitle": "Activer le compagnon Kanban",
+    "switchHelp": "S’applique immédiatement à toutes les sessions de ce projet ; le réglage est enregistré sur l’hôte Kanban du projet, pas dans ces paramètres.",
+    "noProject": "Ouvrez un projet pour gérer son compagnon Kanban.",
+    "unreported": "Pas encore confirmé par le moteur du projet",
+    "on": "Activé pour ce projet",
+    "off": "Désactivé pour ce projet",
+    "retry": "Réessayer"
+  },
+  "sessionCompanions": {
+    "unconfirmed": "Le moteur n’a pas confirmé la modification."
+  },
+  "projectSync": {
+    "title": "Synchronisation du projet",
+    "unbound": "Aucune liaison à un dépôt privé n’est configurée pour cette copie de travail. Enregistrez-la avec le fichier de liaison de confiance situé hors du dépôt (docs/project-state.md) ; les clés restent dans le coffre et ne sont jamais saisies ici.",
+    "repository": "Dépôt privé",
+    "device": "Cet appareil",
+    "account": "Compte",
+    "interval": "Intervalle",
+    "intervalValue": "{{minutes}} minutes",
+    "manual": "Manuel uniquement",
+    "state": "Synchroniseur",
+    "running": "En cours (pid {{pid}})",
+    "stopped": "Arrêté",
+    "disable": "Désactiver la synchronisation au démarrage",
+    "enable": "Synchroniser au démarrage"
   }
 }
