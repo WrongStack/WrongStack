@@ -479,9 +479,10 @@ export const AGENTS_CATALOG: readonly ACPAgentDescriptor[] = [
     install: {
       method: 'npm',
       command: 'npm',
-      args: ['install', '-g', '@sourcegraph/amp'],
+      // `@sourcegraph/amp` only brings `amp`; the ACP entry is its own package.
+      args: ['install', '-g', '@sourcegraph/amp', 'amp-acp'],
       package: '@sourcegraph/amp',
-      hint: 'npm install -g @sourcegraph/amp',
+      hint: 'npm install -g @sourcegraph/amp amp-acp',
     },
     docs: 'https://ampcode.com',
   },

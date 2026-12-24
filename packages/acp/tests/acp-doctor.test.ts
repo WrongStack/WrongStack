@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatAcpDoctorReport, runAcpDoctor } from '../src/index.js';
+import { findAgentDescriptor } from '../src/registry/agents.catalog.js';
 
 const tempDirs: string[] = [];
 
@@ -130,5 +131,32 @@ describe('runAcpDoctor', () => {
     });
     expect(report.agents).toEqual([]);
     expect(report.summary.total).toBe(0);
+  });
+
+  it('reports a configured command that does not exist (F3320)', async () => {
+    const doctor = (command: string) =>
+      runAcpDoctor({
+        home: makeTempHome(),
+        env: {},
+        resolveCommandPath: (cmd) => (cmd === '/opt/good-agent' ? cmd : null),
+        live: null,
+        overrides: { custom: { command } },
+        agentIds: ['custom'],
+      });
+    const good = (await doctor('/opt/good-agent')).agents[0];
+    expect(good?.health).toBe('healthy');
+    const bad = (await doctor('/opt/missing-agent')).agents[0];
+    expect(bad?.health).toBe('error');
+    expect(bad?.checks[0]?.message).toContain('/opt/missing-agent');
+    expect(bad?.nextAction?.kind).toBe('config');
+    // Relative to the project the agent starts in, so it cannot be judged here.
+    expect((await doctor('./tools/agent')).agents[0]?.health).toBe('healthy');
+  });
+
+  it('installs the command the Amp entry starts (F3321)', () => {
+    const amp = findAgentDescriptor('amp-acp');
+    expect(amp?.acp.command).toBe('amp-acp');
+    expect(amp?.install?.args).toContain('amp-acp');
+    expect(amp?.install?.hint).toContain(' amp-acp');
   });
 });

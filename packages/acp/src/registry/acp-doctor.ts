@@ -4,6 +4,7 @@
  */
 
 import { existsSync, statSync } from 'node:fs';
+import { isAbsolute } from 'node:path';
 import type { AcpAgentCommandOverrides, AcpProbeResult } from '../integration/acp-agent-probe.js';
 import { probeAcpAgents, resolveAcpAgentCommand } from '../integration/acp-agent-probe.js';
 import { type DiscoverAcpAgentsOptions, discoverAcpAgents } from './acp-agent-discovery.js';
@@ -155,6 +156,21 @@ function formatLaunchCommand(
 }
 
 /**
+ * The configured command, when it certainly cannot start. A path relative to the
+ * project, and a command with its own PATH, cannot be judged from here; the
+ * npx/uvx launchers have their own check.
+ */
+function missingConfiguredCommand(
+  launch: ReturnType<typeof resolveAcpAgentCommand>,
+  resolvePath: (command: string) => string | null,
+): string | undefined {
+  if (!launch || launch.command === 'npx' || launch.command === 'uvx') return undefined;
+  if (/[/\\]/.test(launch.command) && !isAbsolute(launch.command)) return undefined;
+  if (Object.keys(launch.env ?? {}).some((key) => key.toUpperCase() === 'PATH')) return undefined;
+  return resolvePath(launch.command) ? undefined : launch.command;
+}
+
+/**
  * Run comprehensive diagnostics across environment launchers, official ACP
  * registry freshness, installed agents, login state, and optional live
  * JSON-RPC handshakes.
@@ -252,6 +268,9 @@ export async function runAcpDoctor(opts: RunAcpDoctorOptions = {}): Promise<AcpD
     const probe = probeMap.get(entry.id);
     const checks: AcpDoctorCheck[] = [];
     let nextAction: AcpDoctorNextAction | undefined;
+    const missingCommand = entry.configured
+      ? missingConfiguredCommand(launch, resolvePath)
+      : undefined;
 
     if (entry.quarantineReason && !entry.configured) {
       checks.push({
@@ -274,11 +293,22 @@ export async function runAcpDoctor(opts: RunAcpDoctorOptions = {}): Promise<AcpD
         };
       }
     } else {
-      checks.push({
-        name: 'binary',
-        severity: 'ok',
-        message: entry.binaryPath ? `Found at ${entry.binaryPath}` : 'Configured via override',
-      });
+      checks.push(
+        missingCommand
+          ? {
+              name: 'binary',
+              severity: 'error',
+              message: `Configured command "${missingCommand}" was not found`,
+              fix: `Correct acp.agents.${entry.id}.command in your config`,
+            }
+          : {
+              name: 'binary',
+              severity: 'ok',
+              message: entry.binaryPath
+                ? `Found at ${entry.binaryPath}`
+                : 'Configured via override',
+            },
+      );
 
       if (launch && (launch.command === 'npx' || launch.command === 'uvx')) {
         const launcherPath =
@@ -349,6 +379,14 @@ export async function runAcpDoctor(opts: RunAcpDoctorOptions = {}): Promise<AcpD
       }
     }
 
+    if (missingCommand) {
+      // Signing in or probing cannot help while the command itself is missing.
+      nextAction = {
+        kind: 'config',
+        label: `Fix the configured command for ${entry.displayName}`,
+      };
+    }
+
     let health: AcpDoctorHealth;
     if (!entry.installed && !entry.quarantineReason) {
       health = 'not-installed';
@@ -417,9 +455,7 @@ export function formatAcpDoctorReport(
     '',
   ];
 
-  const shown = opts.includeNotInstalled
-    ? report.agents
-    : report.agents.filter((a) => a.installed);
+  const shown = opts.includeNotInstalled ? report.agents : report.agents.filter((a) => a.installed);
 
   if (shown.length === 0) {
     lines.push(
