@@ -113,6 +113,16 @@ ${i + 1}. [${f.severity.toUpperCase()}] ${f.title}
   }
 }
 
+/**
+ * What the scan could not read or analyse. Added to every report by code: the
+ * model that writes the report was never told, and called such a scan clean.
+ */
+export function describeGaps(errors: readonly string[]): string {
+  const shown = errors.slice(0, 30).map((error) => `- ${error.replace(/\s+/g, ' ')}`);
+  if (errors.length > shown.length) shown.push(`- and ${errors.length - shown.length} more`);
+  return ['## Not fully analysed', '', ...shown, ''].join('\n');
+}
+
 /** Static fallback report — safe markdown produced without LLM. */
 export function generateBasicReport(
   projectRoot: string,

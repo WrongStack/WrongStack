@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T19:34:14.309Z",
+  "generatedAt": "2026-12-24T19:37:47.258Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7043,
-    "testFiles": 7170,
-    "sourceLines": 1455759,
+    "sourceFiles": 7044,
+    "testFiles": 7171,
+    "sourceLines": 1455917,
     "workspaceEdges": 274,
-    "moduleEdges": 20900,
+    "moduleEdges": 20902,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1022,8 +1022,8 @@
     {
       "name": "@wrongstack/security-scanner",
       "dir": "packages/security-scanner",
-      "sourceFiles": 21,
-      "testFiles": 47,
+      "sourceFiles": 22,
+      "testFiles": 48,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1037,7 +1037,7 @@
         {
           "path": "packages/security-scanner/tsconfig.test.json",
           "error": null,
-          "testFiles": 47
+          "testFiles": 48
         }
       ]
     },
@@ -29813,6 +29813,12 @@
       },
       {
         "file": "packages/security-scanner/tests/report-generator.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/security-scanner/tests/scan-completeness.test.ts",
         "projects": [
           "root-node"
         ]

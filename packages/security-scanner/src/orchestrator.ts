@@ -9,7 +9,7 @@ import { defaultTechStackDetector } from './detector.js';
 import { defaultGitignoreUpdater, GitignoreUpdater } from './gitignore-updater.js';
 import { retryProviderComplete } from './llm-client.js';
 import { ReportGenerator, type ReportOptions, resolveReportFormat } from './report-generator.js';
-import { ReportWriter } from './report-writer.js';
+import { describeGaps, generateBasicReport, ReportWriter } from './report-writer.js';
 import { getTargetFilesForStack } from './scan-targets.js';
 import type { ScanResult } from './scanner.js';
 import { SkillGenerator } from './skill-generator.js';
@@ -187,7 +187,7 @@ export class SecurityScannerOrchestrator {
       });
 
       // Phase 4: report synthesis + write (LLM-rendered markdown with fallback).
-      const synthesizedReport = await this.reportWriter.synthesizeReportLLM(
+      const written = await this.reportWriter.synthesizeReportLLM(
         provider,
         model,
         projectRoot,
@@ -195,6 +195,9 @@ export class SecurityScannerOrchestrator {
         scanResult,
         abortController,
       );
+      const synthesizedReport = scanResult.errors.length
+        ? `${written.trim() || generateBasicReport(projectRoot, techStack, scanResult)}\n\n${describeGaps(scanResult.errors)}`
+        : written;
       const reportFormat = resolveReportFormat(reportOptions?.format);
       const configuredOutputDir = reportOptions?.outputDir || 'security-reports';
       const resolvedOutputDir = isAbsolute(configuredOutputDir)

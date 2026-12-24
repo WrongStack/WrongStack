@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 328,
+      "files": 329,
       "typeOnly": 32,
-      "runtimeOrMixed": 299
+      "runtimeOrMixed": 300
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1101,
+      "files": 1102,
       "typeOnly": 82,
-      "runtimeOrMixed": 1055
+      "runtimeOrMixed": 1056
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -9599,6 +9599,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/security-scanner/src/scan-parts.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/telegram/src/security/outbound.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -17520,6 +17526,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/security-scanner/src/report-writer.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/security-scanner/src/scan-parts.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

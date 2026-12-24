@@ -12,18 +12,15 @@ import type { Provider, Request } from '@wrongstack/contracts/types';
 import {
   readBundledInstructionText,
   renderInstructionTemplate,
-  sanitizeJsonString,
   toErrorMessage,
 } from '@wrongstack/core/utils';
 import type { ErrorHandler, RetryPolicy } from './_compat-types.js';
-import { DEFAULT_EXCLUDE_PATTERNS, gatherFiles, readFileHead } from './file-gathering.js';
-import { extractJsonBlock } from './json-extractor.js';
+import { DEFAULT_EXCLUDE_PATTERNS, gatherFiles } from './file-gathering.js';
 import { retryProviderComplete } from './llm-client.js';
+import { packRequests, readFindings, readScanText, type ScanDepth } from './scan-parts.js';
 import type { Finding, ScanResult } from './scanner.js';
 import type { GeneratedSkill } from './skill-generator.js';
 import type { TechStackInfo } from './types.js';
-
-const SCAN_FILE_HEAD_CHARS = 2000;
 
 export interface BatchScannerOptions {
   provider: Provider;
@@ -119,6 +116,7 @@ export class BatchScanner {
         skill: options.skill,
         techStack: options.techStack,
         fileConcurrency,
+        depth: options.depth,
         abortController: options.abortController,
         retryPolicy: options.retryPolicy,
         errorHandler: options.errorHandler,
@@ -157,7 +155,7 @@ export class BatchScanner {
     };
   }
 
-  /** Read every file's head with bounded concurrency, then ask the LLM. */
+  /** Read the files with bounded concurrency, then ask the LLM about them. */
   private async scanFileBatchLLM(opts: {
     provider: Provider;
     model: string | undefined;
@@ -166,27 +164,38 @@ export class BatchScanner {
     skill: GeneratedSkill;
     techStack: TechStackInfo;
     fileConcurrency: number;
+    depth?: ScanDepth | undefined;
     abortController: AbortController;
     retryPolicy?: RetryPolicy | undefined;
     errorHandler?: ErrorHandler | undefined;
     scanStats?: { readCount: number; errors: string[] } | undefined;
   }): Promise<Finding[]> {
-    const fileContents: string[] = [];
-    const readableFiles: string[] = [];
+    const depth = opts.depth ?? 'standard';
+    const blocks: { file: string; text: string }[] = [];
     for (let index = 0; index < opts.files.length; index += opts.fileConcurrency) {
       const readBatch = opts.files.slice(index, index + opts.fileConcurrency);
       const readResults = await Promise.allSettled(
         readBatch.map(async (file) => {
-          const content = await readFileHead(file, SCAN_FILE_HEAD_CHARS);
+          const { parts, cutAt } = await readScanText(file, depth);
           const relativePath = path.relative(opts.projectRoot, file).replace(/\\/g, '/');
-          return `\n=== ${relativePath} ===\n${content}`;
+          return { relativePath, parts, cutAt };
         }),
       );
       for (const [offset, result] of readResults.entries()) {
         if (result.status === 'fulfilled') {
-          fileContents.push(result.value);
-          readableFiles.push(readBatch[offset]!);
-          if (opts.scanStats) opts.scanStats.readCount++;
+          const { relativePath, parts, cutAt } = result.value;
+          for (const part of parts) {
+            blocks.push({ file: readBatch[offset]!, text: `\n=== ${relativePath} ===\n${part}` });
+          }
+          if (opts.scanStats) {
+            opts.scanStats.readCount++;
+            if (cutAt !== undefined) {
+              const more = depth === 'deep' ? '' : '; use --depth deep to read more';
+              opts.scanStats.errors.push(
+                `${relativePath}: only the first ${cutAt} characters were analysed${more}`,
+              );
+            }
+          }
         } else if (opts.scanStats) {
           const file = path.relative(opts.projectRoot, readBatch[offset]!).replace(/\\/g, '/');
           opts.scanStats.errors.push(`Failed to read ${file}: ${toErrorMessage(result.reason)}`);
@@ -194,7 +203,26 @@ export class BatchScanner {
       }
     }
 
-    if (fileContents.length === 0) return [];
+    const findings: Finding[] = [];
+    for (const request of packRequests(blocks)) {
+      if (opts.abortController.signal.aborted) break;
+      findings.push(...(await this.analyzeBlocks(request, opts)));
+    }
+    return findings;
+  }
+
+  /** One request: the findings in these blocks. */
+  private async analyzeBlocks(
+    blocks: readonly { file: string; text: string }[],
+    opts: Parameters<BatchScanner['scanFileBatchLLM']>[0],
+  ): Promise<Finding[]> {
+    const readableFiles = [...new Set(blocks.map((block) => block.file))];
+    const reportProblem = (what: string, why: string) => {
+      const names = readableFiles.map((file) =>
+        path.relative(opts.projectRoot, file).replace(/\\/g, '/'),
+      );
+      opts.scanStats?.errors.push(`${what} for ${names.join(', ')}: ${why}`);
+    };
 
     const prompt = renderInstructionTemplate(
       readBundledInstructionText('security-scanner/analyze-batch.md'),
@@ -202,7 +230,7 @@ export class BatchScanner {
         patterns: opts.skill.patterns
           .map((p) => `- ${p.name} (${p.severity}): ${p.description}`)
           .join('\n'),
-        files: fileContents.join('\n'),
+        files: blocks.map((block) => block.text).join('\n'),
       },
     );
 
@@ -221,7 +249,7 @@ export class BatchScanner {
           { type: 'text', text: readBundledInstructionText('security-scanner/json-system.md') },
         ],
         messages: [{ role: 'user', content: prompt }],
-        maxTokens: 4096,
+        // No cap of our own: 4096 cut the list short where there was most to report.
       };
 
       const response = await retryProviderComplete({
@@ -236,10 +264,10 @@ export class BatchScanner {
         .map((b) => b.text)
         .join('');
 
-      const jsonBlock = extractJsonBlock(text, 'array');
-      if (jsonBlock) {
-        const sanitized = sanitizeJsonString(jsonBlock) || jsonBlock;
-        const parsed = JSON.parse(sanitized) as Array<{
+      const { items, problem } = readFindings(text, response.stopReason === 'max_tokens');
+      if (problem) reportProblem('LLM analysis is incomplete', problem);
+      if (items.length > 0) {
+        const parsed = items as Array<{
           file: string;
           line?: number | undefined;
           severity: 'critical' | 'high' | 'medium' | 'low';
@@ -259,87 +287,80 @@ export class BatchScanner {
         );
         const validSeverities = ['critical', 'high', 'medium', 'low'] as const;
 
-        // extractJsonBlock(…, 'array') only yields a `[`-delimited block, so
-        // this parses to an array or throws into the catch below.
-        return parsed
-          .filter(
-            (item): item is NonNullable<typeof item> => typeof item === 'object' && item !== null,
-          )
-          .flatMap((item, idx): Finding[] => {
-            let cleanedFile =
-              typeof item.file === 'string'
-                ? item.file
-                    .trim()
-                    .replace(/^===\s*(.*?)\s*===$/, '$1')
-                    .trim()
-                : '';
-            let lineFromFileSuffix: number | undefined;
-            const lineSuffixMatch = /^(.*?):(\d+)(?::\d+)?$/.exec(cleanedFile);
-            if (lineSuffixMatch?.[1] && !scannedFiles.has(cleanedFile)) {
-              cleanedFile = lineSuffixMatch[1].trim();
-              lineFromFileSuffix = Number.parseInt(lineSuffixMatch[2]!, 10);
-            }
-            const rawFile = cleanedFile.length > 0 ? cleanedFile : defaultFile;
-            const candidateFromAbs = path.isAbsolute(rawFile)
-              ? path.posix
-                  .normalize(path.relative(opts.projectRoot, rawFile).replace(/\\/g, '/'))
-                  .replace(/^\.\//, '')
+        return parsed.flatMap((item, idx): Finding[] => {
+          let cleanedFile =
+            typeof item.file === 'string'
+              ? item.file
+                  .trim()
+                  .replace(/^===\s*(.*?)\s*===$/, '$1')
+                  .trim()
               : '';
-            let normalizedFile =
-              candidateFromAbs && scannedFiles.has(candidateFromAbs)
-                ? candidateFromAbs
-                : path.posix
-                    .normalize(rawFile.replace(/\\/g, '/').replace(/^(?:\.\/|\/)+/, ''))
-                    .replace(/^\.\//, '');
-            if (!scannedFiles.has(normalizedFile) && !normalizedFile.includes('/')) {
-              const basenameMatches = [...scannedFiles].filter(
-                (f) => f === normalizedFile || f.slice(f.lastIndexOf('/') + 1) === normalizedFile,
-              );
-              if (basenameMatches.length === 1) {
-                normalizedFile = basenameMatches[0]!;
-              }
+          let lineFromFileSuffix: number | undefined;
+          const lineSuffixMatch = /^(.*?):(\d+)(?::\d+)?$/.exec(cleanedFile);
+          if (lineSuffixMatch?.[1] && !scannedFiles.has(cleanedFile)) {
+            cleanedFile = lineSuffixMatch[1].trim();
+            lineFromFileSuffix = Number.parseInt(lineSuffixMatch[2]!, 10);
+          }
+          const rawFile = cleanedFile.length > 0 ? cleanedFile : defaultFile;
+          const candidateFromAbs = path.isAbsolute(rawFile)
+            ? path.posix
+                .normalize(path.relative(opts.projectRoot, rawFile).replace(/\\/g, '/'))
+                .replace(/^\.\//, '')
+            : '';
+          let normalizedFile =
+            candidateFromAbs && scannedFiles.has(candidateFromAbs)
+              ? candidateFromAbs
+              : path.posix
+                  .normalize(rawFile.replace(/\\/g, '/').replace(/^(?:\.\/|\/)+/, ''))
+                  .replace(/^\.\//, '');
+          if (!scannedFiles.has(normalizedFile) && !normalizedFile.includes('/')) {
+            const basenameMatches = [...scannedFiles].filter(
+              (f) => f === normalizedFile || f.slice(f.lastIndexOf('/') + 1) === normalizedFile,
+            );
+            if (basenameMatches.length === 1) {
+              normalizedFile = basenameMatches[0]!;
             }
-            if (!scannedFiles.has(normalizedFile)) return [];
-            // Normalized like severity below: "Secrets" is the secrets category,
-            // not an unknown one to relabel as the 'injection' fallback (F1287).
-            const rawCategory =
-              typeof item.category === 'string' ? item.category.trim().toLowerCase() : '';
-            const category = validCategories.includes(rawCategory as Finding['category'])
-              ? (rawCategory as Finding['category'])
-              : 'injection';
-            const rawSeverity =
-              typeof item.severity === 'string' ? item.severity.toLowerCase() : '';
-            const severity: Finding['severity'] = validSeverities.includes(
-              rawSeverity as Finding['severity'],
-            )
-              ? (rawSeverity as Finding['severity'])
-              : 'medium';
-            // The `:N` suffix passes the same F464 gate as `line` (F1285).
-            const isLine = (value: unknown): value is number =>
-              typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-            const resolvedLine = isLine(item.line)
-              ? item.line
-              : isLine(lineFromFileSuffix)
-                ? lineFromFileSuffix
-                : undefined;
-            const finding: Finding = {
-              id: `llm-analysis-${normalizedFile}-${resolvedLine ?? 0}-${idx}`,
-              severity,
-              category,
-              title: typeof item.title === 'string' ? item.title : 'Security Finding',
-              description: typeof item.description === 'string' ? item.description : '',
-              file: normalizedFile,
-              line: resolvedLine,
-              snippet: typeof item.snippet === 'string' ? item.snippet : undefined,
-              remediation:
-                typeof item.remediation === 'string'
-                  ? item.remediation
-                  : 'Review and remediate this finding.',
-              patternId: 'llm-analysis',
-              confidence: 'high' as const,
-            };
-            return [finding];
-          });
+          }
+          if (!scannedFiles.has(normalizedFile)) return [];
+          // Normalized like severity below: "Secrets" is the secrets category,
+          // not an unknown one to relabel as the 'injection' fallback (F1287).
+          const rawCategory =
+            typeof item.category === 'string' ? item.category.trim().toLowerCase() : '';
+          const category = validCategories.includes(rawCategory as Finding['category'])
+            ? (rawCategory as Finding['category'])
+            : 'injection';
+          const rawSeverity = typeof item.severity === 'string' ? item.severity.toLowerCase() : '';
+          const severity: Finding['severity'] = validSeverities.includes(
+            rawSeverity as Finding['severity'],
+          )
+            ? (rawSeverity as Finding['severity'])
+            : 'medium';
+          // The `:N` suffix passes the same F464 gate as `line` (F1285).
+          const isLine = (value: unknown): value is number =>
+            typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+          const resolvedLine = isLine(item.line)
+            ? item.line
+            : isLine(lineFromFileSuffix)
+              ? lineFromFileSuffix
+              : undefined;
+          const finding: Finding = {
+            id: `llm-analysis-${normalizedFile}-${resolvedLine ?? 0}-${idx}`,
+            severity,
+            category,
+            title: typeof item.title === 'string' ? item.title : 'Security Finding',
+            description: typeof item.description === 'string' ? item.description : '',
+            file: normalizedFile,
+            line: resolvedLine,
+            snippet: typeof item.snippet === 'string' ? item.snippet : undefined,
+            remediation:
+              typeof item.remediation === 'string'
+                ? item.remediation
+                : 'Review and remediate this finding.',
+            patternId: 'llm-analysis',
+            confidence: 'high' as const,
+          };
+          return [finding];
+        });
       }
       return [];
     } catch (err) {
@@ -348,19 +369,14 @@ export class BatchScanner {
           level: 'error',
           event: 'security_scanner.llm_scan_batch_failed',
           message: toErrorMessage(err),
-          fileCount: opts.files.length,
+          fileCount: readableFiles.length,
           timestamp: new Date().toISOString(),
         }),
       );
       // A batch the model never analysed is not a clean one: report it in the
       // scan's errors, as an unreadable file is. A cancelled scan is not a failure.
       if (!opts.abortController.signal.aborted) {
-        const names = opts.files.map((file) =>
-          path.relative(opts.projectRoot, file).replace(/\\/g, '/'),
-        );
-        opts.scanStats?.errors.push(
-          `LLM analysis failed for ${names.join(', ')}: ${toErrorMessage(err)}`,
-        );
+        reportProblem('LLM analysis failed', toErrorMessage(err));
       }
       return [];
     }
