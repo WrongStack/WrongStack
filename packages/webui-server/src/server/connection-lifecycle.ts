@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws';
+import { openUserInputs } from './open-user-inputs.js';
 import type { PendingConfirm } from './pending-confirms.js';
 import { resolveAllPendingConfirms } from './pending-confirms.js';
 import { webuiSessionFrameLog } from './session-frame-log.js';
@@ -284,11 +285,6 @@ export function createConnectionLifecycle<Client, Request, Message>(
       clearTimeout(confirmDrainTimer);
       confirmDrainTimer = null;
     }
-    for (const confirm of options.pendingConfirms.values()) {
-      if (confirm.payload) {
-        options.send(ws, { type: 'tool.confirm_needed', payload: confirm.payload });
-      }
-    }
 
     let messageCount = 0;
     let rateWindowResetAt = Date.now() + rateLimitWindowMs;
@@ -460,6 +456,16 @@ export function createConnectionLifecycle<Client, Request, Message>(
       });
     } catch (error) {
       log('warn', 'webui.session_start_payload_failed', error);
+    }
+    // What still waits for an answer comes after session.start: VibeUI clears
+    // its confirmations and questions when that frame names another session.
+    for (const confirm of options.pendingConfirms.values()) {
+      if (confirm.payload) {
+        options.send(ws, { type: 'tool.confirm_needed', payload: confirm.payload });
+      }
+    }
+    for (const input of openUserInputs(options.pendingConfirms).values()) {
+      options.send(ws, { type: 'user.input_requested', payload: input });
     }
   };
 }

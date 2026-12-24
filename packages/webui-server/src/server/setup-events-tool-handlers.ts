@@ -4,6 +4,7 @@ import type { SessionEventBridge } from '@wrongstack/core/storage';
 import { recordTaskFileActivity } from '@wrongstack/kanban';
 import type { WebSocket } from 'ws';
 import { extractCodeMapFileTargets, normalizeCodeMapFileTarget } from './codemap-telemetry.js';
+import { openUserInputs } from './open-user-inputs.js';
 import type { PendingConfirm } from './pending-confirms.js';
 import type { SetupEventProjection } from './setup-event-projection.js';
 import type { ConnectedClient, WSServerMessage } from './types.js';
@@ -51,13 +52,14 @@ export function registerSetupEventsToolHandlers(options: {
   const scrub = <T>(value: T): T => (projection?.scrubObject?.(value) ?? value) as T;
   const projectRoot = context.projectRoot;
 
+  const openInputs = openUserInputs(pendingConfirms);
   on('user.input_requested', (event) => {
-    broadcast(clients, {
-      type: 'user.input_requested',
-      payload: sessionPayload({ sessionId: event.sessionId, request: event.request }),
-    });
+    const payload = sessionPayload({ sessionId: event.sessionId, request: event.request });
+    openInputs.set(event.request.id, payload);
+    broadcast(clients, { type: 'user.input_requested', payload });
   });
   on('user.input_resolved', (event) => {
+    openInputs.delete(event.requestId);
     broadcast(clients, {
       type: 'user.input_resolved',
       payload: sessionPayload({

@@ -1,9 +1,11 @@
+import { EventBus } from '@wrongstack/contracts/kernel';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 import {
   type ClientWithConnectionInfo,
   createConnectionLifecycle,
 } from '../src/server/connection-lifecycle.js';
+import { registerSetupEventsToolHandlers } from '../src/server/setup-events-tool-handlers.js';
 
 class TestSocket {
   readonly listeners = new Map<string, (...args: unknown[]) => unknown>();
@@ -144,7 +146,67 @@ describe('createConnectionLifecycle', () => {
       type: 'session.start',
       payload: { sessionId: 'session-1', eventEpoch: expect.stringMatching(/^[0-9a-f]{16}$/) },
     });
+    // VibeUI clears its confirmations on the session.start of another session.
+    expect(send.mock.calls.map(([, message]) => message.type)).toEqual([
+      'session.start',
+      'tool.confirm_needed',
+    ]);
     expect(dispatch).toHaveBeenCalledOnce();
+  });
+
+  it('shows an open question again to a page that connects later', async () => {
+    // The page keeps the form in memory only, so a reload lost it and the run
+    // went on waiting for an answer nobody could give.
+    const events = new EventBus();
+    const pendingConfirms = new Map();
+    registerSetupEventsToolHandlers({
+      on: (event, listener) => {
+        events.on(event, listener);
+      },
+      broadcast: vi.fn(),
+      clients: new Map(),
+      context: { projectRoot: '.' } as never,
+      pendingConfirms,
+      sessionPayload: (payload) => payload,
+      appendForCurrentSession: vi.fn(),
+    });
+    const connect = async () => {
+      const send = vi.fn();
+      const socket = new TestSocket();
+      await createConnectionLifecycle({
+        clients: new Map<WebSocket, { id: string }>(),
+        pendingConfirms,
+        createClient: (_ws, id) => ({ id }),
+        registerClient: vi.fn(),
+        decode: () => ({ ok: true, message: {} }),
+        dispatch: vi.fn(async () => undefined),
+        send,
+        sessionPayload: (payload) => payload,
+        buildInitialPayload: async () => ({}),
+      })(socket as never, undefined);
+      return send.mock.calls.map(([, message]) => message);
+    };
+    const request = { id: 'q1', tabs: [] } as never;
+    events.emit('user.input_requested', { sessionId: 's1', request, resolve: vi.fn() });
+
+    const messages = await connect();
+    expect(messages).toContainEqual({
+      type: 'user.input_requested',
+      payload: { sessionId: 's1', request },
+    });
+    // VibeUI starts with an empty list of questions on session.start.
+    expect(messages.map((message) => message.type)).toEqual([
+      'session.start',
+      'user.input_requested',
+    ]);
+
+    events.emit('user.input_resolved', {
+      sessionId: 's1',
+      requestId: 'q1',
+      response: { requestId: 'q1', status: 'submitted', answers: [] },
+      source: 'user',
+    });
+    expect((await connect()).map((message) => message.type)).not.toContain('user.input_requested');
   });
 
   it('drains pending confirmations after the final client disconnects', async () => {
