@@ -5,7 +5,7 @@ import { renderDeep } from '../expr/template.js';
 import type { RunStore } from '../journal/run-store.js';
 import type { ArmedStore, ArmedTrigger } from '../library/armed.js';
 import type { LoomLibrary } from '../library/library.js';
-import { acquireLease, type Release } from '../locks/pid-lease.js';
+import { acquireLease, isProcessAlive, type Release, readLeaseOwner } from '../locks/pid-lease.js';
 import type { CronPort, KanbanPort } from '../ports.js';
 import type { PipelineDef, TriggerDef } from '../types.js';
 import { KanbanQueue, readKanbanConfig } from './kanban-queue.js';
@@ -231,6 +231,17 @@ export class LoomScheduler {
     return [...this.driving.values()].filter((d) => d.trigger === trigger).length;
   }
 
+  /** A run of this trigger is being driven here, or is parked on an approval. */
+  private async previousRunActive(trigger: string): Promise<boolean> {
+    if (this.activeRuns(trigger) > 0) return true;
+    for (const runId of this.waiting) {
+      const meta = await this.opts.runs.readMeta(runId).catch(() => null);
+      if (meta?.trigger.key !== trigger) continue;
+      if (meta.status === 'waiting' || meta.status === 'running') return true;
+    }
+    return false;
+  }
+
   private drive(runId: string, trigger: string, keepWaitingOnError = false): void {
     this.opts.onRunStarted?.(runId, trigger);
     const done = this.opts.engine
@@ -299,13 +310,15 @@ export class LoomScheduler {
     const timezone = String(armed.trigger.config['timezone'] ?? 'UTC');
     cron.validate(expression, timezone);
     const state = await this.state.load();
-    const last = state.lastFire[armed.key] ?? Date.parse(armed.entry.armedAt);
+    // Counted from the last arming at the earliest: times that passed while the
+    // trigger was disarmed are not missed fires.
+    const last = Math.max(state.lastFire[armed.key] ?? 0, Date.parse(armed.entry.armedAt));
     const now = this.now();
     if (now < cron.next(expression, timezone, last)) return;
     // Missed fires (serve was down) collapse into one run; the next fire counts from now.
     state.lastFire[armed.key] = now;
     await this.state.save();
-    if (this.activeRuns(armed.key) > 0 && armed.trigger.config['overlap'] !== 'allow') {
+    if (armed.trigger.config['overlap'] !== 'allow' && (await this.previousRunActive(armed.key))) {
       this.notice(`${armed.key}: skipped a cron fire, the previous run is still active`);
       return;
     }
@@ -416,12 +429,20 @@ export class LoomScheduler {
     for (const runId of [...this.waiting]) {
       if (this.driving.has(runId)) continue;
       const meta = await this.opts.runs.readMeta(runId).catch(() => null);
-      if (meta?.status !== 'waiting') {
+      if (!meta || !['waiting', 'running', 'interrupted'].includes(meta.status)) {
         this.waiting.delete(runId);
         continue;
       }
+      // Paused by the user: `resume` continues it, and it may park here again.
+      if (meta.status === 'interrupted') continue;
+      if (meta.status === 'running') {
+        // Answered in another process, which drives it now. It may reach a second
+        // approval, so keep watching; take it over only if that process died.
+        const owner = await readLeaseOwner(this.opts.runs.lockFile(runId));
+        if (owner && isProcessAlive(owner.pid)) continue;
+      }
       this.waiting.delete(runId);
-      this.drive(runId, meta?.trigger.key ?? `${meta?.trigger.kind}:waiting`, true);
+      this.drive(runId, meta.trigger.key ?? `${meta.trigger.kind}:waiting`, true);
     }
   }
 }

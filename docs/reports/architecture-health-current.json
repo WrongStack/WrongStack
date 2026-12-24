@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T13:20:45.656Z",
+  "generatedAt": "2026-12-24T14:12:14.157Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7042,
-    "testFiles": 7164,
-    "sourceLines": 1455305,
+    "testFiles": 7165,
+    "sourceLines": 1455326,
     "workspaceEdges": 274,
     "moduleEdges": 20895,
     "nonCommandSlashImports": 0,
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 59,
-      "testFiles": 26,
+      "testFiles": 27,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 26
+          "testFiles": 27
         }
       ]
     },
@@ -22067,6 +22067,12 @@
       },
       {
         "file": "packages/loom/tests/retry.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/scheduler-waiting-and-rearm.test.ts",
         "projects": [
           "root-node"
         ]
