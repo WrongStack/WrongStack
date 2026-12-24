@@ -33,6 +33,22 @@ describe('checkStructuredAnswer', () => {
     });
   });
 
+  it.each([
+    '{"count":2}\n<nextsteps-complete/>',
+    '```json\n{"count":2}\n```\n\n<nextsteps-complete/>',
+    '{"count":2}\n<nextsteps>\n1. Count again\n</nextsteps>',
+  ])('accepts an answer that ends with the turn marker WrongStack asks for: %j', (text) => {
+    expect(checkStructuredAnswer(text, schema as never)).toEqual({ ok: true, value: { count: 2 } });
+  });
+
+  it('keeps a next-steps tag that is part of the JSON value', () => {
+    const value = { count: 2, note: 'ends with <nextsteps-complete/>' };
+    expect(checkStructuredAnswer(JSON.stringify(value), schema as never)).toEqual({
+      ok: true,
+      value,
+    });
+  });
+
   it('reports parse and validation failures with a path', () => {
     expect(checkStructuredAnswer('', schema as never)).toEqual({
       ok: false,

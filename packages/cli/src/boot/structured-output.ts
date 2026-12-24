@@ -12,6 +12,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { JSONSchema } from '@wrongstack/contracts/types';
 import { type ValidationError, validateAgainstSchema } from '@wrongstack/core/utils';
+import { stripNextStepsBlock } from '@wrongstack/core/utils/next-steps';
 
 /** Inline JSON when the value starts with `{`, otherwise a path relative to `cwd`. */
 export async function resolveJsonSchemaFlag(
@@ -57,19 +58,30 @@ ${JSON.stringify(schema)}`;
 
 export type StructuredCheck = { ok: true; value: unknown } | { ok: false; errors: string[] };
 
-/** Parse and validate a final answer. */
+function parseAnswer(text: string): unknown {
+  const fenced = text.trim().match(/^```(?:json)?\s*\n([\s\S]*?)\n?```$/);
+  return JSON.parse((fenced?.[1] ?? text).trim());
+}
+
+/**
+ * Parse and validate a final answer. WrongStack itself asks the model to end every
+ * turn with a next-steps block or the completion marker, so one after the JSON
+ * value is not part of the answer.
+ */
 export function checkStructuredAnswer(
   text: string | undefined,
   schema: JSONSchema,
 ): StructuredCheck {
   if (!text?.trim()) return { ok: false, errors: ['the answer was empty'] };
-  const fenced = text.trim().match(/^```(?:json)?\s*\n([\s\S]*?)\n?```$/);
-  const body = (fenced?.[1] ?? text).trim();
   let value: unknown;
   try {
-    value = JSON.parse(body);
-  } catch (err) {
-    return { ok: false, errors: [`not valid JSON (${(err as Error).message})`] };
+    value = parseAnswer(text);
+  } catch {
+    try {
+      value = parseAnswer(stripNextStepsBlock(text, { preserveWhitespace: true }));
+    } catch (err) {
+      return { ok: false, errors: [`not valid JSON (${(err as Error).message})`] };
+    }
   }
   const result = validateAgainstSchema(value, schema);
   if (result.ok) return { ok: true, value };

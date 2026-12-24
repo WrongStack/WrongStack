@@ -189,9 +189,9 @@
       "runtimeOrMixed": 3
     },
     "@wrongstack/core/utils/next-steps": {
-      "files": 4,
+      "files": 5,
       "typeOnly": 0,
-      "runtimeOrMixed": 4
+      "runtimeOrMixed": 5
     },
     "@wrongstack/core/utils/residency-labels": {
       "files": 6,
@@ -19752,6 +19752,12 @@
     {
       "specifier": "@wrongstack/core/utils/next-steps",
       "file": "packages/acp/src/agent/server-assistant-text.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/next-steps",
+      "file": "packages/cli/src/boot/structured-output.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
