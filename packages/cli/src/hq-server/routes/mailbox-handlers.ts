@@ -6,6 +6,7 @@ import {
   MAILBOX_MAX_BODY_LENGTH,
   MAILBOX_MAX_SUBJECT_LENGTH,
   type MailboxHttpAccessDecision,
+  normalizeRecipient,
   resolveProjectDir,
 } from '@wrongstack/coordination';
 import { authenticateBrowserRequest, hqAuthRequired, isCookieAuth, isTokenAuth } from '../auth.js';
@@ -212,7 +213,24 @@ export async function handleApiMailboxSend(
   }
   const projectRoot = mbResolution.projectRoot;
 
-  const to = typeof mbody.to === 'string' ? mbody.to : 'leader';
+  // The mailbox stores the canonical recipient, so every check below has to see
+  // that one: ` * ` or `@Session:x` used to pass here and fail in the store.
+  let to: string;
+  try {
+    to = normalizeRecipient(
+      typeof mbody.to === 'string' ? mbody.to : 'leader',
+      typeof mbody.sessionId === 'string' ? mbody.sessionId : undefined,
+    );
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'the @session recipient needs a sessionId' }));
+    return;
+  }
+  if (to === '') {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'the recipient is empty' }));
+    return;
+  }
   const subject = typeof mbody.subject === 'string' ? mbody.subject : 'HQ prompt';
   const priority = mbody.priority === 'high' ? 'high' : mbody.priority === 'low' ? 'low' : 'normal';
   const audience = mbody.audience === 'leaders' ? 'leaders' : 'all';
@@ -228,10 +246,7 @@ export async function handleApiMailboxSend(
     );
     return;
   }
-  if (
-    (mailboxType === 'assign' || mailboxType === 'steer') &&
-    (to === '*' || to.trim().toLowerCase() === 'all')
-  ) {
+  if ((mailboxType === 'assign' || mailboxType === 'steer') && to === '*') {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: `${mailboxType} requires a specific recipient` }));
     return;
@@ -251,10 +266,8 @@ export async function handleApiMailboxSend(
     const projectDir = resolveProjectDir(projectRoot, mbGlobalRoot);
     const mailbox = getMailboxGateway(projectDir).mailbox;
     const from = `hq@${hqSessionTag}`;
-    // `all` normalizes to `*` like every other send boundary; a broadcast
-    // targets the project wildcard, not a literal 'all' recipient nobody
-    // answers to.
-    const deliveryTo = mailboxType === 'broadcast' || to.trim().toLowerCase() === 'all' ? '*' : to;
+    // A broadcast always targets the project wildcard.
+    const deliveryTo = mailboxType === 'broadcast' ? '*' : to;
     // The SHARED send rule (agent tools, HTTP bridge, storage boundary all
     // apply it): assign/steer must name a specific recipient — including
     // `@session:` targets, which the previous local guard let through to a
@@ -278,7 +291,7 @@ export async function handleApiMailboxSend(
     const scopeSessionId =
       typeof mbody.sessionId === 'string' &&
       mbody.sessionId.length > 0 &&
-      deliveryTo.trim().toLowerCase() === 'leader'
+      deliveryTo.toLowerCase() === 'leader'
         ? mbody.sessionId
         : undefined;
     const sent = await mailbox.send({

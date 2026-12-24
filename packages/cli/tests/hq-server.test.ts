@@ -2534,6 +2534,46 @@ describe('HQ direct mailbox write (POST /api/mailbox-send)', () => {
     expect(res.status).toBe(404);
   });
 
+  it('checks the recipient the mailbox will store, whatever its spelling (F3402)', async () => {
+    const port = getPort();
+    handle = await startOpenHqServer({ port });
+    const globalRoot = globalRootForData(dataDir);
+    const projectRoot = path.join(dataDir, 'mb-recipient');
+    await fs.mkdir(projectRoot, { recursive: true });
+    const cleanup = await seedSession(globalRoot, 'sess-mb-to', 'mb-recipient', projectRoot);
+    const base = `http://127.0.0.1:${handle.port}`;
+    const send = async (type: string, to: string) => {
+      const res = await fetch(`${base}/api/mailbox-send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: 'sess-mb-to',
+          type,
+          to,
+          subject: 'recipient',
+          body: 'x',
+        }),
+      });
+      return { status: res.status, body: (await res.json()) as { to?: string; error?: string } };
+    };
+    try {
+      for (const to of [' * ', ' ALL ', '@Session:other', ' @session ']) {
+        expect(await send('steer', to), to).toMatchObject({ status: 400 });
+      }
+      expect(await send('note', '   ')).toMatchObject({ status: 400 });
+      expect(await send('note', ' @Session:abc ')).toMatchObject({
+        status: 202,
+        body: { to: '@session:abc' },
+      });
+      expect(await send('steer', ' leader ')).toMatchObject({
+        status: 202,
+        body: { to: 'leader' },
+      });
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('resolves projectRoot from sessionId and writes the message to that project mailbox', async () => {
     const port = getPort();
     handle = await startOpenHqServer({ port });
