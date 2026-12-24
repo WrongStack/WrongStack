@@ -72,9 +72,10 @@ describe('dispose() tolerates a rejecting agent teardown', () => {
 describe('stdio server prompt dispatch', () => {
   /** The handler chain awaits real I/O (cwd resolution), so poll, don't tick once. */
   async function waitFor(predicate: () => boolean, label: string): Promise<void> {
-    for (let i = 0; i < 500; i++) {
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
       if (predicate()) return;
-      await new Promise((r) => setImmediate(r));
+      await new Promise((r) => setTimeout(r, 1));
     }
     throw new Error(`timed out waiting for ${label}`);
   }

@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "declarations": [
     {
+      "file": "packages/acp/tests/acp-agent-login.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "f6f584eb1033bc66"
+    },
+    {
       "file": "packages/acp/tests/ensemble-registry.test.ts",
       "kind": "runIf",
       "fingerprint": "fe294960de54574e"

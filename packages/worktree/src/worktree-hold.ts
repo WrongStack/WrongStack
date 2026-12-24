@@ -26,6 +26,7 @@ async function withRepositoryLock<T>(
   ctx: Repository,
   key: string,
   run: (commonDir: string) => Promise<T>,
+  timeoutMs = 5_000,
 ): Promise<T> {
   const common = await ctx.runGit(['rev-parse', '--git-common-dir'], ctx.projectRoot);
   const path = common.stdout.replace(/\r?\n$/, '');
@@ -33,17 +34,21 @@ async function withRepositoryLock<T>(
     throw new Error('Cannot locate repository lock directory');
   const commonDir = isAbsolute(path) ? path : resolve(ctx.projectRoot, path);
   return withFileLock(join(commonDir, key), () => run(commonDir), {
-    timeoutMs: 5_000,
+    timeoutMs,
     staleMs: 120_000,
   });
 }
 
-/** All linked checkouts share the publication lock. */
+/**
+ * All linked checkouts share the publication lock. It is held over several git
+ * commands, which take seconds on a busy machine; the next publisher waits for
+ * them instead of failing a finished merge.
+ */
 export function withIntegrationLock<T>(
   ctx: Repository,
   publish: (commonDir: string) => Promise<T>,
 ) {
-  return withRepositoryLock(ctx, 'wrongstack-integration', publish);
+  return withRepositoryLock(ctx, 'wrongstack-integration', publish, 20_000);
 }
 
 /** A blocked allocation must not prevent cleanup of unrelated managed branches. */

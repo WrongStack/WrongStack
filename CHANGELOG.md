@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kanban: a heartbeat without a new expiry renews the lease, so a working agent no longer loses its card when the first lease runs out.
 - Kanban: the `file_matches` check searches files larger than 64k characters to the end instead of reporting a later match as missing.
 - Kanban: checking a card whose tests run longer than 30 seconds no longer fails with "Request domainCall timed out".
+- Two goals that merge at the same moment wait for each other. On a slow machine the second failed with "Timed out waiting for file lock" after five seconds.
 - When `/sdd` builds its own task list, the tests and documentation tasks wait for the implementation, and a requirement waits for the ones that block it.
 - A goal phase or SDD task whose commit fails names the real cause, such as a rejected pre-commit hook, and where its work is kept. It reported uncommitted changes or a merge conflict.
 - Telegram stays on when the network drops at startup, and connects once it is back. It was off for the whole session and blamed the bot token.

@@ -212,7 +212,7 @@ describe('isolated integration', () => {
       });`;
     const child = spawn('bun', ['-e', script, join(root, '.git', 'wrongstack-integration')], {
       stdio: ['pipe', 'pipe', 'inherit'],
-      timeout: 30_000,
+      timeout: 90_000,
     });
     const exited = once(child, 'exit');
     try {
@@ -237,5 +237,5 @@ describe('isolated integration', () => {
       await exited;
     }
     expect((await wm.mergeBranch(h.branch)).ok).toBe(true);
-  }, 60_000);
+  }, 120_000);
 });
