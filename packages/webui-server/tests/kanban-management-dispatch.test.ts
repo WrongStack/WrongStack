@@ -67,6 +67,33 @@ describe('standalone management dispatch', () => {
     expect(dispose).toHaveBeenCalledOnce();
   });
 
+  it('takes provider and model from the same place', async () => {
+    // The default provider with the conversation's model asked, for example,
+    // Codex for a Qwen model every five minutes.
+    const session = { ctx: { session: { id: 's' }, provider: { id: 'qwen' }, model: 'qwen-max' } };
+    const mixed = { ...deps, agent: session } as unknown as WebuiDeps;
+    const config = { provider: 'codex', model: 'gpt' };
+    const mixedState = { ...state, getConfig: () => config } as unknown as WebuiMutableState;
+    mocks.factory.mockRejectedValue(new Error('not run'));
+    const routeOf = async (route: Record<string, unknown>) => {
+      await createManagementDispatcher(mixed, mixedState)('Manage', {
+        context: { kanban: { boardId: 'b', projectRoot: '/project' } },
+        ...route,
+      });
+      await flush();
+      const { provider, model } = mocks.factory.mock.lastCall?.[0] ?? {};
+      return { provider, model };
+    };
+
+    expect(await routeOf({})).toEqual({ provider: 'qwen', model: 'qwen-max' });
+    expect(await routeOf({ model: 'qwen-mini' })).toEqual({ provider: 'qwen', model: 'qwen-mini' });
+    expect(await routeOf({ provider: 'codex' })).toEqual({ provider: 'codex', model: 'gpt' });
+    expect(await routeOf({ provider: 'zai', model: 'glm' })).toEqual({
+      provider: 'zai',
+      model: 'glm',
+    });
+  });
+
   it('reports construction failure so a durable management lease can be released', async () => {
     mocks.factory.mockRejectedValue(new Error('provider unavailable'));
     const onDone = vi.fn();

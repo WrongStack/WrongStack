@@ -7,7 +7,10 @@ import {
 
 type MergeVerdict = { ok: false; stderr?: string; conflict?: boolean; conflictFiles?: string[] };
 
-async function mergeVerdictFixture(result: MergeVerdict) {
+async function mergeVerdictFixture(
+  result: MergeVerdict,
+  committed: { committed?: boolean; error?: string } = {},
+) {
   const graph = await new PhaseGraphBuilder({
     title: 'Merge verdict',
     phases: [
@@ -36,7 +39,11 @@ async function mergeVerdictFixture(result: MergeVerdict) {
     emit: (event: string) => {
       if (event === 'phase.failed') failed.push(event);
     },
-    worktrees: { commitAll: async () => ({}), merge: async () => result, release: async () => {} },
+    worktrees: {
+      commitAll: async () => committed,
+      merge: async () => result,
+      release: async () => {},
+    },
   };
   await commitAndEnqueueMerge(context, phase);
   await Promise.all([...context.phaseMergePromise.values()]);
@@ -55,6 +62,16 @@ for (const result of [{ ok: false, stderr: 'commit refused' } as const, { ok: fa
     expect(graph.failedPhaseIds).toEqual([phase.id]);
   });
 }
+
+it('names the hook that refused the commit instead of the uncommitted changes it left', async () => {
+  const { phase } = await mergeVerdictFixture(
+    { ok: false, stderr: 'Worktree has uncommitted changes.' },
+    { committed: false, error: 'husky - pre-commit hook exited with code 1\n' },
+  );
+  const { integrationError } = phase.metadata as { integrationError?: string };
+  expect(integrationError).toContain('pre-commit hook exited with code 1');
+  expect(integrationError).toContain('/fixture/worktree');
+});
 
 // An unresolved conflict (ok:false + conflict:true) is a park-and-continue
 // outcome: the handle is kept needs-review and the run continues, so the

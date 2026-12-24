@@ -70,7 +70,7 @@ describe('withServedProjectFile', () => {
     await fs.mkdir(path.join(root, '.design'), { recursive: true });
     await fs.writeFile(path.join(root, '.design', 'x.html'), '<h1>x</h1>');
     await expect(withServedProjectFile(root, '.design/x.html', async () => 1)).rejects.toThrow(
-      /\.html file inside the project root/,
+      /starts with a dot.*Copy the page/,
     );
   });
 

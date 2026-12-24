@@ -46,6 +46,30 @@ describe.each([
     expect(out.count).toBe(3);
   });
 
+  it.each([
+    ['commas', 'packages/{cli,tui}/src, packages/other,missing'],
+    ['spaces', 'packages/cli/src packages/tui/src packages/other'],
+  ])('searches every path of a list with %s', async (_kind, list) => {
+    const out = await grepTool.execute(
+      { pattern: 'needle', path: list, output_mode: 'files_with_matches' },
+      sb.ctx,
+      { signal: newSignal() },
+    );
+    expect(files(out.matches)).toEqual([
+      'packages/cli/src/x.ts',
+      'packages/other/src/x.ts',
+      'packages/tui/src/x.ts',
+    ]);
+  });
+
+  it('does not take a missing path with a space for a list', async () => {
+    await expect(
+      grepTool.execute({ pattern: 'needle', path: 'packages/cli my notes' }, sb.ctx, {
+        signal: newSignal(),
+      }),
+    ).rejects.toThrow('path "packages/cli my notes" does not exist');
+  });
+
   it('expands single-segment wildcards', async () => {
     const out = await grepTool.execute(
       { pattern: 'needle', path: 'packages/*/src', output_mode: 'files_with_matches' },

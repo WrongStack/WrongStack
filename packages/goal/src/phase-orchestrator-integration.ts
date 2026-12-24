@@ -101,11 +101,15 @@ export async function commitAndEnqueueMerge(
   const handle = int.phaseWorktrees.get(phase.id);
   if (!int.worktrees || !handle) return;
 
+  // A refused commit (a hook, a locked index) leaves the edits in the checkout;
+  // merge() then refuses the dirty worktree and the phase lands in needs_review
+  // with it kept. merge() knows only the dirty tree, so the cause is kept here.
+  let commitError: string | undefined;
   try {
-    await int.worktrees.commitAll(handle, `goal(${phase.name}): ${phase.id}`);
-  } catch {
-    // A refused commit leaves the edits in the checkout; merge() then refuses
-    // the dirty worktree and the phase lands in needs_review with it kept.
+    commitError = (await int.worktrees.commitAll(handle, `goal(${phase.name}): ${phase.id}`))
+      ?.error;
+  } catch (err) {
+    commitError = toErrorMessage(err);
   }
 
   const depPromises = phase.dependsOn
@@ -117,7 +121,7 @@ export async function commitAndEnqueueMerge(
     // Chain onto the global queue so only one merge touches base at a time.
     const nextQueue = int
       .getMergeQueue()
-      .then(() => mergeOne(int, phase, handle))
+      .then(() => mergeOne(int, phase, handle, commitError))
       .catch((err) => {
         // Defensive backstop: mergeOne handles its own errors, so this only
         // fires if it throws unexpectedly. Keep the queue alive (a failed
@@ -142,6 +146,7 @@ async function mergeOne(
   int: IntegrationContext,
   phase: PhaseNode,
   handle: WorktreeHandle,
+  commitError: string | undefined,
 ): Promise<void> {
   if (!int.worktrees) return;
   try {
@@ -177,6 +182,9 @@ async function mergeOne(
         int.graph.integrationCommits.push(owned);
       }
     }
+    const refusal = commitError
+      ? `commit failed (work kept in ${handle.dir}): ${commitError.trim()}`
+      : result.stderr;
     if (result.resolved) {
       int.emit('phase.conflictResolved', { phaseId: phase.id, name: phase.name });
     }
@@ -184,14 +192,14 @@ async function mergeOne(
       branch: handle.branch,
       worktreeDir: handle.dir,
       conflictFiles: result.conflictFiles,
-      error: result.ok || result.conflict ? undefined : result.stderr,
+      error: result.ok || result.conflict ? undefined : refusal,
     });
     await int.ctx.onIntegration?.();
     if (!result.ok && !result.conflict) {
       // An unresolved conflict (ok:false + conflict:true) is a park-and-
       // continue outcome — handle kept needs-review, run continues — not a
       // phase failure. Only a hard (non-conflict) merge failure fails it.
-      markPhaseMergeFailed(int, phase, result.stderr ?? 'Phase worktree was not integrated.');
+      markPhaseMergeFailed(int, phase, refusal ?? 'Phase worktree was not integrated.');
     }
     // merge() already emitted worktree.merged / worktree.conflict and set status.
     // Clean (or resolved) merge → remove the worktree; conflict → release(keep).

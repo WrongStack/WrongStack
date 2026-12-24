@@ -67,7 +67,13 @@ export async function resolvePageFile(projectRoot: string, file: string): Promis
       field: 'file',
     });
   }
-  if (!inside(root, real) || !/\.html?$/i.test(real) || hasDotSegment(path.relative(root, real))) {
+  if (inside(root, real) && hasDotSegment(path.relative(root, real))) {
+    throw new ToolValidationError({
+      message: `design_reference: "${file}" is in a folder or file whose name starts with a dot; those are never served, because they can hold secrets. Copy the page and its assets to another folder in the project.`,
+      field: 'file',
+    });
+  }
+  if (!inside(root, real) || !/\.html?$/i.test(real)) {
     throw new ToolValidationError({
       message: `design_reference: "file" must be an .html file inside the project root (got "${file}").`,
       field: 'file',

@@ -32,6 +32,34 @@ export function hasPathPattern(p: string): boolean {
   return WILDCARD.test(p) || expandBraceAlternation(p, 2).length > 1;
 }
 
+/**
+ * The paths of a list such as `src,tests` or `src tests`. Commas inside braces
+ * belong to the alternation. A space is legal in a file name, so it separates
+ * paths only when every part exists.
+ */
+async function splitPathList(rawPath: string, ctx: Context): Promise<string[]> {
+  const byComma: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const c of rawPath) {
+    if (c === '{') depth += 1;
+    else if (c === '}') depth = Math.max(0, depth - 1);
+    if (c === ',' && depth === 0) {
+      byComma.push(current);
+      current = '';
+    } else current += c;
+  }
+  byComma.push(current);
+  const parts = byComma.map((part) => part.trim()).filter(Boolean);
+  if (parts.length > 1) return parts;
+  const words = rawPath.trim().split(/\s+/);
+  if (words.length < 2 || words.length > MAX_SEARCH_ROOTS) return [rawPath];
+  const found = await Promise.all(
+    words.map((word) => fs.stat(path.resolve(ctx.cwd, word)).catch(() => null)),
+  );
+  return found.every(Boolean) ? words : [rawPath];
+}
+
 function segmentMatcher(segment: string): RegExp {
   let src = '';
   for (let i = 0; i < segment.length; i++) {
@@ -151,16 +179,19 @@ export async function expandGrepPath(
   rawPath: string,
   ctx: Context,
 ): Promise<{ roots: string[]; truncated: boolean } | undefined> {
-  if (!hasPathPattern(rawPath)) return undefined;
+  if (!hasPathPattern(rawPath) && !/[,\s]/.test(rawPath)) return undefined;
   const literal = path.resolve(ctx.cwd, rawPath);
   if (await fs.stat(literal).catch(() => null)) return undefined;
+  const listed = await splitPathList(rawPath, ctx);
+  if (listed.length === 1 && !hasPathPattern(rawPath)) return undefined;
 
   const roots: string[] = [];
   const seen = new Set<string>();
   let truncated = false;
-  const candidates = expandBraceAlternation(rawPath, MAX_SEARCH_ROOTS);
-  if (expandBraceAlternation(rawPath, MAX_SEARCH_ROOTS + 1).length > MAX_SEARCH_ROOTS) {
+  const candidates = listed.flatMap((item) => expandBraceAlternation(item, MAX_SEARCH_ROOTS + 1));
+  if (candidates.length > MAX_SEARCH_ROOTS) {
     truncated = true;
+    candidates.length = MAX_SEARCH_ROOTS;
   }
   for (const candidate of candidates) {
     let expanded: string[];
