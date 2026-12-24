@@ -39,6 +39,7 @@ const baseRoutes = [
   'acp',
   'supervisor',
   'goal',
+  'loom',
   'ensemble',
   'hq',
   'telegram',

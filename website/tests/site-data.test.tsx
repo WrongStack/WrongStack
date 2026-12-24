@@ -76,6 +76,21 @@ describe('site data — changelog invariants', () => {
     expect(schema.dateModified).toBe(`${changelog[0]!.date}T00:00:00Z`);
   });
 
+  it('links the release cards to pages that exist', () => {
+    for (const card of releaseHighlights.cards) expect(Object.keys(pageMeta)).toContain(card.href);
+  });
+
+  it('writes a file for every page, so that its address opens directly', () => {
+    const config = readFileSync(resolve(websiteRoot, 'vite.config.ts'), 'utf8');
+    const list = config.slice(config.indexOf('const baseRoutes'), config.indexOf('];'));
+    const written = [...list.matchAll(/'([^']+)'/g)].map((match) => `/${match[1]}`);
+    expect(written.sort()).toEqual(
+      Object.keys(pageMeta)
+        .filter((route) => route !== '/')
+        .sort(),
+    );
+  });
+
   it('keeps every entry on an ISO date with a non-empty tagline and highlights', () => {
     for (const entry of changelog) {
       expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
