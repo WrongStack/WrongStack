@@ -162,7 +162,8 @@ describe('Kanban reliable queue semantics (Sprint 1 focused package)', () => {
       runTaskId: 'run-hb',
       lastResult: 'progress-so-far',
       heartbeatAt: '2026-07-07T00:04:00.000Z',
-      leaseExpiresAt: '2026-07-07T00:08:00.000Z',
+      // Named no expiry: the five-minute lease is renewed from this heartbeat.
+      leaseExpiresAt: '2026-07-07T00:09:00.000Z',
     });
   });
 
