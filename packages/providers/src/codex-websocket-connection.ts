@@ -32,6 +32,12 @@ function decodeWebSocketMessage(data: unknown): string {
 
 const WS_OPEN = 1;
 
+/**
+ * The server ends a connection after 60 minutes, also in the middle of a
+ * response. Requests stop using it a little earlier so one can still finish.
+ */
+const MAX_CONNECTION_AGE_MS = 50 * 60_000;
+
 /** Frame-to-frame silence budget before a turn is declared stalled. */
 const DEFAULT_STALL_TIMEOUT_MS = 30_000;
 
@@ -140,6 +146,7 @@ export class CodexWebSocketConnection {
   private socket: CodexWebSocketLike | undefined;
   private activeQueue: AsyncQueue<string> | undefined;
   private dead = false;
+  private openedAt: number | undefined;
   private terminalSeen = false;
   private emitted = false;
   private lastResponseId: string | undefined;
@@ -163,6 +170,11 @@ export class CodexWebSocketConnection {
     private readonly headers: Record<string, string>,
     private readonly onHeaders?: (headers: Headers) => void,
   ) {}
+
+  /** Too close to the server's connection limit to start another response. */
+  get nearLimit(): boolean {
+    return this.openedAt !== undefined && Date.now() - this.openedAt >= MAX_CONNECTION_AGE_MS;
+  }
 
   /** The routing hint this connection's handshake carried. */
   get routingHint(): string | undefined {
@@ -342,6 +354,19 @@ export class CodexWebSocketConnection {
             code === 'websocket_connection_limit_reached' || usedContinuation,
           );
       }
+      if (
+        error instanceof ProviderError &&
+        this.emitted &&
+        webSocketRecoveryCode(error) === 'websocket_connection_limit_reached'
+      ) {
+        // The request was fine; only its connection ran out of time. Output is
+        // already on screen, so the run retries it instead of this pool.
+        const message = 'Codex WebSocket reached its time limit during the response';
+        throw new ProviderError(message, 0, true, opts.providerId, {
+          cause: error,
+          body: { message },
+        });
+      }
       if (error instanceof CodexWebSocketFallbackError && this.emitted) {
         throw new ProviderError(error.message, 0, true, opts.providerId, {
           cause: error.cause ?? error,
@@ -418,6 +443,7 @@ export class CodexWebSocketConnection {
       socket.once('open', () => {
         if (settled) return;
         settled = true;
+        this.openedAt = Date.now();
         clearAbortListener();
         resolve();
       });

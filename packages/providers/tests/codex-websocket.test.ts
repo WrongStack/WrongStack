@@ -1,4 +1,5 @@
 import type { Request, StreamEvent } from '@wrongstack/contracts/types';
+import { ProviderError } from '@wrongstack/contracts/types';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CodexWebSocketFallbackError,
@@ -526,6 +527,70 @@ describe('Codex WebSocket Responses transport', () => {
       }
     },
   );
+
+  it('lets the run retry when the 60-minute limit cuts a response short (F3409)', async () => {
+    const pool = new CodexWebSocketPool(
+      () =>
+        new FakeSocket((socket) => {
+          socket.message({ type: 'response.created', response: { id: 'r' } });
+          socket.message({ type: 'response.output_text.delta', delta: 'half an ans' });
+          socket.message({
+            type: 'error',
+            status: 400,
+            error: {
+              type: 'invalid_request_error',
+              code: 'websocket_connection_limit_reached',
+              message: 'Responses websocket connection limit reached (60 minutes).',
+            },
+          });
+        }),
+    );
+    try {
+      const error = await collect(
+        pool.stream(options('limit-mid-response'), parseOpenAIResponsesStream),
+      ).then(
+        () => undefined,
+        (failure) => failure,
+      );
+      expect(error).toBeInstanceOf(ProviderError);
+      expect(error).toMatchObject({ retryable: true });
+      expect(error.status).not.toBe(400);
+    } finally {
+      pool.close();
+    }
+  });
+
+  it('opens a fresh connection before the 60-minute limit can cut a response (F3409)', async () => {
+    let connections = 0;
+    const frames: Array<Record<string, unknown>> = [];
+    const pool = new CodexWebSocketPool(() => {
+      connections++;
+      return new FakeSocket((socket, raw) => {
+        frames.push(JSON.parse(raw));
+        const id = `resp-${frames.length}`;
+        socket.message({ type: 'response.created', response: { id } });
+        socket.message({ type: 'response.completed', response: { id, status: 'completed' } });
+      });
+    });
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+    const turn = () => collect(pool.stream(options('aging'), parseOpenAIResponsesStream));
+    try {
+      await turn();
+      clock.mockReturnValue(start + 45 * 60_000);
+      await turn();
+      expect(connections).toBe(1);
+      clock.mockReturnValue(start + 56 * 60_000);
+      await turn();
+      expect(connections).toBe(2);
+      // The new connection knows nothing of the old one, so it gets the whole input.
+      expect(frames[2]).not.toHaveProperty('previous_response_id');
+      expect(frames[2]?.input).toEqual(body.input);
+    } finally {
+      clock.mockRestore();
+      pool.close();
+    }
+  });
 
   it.each(['previous_response_not_found', 'websocket_connection_limit_reached'])(
     'recovers %s over a fresh socket without disabling the session transport',

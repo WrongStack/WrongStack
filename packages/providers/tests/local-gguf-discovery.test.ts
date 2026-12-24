@@ -103,6 +103,35 @@ describe('discoverLocalGgufModels', () => {
     ]);
   });
 
+  it('does not add up copies of one model as if they were its shards (F3407)', async () => {
+    const root = await makeTmp();
+    const hfHub = path.join(root, 'hf', 'hub');
+    const snapshots = path.join(hfHub, 'models--Qwen--Qwen3-32B-GGUF', 'snapshots');
+    const dirs = [path.join(root, 'a'), path.join(root, 'b')];
+    // Hugging Face keeps a snapshot folder per downloaded revision.
+    for (const dir of [path.join(snapshots, 'rev1'), path.join(snapshots, 'rev2'), ...dirs]) {
+      await mkdir(dir, { recursive: true });
+    }
+    for (const rev of ['rev1', 'rev2']) {
+      for (const shard of ['00001', '00002']) {
+        const file = `qwen3-32b-Q4_K_M-${shard}-of-00002.gguf`;
+        await writeFile(path.join(snapshots, rev, file), 'q'.repeat(100));
+      }
+    }
+    for (const dir of dirs) await writeFile(path.join(dir, 'tiny-Q8_0.gguf'), 't'.repeat(10));
+
+    const found = await discoverLocalGgufModels({
+      modelsDirs: dirs,
+      hfHubCacheDir: hfHub,
+      llamaCacheDir: path.join(root, 'missing-llama'),
+      env: {},
+    });
+
+    expect(found).toHaveLength(2);
+    expect(found.find((m) => m.hfRepo)).toMatchObject({ shards: 2, sizeBytes: 200 });
+    expect(found.find((m) => m.id === 'tiny-Q8_0')).toMatchObject({ shards: 1, sizeBytes: 10 });
+  });
+
   it('returns an empty list cleanly when none of the cache directories exist', async () => {
     const root = await makeTmp();
     const found = await discoverLocalGgufModels({

@@ -62,6 +62,8 @@ const HF_MODEL_DIR_RE = /^models--([^/\\]+)--([^/\\]+)$/;
 
 interface RawGgufEntry {
   filePath: string;
+  /** The scanned directory; a Hugging Face repo has one per downloaded revision. */
+  rootDir: string;
   stem: string;
   baseStem: string;
   shardIndex: number;
@@ -169,6 +171,7 @@ async function walkGgufDir(
         relDir && relDir !== '.' ? `${relDir.replace(/\\/g, '/')}/${baseStem}` : baseStem;
       out.push({
         filePath: fullPath,
+        rootDir,
         stem,
         baseStem,
         shardIndex,
@@ -253,7 +256,8 @@ export async function discoverLocalGgufModels(
   const hfHubDir = resolveHfHubCacheDir(opts, env, home);
   await scanHuggingFaceHubCache(hfHubDir, budget, rawEntries);
 
-  // Coalesce split GGUF shards into one model entry per logical model key.
+  // Coalesce split GGUF shards into one model entry per logical model key. Shards
+  // sit in one scanned directory; the same name in another one is a copy.
   const grouped = new Map<
     string,
     {
@@ -264,7 +268,7 @@ export async function discoverLocalGgufModels(
   >();
 
   for (const entry of rawEntries) {
-    const groupKey = `${entry.source}\0${entry.hfRepo ?? ''}\0${entry.stem.toLowerCase()}`;
+    const groupKey = `${entry.source}\0${entry.rootDir}\0${entry.stem.toLowerCase()}`;
     const existing = grouped.get(groupKey);
     if (!existing) {
       grouped.set(groupKey, {

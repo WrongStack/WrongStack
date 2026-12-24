@@ -69,7 +69,12 @@ export class CodexWebSocketPool {
         // Handshake headers are fixed for a connection's life, so a session
         // that switched model would keep routing by the old one. The switch
         // already costs the cached prefix; a fresh handshake costs nothing more.
-        if (connection && connection.routingHint !== opts.headers[CODEX_ROUTING_HINT_HEADER]) {
+        // A connection near the server's time limit is replaced for the same price.
+        if (
+          connection &&
+          (connection.nearLimit ||
+            connection.routingHint !== opts.headers[CODEX_ROUTING_HINT_HEADER])
+        ) {
           connection.close();
           this.connections.delete(key);
           connection = undefined;
