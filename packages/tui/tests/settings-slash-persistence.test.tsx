@@ -70,7 +70,9 @@ it('/system-prompt opens the prompt row without changing the running prompt', as
     expect(h.state().settingsPicker.open).toBe(true);
     expect(h.state().settingsPicker.field).toBe(66);
     expect(h.save).not.toHaveBeenCalled();
-    expect(result?.message).toContain('next launch');
+    // F3200: a terminal launch pins Quick, so the saved choice needs a flag there.
+    expect(result?.message).toContain('wstack --host-profile');
+    expect(result?.message).not.toContain('Restart WrongStack to apply');
     h.view.unmount();
     expect(h.registry.get('system-prompt')).toBeUndefined();
   } finally {
@@ -79,7 +81,7 @@ it('/system-prompt opens the prompt row without changing the running prompt', as
 });
 
 it.each(['lite', 'standard', 'pro', 'scout', 'quick'])(
-  '/system-prompt %s saves the next-launch choice',
+  '/system-prompt %s saves the profile default and says how a terminal launch uses it',
   async (variant) => {
     const h = await harness();
     try {
@@ -89,7 +91,9 @@ it.each(['lite', 'standard', 'pro', 'scout', 'quick'])(
       expect(h.persisted().nextSystemPromptVariant).toBe(
         variant === 'standard' ? 'default' : variant,
       );
-      expect(result?.message).toContain('next launch');
+      expect(result?.message).toContain('Saved as the profile default');
+      expect(result?.message).toContain('wstack --host-profile');
+      expect(result?.message).not.toContain('Restart WrongStack to apply');
     } finally {
       h.view.unmount();
     }
@@ -106,10 +110,17 @@ it('/system-prompt rejects unknown variants and reports save errors', async () =
     h.save.mockRejectedValueOnce(new Error('Disk unavailable'));
     const result = await command?.run('pro', {} as never);
     expect(result?.message).toContain('Disk unavailable');
-    expect(result?.message).not.toContain('Saved for the next launch');
+    expect(result?.message).not.toContain('Saved as the profile default');
   } finally {
     h.view.unmount();
   }
+});
+
+it('the System prompt row does not promise the choice to the next terminal launch', () => {
+  let state = createTestState();
+  state = { ...state, settingsPicker: { ...state.settingsPicker, open: true, field: 66 } };
+  state = reducer(state, { type: 'settingsValueChange', delta: 1 });
+  expect(state.settingsPicker.hint).toContain('--host-profile');
 });
 
 it('explicit row navigation wins over a persisted last-visited row', async () => {

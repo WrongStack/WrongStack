@@ -4,12 +4,14 @@ import { buildFleetCommand } from '../src/slash-commands/fleet.js';
 import { buildGoalCommand } from '../src/slash-commands/goal.js';
 import { buildPlanCommand } from '../src/slash-commands/plan.js';
 import { buildTodosCommand } from '../src/slash-commands/todos.js';
+import { buildWorktreeCommand } from '../src/slash-commands/worktree.js';
 
 const cases = [
   ['todos', buildTodosCommand, 'toggleTodosMonitor', 'show'],
   ['plan', buildPlanCommand, 'togglePlanPanel', 'show'],
   ['goal', buildGoalCommand, 'toggleGoalPanel', 'status'],
   ['fleet', buildFleetCommand, 'toggleMonitor', 'status'],
+  ['worktree', buildWorktreeCommand, 'toggleWorktreeMonitor', 'list'],
 ] as const;
 
 function context(open: ((action: string) => boolean) | null, extra = {}): SlashCommandContext {
@@ -20,6 +22,7 @@ function context(open: ((action: string) => boolean) | null, extra = {}): SlashC
     renderer: { write: () => {} },
     onPanelOpen: { current: open },
     onFleetStatus: () => null,
+    onWorktree: async () => 'No worktrees.',
     ...extra,
   } as unknown as SlashCommandContext;
 }

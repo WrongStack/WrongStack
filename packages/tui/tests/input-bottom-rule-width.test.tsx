@@ -6,7 +6,7 @@ import { renderRealTty, settle } from './helpers/real-tty.js';
 /** The composer's bottom rule closes the frame in the last column at every width. */
 describe('Input bottom rule', () => {
   it.each([
-    [80, '? shortcuts · / commands · /panels panels'],
+    [80, '? shortcuts · / commands · /panels to open a panel'],
     [24, '? help · / cmds'],
   ])(
     'shows a fitting discovery hint at %i columns only on an empty draft',

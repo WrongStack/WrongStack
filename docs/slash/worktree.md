@@ -24,7 +24,8 @@ conflicted/failed ones are kept for inspection.
 
 | Subcommand        | Action |
 |-------------------|--------|
-| `list` (default)  | Show current worktrees (`git worktree list`). |
+| *(none)*          | Open the worktree panel in the TUI (same as F4); elsewhere, same as `list`. |
+| `list`            | Show current worktrees (`git worktree list`). |
 | `merge <branch> [base]` | Squash-merge into the recorded destination. For a legacy branch without a recorded destination, supply the base explicitly. |
 | `prune`           | Remove stale worktree administrative entries. |
 | `clean`           | Remove clean managed checkouts and branches only when integration can be verified. |

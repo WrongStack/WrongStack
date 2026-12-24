@@ -421,7 +421,7 @@ export function buildSettingsPickerRows({
       label: 'System prompt',
       value: SYSTEM_PROMPT_CHOICE_LABELS[nextSystemPromptVariant] ?? nextSystemPromptVariant,
       detail:
-        'Lite / Standard / Pro / Scout / Quick — applies from the next session; this session keeps its current prompt',
+        'Profile default for new WebUI, VibeUI and Desktop sessions. The terminal starts with Quick unless launched with --host-profile or --system-prompt <variant>',
     },
     {
       label: 'Chat selection',

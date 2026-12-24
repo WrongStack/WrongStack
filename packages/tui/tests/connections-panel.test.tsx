@@ -17,6 +17,7 @@ vi.mock('../src/connection-actions.js', () => ({
 }));
 
 import { ConnectionsPanel } from '../src/components/connections-panel.js';
+import { renderRealTty } from './helpers/real-tty.js';
 
 const mockReport = {
   checkedAt: 1700000000000,
@@ -82,6 +83,29 @@ describe('ConnectionsPanel component', () => {
     expect(frame).toContain('[Enter: restart]');
     expect(frame).toContain('↑/↓ select · Enter restart');
   });
+
+  it.each([60, 80, 120])(
+    'keeps the title apart from the key hints at %i columns',
+    async (columns) => {
+      const view = renderRealTty(<ConnectionsPanel projectRoot="C:/repo" onClose={vi.fn()} />, {
+        columns,
+        rows: 24,
+      });
+      try {
+        await vi.waitFor(() => expect(view.lines().join('\n')).toContain('Chronicle telemetry'));
+        const lines = view.lines();
+        const title = lines.findIndex((line) => line.includes('Service Connections'));
+        expect(lines[title]).toContain('All required services healthy');
+        // On one row there is a gap; otherwise the hints have a row of their own.
+        const sameRow = lines[title]?.includes('↑/↓ select');
+        if (sameRow) expect(lines[title]).toMatch(/healthy {2,}↑/u);
+        else expect(lines[title + 1]).toContain('↑/↓ select');
+        expect(lines.join('\n')).toContain('Esc/q close');
+      } finally {
+        view.unmount();
+      }
+    },
+  );
 
   it('navigates selection with arrow down and shows read-only for governance', async () => {
     const onClose = vi.fn();

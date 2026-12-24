@@ -15,7 +15,7 @@ export function buildWorktreeCommand(opts: SlashCommandContext): SlashCommand {
     help: [
       'Usage: /worktree [subcommand]',
       '',
-      '  list             List active worktrees (default).',
+      '  list             List active worktrees (default; the TUI opens the F4 panel).',
       '  merge <branch> [base]   Squash into the recorded base; name it for legacy branches.',
       '  prune            Remove stale worktree administrative entries.',
       '  clean            Remove clean, integrated managed worktrees and branches.',
@@ -32,6 +32,9 @@ export function buildWorktreeCommand(opts: SlashCommandContext): SlashCommand {
       const parts = args.trim().split(/\s+/).filter(Boolean);
       const skipConfirm = parts.includes('--yes') || parts.includes('-y');
       const positional = parts.filter((p) => p !== '--yes' && p !== '-y');
+      if (parts.length === 0 && opts.onPanelOpen?.current?.('toggleWorktreeMonitor')) {
+        return { message: '' };
+      }
       const sub = (positional[0] ?? 'list').toLowerCase();
 
       // Confirm destructive actions when an interactive prompt is available.

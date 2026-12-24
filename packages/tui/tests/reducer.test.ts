@@ -847,13 +847,13 @@ describe('TUI reducer', () => {
     expect(s.settingsPicker.hint).toBe('↻ Takes effect next session');
   });
 
-  it('settingsValueChange cycles the next-session system prompt (field 66) with a next-session hint', () => {
+  it('settingsValueChange cycles the saved system prompt (field 66) and names the terminal flag', () => {
     let s = openSettings(initial());
     s = reducer(s, { type: 'settingsFieldSet', field: 66 } as never);
     expect(s.settingsPicker.nextSystemPromptVariant).toBe('pro');
     s = reducer(s, { type: 'settingsValueChange', delta: 1 } as never);
     expect(s.settingsPicker.nextSystemPromptVariant).toBe('scout');
-    expect(s.settingsPicker.hint).toBe('↻ Takes effect next session');
+    expect(s.settingsPicker.hint).toBe('↻ New sessions; terminal: --host-profile');
     s = reducer(s, { type: 'settingsValueChange', delta: 1 } as never);
     expect(s.settingsPicker.nextSystemPromptVariant).toBe('quick');
     s = reducer(s, { type: 'settingsValueChange', delta: 1 } as never);

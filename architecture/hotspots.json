@@ -307,7 +307,7 @@
       "relativeImports": 5
     },
     "packages/tui/src/reducers/settings-value-cycle.ts": {
-      "lines": 703,
+      "lines": 708,
       "relativeImports": 6
     },
     "packages/vector-memory/src/store.ts": {

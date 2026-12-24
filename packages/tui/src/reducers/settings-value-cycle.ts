@@ -634,8 +634,9 @@ export function cycleSettingsValue(inputs: {
             hint: bootHint,
           },
         };
-      // Field 66: system prompt for the NEXT session — the running session
-      // keeps the prompt (and tool surface) it was built with.
+      // Field 66: the profile's system prompt — the running session keeps the
+      // prompt (and tool surface) it was built with, and a terminal launch pins
+      // Quick unless a flag asks for the profile's choice.
       if (f === 66) {
         const i = SYSTEM_PROMPT_CHOICES.indexOf(sp.nextSystemPromptVariant);
         const base = Math.max(i, 0);
@@ -645,7 +646,11 @@ export function cycleSettingsValue(inputs: {
           ] ?? 'pro';
         return {
           ...state,
-          settingsPicker: { ...sp, nextSystemPromptVariant: next, hint: bootHint },
+          settingsPicker: {
+            ...sp,
+            nextSystemPromptVariant: next,
+            hint: '↻ New sessions; terminal: --host-profile',
+          },
         };
       }
       // Field 68: include the user-scope AGENTS.md in the system prompt

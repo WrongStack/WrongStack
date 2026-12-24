@@ -18,7 +18,7 @@ import { TextSelectionOverlay } from './text-selection-overlay.js';
 
 export const DEFAULT_INPUT_PROMPT = `${glyphs.prompt} `;
 const IDLE_DISCOVERY_HINTS = [
-  '? shortcuts · / commands · /panels panels',
+  '? shortcuts · / commands · /panels to open a panel',
   '? help · / cmds · /panels',
   '? help · / cmds',
   '? · /',

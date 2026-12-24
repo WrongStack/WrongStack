@@ -258,13 +258,14 @@ export function useSettingsSlashCommands(
       slashRegistry,
       {
         name: 'system-prompt',
-        description: 'Choose the system prompt for the next launch (opens the selector).',
+        description: 'Choose the profile’s default system prompt (opens the selector).',
         argsHint: '[lite|standard|pro|scout|quick]',
         help:
           '/system-prompt opens Settings on the System prompt row.\n' +
           '/system-prompt <variant> saves a choice directly.\n' +
-          'Restart WrongStack to apply it; the status badge shows the running prompt.\n' +
-          'Before launching, use wstack --system-prompt <variant> (standard = default).',
+          'New WebUI, VibeUI and Desktop sessions use it; the status badge shows the running prompt.\n' +
+          'A terminal launch starts with Quick. Use wstack --host-profile for the saved choice,\n' +
+          'or wstack --system-prompt <variant> for one launch (standard = default).',
         async run(args: string) {
           const field = settingsPickerJumpByName('system-prompt');
           if (field === undefined) return { message: 'System prompt selector unavailable.' };
@@ -273,7 +274,7 @@ export function useSettingsSlashCommands(
             dispatch({ type: 'settingsFieldSet', field });
             return {
               message:
-                'Choose the system prompt for the next launch. Restart WrongStack to apply it; the status badge still shows this session’s running prompt.',
+                'Choose the profile’s default system prompt. New WebUI, VibeUI and Desktop sessions use it; a terminal launch starts with Quick unless you run wstack --host-profile. This session’s prompt is unchanged.',
             };
           }
           const result = resolveSettingsFieldValue(field, args.trim());
@@ -282,7 +283,7 @@ export function useSettingsSlashCommands(
           if (error) return { message: `Could not save system prompt: ${error}` };
           dispatch({ type: 'settingsValueSet', patch: result.patch });
           return {
-            message: `Saved for the next launch: ${result.displayValue}. Restart WrongStack to apply it; this session’s prompt is unchanged.`,
+            message: `Saved as the profile default: ${result.displayValue}. New WebUI, VibeUI and Desktop sessions use it; a terminal launch starts with Quick unless you run wstack --host-profile. This session’s prompt is unchanged.`,
           };
         },
       },

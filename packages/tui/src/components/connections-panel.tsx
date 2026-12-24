@@ -278,14 +278,15 @@ export function ConnectionsPanel({
       marginY={0}
       flexShrink={0}
     >
-      <Box justifyContent="space-between">
+      {/* Wraps: at 80 columns the title and the key hints do not fit on one row. */}
+      <Box justifyContent="space-between" flexWrap="wrap" columnGap={2}>
         <Box gap={1} flexShrink={0}>
           <Text bold wrap="truncate-end">
             Service Connections
           </Text>
           {report ? <Text color={OVERALL_COLOR[report.overall]}>● {overallLabel}</Text> : null}
         </Box>
-        <Text dimColor>
+        <Text dimColor wrap="truncate-end">
           {pendingAction
             ? 'Confirm restart'
             : '↑/↓ select · Enter restart · r refresh · Esc/q close'}

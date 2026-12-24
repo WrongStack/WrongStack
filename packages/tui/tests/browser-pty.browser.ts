@@ -268,7 +268,7 @@ describe('full App through PTY / WebSocket / xterm.js', () => {
         await menuScreen().toContain('[Panels]');
         await terminalScreen.screenshot({ path: join(root, 'help-panels.png') });
         await page.keyboard.press('Escape');
-        await menuScreen().toContain('? shortcuts · / commands · /panels panels');
+        await menuScreen().toContain('? shortcuts · / commands · /panels to open a panel');
         await page.keyboard.type('/');
         await menuScreen().toMatch(/Commands[\s\S]*Common[\s\S]*model/);
         await terminalScreen.screenshot({ path: join(root, 'command-menu.png') });
