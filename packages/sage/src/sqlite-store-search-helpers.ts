@@ -1,6 +1,7 @@
 import { SAGE_STATUSES } from './memory-model.js';
 import { encodePageCursor } from './shared/pagination.js';
 import { CorruptMemoryError, sqliteRowToMemory } from './sqlite-store-codec.js';
+import { escapeLikePattern } from './sqlite-store-pagination.js';
 import type { ListSagePageResult, Sage, SageStats } from './types.js';
 
 type SqliteMemoryDataRow = { data: string };
@@ -101,6 +102,43 @@ export function ftsPrefixTerms(query: string): string[] {
     }
   }
   return terms;
+}
+
+/** Scripts written without spaces: FTS5 takes a whole sentence of them for one word. */
+const UNSPACED_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+
+export function hasUnspacedScript(text: string): boolean {
+  return UNSPACED_SCRIPT.test(text);
+}
+
+/**
+ * WHERE clause that finds every word of `text` anywhere in a memory's text or
+ * tags, also inside a longer word — what the prefix terms above cannot do.
+ * It scans the filtered rows, so callers use it only where full-text search
+ * cannot answer. Text without a single word (`C++`, `*`) is matched as it is.
+ * Run it inside `withSageTextIndex`.
+ */
+export function buildInsideWordsClause(text: string): { clause: string; params: string[] } {
+  const folded = text.trim().normalize('NFKC').toLowerCase();
+  const words = [...new Set(folded.split(/[^\p{L}\p{N}_]+/u))].filter(
+    (word) => (word.length > 1 && !/^_+$/.test(word)) || hasUnspacedScript(word),
+  );
+  if (words.length === 0) {
+    return {
+      clause: "unicode_text LIKE ? ESCAPE '\\'",
+      params: [`%${escapeLikePattern(folded)}%`],
+    };
+  }
+  const patterns = words
+    .slice(0, MAX_FTS_PREFIX_TERMS)
+    .map((word) => `%${escapeLikePattern(word)}%`);
+  return {
+    clause: patterns
+      .map(() => "(unicode_text LIKE ? ESCAPE '\\' OR COALESCE(tags, '') LIKE ? ESCAPE '\\')")
+      .join(' AND '),
+    params: patterns.flatMap((pattern) => [pattern, pattern]),
+  };
 }
 
 export interface SessionScopeFilter {

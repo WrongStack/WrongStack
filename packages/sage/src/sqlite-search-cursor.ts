@@ -188,6 +188,20 @@ export function encodeSearchCursor(args: {
 }
 
 /**
+ * The channel a token was minted on. A walk stays on the channel of its first
+ * page, also when a write in between would let the other one answer.
+ * `decodeSearchCursor` still validates the token itself.
+ */
+export function searchCursorChannel(token: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'));
+    return (parsed as { c?: unknown } | null)?.c;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Decode and STRICTLY validate a cursor token against the request that is
  * trying to replay it. Every failure mode throws {@link InvalidSearchCursorError}
  * — pagination never silently restarts on a bad or foreign token.

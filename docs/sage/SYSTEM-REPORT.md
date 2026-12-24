@@ -346,7 +346,8 @@ SAGE: `stats`, `listSage`, `listSagePage`, `getSage`, `rememberSage`, `updateSag
 
 ### 7.2 Lexical / FTS search
 
-- FTS path: BM25 → sigmoid score × metadata blend
+- FTS path: BM25 → sigmoid score × metadata blend. FTS5 matches the start of a word only
+- Inside words: text in a script without spaces (Chinese, Japanese, Thai, …) is matched anywhere in a memory's text or tags; other text falls back to that when FTS finds nothing (`pool` finds `threadpool`). Automatic recall never does, so an empty result stays empty
 - Non-FTS path: recency (90-day window) + metadata additive scoring
 - Filters: path, tag, kind, audience, status, importance, confidence, recency, pagination
 - Unified search service exposes one contract for external IPC/MCP consumers

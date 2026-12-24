@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T14:42:10.958Z",
+  "generatedAt": "2026-12-24T19:04:14.744Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7042,
-    "testFiles": 7167,
-    "sourceLines": 1455466,
+    "testFiles": 7168,
+    "sourceLines": 1455548,
     "workspaceEdges": 274,
-    "moduleEdges": 20898,
+    "moduleEdges": 20897,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 218,
+      "testFiles": 219,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 218
+          "testFiles": 219
         }
       ]
     },
@@ -28709,6 +28709,12 @@
       },
       {
         "file": "packages/sage/tests/sage-validity-whitespace-path.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/search-inside-words.test.ts",
         "projects": [
           "root-node"
         ]

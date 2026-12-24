@@ -4,7 +4,7 @@
  * Wired 2026-07-28 (commit 1.5). See `packages/sage/docs/search-and-suggest.md`
  * for the design contract.
  *
- * Supports: text prefix-match (FTS5), kinds/scopes/status/importance/freshness/
+ * Supports: text prefix-match (FTS5, or inside words where that finds nothing), kinds/scopes/status/importance/freshness/
  * path-anchor filters, audience + anchor post-filters, configurable limit,
  * status selection, and four ranking modes:
  * - 'relevance': bm25 ASC, importance DESC, updated_at DESC (lexical-first)
@@ -49,9 +49,9 @@ import {
   decodeSearchCursor,
   encodeSearchCursor,
   rankingSortKeys,
+  searchCursorChannel,
 } from './sqlite-search-cursor.js';
 import type { SqliteAdminHost } from './sqlite-store-admin.js';
-import { escapeLikePattern } from './sqlite-store-pagination.js';
 import {
   appendFreshnessClauses,
   buildPathExistsClause,
@@ -61,8 +61,10 @@ import {
   suggestLexicalAdjacent,
 } from './sqlite-store-search-adjacent.js';
 import {
+  buildInsideWordsClause,
   buildSessionClause,
   ftsPrefixTerms,
+  hasUnspacedScript,
   sqliteRowsToMemories,
 } from './sqlite-store-search-helpers.js';
 import { withSageTextIndex } from './sqlite-store-text-index.js';
@@ -110,7 +112,14 @@ export function executeUnifiedSearch(
   // Computed before the cursor decode so the token's channel binding can be
   // validated against the channel this request will actually run on.
   const matchExpr = buildMatchExpr(query);
-  const channel: 'fts' | 'plain' = matchExpr !== undefined ? 'fts' : 'plain';
+  // The plain channel also looks inside words. It answers at once for text
+  // that has no spaces between words, and below when full text finds nothing.
+  let channel: 'fts' | 'plain' =
+    matchExpr === undefined ||
+    hasUnspacedScript(query.text ?? '') ||
+    (query.cursor !== undefined && searchCursorChannel(query.cursor) === 'plain')
+      ? 'plain'
+      : 'fts';
   const binding = computeCursorBinding(query, statusFilter, ranking, options);
   const cursorValues =
     query.cursor !== undefined
@@ -152,17 +161,15 @@ export function executeUnifiedSearch(
   // MATCH + bm25 to both be present. Split paths let both be tested
   // independently. The FTS path additionally selects the raw bm25 rank so
   // hits can be scored absolutely (see computeAbsoluteScores).
-  let dataRows: Array<{ id?: string; data: string; bm25?: number }>;
-  let totalRow: { n: number };
-  let matchReason: SearchMatchReason;
+  type SearchPage = { rows: Array<{ id?: string; data: string; bm25?: number }>; total: number };
 
-  if (matchExpr !== undefined) {
+  const searchFullText = (expression: string): SearchPage => {
     // FTS path — JOIN memories_fts, MATCH, ORDER BY ranking.
     const ftsFilterClauses: string[] = [
       'm.status IN (' + statusPlaceholders + ')',
       'memories_fts MATCH ?',
     ];
-    const ftsParams: SQLInputValue[] = [...statusFilter, matchExpr];
+    const ftsParams: SQLInputValue[] = [...statusFilter, expression];
     if (query.kinds && query.kinds.length > 0) {
       ftsFilterClauses.push(`m.kind IN (${query.kinds.map(() => '?').join(',')})`);
       ftsParams.push(...query.kinds);
@@ -217,23 +224,24 @@ export function executeUnifiedSearch(
       `SELECT COUNT(*) AS n FROM memories_fts f CROSS JOIN memories m ON m.rowid = f.rowid` +
       ftsBaseWhereSql;
 
-    dataRows = host.stmt(ftsDataSql).all(...ftsDataParams) as Array<{
-      id?: string;
-      data: string;
-      bm25?: number;
-    }>;
-    totalRow = host.stmt(ftsCountSql).get(...ftsParams) as unknown as { n: number };
-    matchReason = 'lexical';
-  } else {
+    const total = host.stmt(ftsCountSql).get(...ftsParams) as unknown as { n: number };
+    return {
+      rows: host.stmt(ftsDataSql).all(...ftsDataParams) as unknown as SearchPage['rows'],
+      total: total.n,
+    };
+  };
+
+  const wantsText = (query.text?.trim() ?? '') !== '';
+  const searchPlain = (): SearchPage => {
     // Non-FTS path — plain SELECT on memories, ORDER BY ranking.
     const sharedWhere: string[] = [`status IN (${statusPlaceholders})`];
     const params: SQLInputValue[] = [...statusFilter];
     // Text without a full-text term (`C++`, `*`, one letter) still restricts
     // the search: dropping it here answered with every memory in the store.
-    const substring = query.text?.trim().normalize('NFKC').toLowerCase();
-    if (substring) {
-      sharedWhere.push("unicode_text LIKE ? ESCAPE '\\'");
-      params.push(`%${escapeLikePattern(substring)}%`);
+    if (wantsText) {
+      const inside = buildInsideWordsClause(query.text ?? '');
+      sharedWhere.push(inside.clause);
+      params.push(...inside.params);
     }
     if (query.kinds && query.kinds.length > 0) {
       sharedWhere.push(`kind IN (${query.kinds.map(() => '?').join(',')})`);
@@ -281,15 +289,24 @@ export function executeUnifiedSearch(
       ` LIMIT ${sqlLimit + 1}`;
     const countSql = `SELECT COUNT(*) AS n FROM memories` + baseWhereSql;
 
-    const read = () => ({
+    const read = (): SearchPage => ({
       rows: host.stmt(dataSql).all(...dataParams) as Array<{ data: string }>,
-      total: host.stmt(countSql).get(...params) as unknown as { n: number },
+      total: (host.stmt(countSql).get(...params) as unknown as { n: number }).n,
     });
-    const page = substring ? withSageTextIndex((sql) => host.stmt(sql), read) : read();
-    dataRows = page.rows;
-    totalRow = page.total;
-    matchReason = substring ? 'lexical' : 'recency';
+    return wantsText ? withSageTextIndex((sql) => host.stmt(sql), read) : read();
+  };
+
+  let page =
+    channel === 'fts' && matchExpr !== undefined ? searchFullText(matchExpr) : searchPlain();
+  if (channel === 'fts' && page.total === 0 && query.cursor === undefined) {
+    const insideWords = searchPlain();
+    if (insideWords.total > 0) {
+      page = insideWords;
+      channel = 'plain';
+    }
   }
+  const dataRows = page.rows;
+  const matchReason: SearchMatchReason = wantsText ? 'lexical' : 'recency';
 
   // Decode rows, carry the per-row bm25 rank alongside, apply JS-side
   // filters (audience/anchor) index-aligned, then slice to the caller's
@@ -302,7 +319,7 @@ export function executeUnifiedSearch(
   // over-fetch window here reaches several hundred rows, so a second
   // JSON.parse per row was pure waste.
   const bm25ById = new Map<string, number | undefined>();
-  if (matchExpr !== undefined) {
+  if (channel === 'fts') {
     for (const row of dataRows) {
       if (row.id !== undefined) bm25ById.set(row.id, row.bm25);
     }
@@ -359,7 +376,7 @@ export function executeUnifiedSearch(
       : windowExhausted
         ? decodedMemories[decodedMemories.length - 1]
         : undefined;
-  const sortKeys = rankingSortKeys(ranking, matchExpr !== undefined);
+  const sortKeys = rankingSortKeys(ranking, channel === 'fts');
   let nextCursor: string | null = null;
   if (anchorMemory) {
     const anchorBm25 = bm25ById.get(anchorMemory.id);
@@ -426,7 +443,7 @@ export function executeUnifiedSearch(
     suggestions,
     // SQL-level match count — before JS-side audience/anchor filters are
     // applied, so it can overstate when query.audience / query.anchor are set.
-    totalCandidates: totalRow.n,
+    totalCandidates: page.total,
     rankingApplied: ranking,
     queryEcho,
     nextCursor,

@@ -3,10 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import { hybridRerankMemories } from './retrieval/hybrid-rerank.js';
 import { boundedLimit, DEFAULT_LIST_LIMIT } from './shared/pagination.js';
 import { sqliteRowToMemory } from './sqlite-store-codec.js';
-import { escapeLikePattern } from './sqlite-store-pagination.js';
 import {
+  buildInsideWordsClause,
   buildSessionClause as buildSharedSessionClause,
   ftsPrefixTerms,
+  hasUnspacedScript,
   sqliteRowsToMemories,
 } from './sqlite-store-search-helpers.js';
 import { withSageTextIndex } from './sqlite-store-text-index.js';
@@ -102,8 +103,39 @@ export function searchSqliteSage(
     return sqliteRowsToMemories(rows).filter(audienceFilter);
   }
 
+  const placeholders = statusFilter.map(() => '?').join(',');
+  const searchInsideWords = (): Sage[] => {
+    const inside = buildInsideWordsClause(trimmedQuery);
+    const rows = withSageTextIndex(
+      ctx.stmt,
+      () =>
+        ctx
+          .stmt(
+            `SELECT data FROM memories
+         WHERE status IN (${placeholders})${scopeClause}${session.clause}${audienceSqlClause}${neverInjectClause}
+         AND ${inside.clause}
+         ORDER BY importance DESC, updated_at DESC
+         LIMIT ?`,
+          )
+          .all(
+            ...statusFilter,
+            ...scopeParams,
+            ...session.params,
+            ...inside.params,
+            limit,
+          ) as Array<{ data: string }>,
+    );
+    return maybeRerank(query, sqliteRowsToMemories(rows).filter(audienceFilter), opts);
+  };
+  // Automatic recall runs on every tool call and keeps to whole words: a
+  // query that finds nothing must not become a scan of the whole store.
+  const mayLookInsideWords = !opts?.requireAllTerms && includeAudienceScoped;
+  if (mayLookInsideWords && hasUnspacedScript(trimmedQuery)) {
+    const found = searchInsideWords();
+    if (found.length > 0) return found;
+  }
+
   try {
-    const placeholders = statusFilter.map(() => '?').join(',');
     const terms = ftsPrefixTerms(query);
     if (terms.length === 0) throw new Error('FTS_SKIP');
     const runFts = (ftsQuery: string): Array<{ data: string }> =>
@@ -133,6 +165,7 @@ export function searchSqliteSage(
     if (rows.length === 0 && terms.length > 1 && !opts?.requireAllTerms) {
       rows = runFts(terms.join(' OR '));
     }
+    if (rows.length === 0 && mayLookInsideWords) return searchInsideWords();
     return maybeRerank(query, sqliteRowsToMemories(rows).filter(audienceFilter), opts);
   } catch (err) {
     // Fall back to LIKE only for FTS-unavailable errors, not for
@@ -155,27 +188,7 @@ export function searchSqliteSage(
     }
   }
 
-  // Fold both sides the same Unicode-aware way (as the list page does).
-  // SQLite's LOWER() folds ASCII only, so a JS-lowercased `ş` never matched a
-  // stored `Ş` and non-English memories were unsearchable on this path.
-  const likePattern = `%${escapeLikePattern(query.normalize('NFKC').toLowerCase())}%`;
-  const placeholders = statusFilter.map(() => '?').join(',');
-  const rows = withSageTextIndex(
-    ctx.stmt,
-    () =>
-      ctx
-        .stmt(
-          `SELECT data FROM memories
-         WHERE status IN (${placeholders})${scopeClause}${session.clause}${audienceSqlClause}${neverInjectClause}
-         AND unicode_text LIKE ? ESCAPE '\\'
-         ORDER BY importance DESC
-         LIMIT ?`,
-        )
-        .all(...statusFilter, ...scopeParams, ...session.params, likePattern, limit) as Array<{
-        data: string;
-      }>,
-  );
-  return maybeRerank(query, sqliteRowsToMemories(rows).filter(audienceFilter), opts);
+  return searchInsideWords();
 }
 
 interface MaterializeSageContext {
