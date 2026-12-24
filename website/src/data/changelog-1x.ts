@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.23 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.24 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.24',
+    date: '2026-12-24',
+    tagline: 'Longer runs, safer GitHub automation and fewer false failures',
+    latest: true,
+    highlights: [
+      'Only people with access to a repository start GitHub automation runs, unless you allow everyone',
+      'Codex models may think for four minutes, and connections are replaced before their 60-minute limit',
+      'Questions wait for your answer and are shown again after a page reload',
+      'A goal phase with failed tasks never counts as complete, and working agents keep their Kanban card',
+      'On Windows, npm, pnpm and Bun tools accept special characters in arguments',
+    ],
+  },
+  {
     version: '1.8.23',
     date: '2026-12-23',
     tagline: 'Clearer defaults and session warnings',
-    latest: true,
     highlights: [
       'New profiles start with YOLO and automatic continuation off',
       'The CLI, TUI and WebUI warn when a session cannot be saved',

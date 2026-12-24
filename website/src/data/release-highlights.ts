@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.23',
-  title: 'Clearer defaults and session warnings',
+  version: '1.8.24',
+  title: 'Longer runs, fewer false failures',
   summary:
-    'New profiles start with YOLO and automatic continuation off. The desktop guide explains each setting, and the CLI, TUI and WebUI warn when a session cannot be saved.',
+    'Codex runs are no longer cut off while the model thinks, open questions wait for your answer, and file tools keep working on a busy disk.',
   socialDescription:
-    'WrongStack 1.8.23 starts new profiles with YOLO and automatic continuation off, warns when sessions cannot be saved and makes multiline input work across terminals.',
+    'WrongStack 1.8.24 keeps long Codex runs going, starts GitHub automation only for people with repository access and shows open questions again after a reload.',
   cards: [
     {
-      title: 'New profile defaults',
-      body: 'YOLO and automatic continuation are off for new profiles. The desktop settings guide explains the options in plain language.',
+      title: 'Runs that keep going',
+      body: 'Codex may think for four minutes without sending data. Questions wait for you, also after a page reload.',
       href: '/changelog',
-      linkLabel: 'Read 1.8.23 notes',
+      linkLabel: 'Read 1.8.24 notes',
     },
     {
-      title: 'Session warnings',
-      body: 'The CLI, TUI and WebUI tell you when WrongStack cannot save your session.',
+      title: 'Safer GitHub automation',
+      body: 'Only owners, organization members and collaborators start runs. You can still accept events from everyone.',
       href: '/changelog',
       linkLabel: 'See what changed',
     },
     {
-      title: 'Multiline messages',
-      body: 'End a line with a backslash and press Enter to keep typing, even when your terminal treats Shift+Enter as Enter.',
+      title: 'Goals you can trust',
+      body: 'A phase with failed tasks never counts as complete, and goals that merge at the same moment wait for each other.',
       href: '/changelog',
-      linkLabel: 'Read about terminal input',
+      linkLabel: 'Read about goals',
     },
   ],
 } as const;

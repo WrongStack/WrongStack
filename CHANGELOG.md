@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.24] — 2026-12-24
+
 ### Changed
 
 - GitHub automation: a comment, review, issue or pull request starts a run only when its author owns the repository, is a member of its organization or is a collaborator. Anyone can write on a public repository, and the text becomes part of the agent's task. Add `--any-author`, or turn on the option in the automation view of WebUI or Desktop, to accept everyone.
