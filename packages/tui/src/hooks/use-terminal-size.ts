@@ -63,6 +63,29 @@ interface UseTerminalSizeOptions {
   readonly fallbackRows?: number | undefined;
 }
 
+/** Everyone watching a stream shares one listener, so panels cannot exceed Node's limit. */
+const watchers = new WeakMap<NodeJS.WriteStream, { run: Set<() => void>; stop: () => void }>();
+
+function watchResize(callback: () => void, stream: NodeJS.WriteStream): () => void {
+  let shared = watchers.get(stream);
+  if (!shared) {
+    const run = new Set<() => void>();
+    const notifyAll = () => {
+      for (const notify of [...run]) notify();
+    };
+    shared = { run, stop: onResize(notifyAll, stream) };
+    watchers.set(stream, shared);
+  }
+  const { run, stop } = shared;
+  run.add(callback);
+  return () => {
+    run.delete(callback);
+    if (run.size > 0 || watchers.get(stream)?.run !== run) return;
+    watchers.delete(stream);
+    stop();
+  };
+}
+
 export function useTerminalSize(options: UseTerminalSizeOptions = {}): TerminalSize {
   const { maxWidth, fallbackColumns = 80, fallbackRows = 24, allowZero = false } = options;
   const { stdout } = useStdout();
@@ -91,7 +114,7 @@ export function useTerminalSize(options: UseTerminalSizeOptions = {}): TerminalS
     // initial `useState` and the effect, and a panel that opens after a resize
     // would otherwise render one frame at the old width.
     setSize(measure());
-    return onResize(() => setSize(measure()), stream as NodeJS.WriteStream);
+    return watchResize(() => setSize(measure()), stream as NodeJS.WriteStream);
     // `measure` closes over the options below; re-subscribing on a stream
     // swap is required, and on a bound change is how the cap takes effect.
   }, [stream, maxWidth, fallbackColumns, fallbackRows, allowZero]);

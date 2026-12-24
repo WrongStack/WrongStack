@@ -188,7 +188,7 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
       'inspect fleet runs. To continue a session, run `wstack resume <id>`.',
     usage: 'wstack sessions [list|fork|move|doctor|fleet] [...]',
     subcommands: [
-      { name: 'list', description: 'List the most recent sessions.' },
+      { name: 'list [--json]', description: 'List the most recent sessions.' },
       {
         name: 'doctor [--fix] [--json] [--limit N]',
         description:
@@ -329,7 +329,7 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
       'Useful for cost reviews and the post-session billing recap. ' +
       'Aggregates input/output tokens and the per-model cost; ' +
       'requires the session to have been recorded with audit enabled.',
-    usage: 'wstack usage',
+    usage: 'wstack usage [--json]',
     seeAlso: 'wstack export (full session render for archival)',
   },
 
@@ -413,7 +413,7 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
       'root). Each entry shows the project root and the last-seen ' +
       'timestamp. Useful for cleaning up the global projects dir ' +
       'after a workspace migration.',
-    usage: 'wstack projects',
+    usage: 'wstack projects [--json]',
   },
 
   ...OPERATIONS_HELP_ENTRIES,

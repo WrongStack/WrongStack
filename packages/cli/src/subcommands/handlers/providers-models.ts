@@ -2,6 +2,7 @@ import type { WireFamily } from '@wrongstack/contracts/types';
 import { color } from '@wrongstack/core/utils';
 import { visibleModelIds } from '../../provider-helpers.js';
 import type { SubcommandHandler } from '../contracts.js';
+import { refuseJson } from '../flags.js';
 import {
   modelsAdd,
   modelsCaps,
@@ -18,6 +19,7 @@ import {
   modelsShow,
 } from './providers-models-visibility.js';
 export const providersCmd: SubcommandHandler = async (args, deps) => {
+  if (refuseJson('providers', deps)) return 1;
   // This file DOCUMENTS the stripped-flag problem and ships `subcommandFlags`
   // for it (below), yet this handler still scanned `args` directly — so
   // `providers --all` / `--unsupported` silently showed the default families.

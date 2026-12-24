@@ -6,6 +6,8 @@
 Sessions: <count>  total tokens: <sum>
 ```
 
+`--json` prints `{ "sessions": <count>, "totalTokens": <sum> }`.
+
 The sum is the `tokenTotal` recorded in each returned session summary. Despite sharing a source file with the plugin manager handler, this command does **not** report per-plugin usage or cost breakdowns. If no session store is available, it exits successfully without output.
 
 ## Code reference

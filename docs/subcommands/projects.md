@@ -2,16 +2,17 @@
 
 ## What it does
 
-Lists all projects that have a `.wrongstack/` directory. Useful for finding old projects, auditing which directories are being tracked, and switching between project contexts.
+Lists the projects WrongStack was started in, most recently used first, from
+`~/.wrongstack/projects.json`.
 
-```bash
+```text
 wstack projects
-  /home/user/acme-web     2026-05-20  sessions: 12  last: 2h ago
-  /home/user/api-server   2026-05-18  sessions: 5   last: 2d ago
-  /home/user/infra        2026-05-10  sessions: 3   last: 1w ago
+  acme-web-1a2b3c    2026-05-20T09:12:44.100Z  /home/user/acme-web
+  api-server-4d5e6f  2026-05-18T16:03:10.512Z  /home/user/api-server
 ```
 
-Each entry shows: project path, last session date, session count, time since last activity.
+Each row shows the project's slug, when it was last opened, and its root.
+`--json` prints `{ "projects": [...] }`.
 
 ## Code reference
 

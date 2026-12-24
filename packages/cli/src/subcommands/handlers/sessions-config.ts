@@ -9,7 +9,7 @@ import {
 } from '../../config-history.js';
 import { activeProfileConfigPath } from '../../profile-config-path.js';
 import type { SubcommandDeps, SubcommandHandler } from '../contracts.js';
-import { restoreFlags } from '../flags.js';
+import { refuseJson, restoreFlags, wantsJson } from '../flags.js';
 import { redactKeys } from './helpers.js';
 import { sessionsFleetCmd } from './sessions-fleet.js';
 export const sessionsCmd: SubcommandHandler = async (args, deps) => {
@@ -18,6 +18,12 @@ export const sessionsCmd: SubcommandHandler = async (args, deps) => {
   // still reported success.
   args = restoreFlags(args, deps, ['to', 'id', 'latest', 'l']);
   const sub = args[0];
+  if (
+    (sub === 'fork' || sub === 'move' || sub === 'fleet') &&
+    refuseJson(`sessions ${sub}`, deps)
+  ) {
+    return 1;
+  }
   // `wrongstack sessions fleet [runId]` — fleet run inspection
   if (sub === 'fleet') {
     return sessionsFleetCmd(args.slice(1), deps);
@@ -124,6 +130,10 @@ export const sessionsCmd: SubcommandHandler = async (args, deps) => {
     return 1;
   }
   const list = await deps.sessionStore.list(20);
+  if (wantsJson(deps)) {
+    deps.renderer.write(`${JSON.stringify({ sessions: list }, null, 2)}\n`);
+    return 0;
+  }
   if (list.length === 0) {
     deps.renderer.write('No sessions found.\n');
     return 0;
@@ -159,6 +169,7 @@ export const configCmd: SubcommandHandler = async (args, deps) => {
     return 0;
   }
   if (sub === 'history') {
+    if (refuseJson('config history', deps)) return 1;
     return runHistory(args.slice(1), deps);
   }
   if (sub === 'restore') {

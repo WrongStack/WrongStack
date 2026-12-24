@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:08:57.614Z",
+  "generatedAt": "2026-12-24T03:13:55.015Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7040,
-    "testFiles": 7146,
-    "sourceLines": 1454715,
+    "testFiles": 7147,
+    "sourceLines": 1454782,
     "workspaceEdges": 274,
-    "moduleEdges": 20882,
+    "moduleEdges": 20885,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 695,
-      "testFiles": 811,
+      "testFiles": 812,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 811
+          "testFiles": 812
         }
       ]
     },
@@ -10385,6 +10385,12 @@
       },
       {
         "file": "packages/cli/tests/subcommand-init.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/subcommand-json-flag.test.ts",
         "projects": [
           "root-node"
         ]

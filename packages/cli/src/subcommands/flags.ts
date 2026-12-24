@@ -1,3 +1,24 @@
+/** True when the command line asked for `--json`. */
+export function wantsJson(deps: { flags?: Record<string, string | boolean> | undefined }): boolean {
+  return deps.flags?.['json'] === true;
+}
+
+/**
+ * Report `--json` on a command without JSON output. Dropping the flag printed
+ * plain text and exited 0, so a script failed later, on parsing.
+ */
+export function refuseJson(
+  command: string,
+  deps: {
+    flags?: Record<string, string | boolean> | undefined;
+    renderer: { writeError(text: string): void };
+  },
+): boolean {
+  if (!wantsJson(deps)) return false;
+  deps.renderer.writeError(`wstack ${command} has no --json output.\n`);
+  return true;
+}
+
 /**
  * Re-attach the flags `parseArgs` stripped before a subcommand handler ran.
  *

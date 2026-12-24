@@ -2,7 +2,7 @@
 
 ## `wstack sessions`
 
-Bare `wstack sessions` lists up to 20 saved sessions. Each row contains the session id, start time, recorded token total, and title.
+Bare `wstack sessions` lists up to 20 saved sessions. Each row contains the session id, start time, recorded token total, and title. `--json` prints `{ "sessions": [...] }` with the full summaries.
 
 ```text
 wstack sessions

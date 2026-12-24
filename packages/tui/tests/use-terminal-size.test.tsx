@@ -67,6 +67,43 @@ function mount(tree: ReactElement) {
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 describe('useTerminalSize', () => {
+  // F3207: with one listener per component, a status bar, a history and a few
+  // open panels passed Node's limit of 10 and logged a leak warning.
+  it('adds one resize listener however many components use it', async () => {
+    const seen = new Map<number, number>();
+    function Probe({ id }: { id: number }): ReactElement {
+      seen.set(id, useTerminalSize().columns);
+      return <Text>x</Text>;
+    }
+    const { instance, stdout } = mount(<Text>none</Text>);
+    await settle();
+    const before = stdout.listenerCount('resize');
+    const ids = Array.from({ length: 12 }, (_, id) => id);
+    const probes = (list: number[]) => (
+      <>
+        {list.map((id) => (
+          <Probe key={id} id={id} />
+        ))}
+      </>
+    );
+    instance.rerender(probes(ids));
+    await settle();
+    expect(stdout.listenerCount('resize')).toBe(before + 1);
+
+    // One component leaving must not cut off the others.
+    instance.rerender(probes(ids.slice(1)));
+    await settle();
+    stdout.columns = 72;
+    stdout.emit('resize');
+    await expect.poll(() => ids.slice(1).map((id) => seen.get(id))).toEqual(Array(11).fill(72));
+    expect(seen.get(0)).toBe(100);
+
+    instance.rerender(<Text>none</Text>);
+    await settle();
+    expect(stdout.listenerCount('resize')).toBe(before);
+    instance.unmount();
+  });
+
   it.each([0, -10, 0.5, Number.NaN, Number.POSITIVE_INFINITY, undefined])(
     'does not expose invalid terminal dimension %s to layout',
     (value) => {
@@ -97,13 +134,11 @@ describe('useTerminalSize', () => {
       stdout.columns = 0;
       stdout.rows = 0;
       stdout.emit('resize');
-      await settle();
-      expect(seen).toEqual({ columns: 80, rows: 24, rootRows: 24 });
+      await expect.poll(() => seen).toEqual({ columns: 80, rows: 24, rootRows: 24 });
       stdout.columns = 72;
       stdout.rows = 20;
       stdout.emit('resize');
-      await settle();
-      expect(seen).toEqual({ columns: 72, rows: 20, rootRows: 20 });
+      await expect.poll(() => seen).toEqual({ columns: 72, rows: 20, rootRows: 20 });
     } finally {
       instance.unmount();
     }

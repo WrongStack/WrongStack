@@ -17,6 +17,7 @@ import {
   loadWrongTraceGateCounters,
 } from '../../wiring/wrongtrace-gate-counters.js';
 import type { SubcommandHandler } from '../contracts.js';
+import { refuseJson } from '../flags.js';
 import {
   clearStaleDaemonEndpoints,
   collectDaemonReports,
@@ -192,6 +193,7 @@ async function reportDaemons(
 }
 
 export const doctorCmd: SubcommandHandler = async (args, deps) => {
+  if (refuseJson('doctor', deps)) return 1;
   // Flags arrive already-parsed in `deps.flags` — the top-level parser strips
   // them from positionals. `args` is checked too so the handler stays callable
   // directly (tests, and the `wstack diag` alias path).
