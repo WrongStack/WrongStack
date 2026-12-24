@@ -154,9 +154,9 @@
       "runtimeOrMixed": 218
     },
     "@wrongstack/core/tasking": {
-      "files": 50,
+      "files": 51,
       "typeOnly": 21,
-      "runtimeOrMixed": 31
+      "runtimeOrMixed": 32
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1098,
+      "files": 1099,
       "typeOnly": 81,
-      "runtimeOrMixed": 1053
+      "runtimeOrMixed": 1054
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -12551,6 +12551,12 @@
     },
     {
       "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/task-generator-order.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/tests/task-generator.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -17376,6 +17382,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/sdd/src/sdd-task-execution.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/sdd/src/sdd-worktree-integration.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

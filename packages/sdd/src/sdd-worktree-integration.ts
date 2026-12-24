@@ -1,5 +1,6 @@
 import type { EventMap } from '@wrongstack/contracts/kernel';
 import type { TaskNode, TaskResult } from '@wrongstack/contracts/types';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import type { SddParallelRunOptions } from './sdd-parallel-run-types.js';
 
@@ -97,7 +98,18 @@ export async function integrateTaskWorktree(params: {
   const handle = state.taskWorktrees.get(task.id);
   if (!handle) return { ok: true };
   try {
-    await wt.commitAll(handle, `sdd(${task.title}): ${task.id}`);
+    const committed = await wt.commitAll(handle, `sdd(${task.title}): ${task.id}`);
+    if (committed?.error) {
+      // A hook or a locked index refused the commit. merge() would only report
+      // the uncommitted changes, so name the cause here and keep the work.
+      await wt.release(handle, { keep: true }).catch(() => {});
+      forgetTaskWorktree(state, task.id, { keepBranchLabel: true });
+      return {
+        ok: false,
+        conflictFiles: [],
+        reason: `worktree commit failed (work kept in ${handle.dir}): ${committed.error.trim()}`,
+      };
+    }
     const baseShaBefore = await wt.baseHead(handle);
     const baseSha = opts.conflictResolver ? baseShaBefore : null;
     const verify = opts.verifyTask;
@@ -170,11 +182,15 @@ export async function integrateTaskWorktree(params: {
       conflictFiles: res.conflictFiles ?? [],
       ...(res.conflict ? {} : { reason: res.stderr?.trim() || 'worktree merge failed' }),
     };
-  } catch {
+  } catch (error) {
     await Promise.resolve()
       .then(() => wt.release(handle, { keep: false }))
       .catch(() => {});
     forgetTaskWorktree(state, task.id, { keepBranchLabel: true });
-    return { ok: false, conflictFiles: [] };
+    return {
+      ok: false,
+      conflictFiles: [],
+      reason: `worktree integration failed: ${toErrorMessage(error)}`,
+    };
   }
 }

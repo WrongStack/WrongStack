@@ -1469,7 +1469,11 @@ describe('SddParallelRun — coverage edge paths', () => {
           integrateWorktree: (task: TaskNode) => Promise<{ ok: boolean; conflictFiles?: string[] }>;
         }
       ).integrateWorktree(hiccup.t1),
-    ).resolves.toEqual({ ok: false, conflictFiles: [] });
+    ).resolves.toMatchObject({
+      ok: false,
+      conflictFiles: [],
+      reason: expect.stringContaining('worktree integration failed'),
+    });
 
     const noOp = await makeHarness({
       worktrees: {

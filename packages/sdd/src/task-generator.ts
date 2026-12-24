@@ -149,6 +149,7 @@ export class TaskGenerator {
     for (const req of sorted) {
       this.addRequirementTask(req);
     }
+    this.linkRequirements(sorted, graph);
 
     // API endpoint tasks
     if (spec.apiEndpoints?.length) {
@@ -183,14 +184,20 @@ export class TaskGenerator {
       }
     }
 
-    // Always add closing tasks
+    // Always add closing tasks. They cover the finished work, so they wait for
+    // it: without the edges a parallel run started them with the first wave.
+    const implementation = Array.from(graph.nodes.keys());
+    const addClosingTask = (task: Parameters<TaskTracker['addNode']>[0]): void => {
+      const node = this.opts.taskTracker.addNode(task);
+      for (const id of implementation) this.opts.taskTracker.addDependency(id, node.id);
+    };
     const testsTask = {
       title: 'Write Tests',
       description: 'Write comprehensive tests for the implemented features.',
       estimateHours: TESTS_ESTIMATE_HOURS,
     };
     const testsMetadata = this.atomicityMetadata(testsTask);
-    this.opts.taskTracker.addNode({
+    addClosingTask({
       title: testsTask.title,
       description: testsTask.description,
       type: 'test',
@@ -206,7 +213,7 @@ export class TaskGenerator {
       estimateHours: DOCS_ESTIMATE_HOURS,
     };
     const docsMetadata = this.atomicityMetadata(docsTask);
-    this.opts.taskTracker.addNode({
+    addClosingTask({
       title: docsTask.title,
       description: docsTask.description,
       type: 'docs',
@@ -250,12 +257,33 @@ export class TaskGenerator {
       ),
     );
     const added: TaskNode[] = [];
+    const missing: SpecRequirement[] = [];
     for (const requirement of spec.requirements ?? []) {
       if (covered.has(requirement.id)) continue;
       added.push(this.addRequirementTask(requirement));
+      missing.push(requirement);
       covered.add(requirement.id);
     }
+    this.linkRequirements(missing, graph);
     return added;
+  }
+
+  /** Turn `blockedBy` into edges; self, unknown and circular references are dropped. */
+  private linkRequirements(requirements: readonly SpecRequirement[], graph: TaskGraph): void {
+    if (!requirements.some((requirement) => requirement.blockedBy?.length)) return;
+    const tasksOf = (id: string): string[] =>
+      Array.from(graph.nodes.values())
+        .filter((node) => node.specRequirementId === id)
+        .map((node) => node.id);
+    for (const requirement of requirements) {
+      for (const blocker of requirement.blockedBy ?? []) {
+        for (const from of tasksOf(blocker.trim())) {
+          for (const to of tasksOf(requirement.id)) {
+            this.opts.taskTracker.addDependency(from, to);
+          }
+        }
+      }
+    }
   }
 
   private addRequirementTask(req: SpecRequirement): TaskNode {
