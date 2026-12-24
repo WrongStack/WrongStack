@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { buildWin32CmdShimInvocation } from '@wrongstack/core/utils';
 import { resolveWin32Command } from '@wrongstack/primitives';
 
 // S4 (C2/C5): promote the canonical Windows `.cmd`/`.bat` shim
@@ -150,6 +151,74 @@ export function assertSafeWin32ShellArgs(args: readonly unknown[]): void {
       );
     }
   }
+}
+
+export interface CmdShimLaunch {
+  command: string;
+  args: string[];
+  windowsVerbatimArguments: boolean;
+}
+
+/** Package shims are a few hundred bytes; anything larger is a real script. */
+const MAX_SHIM_BYTES = 16 * 1024;
+
+/**
+ * Start a `.cmd` wrapper. `cmd.exe` cannot pass on arguments such as `a|b`, a
+ * quoted phrase or `^18` safely, and refusing them made test filters and search
+ * patterns unusable. The wrappers npm, pnpm and bun write only start one program,
+ * so for such arguments that program is started without `cmd.exe`. Any other
+ * script keeps the refusal.
+ */
+export function launchCmdShim(shim: string, args: readonly string[]): CmdShimLaunch {
+  try {
+    return buildWin32CmdShimInvocation(shim, args);
+  } catch (refused) {
+    const program = readShimProgram(shim);
+    if (!program) throw refused;
+    return {
+      command: program.command,
+      args: [...program.args, ...args],
+      windowsVerbatimArguments: false,
+    };
+  }
+}
+
+/** The program a package shim hands `%*` to, or undefined if it does more than that. */
+function readShimProgram(shim: string): { command: string; args: string[] } | undefined {
+  let script: string;
+  try {
+    if (fs.statSync(shim).size > MAX_SHIM_BYTES) return undefined;
+    script = fs.readFileSync(shim, 'utf8');
+  } catch {
+    return undefined;
+  }
+  const dir = path.dirname(shim);
+  // Every program npm's `_prog` variable can name has to be node.
+  const prog = [...script.matchAll(/SET "_prog=([^"]*)"/gi)].map((match) => match[1] ?? '');
+  const progIsNode =
+    prog.length > 0 && prog.every((value) => /(?:^|\\)node(?:\.exe)?$/i.test(value));
+
+  const targets = new Set<string>();
+  for (const line of script.split(/\r?\n/)) {
+    if (!line.includes('%*')) continue;
+    const call = /^(.*?)"%(?:~dp0|dp0%)([^"%]+)"\s+%\*\s*$/i.exec(line);
+    if (!call) return undefined;
+    const target = path.join(dir, (call[2] ?? '').replace(/\\/g, path.sep));
+    const before = (call[1] ?? '').trimEnd();
+    const viaNode =
+      /(?:^|[\s"\\@])node(?:\.exe)?"?$/i.test(before) || (progIsNode && /"%_prog%"$/i.test(before));
+    const direct = /\.exe$/i.test(target) && /^@?$/.test(before.trim());
+    if (!viaNode && !direct) return undefined;
+    targets.add(target);
+  }
+  const [target] = targets;
+  if (target === undefined || targets.size !== 1 || !fs.existsSync(target)) return undefined;
+  if (/\.exe$/i.test(target)) return { command: target, args: [] };
+  const ownNode = path.join(dir, 'node.exe');
+  return {
+    command: fs.existsSync(ownNode) ? ownNode : resolveWin32Command('node'),
+    args: [target],
+  };
 }
 
 // `buildWin32CmdShimInvocation` and `Win32CmdShimInvocation` are

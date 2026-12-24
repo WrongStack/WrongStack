@@ -18,11 +18,7 @@ import {
   normalizeCommandOutput,
   safeResolveReal,
 } from './_util.js';
-import {
-  buildWin32CmdShimInvocation,
-  isWinCmdShim,
-  resolveWin32Command,
-} from './_win32-resolve.js';
+import { isWinCmdShim, launchCmdShim, resolveWin32Command } from './_win32-resolve.js';
 import { DEFAULT_ALLOWED_COMMANDS } from './exec-allowlist.js';
 import { validateArgs } from './exec-arg-validation.js';
 import { execSafetyCommandName, normalizeExecCommandName } from './exec-command-name.js';
@@ -450,10 +446,11 @@ function runCommand(
     try {
       // On Windows, .cmd/.bat files are not natively executable by CreateProcess.
       // resolveWin32Command() finds the full path, then the shim helper launches
-      // it through cmd.exe without Node's deprecated shell+args path.
+      // it through cmd.exe without Node's deprecated shell+args path, or starts
+      // the wrapped program itself when cmd.exe could not pass the arguments on.
       const resolved = resolveWin32Command(cmd);
       const needsShell = isWin && isWinCmdShim(resolved);
-      const shim = needsShell ? buildWin32CmdShimInvocation(resolved, args) : null;
+      const shim = needsShell ? launchCmdShim(resolved, args) : null;
       const spawnCmd = shim?.command ?? resolved;
       const spawnArgs = shim?.args ?? args;
 

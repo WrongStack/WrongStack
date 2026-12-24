@@ -9,11 +9,7 @@ import {
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { createOutputSpool, spoolNote } from './_output-spool.js';
 import { commandOutputPreviewBytes } from './_util.js';
-import {
-  buildWin32CmdShimInvocation,
-  isWinCmdShim,
-  resolveWin32Command,
-} from './_win32-resolve.js';
+import { isWinCmdShim, launchCmdShim, resolveWin32Command } from './_win32-resolve.js';
 import { getProcessRegistry, redactCommand } from './process-registry.js';
 
 const isWin = process.platform === 'win32';
@@ -83,7 +79,7 @@ export async function* spawnStream(
 
   const resolved = resolveWin32Command(opts.cmd);
   const needsShell = isWin && isWinCmdShim(resolved);
-  const shim = needsShell ? buildWin32CmdShimInvocation(resolved, opts.args) : null;
+  const shim = needsShell ? launchCmdShim(resolved, opts.args) : null;
   const cmd = shim?.command ?? resolved;
   const args = shim?.args ?? opts.args;
 

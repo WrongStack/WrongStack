@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T02:56:44.576Z",
+  "generatedAt": "2026-12-24T03:01:23.410Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7038,
-    "testFiles": 7140,
-    "sourceLines": 1454476,
+    "testFiles": 7141,
+    "sourceLines": 1454538,
     "workspaceEdges": 274,
     "moduleEdges": 20878,
     "nonCommandSlashImports": 0,
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 425,
+      "testFiles": 426,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 425
+          "testFiles": 426
         }
       ]
     },
@@ -33125,6 +33125,12 @@
       },
       {
         "file": "packages/tools/tests/win32-resolve.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tools/tests/win32-shim-direct.test.ts",
         "projects": [
           "root-node"
         ]
