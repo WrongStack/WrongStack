@@ -192,6 +192,22 @@ const NEAR_DUP_OVERLAP_THRESHOLD = 0.88;
 /** Require enough tokens so short unrelated notes do not collide. */
 const NEAR_DUP_MIN_TOKENS = 5;
 
+function numbersIn(text: string): Set<string> {
+  const plain = text.normalize('NFKC').replace(/(?<=\d),(?=\d{3}(?!\d))/g, '');
+  return new Set(plain.match(/\d+(?:\.\d+)*/g) ?? []);
+}
+
+/**
+ * Each text has a number the other lacks: "retried 3 times" and "retried 5
+ * times" are two values, not two wordings. Merging them kept the old value and
+ * dropped the correction. A number only one side has is extra detail.
+ */
+function statesOtherNumber(a: string, b: string): boolean {
+  const left = numbersIn(a);
+  const right = numbersIn(b);
+  return [...left].some((n) => !right.has(n)) && [...right].some((n) => !left.has(n));
+}
+
 /** True when two memories should merge as near-duplicates. */
 export function isNearDuplicateMemory(
   left: { text: string; kind: SageKind; anchors: MemoryAnchor[] },
@@ -203,6 +219,7 @@ export function isNearDuplicateMemory(
   if (leftTokens.length < NEAR_DUP_MIN_TOKENS || rightTokens.length < NEAR_DUP_MIN_TOKENS) {
     return false;
   }
+  if (statesOtherNumber(left.text, right.text)) return false;
   const overlap = textTokenOverlap(left.text, right.text);
   if (overlap >= NEAR_DUP_OVERLAP_THRESHOLD) return true;
   // Shared structural anchor + strong partial overlap is enough: the same

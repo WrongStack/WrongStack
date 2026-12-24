@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T03:41:50.392Z",
+  "generatedAt": "2026-12-24T03:46:23.613Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7041,
-    "testFiles": 7157,
-    "sourceLines": 1455061,
+    "testFiles": 7158,
+    "sourceLines": 1455078,
     "workspaceEdges": 274,
     "moduleEdges": 20887,
     "nonCommandSlashImports": 0,
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 215,
+      "testFiles": 216,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 215
+          "testFiles": 216
         }
       ]
     },
@@ -28307,6 +28307,12 @@
       },
       {
         "file": "packages/sage/tests/mount-probe.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/near-duplicate-numbers.test.ts",
         "projects": [
           "root-node"
         ]
