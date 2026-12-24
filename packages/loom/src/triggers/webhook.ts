@@ -31,6 +31,8 @@ export interface WebhookDelivery {
 }
 
 const BODY_CAP = 1024 * 1024;
+/** How long `close` waits for requests in progress before it drops them. */
+const CLOSE_GRACE_MS = 1_000;
 
 function signBody(secret: string, body: string | Buffer): string {
   return `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
@@ -67,7 +69,11 @@ export class WebhookServer {
   async close(): Promise<void> {
     const server = this.server;
     this.server = null;
-    if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (!server) return;
+    // A sender that never finishes its request must not keep serve from stopping.
+    const drop = setTimeout(() => server.closeAllConnections(), CLOSE_GRACE_MS);
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    clearTimeout(drop);
   }
 
   private async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
@@ -80,10 +86,16 @@ export class WebhookServer {
     if (req.method !== 'POST') return reply(405, { error: 'POST only' });
     const chunks: Buffer[] = [];
     let size = 0;
-    for await (const chunk of req) {
-      size += (chunk as Buffer).length;
-      if (size > BODY_CAP) return reply(413, { error: 'payload too large' });
-      chunks.push(chunk as Buffer);
+    try {
+      for await (const chunk of req) {
+        size += (chunk as Buffer).length;
+        if (size > BODY_CAP) return reply(413, { error: 'payload too large' });
+        chunks.push(chunk as Buffer);
+      }
+    } catch {
+      // The sender hung up before the body ended: nobody is left to answer.
+      res.destroy();
+      return;
     }
     const body = Buffer.concat(chunks);
     const header = (name: string) => {

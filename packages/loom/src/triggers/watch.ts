@@ -16,7 +16,8 @@ export function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${out}$`);
 }
 
-const IGNORED = /^(\.git|\.wrongstack|node_modules|\.temp_files)(\/|$)/;
+/** Tool directories at any depth: a workspace package has its own node_modules. */
+const IGNORED = /(?:^|\/)(\.git|\.wrongstack|node_modules|\.temp_files)(\/|$)/;
 
 /**
  * One recursive watcher on the project root, shared by every armed watch

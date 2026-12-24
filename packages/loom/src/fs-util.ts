@@ -44,6 +44,27 @@ export function updateFileExclusive<T>(file: string, fn: () => Promise<T>): Prom
   });
 }
 
+const RENAME_RETRY_MS = 2_000;
+
+/**
+ * Windows refuses to replace a file while another process has it open, and the
+ * WebUI reads run files all the time. Such a read lasts milliseconds: retry.
+ */
+async function renameOver(from: string, to: string): Promise<void> {
+  const deadline = Date.now() + RENAME_RETRY_MS;
+  for (let delay = 2; ; delay = Math.min(delay * 2, 50)) {
+    try {
+      return await fsp.rename(from, to);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code ?? '';
+      const busy = process.platform === 'win32' && ['EPERM', 'EACCES', 'EBUSY'].includes(code);
+      if (!busy || Date.now() >= deadline) throw err;
+    }
+    // Jitter, so a reader on a fixed rhythm is not met at the same point each time.
+    await new Promise((resolve) => setTimeout(resolve, delay * (0.5 + Math.random())));
+  }
+}
+
 /**
  * Write via a sibling temp file and rename, so readers never see a torn file.
  * Writes to one file run one at a time, in call order: two renames at once fail
@@ -55,7 +76,7 @@ export function writeFileAtomic(file: string, content: string): Promise<void> {
     const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
     await fsp.writeFile(tmp, content, { encoding: 'utf8', mode: 0o600 });
     try {
-      await fsp.rename(tmp, file);
+      await renameOver(tmp, file);
     } catch (err) {
       await fsp.unlink(tmp).catch(() => undefined);
       throw err;
