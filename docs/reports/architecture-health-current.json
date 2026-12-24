@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T01:10:30.248Z",
+  "generatedAt": "2026-12-24T01:14:28.072Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7036,
-    "testFiles": 7132,
-    "sourceLines": 1454220,
+    "testFiles": 7133,
+    "sourceLines": 1454234,
     "workspaceEdges": 274,
     "moduleEdges": 20875,
     "nonCommandSlashImports": 0,
@@ -492,7 +492,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 25,
-      "testFiles": 49,
+      "testFiles": 50,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 49
+          "testFiles": 50
         }
       ]
     },
@@ -19247,6 +19247,12 @@
       },
       {
         "file": "packages/goal/tests/phase-orchestrator-concurrency-limits.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/phase-orchestrator-continue-on-failure.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45813,7 +45819,7 @@
     },
     {
       "file": "packages/goal/src/phase-orchestrator.ts",
-      "lines": 746,
+      "lines": 757,
       "relativeImports": 10
     },
     {

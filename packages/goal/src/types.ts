@@ -358,7 +358,10 @@ export interface GoalOptions {
   autonomous?: boolean | undefined;
   /** Delay between phases in milliseconds. */
   phaseDelayMs?: number | undefined;
-  /** Stop when a phase fails. */
+  /**
+   * Stop starting phases once one fails. When false, phases that do not depend
+   * on the failed one still run; the goal itself ends as failed either way.
+   */
   stopOnFailure?: boolean | undefined;
   /**
    * Per-task timeout in milliseconds. A single task exceeding this

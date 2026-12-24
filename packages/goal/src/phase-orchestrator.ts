@@ -236,6 +236,14 @@ export class PhaseOrchestrator {
       return 'done';
     }
 
+    // Everything that could run has run. Phases behind a failed one stay
+    // pending: they never started, so the failure to report is the first one.
+    const firstFailed = this.graph.phases.get(this.graph.failedPhaseIds[0] ?? '');
+    if (firstFailed) {
+      this.onGraphFailed(firstFailed);
+      return 'done';
+    }
+
     // No phase is active or runnable and the graph is not complete. This is a
     // dependency/lifecycle deadlock, not a long-running autonomous state.
     const stalledPhase = Array.from(this.graph.phases.values()).find(
@@ -400,7 +408,10 @@ export class PhaseOrchestrator {
           failed: failedTasks,
         });
 
-        if (failedTasks > 0 && this.opts.stopOnFailure) {
+        // `stopOnFailure` decides whether other phases still run. It never makes
+        // a phase with failed tasks complete: that would merge unfinished work
+        // and start the phases that depend on it.
+        if (failedTasks > 0) {
           await this.failPhaseAfterTasks(phase, `${failedTasks} task(s) failed`);
           return;
         }

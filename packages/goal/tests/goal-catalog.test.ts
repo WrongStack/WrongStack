@@ -33,8 +33,11 @@ afterEach(async () => {
 
 describe('project Goal catalog', () => {
   it('lists every saved goal beyond the 128-entry cache on both cold and warm reads', async () => {
-    const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-catalog-large-'));
-    cleanup.push(() => fs.rm(baseDir, { recursive: true, force: true }));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-catalog-large-'));
+    cleanup.push(() => fs.rm(root, { recursive: true, force: true }));
+    // Goals live under `.wrongstack`, where Windows permissions are set once for
+    // the folder. Anywhere else every save starts an `icacls` process.
+    const baseDir = path.join(root, '.wrongstack', 'goals');
     const store = new PhaseStore({ baseDir });
     const template = await graph();
     const ids = Array.from({ length: 256 }, (_, i) => `sample-${i}`);
