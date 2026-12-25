@@ -11,7 +11,13 @@ import {
   readPath,
   stringAt,
 } from './metrics-schema.js';
-import { isTerminalFailure, signalFamily, tokenSnapshotAttributes } from './query.js';
+import {
+  activityType,
+  isFailedSubagentTool,
+  isTerminalFailure,
+  signalFamily,
+  tokenSnapshotAttributes,
+} from './query-summary.js';
 import type { ChronicleEvent } from './types.js';
 
 /**
@@ -26,7 +32,7 @@ export function ingestEvent(stmt: StatementCache, event: ChronicleEvent): void {
   if (typeof event?.eventType !== 'string' || !event.scope) return;
   ingestDailyCounters(stmt, event);
   const type = event.eventType;
-  if (type.startsWith('provider.attempt.') || type === 'provider.fallback') {
+  if (activityType(event).startsWith('provider.attempt.') || type === 'provider.fallback') {
     ingestProvider(stmt, event);
   } else if (
     type === 'token.accounted' ||
@@ -77,7 +83,7 @@ function ingestDailyCounters(stmt: StatementCache, event: ChronicleEvent): void 
     );
   }
 
-  const type = event.eventType;
+  const type = activityType(event);
   if (type === 'decision.requested') bump('decisions = decisions + 1');
   else if (type === 'decision.escalated') bump('escalations = escalations + 1');
   else if (type === 'tool.started') {
@@ -110,6 +116,8 @@ function ingestDailyCounters(stmt: StatementCache, event: ChronicleEvent): void 
   } else if (type === 'process.started') bump('processes = processes + 1');
   else if (type === 'process.completed' && event.outcome === 'failure')
     bump('failed_processes = failed_processes + 1');
+
+  if (isFailedSubagentTool(event)) bump('failed_tools = failed_tools + 1');
 
   if (event.resource?.kind === 'file' || type.startsWith('file.')) {
     bump('file_events_all = file_events_all + 1');
@@ -179,18 +187,18 @@ function ingestProvider(stmt: StatementCache, event: ChronicleEvent): void {
       providerId,
       modelId,
     );
+  const type = activityType(event);
   const duration = durationMs(event);
   if (
     duration > 0 &&
-    (event.eventType === 'provider.attempt.completed' ||
-      event.eventType === 'provider.attempt.failed')
+    (type === 'provider.attempt.completed' || type === 'provider.attempt.failed')
   ) {
     stmt(
       `INSERT INTO provider_duration_daily (day, bucket, count) VALUES (?, ?, 1)
        ON CONFLICT (day, bucket) DO UPDATE SET count = count + 1`,
     ).run(day, durationBucket(duration));
   }
-  switch (event.eventType) {
+  switch (type) {
     case 'provider.attempt.started':
       update('attempts = attempts + 1');
       break;

@@ -6,6 +6,7 @@ import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-
 import {
   ChronicleJournal,
   ChronicleMetricsStore,
+  ChronicleQueryEngine,
   isChronicleMetricsAvailable,
 } from '../src/index.js';
 import { loadDatabaseSync } from '../src/metrics-schema.js';
@@ -34,6 +35,52 @@ function input(
 }
 
 describe.skipIf(!isChronicleMetricsAvailable())('ChronicleMetricsStore', { retry: 1 }, () => {
+  it("counts a subagent's model and tool calls, the same in both summaries", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, '2026-07-24.events.jsonl') });
+    const runtime = { providerId: 'zai', modelId: 'model-b' };
+    const attempt = (attributes: Record<string, unknown>) =>
+      journal.append(input({ eventType: 'subagent.provider_attempt', runtime, attributes }));
+    await attempt({ outcome: 'started' });
+    await attempt({ outcome: 'failed', durationMs: 1000, retryScheduled: true });
+    await attempt({ outcome: 'started' });
+    await attempt({
+      outcome: 'completed',
+      durationMs: 3000,
+      usage: { input: 70, output: 9, cacheRead: 5, cacheWrite: 1 },
+    });
+    for (const outcome of ['success', 'failure'] as const) {
+      await journal.append(input({ eventType: 'subagent.tool_started', outcome: 'started' }));
+      await journal.append(input({ eventType: 'subagent.tool_executed', outcome }));
+    }
+    const expected = {
+      modelAttempts: 2,
+      completedAttempts: 1,
+      failedAttempts: 1,
+      scheduledRetries: 1,
+      inputTokens: 70,
+      outputTokens: 9,
+      cacheReadTokens: 5,
+      cacheWriteTokens: 1,
+      providerAvgDurationMs: 2000,
+      toolCalls: 2,
+      completedTools: 2,
+      failedTools: 1,
+      failures: 1,
+    };
+    const engine = await ChronicleQueryEngine.fromDirectory(dir);
+    expect((await engine.query({})).summary).toMatchObject(expected);
+    const store = ChronicleMetricsStore.open(dir);
+    try {
+      await store.refresh();
+      expect(store.defaultSummary()).toMatchObject(expected);
+      expect(store.providerDaily()).toMatchObject([{ providerId: 'zai', attempts: 2 }]);
+    } finally {
+      store.close();
+    }
+  });
+
   it('gives the 95th percentile of provider durations, not the longest one', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
     dirs.push(dir);

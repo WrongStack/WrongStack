@@ -367,7 +367,9 @@ export function eventDay(event: ChronicleEvent): string {
 }
 
 export function durationMs(event: ChronicleEvent): number {
-  const value = Number(event.durationNs ?? 0) / 1_000_000;
+  // A bridged subagent attempt has its duration among the attributes only.
+  if (event.durationNs === undefined) return numberAt(event, 'durationMs');
+  const value = Number(event.durationNs) / 1_000_000;
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 

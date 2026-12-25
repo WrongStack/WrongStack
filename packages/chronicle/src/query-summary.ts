@@ -113,8 +113,9 @@ export function updateSummary(acc: SummaryAcc, event: ChronicleEvent): void {
   if (event.runtime?.providerId) acc.providers.add(event.runtime.providerId);
   if (event.runtime?.modelId) acc.models.add(event.runtime.modelId);
 
-  if (event.eventType === 'provider.attempt.started') acc.modelAttempts++;
-  else if (event.eventType === 'provider.attempt.completed') {
+  const type = activityType(event);
+  if (type === 'provider.attempt.started') acc.modelAttempts++;
+  else if (type === 'provider.attempt.completed') {
     acc.completedAttempts++;
     acc.inputTokens += numberAt(event, 'usage.input');
     acc.outputTokens += numberAt(event, 'usage.output');
@@ -122,26 +123,26 @@ export function updateSummary(acc: SummaryAcc, event: ChronicleEvent): void {
     acc.cacheWriteTokens += numberAt(event, 'usage.cacheWrite');
     const dur = durationMs(event);
     if (dur > 0) acc.providerDurations.push(dur);
-  } else if (event.eventType === 'provider.attempt.failed') {
+  } else if (type === 'provider.attempt.failed') {
     acc.failedAttempts++;
     if (event.attributes?.retryScheduled === true) acc.scheduledRetries++;
     const dur = durationMs(event);
     if (dur > 0) acc.providerDurations.push(dur);
-  } else if (event.eventType === 'provider.fallback') acc.fallbacks++;
-  else if (event.eventType === 'tool.started') acc.toolCalls++;
-  else if (event.eventType === 'tool.executed') {
+  } else if (type === 'provider.fallback') acc.fallbacks++;
+  else if (type === 'tool.started') acc.toolCalls++;
+  else if (type === 'tool.executed') {
     acc.completedTools++;
+    if (isFailedSubagentTool(event)) acc.failedTools++;
     const dur = durationMs(event);
     if (dur > 0) acc.toolDurations.push(dur);
-  } else if (event.eventType === 'tool.failed') {
+  } else if (type === 'tool.failed') {
     acc.failedTools++;
     const dur = durationMs(event);
     if (dur > 0) acc.toolDurations.push(dur);
-  } else if (event.eventType === 'process.started') acc.processes++;
-  else if (event.eventType === 'process.completed' && event.outcome === 'failure')
-    acc.failedProcesses++;
-  else if (event.eventType === 'decision.requested') acc.decisions++;
-  else if (event.eventType === 'decision.escalated') acc.escalations++;
+  } else if (type === 'process.started') acc.processes++;
+  else if (type === 'process.completed' && event.outcome === 'failure') acc.failedProcesses++;
+  else if (type === 'decision.requested') acc.decisions++;
+  else if (type === 'decision.escalated') acc.escalations++;
 
   // Token accounted — keep the latest finite snapshot per scope. Zero is a
   // meaningful reset, and compareEvents makes ties independent of scan order.
@@ -259,7 +260,9 @@ function numberAt(event: ChronicleEvent, dotPath: string): number {
 }
 
 function durationMs(event: ChronicleEvent): number {
-  const value = Number(event.durationNs ?? 0) / 1_000_000;
+  // A bridged subagent attempt has its duration among the attributes only.
+  if (event.durationNs === undefined) return numberAt(event, 'durationMs');
+  const value = Number(event.durationNs) / 1_000_000;
   return Number.isFinite(value) ? value : 0;
 }
 
@@ -297,11 +300,37 @@ export function signalFamily(event: ChronicleEvent): ChronicleSignalFamily {
   return 'runtime';
 }
 
+/**
+ * The event name with a subagent's model and tool activity under the leader's
+ * names. A subagent's own event bus never reaches Chronicle, only the bridged
+ * `subagent.` events do; totals that knew the leader's names alone left out
+ * most model calls of a project that works with agents. Shared with the
+ * metrics ingest so both views count the same.
+ */
+export function activityType(event: ChronicleEvent): string {
+  switch (event.eventType) {
+    case 'subagent.provider_attempt':
+      return `provider.attempt.${String(event.attributes?.outcome)}`;
+    case 'subagent.tool_started':
+      return 'tool.started';
+    case 'subagent.tool_executed':
+      return 'tool.executed';
+    default:
+      return event.eventType;
+  }
+}
+
+/** The leader reports a failed tool in a `tool.failed` of its own; a subagent does not. */
+export function isFailedSubagentTool(event: ChronicleEvent): boolean {
+  return event.eventType === 'subagent.tool_executed' && event.outcome === 'failure';
+}
+
 /** Shared with ChronicleMetricsStore — see signalFamily(). */
 export function isTerminalFailure(event: ChronicleEvent): boolean {
-  if (event.eventType === 'provider.attempt.failed')
+  if (activityType(event) === 'provider.attempt.failed')
     return event.attributes?.retryScheduled !== true;
   return (
+    isFailedSubagentTool(event) ||
     event.eventType === 'tool.failed' ||
     (event.eventType === 'process.completed' && event.outcome === 'failure') ||
     /^(?:agent\.run\.error|sdd\.task\.failed|compaction\.failed|network\.request\.failed)$/.test(
