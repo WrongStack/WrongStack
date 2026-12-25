@@ -1,5 +1,5 @@
-import { number, record } from '../session-coercion';
-import type { SessionState } from '../session-state';
+import { number, record, rows, text } from '../session-coercion';
+import { MAX_MESSAGES, type SessionState } from '../session-state';
 import type { FrameReducer, FrameReducerTable } from './types';
 
 const clampRatio = (value: unknown) => Math.max(0, Math.min(1, number(value)));
@@ -55,6 +55,25 @@ export const runtimeReducers: FrameReducerTable = {
     load: state.maxContext > 0 ? number(p.after) / state.maxContext : 0,
   }),
   'iteration.started': (state) => ({ ...state, running: true, runOutcome: null }),
+  // Written in another window of this chat; the one that wrote it knows the id.
+  'session.user_message': (state, p) => {
+    const id = text(p.id);
+    if (!id || state.messages.some((message) => message.id === id)) return state;
+    const images = rows(p.images).map((image) => ({
+      data: text(image.data),
+      mediaType: text(image.mediaType),
+    }));
+    return {
+      ...state,
+      running: true,
+      runOutcome: null,
+      runFailure: '',
+      messages: [
+        ...state.messages.map((entry) => ({ ...entry, streaming: false })),
+        { id, role: 'user' as const, text: text(p.content), images },
+      ].slice(-MAX_MESSAGES),
+    };
+  },
   'session.run_state': (state, p) => ({
     ...state,
     running: p.isRunning === true,

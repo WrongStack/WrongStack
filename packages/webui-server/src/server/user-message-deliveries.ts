@@ -1,3 +1,5 @@
+import type { WSSessionUserMessage } from '@wrongstack/webui-protocol';
+
 /**
  * Which user messages this host has already taken, by the id the page gave
  * them.
@@ -53,6 +55,27 @@ export class UserMessageDeliveries {
     }
     return 'handled';
   }
+}
+
+/**
+ * Show a message to every page of the session; the one that wrote it is among
+ * them and knows it by the id. Without an id it could not, so nothing is sent.
+ */
+export function showToSession(
+  broadcast: ((message: WSSessionUserMessage) => void) | undefined,
+  sessionId: string,
+  { id, content, images }: { id?: unknown; content?: unknown; images?: unknown },
+): void {
+  if (typeof id !== 'string' || !id) return;
+  broadcast?.({
+    type: 'session.user_message',
+    payload: {
+      sessionId,
+      id,
+      content: typeof content === 'string' ? content : '',
+      ...(Array.isArray(images) ? { images } : {}),
+    },
+  });
 }
 
 export function messageAccepted(requestId: string, repeated = false) {

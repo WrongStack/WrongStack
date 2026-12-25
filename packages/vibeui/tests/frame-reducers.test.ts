@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_REDUCERS, frameReducer, mergeFrameReducers } from '../src/lib/reducers';
-import type { initialState } from '../src/lib/session';
+import { initialState, reduceFrame } from '../src/lib/session';
 
 describe('frame reducer table', () => {
   it('owns every per-frame-type case that used to live in the reduceFrame switch', () => {
@@ -36,6 +36,7 @@ describe('frame reducer table', () => {
         'session.damaged',
         'session.persistence',
         'session.run_state',
+        'session.user_message',
         'sessions.list',
         'sessions.status_update',
         'stats.get',
@@ -64,4 +65,23 @@ describe('frame reducer table', () => {
       expect(frameReducer(FRAME_REDUCERS, type)).toBeUndefined();
     expect(frameReducer(FRAME_REDUCERS, 'git.diff')).toBeTypeOf('function');
   });
+});
+
+it('shows what another window of the chat wrote, and its own message once', () => {
+  const frame = (id: string, content: string) => ({
+    type: 'session.user_message',
+    payload: { sessionId: 's1', id, content, images: [{ data: 'AAAA', mediaType: 'image/png' }] },
+  });
+  const own = {
+    ...initialState(),
+    id: 's1',
+    messages: [{ id: 'mine', role: 'user' as const, text: 'mine' }],
+  };
+  expect(reduceFrame(own, frame('mine', 'mine')).messages).toEqual(own.messages);
+  const next = reduceFrame(own, frame('other-window', 'look'));
+  expect(next.messages).toMatchObject([
+    { text: 'mine' },
+    { id: 'other-window', role: 'user', text: 'look', images: [{ data: 'AAAA' }] },
+  ]);
+  expect(next.running).toBe(true);
 });

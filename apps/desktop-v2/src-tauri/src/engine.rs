@@ -839,6 +839,9 @@ impl Engine {
                 log.write_all(&line)
             };
             let mut snapshots = SnapshotGate::default();
+            // Messages sent from here: the journal has them, so the engine's copy for the
+            // other surfaces (with all its images) is not written again.
+            let mut own_messages = HashSet::<String>::new();
             let result = (|| -> Result<()> {
                 let mut unflushed = false;
                 loop {
@@ -867,6 +870,9 @@ impl Engine {
                         }
                         snapshots.sent(&message);
                         if message["type"] == "user_message" {
+                            if let Some(id) = message["payload"]["id"].as_str() {
+                                own_messages.insert(id.into());
+                            }
                             record(&mut log,&json!({"type":"desktop.user_message","payload":message["payload"],"at":now()})).map_err(err)?;
                         }
                     }
@@ -876,6 +882,13 @@ impl Engine {
                             if is_live_frame(&message) {
                                 let mut frame = owner.live_frame.lock().map_err(err)?;
                                 *frame = (frame.0 + 1, message["payload"].clone());
+                                continue;
+                            }
+                            if message["type"] == "session.user_message"
+                                && message["payload"]["id"]
+                                    .as_str()
+                                    .is_some_and(|id| own_messages.remove(id))
+                            {
                                 continue;
                             }
                             if message["type"] == "session.start" {

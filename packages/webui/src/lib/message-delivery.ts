@@ -33,6 +33,16 @@ interface DeliveryConnection {
 /** One page has one connection, so one outbox. */
 const outbox = new MessageOutbox<Tracked>();
 
+/**
+ * The last messages this page wrote. The composer adds their bubbles itself,
+ * without the id, so the server's copy for the other windows is known by this.
+ */
+const written: string[] = [];
+
+export function wasWrittenHere(id: string): boolean {
+  return written.includes(id);
+}
+
 type TextReceiver = (sessionId: string, text: string, images: ImageAttachment[]) => void;
 const receivers = new Set<TextReceiver>();
 
@@ -95,6 +105,8 @@ function follow(id: string, sessionId: string, payload: Tracked): void {
  * into the offline queue, nothing changes.
  */
 export function trackDelivery(client: Capable, payload: MessagePayload): MessagePayload {
+  written.push(payload.id);
+  if (written.length > 200) written.shift();
   if (!payload.sessionId || !client.isConnected) return payload;
   if (!client.supportsCapability('session.user-dedupe')) return payload;
   const tracked = { ...payload, requestId: payload.id };

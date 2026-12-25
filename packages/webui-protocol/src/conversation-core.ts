@@ -87,6 +87,19 @@ export interface WSUserMessage {
     imageBase64?: string;
   };
 }
+/**
+ * A user message started its turn. Every page showing the session gets it, so a
+ * second window shows the question and not only the answer. The page that wrote
+ * it has it already and knows it by `id`.
+ */
+export interface WSSessionUserMessage {
+  type: 'session.user_message';
+  payload: SessionScopedPayload & {
+    id: string;
+    content: string;
+    images?: WSUserMessageImage[] | undefined;
+  };
+}
 export interface WSTextDelta {
   type: 'provider.text_delta';
   payload: SessionScopedPayload & {

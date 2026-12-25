@@ -9,7 +9,7 @@
  * the local drain on `run.result` never touches it.
  */
 import { toWireImages } from '@/components/ChatInput/image-attachments';
-import { trackQueuedPrompt } from '@/lib/message-delivery';
+import { trackQueuedPrompt, wasWrittenHere } from '@/lib/message-delivery';
 import { getWSClient } from '@/lib/ws-client';
 import { chatFor } from '@/lib/ws-client-utils';
 import { useConfigStore } from '@/stores';
@@ -18,6 +18,7 @@ import { setRemotePromptQueue } from '@/stores/chat-queue-helpers';
 import type { QueuedItem } from '@/stores/chat-store-types';
 import type { WSServerMessage } from '@/types';
 import type { WSQueueDrained, WSQueueState } from '@/types/prompt-queue';
+import type { WSSessionUserMessage } from '@/types/protocol-core';
 
 const CAPABILITY = 'session.prompt-queue';
 
@@ -86,13 +87,13 @@ function handleQueueState(msg: WSServerMessage): void {
   moveLocalQueueToServer(lane);
 }
 
-/** A queued prompt started its turn: it becomes the user's message in the transcript. */
-function handleQueueDrained(msg: WSServerMessage): void {
-  const lane = chatFor(msg);
-  if (!lane) return;
-  const { item } = (msg as WSQueueDrained).payload;
+type StartedItem = Omit<WSQueueDrained['payload']['item'], 'addedAt'>;
+
+/** A prompt started its turn: it becomes the user's message in the transcript. */
+function showStarted(lane: ChatLaneActions, item: StartedItem, id?: string): void {
   const images = item.images ?? [];
   lane.addMessage({
+    ...(id ? { id } : {}),
     role: 'user',
     content: item.text,
     ...(images.length > 0
@@ -114,7 +115,21 @@ function handleQueueDrained(msg: WSServerMessage): void {
   lane.setLoading(true);
 }
 
+function handleQueueDrained(msg: WSServerMessage): void {
+  const lane = chatFor(msg);
+  if (lane) showStarted(lane, (msg as WSQueueDrained).payload.item);
+}
+
+/** Written in another window of the same chat. */
+function handleUserMessage(msg: WSServerMessage): void {
+  const lane = chatFor(msg);
+  const { id, content, images } = (msg as WSSessionUserMessage).payload;
+  if (!lane || wasWrittenHere(id) || lane.messages.some((message) => message.id === id)) return;
+  showStarted(lane, { id, text: content, ...(images ? { images } : {}) }, id);
+}
+
 export const promptQueueHandlerMap = {
   'queue.state': handleQueueState,
   'queue.drained': handleQueueDrained,
+  'session.user_message': handleUserMessage,
 } satisfies Partial<Record<WSServerMessage['type'], (msg: WSServerMessage) => void>>;

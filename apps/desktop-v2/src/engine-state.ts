@@ -417,7 +417,7 @@ function reduceFrame(state: EngineState, event: EngineEvent): EngineState {
     if (typeof p['note'] === 'string' && !state.messages.some((m) => m.id === id))
       next.messages = [...state.messages, { id, role: 'user', text: p['note'] }];
   }
-  if (event.type === 'desktop.user_message') {
+  if (event.type === 'desktop.user_message' || event.type === 'session.user_message') {
     const id = String(p['id']);
     if (typeof p['requestId'] === 'string') {
       next.pendingUserMessages = {

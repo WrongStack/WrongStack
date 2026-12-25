@@ -23,7 +23,11 @@ import {
 import { STANDALONE_JOURNAL_ORIGIN } from './standalone-prompt-journal.js';
 import type { WSClientMessage } from './types.js';
 import { handleUserBtw } from './user-btw-handler.js';
-import { messageAccepted, UserMessageDeliveries } from './user-message-deliveries.js';
+import {
+  messageAccepted,
+  showToSession,
+  UserMessageDeliveries,
+} from './user-message-deliveries.js';
 import { errMessage, withRequestId } from './ws-utils.js';
 
 type OutboundMessage = { type: string; payload: unknown };
@@ -635,6 +639,7 @@ export function createConversationOperations(
           onSettled: (started) => {
             release?.();
             settle?.(started);
+            if (started) showToSession(ctx.broadcast, originSessionId, payload);
             if (started && requestId) ctx.send(ws, messageAccepted(requestId));
           },
         });

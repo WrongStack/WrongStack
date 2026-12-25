@@ -109,6 +109,61 @@ describe('createConversationOperations', () => {
     });
   });
 
+  it('shows a message that started its turn to every window of the session, before the answer', async () => {
+    const order: Array<{ to: string; type: string; payload: unknown }> = [];
+    let busy = false;
+    const routes = createConversationOperations({
+      getAgent: () =>
+        ({
+          run: async () => {
+            order.push({ to: 'run', type: 'run', payload: null });
+            return { status: 'completed', iterations: 1, finalText: 'answer' };
+          },
+          ctx: {
+            provider: { id: 'p', capabilities: { vision: true } },
+            model: 'm',
+            messages: [],
+            meta: {},
+          },
+          tools: { list: () => [] },
+        }) as never,
+      getSessionId: () => 's1',
+      runControl: {
+        begin: () => (busy ? undefined : new AbortController()),
+        end: vi.fn(),
+        abort: vi.fn(),
+      },
+      pendingConfirms: new Map(),
+      submitUserInput: vi.fn(),
+      send: (_ws, message) => order.push({ to: 'writer', ...message }),
+      broadcast: (message) => order.push({ to: 'session', ...message }),
+      notifyAbort: vi.fn(),
+    });
+    const write = (payload: Record<string, unknown>) =>
+      routes.userMessage(ws, { type: 'user_message', payload } as never);
+    const shown = () => order.filter((message) => message.type === 'session.user_message');
+
+    await write({ id: 'm1', requestId: 'm1', content: 'question' });
+    expect(order.slice(0, 2)).toEqual([
+      {
+        to: 'session',
+        type: 'session.user_message',
+        payload: { sessionId: 's1', id: 'm1', content: 'question' },
+      },
+      expect.objectContaining({ to: 'writer', type: 'key.operation_result' }),
+    ]);
+    expect(order[2]?.type).toBe('run');
+
+    // A repeat after a reconnect is not a second message, and a refused one is none.
+    await write({ id: 'm1', requestId: 'm1', content: 'question' });
+    busy = true;
+    await write({ id: 'm2', requestId: 'm2', content: 'refused' });
+    busy = false;
+    // Without an id the page that wrote it would show it twice.
+    await write({ content: 'old client' });
+    expect(shown()).toHaveLength(1);
+  });
+
   it('applies a fresh boundary before running while preserving the session id', async () => {
     const sent: Array<{ type: string; payload: unknown }> = [];
     const controller = new AbortController();

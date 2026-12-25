@@ -134,6 +134,7 @@ export type {
   WSSessionSubscribe,
   WSSessionsList,
   WSSessionsListRequest,
+  WSSessionUserMessage,
   WSTextDelta,
   WSThinkingDelta,
   WSToolConfirmNeeded,

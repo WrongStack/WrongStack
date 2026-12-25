@@ -23,6 +23,19 @@ describe('native agent session projection', () => {
     expect(state.running).toBe(true);
     expect(state.approvals).toHaveLength(1);
   });
+  it('shows what another surface of the conversation wrote, and its own message once', () => {
+    const own = reduceEngine(started(), {
+      type: 'desktop.user_message',
+      payload: { sessionId: 'core-a', id: 'mine', content: 'mine' },
+    });
+    const copy = (id: string) => ({
+      type: 'session.user_message',
+      payload: { sessionId: 'core-a', id, content: id },
+    });
+    const next = reduceEngine(reduceEngine(own, copy('mine')), copy('other-window'));
+    expect(next.messages.map((message) => message.text)).toEqual(['mine', 'other-window']);
+    expect(next.running).toBe(true);
+  });
   it('keeps shared policy and session preferences when the server splits their updates', () => {
     const shared = reduceEngine(started(), {
       type: 'prefs.updated',

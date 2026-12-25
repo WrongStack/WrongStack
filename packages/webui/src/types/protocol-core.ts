@@ -15,6 +15,7 @@ export type {
   WSSessionFramesResumed,
   WSSessionRunState,
   WSSessionStart,
+  WSSessionUserMessage,
   WSTextDelta,
   WSThinkingDelta,
   WSToolExecuted,

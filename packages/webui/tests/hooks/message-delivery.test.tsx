@@ -141,6 +141,33 @@ describe('a WebUI message whose connection dies', () => {
     expect(returned).toEqual([]);
   });
 
+  it('shows what another window of the chat wrote, and its own message once', async () => {
+    await open('a');
+    page.chatLane('s1').setMessages([]);
+    const users = () => page.chatLane('s1').messages.filter((m) => m.role === 'user');
+    // The composer adds its bubble without the id of the request.
+    const own = page.getWSClient().sendMessage('mine', undefined, false, 's1');
+    page.chatLane('s1').addMessage({ role: 'user', content: 'mine' });
+    receive('session.user_message', { sessionId: 's1', id: own, content: 'mine' });
+    confirm(own);
+    expect(users().map((m) => m.content)).toEqual(['mine']);
+
+    page.chatLane('s1').setLoading(false);
+    const other = {
+      sessionId: 's1',
+      id: 'other-window',
+      content: 'look',
+      images: [{ data: 'AAAA', mediaType: 'image/png', name: 'shot.png' }],
+    };
+    receive('session.user_message', other);
+    receive('session.user_message', other);
+    expect(users().map((m) => m.content)).toEqual(['mine', 'look']);
+    expect(users()[1]?.attachments).toMatchObject([
+      { name: 'shot.png', dataUrl: 'data:image/png;base64,AAAA' },
+    ]);
+    expect(page.chatLane('s1').isLoading).toBe(true);
+  });
+
   it('goes back to the input when the server was restarted meanwhile', async () => {
     await open('a');
     const id = write('do it');

@@ -65,7 +65,9 @@ describe('surface protocol contract', () => {
     //      loom.trigger.arm|disarm, loom.serve.start|stop, loom.run.skip (Loom editor and library).
     // +3: loom.chat.list|start|approve (a conversation's own Loom runs, answerable from chat).
     // +1: skills.checkUpdates (read-only check separate from skills.update).
-    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(363);
+    // +2: sdd.board.accept_task / sdd.board.send_back_task (a person answers a task in review).
+    // +2: goal.review / goal.merge (what a finished Goal changed, and taking it over).
+    expect(new Set(CLIENT_MESSAGE_TYPES).size).toBe(367);
     expect(CLIENT_MESSAGE_TYPES).toContain('skills.checkUpdates');
     expect(CLIENT_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['agent_watch.list', 'agent_watch.stop']),
@@ -122,7 +124,9 @@ describe('surface protocol contract', () => {
     // +1: loom.chat.state (a conversation's own Loom runs and approvals).
     // +2: MCP activity and catalog invalidation are independent of connection state.
     // +1: session.persistence (session-scoped save failures and recovery).
-    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(359);
+    // +3: sdd.board.review_result, goal.reviewed / goal.merged (their replies).
+    // +1: session.user_message (a message written in another window of the chat).
+    expect(new Set(SERVER_MESSAGE_TYPES).size).toBe(363);
     expect(SERVER_MESSAGE_TYPES).toContain('session.persistence');
     expect(SERVER_MESSAGE_TYPES).toEqual(
       expect.arrayContaining(['mcp.activity', 'mcp.catalog.changed']),

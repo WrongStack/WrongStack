@@ -73,6 +73,7 @@ import type {
   WSSessionResumeProgress,
   WSSessionRunState,
   WSSessionStart,
+  WSSessionUserMessage,
   WSTextDelta,
   WSThinkingDelta,
   WSToolExecuted,
@@ -256,6 +257,7 @@ export type WSServerMessage =
     }
   | WSQueueState
   | WSQueueDrained
+  | WSSessionUserMessage
   | WSSessionStart
   | WSSessionEnd
   // Code Assist ("Ask AI"). Deliberately NOT session-scoped: these belong to

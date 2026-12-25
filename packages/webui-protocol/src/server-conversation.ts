@@ -60,6 +60,7 @@ export const SERVER_CONVERSATION_MESSAGE_TYPES = [
   'session.run_state',
   'session.start',
   'session.stats',
+  'session.user_message',
   'sessions.list',
   'sessions.status_update',
   'stats.get',
