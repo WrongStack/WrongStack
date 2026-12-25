@@ -96,13 +96,14 @@ describe('verifyGoalCheckout — final check with tests', () => {
   it(
     'reports tests that did not finish as not run, and stops them',
     async () => {
-      vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '4000');
+      // Long enough for npm to start on a busy machine.
+      vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '8000');
       await jsProject(
         "const fs = require('node:fs'); setInterval(() => fs.appendFileSync('beat', '.'), 50);",
       );
       const verdict = await final();
       expect(verdict).toMatchObject({ ok: true, skipped: true, tests: 'not_run' });
-      expect(verdict.note).toContain('did not finish within 4 s');
+      expect(verdict.note).toContain('did not finish within 8 s');
       expect(verdict.note).toContain('WRONGSTACK_GOAL_TEST_CMD');
       const size = async () => (await fs.stat(path.join(dir, 'beat'))).size;
       const before = await size();

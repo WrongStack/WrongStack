@@ -342,6 +342,11 @@
       "fingerprint": "ce77eb6e6cf8860f"
     },
     {
+      "file": "packages/goal/tests/checkout-verifier.test.ts",
+      "kind": "runIf",
+      "fingerprint": "247a71166b64a55d"
+    },
+    {
       "file": "packages/goal/tests/project-verifier-timeout.test.ts",
       "kind": "skipIf",
       "fingerprint": "2f2518778f9e6ff8"
@@ -630,6 +635,11 @@
       "file": "packages/sage/tests/wrongmemory-worktree.integration.test.ts",
       "kind": "skipIf",
       "fingerprint": "b11e85f7b762b24b"
+    },
+    {
+      "file": "packages/sdd/tests/task-changes.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "025a0e2fa2102436"
     },
     {
       "file": "packages/sdd/tests/verify-task.test.ts",

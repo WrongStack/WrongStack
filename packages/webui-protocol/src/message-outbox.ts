@@ -45,10 +45,8 @@ export class MessageOutbox<Payload> {
 
   sent(message: OutboxMessage<Payload>): void {
     this.waiting.set(message.id, message);
-    if (this.waiting.size > MAX_WAITING) {
-      const oldest = this.waiting.keys().next().value;
-      if (oldest !== undefined) this.waiting.delete(oldest);
-    }
+    // A Map keeps the order of insertion, so the first extra ones are the oldest.
+    for (const id of [...this.waiting.keys()].slice(0, -MAX_WAITING)) this.waiting.delete(id);
   }
 
   isWaiting(id: string): boolean {

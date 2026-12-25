@@ -64,10 +64,29 @@ describe('MessageOutbox', () => {
     expect(['m1', 'm2', 'm3'].map((id) => outbox.isWaiting(id))).toEqual([false, false, true]);
   });
 
+  it('waits for the 50 newest messages, and not for one it is told to forget', () => {
+    const outbox = connected();
+    for (let n = 1; n <= 51; n++) outbox.sent(message(`m${n}`));
+    outbox.forget('m51');
+    expect(['m1', 'm2', 'm50', 'm51'].map((id) => outbox.isWaiting(id))).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('reports no answer for a message it does not know', () => {
+    const reply = { type: 'error', payload: { requestId: 'elsewhere' } };
+    expect(connected().receive(reply).answered).toBeNull();
+  });
+
   it('knows a plain confirmation from other results', () => {
     const result = (payload: object) => ({ type: 'key.operation_result', payload });
     expect(isMessageConfirmation(result({ success: true, phase: 'user_message' }))).toBe(true);
     expect(isMessageConfirmation(result({ success: false, phase: 'user_message' }))).toBe(false);
     expect(isMessageConfirmation(result({ success: true }))).toBe(false);
+    expect(isMessageConfirmation({ type: 'key.operation_result', payload: null })).toBe(false);
+    expect(isMessageConfirmation({ type: 'error' })).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.24 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.25 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.25',
+    date: '2026-12-26',
+    tagline: 'Finished work you can trust and take over',
+    latest: true,
+    highlights: [
+      'Reviewers of SDD tasks read the files that really changed, and the final check of a Goal runs your tests',
+      'Review and merge a finished Goal in the terminal, the WebUI or Desktop, or publish it with /goal pr',
+      'SDD tasks and Goals no longer fall back to your folder when Git cannot create a worktree',
+      'WebUI and VibeUI notice a dead connection and send your last message again, once',
+      'The browser and fetch of an agent can no longer open WebUI, VibeUI or HQ over HTTP',
+    ],
+  },
+  {
     version: '1.8.24',
     date: '2026-12-24',
     tagline: 'Longer runs, safer GitHub automation and fewer false failures',
-    latest: true,
     highlights: [
       'Only people with access to a repository start GitHub automation runs, unless you allow everyone',
       'Codex models may think for four minutes, and connections are replaced before their 60-minute limit',
