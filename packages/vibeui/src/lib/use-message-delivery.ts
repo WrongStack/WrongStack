@@ -122,6 +122,13 @@ export function useMessageDelivery(options: {
             ...state,
             messages: state.messages.filter((message) => message.id !== answered.id),
           }));
+        } else if (answered && p.queued === true) {
+          // Another turn was running: it waits in the shared queue, which shows it.
+          update((state) => ({
+            ...state,
+            notice: [UNCONFIRMED, RESENDING].includes(state.notice) ? '' : state.notice,
+            messages: state.messages.filter((message) => message.id !== answered.id),
+          }));
         } else if (answered) {
           update((state) => ({
             ...state,

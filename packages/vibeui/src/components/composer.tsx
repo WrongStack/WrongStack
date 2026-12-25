@@ -27,6 +27,7 @@ import { usePanelRequests } from '../lib/use-panel-requests';
 import type { SessionController } from '../lib/use-session';
 import { useSkillPicker } from '../lib/use-skill-picker';
 import { PromptRefiner } from './prompt-refiner';
+import { SharedQueue } from './shared-queue';
 
 function fitDraft(element: HTMLTextAreaElement) {
   const maximum = Math.min(230, Math.max(100, window.innerHeight * 0.28));
@@ -275,6 +276,7 @@ export function Composer({
   };
   return (
     <div className="composer-area">
+      <SharedQueue controller={controller} />
       {queue.length > 0 && (
         <section className="message-queue" aria-label="Queued messages">
           <header className="queue-heading">

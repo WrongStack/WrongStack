@@ -456,7 +456,7 @@ function reduceFrame(state: EngineState, event: EngineEvent): EngineState {
     const pending = state.pendingUserMessages[p['requestId']]!;
     next.pendingUserMessages = { ...state.pendingUserMessages };
     delete next.pendingUserMessages[p['requestId']];
-    if (event.type !== 'error' && p['success'] === true) {
+    if (event.type !== 'error' && p['success'] === true && p['queued'] !== true) {
       if (!state.messages.some((message) => message.id === pending.id))
         next.messages = [...state.messages, pending];
       next.running = true;

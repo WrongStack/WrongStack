@@ -9,7 +9,7 @@
  * the local drain on `run.result` never touches it.
  */
 import { toWireImages } from '@/components/ChatInput/image-attachments';
-import { trackQueuedPrompt, wasWrittenHere } from '@/lib/message-delivery';
+import { takeBubbleBack, trackQueuedPrompt, wasWrittenHere } from '@/lib/message-delivery';
 import { getWSClient } from '@/lib/ws-client';
 import { chatFor } from '@/lib/ws-client-utils';
 import { useConfigStore } from '@/stores';
@@ -117,7 +117,10 @@ function showStarted(lane: ChatLaneActions, item: StartedItem, id?: string): voi
 
 function handleQueueDrained(msg: WSServerMessage): void {
   const lane = chatFor(msg);
-  if (lane) showStarted(lane, (msg as WSQueueDrained).payload.item);
+  if (!lane) return;
+  const { item } = (msg as WSQueueDrained).payload;
+  if (item.requestId) takeBubbleBack(lane.sessionId, item.requestId);
+  showStarted(lane, item);
 }
 
 /** Written in another window of the same chat. */

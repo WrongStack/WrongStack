@@ -75,6 +75,8 @@ export interface SessionState {
   running: boolean;
   messages: ChatEntry[];
   tools: ToolEntry[];
+  /** Prompts waiting on the server, from any window; this page's own queue is separate. */
+  sharedQueue: { id: string; text: string; imageCount: number }[];
   sessions: { id: string; title: string; startedAt: string }[];
   models: Record<string, { id: string; name: string; contextWindow: number }[]>;
   providers: { id: string; name: string; configured: boolean; family: string; baseUrl: string }[];
@@ -135,6 +137,7 @@ export const initialState = (): SessionState => ({
   runOutcome: null,
   messages: [],
   tools: [],
+  sharedQueue: [],
   sessions: [],
   models: {},
   providers: [],

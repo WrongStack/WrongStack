@@ -33,6 +33,8 @@ describe('frame reducer table', () => {
         'provider.model_switched',
         'provider.models',
         'provider.retry',
+        'queue.drained',
+        'queue.state',
         'session.damaged',
         'session.persistence',
         'session.run_state',
@@ -95,4 +97,26 @@ it('keeps the notice when a reconnect opens the conversation again, but shows a 
     }).notice;
   expect(answer(true, 'Session is already active')).toBe(state.notice);
   expect(answer(false, 'Session not found')).toBe('Session not found');
+});
+
+it('shows the shared queue, and a prompt of it when its turn starts', () => {
+  const at = (state: ReturnType<typeof initialState>, type: string, payload: object) =>
+    reduceFrame(state, { type, payload: { sessionId: 's1', ...payload } });
+  const waiting = at({ ...initialState(), id: 's1' }, 'queue.state', {
+    items: [{ id: 'q1', text: 'next', addedAt: 1, imageCount: 0 }],
+  });
+  expect(waiting.sharedQueue).toEqual([{ id: 'q1', text: 'next', imageCount: 0 }]);
+  // Sent from here as m1 while a run was in the way: its bubble moves below the answer.
+  const written = {
+    ...waiting,
+    messages: [
+      { id: 'm1', role: 'user' as const, text: 'next' },
+      { id: 'a1', role: 'assistant' as const, text: 'answer' },
+    ],
+  };
+  const drained = { item: { id: 'q1', text: 'next', addedAt: 1, requestId: 'm1' } };
+  const started = at(at(written, 'queue.drained', drained), 'queue.state', { items: [] });
+  expect(started.messages.map((message) => message.text)).toEqual(['answer', 'next']);
+  expect(at(started, 'queue.drained', drained).messages).toHaveLength(2);
+  expect(started).toMatchObject({ running: true, sharedQueue: [] });
 });

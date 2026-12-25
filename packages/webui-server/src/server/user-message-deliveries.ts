@@ -78,7 +78,11 @@ export function showToSession(
   });
 }
 
-export function messageAccepted(requestId: string, repeated = false) {
+export function messageAccepted(
+  requestId: string,
+  /** `queued`: it waits in the prompt queue and is shown again when its turn starts. */
+  how: { repeated?: true; queued?: true } = {},
+) {
   return {
     type: 'key.operation_result',
     payload: {
@@ -86,7 +90,7 @@ export function messageAccepted(requestId: string, repeated = false) {
       phase: 'user_message',
       requestId,
       message: 'Message accepted by the engine.',
-      ...(repeated ? { repeated } : {}),
+      ...how,
     },
   };
 }

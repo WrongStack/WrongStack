@@ -4,6 +4,34 @@ import type { FrameReducer, FrameReducerTable } from './types';
 
 const clampRatio = (value: unknown) => Math.max(0, Math.min(1, number(value)));
 
+/** A message of the user started its turn; nothing when it is on screen already. */
+function showMessage(
+  state: SessionState,
+  id: string,
+  content: unknown,
+  images: unknown,
+): SessionState {
+  if (!id || state.messages.some((message) => message.id === id)) return state;
+  return {
+    ...state,
+    running: true,
+    runOutcome: null,
+    runFailure: '',
+    messages: [
+      ...state.messages.map((entry) => ({ ...entry, streaming: false })),
+      {
+        id,
+        role: 'user' as const,
+        text: text(content),
+        images: rows(images).map((image) => ({
+          data: text(image.data),
+          mediaType: text(image.mediaType) || 'image/png',
+        })),
+      },
+    ].slice(-MAX_MESSAGES),
+  };
+}
+
 const stats: FrameReducer = (state, p) => {
   const usage = record(p.usage);
   const next: SessionState = {
@@ -56,24 +84,29 @@ export const runtimeReducers: FrameReducerTable = {
   }),
   'iteration.started': (state) => ({ ...state, running: true, runOutcome: null }),
   // Written in another window of this chat; the one that wrote it knows the id.
-  'session.user_message': (state, p) => {
-    const id = text(p.id);
-    if (!id || state.messages.some((message) => message.id === id)) return state;
-    const images = rows(p.images).map((image) => ({
-      data: text(image.data),
-      mediaType: text(image.mediaType),
-    }));
-    return {
-      ...state,
-      running: true,
-      runOutcome: null,
-      runFailure: '',
-      messages: [
-        ...state.messages.map((entry) => ({ ...entry, streaming: false })),
-        { id, role: 'user' as const, text: text(p.content), images },
-      ].slice(-MAX_MESSAGES),
-    };
+  'session.user_message': (state, p) => showMessage(state, text(p.id), p.content, p.images),
+  // A prompt of the shared queue starts its turn. One that was sent from here and
+  // met a running turn has a bubble already, above the answer it waited for.
+  'queue.drained': (state, p) => {
+    const item = record(p.item);
+    const sentAs = text(item.requestId);
+    return showMessage(
+      sentAs
+        ? { ...state, messages: state.messages.filter((message) => message.id !== sentAs) }
+        : state,
+      text(item.id) && `queue:${text(item.id)}`,
+      item.text,
+      item.images,
+    );
   },
+  'queue.state': (state, p) => ({
+    ...state,
+    sharedQueue: rows(p.items).map((item) => ({
+      id: text(item.id),
+      text: text(item.text),
+      imageCount: number(item.imageCount),
+    })),
+  }),
   'session.run_state': (state, p) => ({
     ...state,
     running: p.isRunning === true,

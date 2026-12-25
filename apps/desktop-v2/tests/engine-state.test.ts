@@ -36,6 +36,23 @@ describe('native agent session projection', () => {
     expect(next.messages.map((message) => message.text)).toEqual(['mine', 'other-window']);
     expect(next.running).toBe(true);
   });
+  it('shows a message that waits for a running turn when its own turn starts', () => {
+    const payload = { sessionId: 'core-a', requestId: 'm1' };
+    const sent = reduceEngine(started(), {
+      type: 'desktop.user_message',
+      payload: { ...payload, id: 'm1', content: 'next' },
+    });
+    const queued = reduceEngine(sent, {
+      type: 'key.operation_result',
+      payload: { ...payload, phase: 'user_message', success: true, queued: true },
+    });
+    expect(queued.messages).toEqual([]);
+    const next = reduceEngine(queued, {
+      type: 'queue.drained',
+      payload: { ...payload, item: { id: 'q1', text: 'next', addedAt: 1, requestId: 'm1' } },
+    });
+    expect(next.messages.map((message) => message.text)).toEqual(['next']);
+  });
   it('keeps shared policy and session preferences when the server splits their updates', () => {
     const shared = reduceEngine(started(), {
       type: 'prefs.updated',

@@ -23,12 +23,9 @@ import {
 import { STANDALONE_JOURNAL_ORIGIN } from './standalone-prompt-journal.js';
 import type { WSClientMessage } from './types.js';
 import { handleUserBtw } from './user-btw-handler.js';
-import {
-  messageAccepted,
-  showToSession,
-  UserMessageDeliveries,
-} from './user-message-deliveries.js';
-import { errMessage, withRequestId } from './ws-utils.js';
+import { UserMessageDeliveries } from './user-message-deliveries.js';
+import { createUserMessageRoute } from './user-message-route.js';
+import { errMessage } from './ws-utils.js';
 
 type OutboundMessage = { type: string; payload: unknown };
 
@@ -192,7 +189,6 @@ export function createConversationOperations(
     return false;
   };
 
-  const deliveries = new UserMessageDeliveries();
   const queueDeliveries = new UserMessageDeliveries();
   /** Sessions whose turn holds the run lock right now (turns started here). */
   const activeTurns = new Set<string>();
@@ -212,6 +208,8 @@ export function createConversationOperations(
     origin: ConversationTurnOrigin;
     /** Setup finished: the lock was claimed and the run starts (`true`), or not (`false`). */
     onSettled?: ((started: boolean) => void) | undefined;
+    /** Another turn started here holds the lock. `true` when the message waits for its end. */
+    onBusy?: (() => Promise<boolean>) | undefined;
     /** A runtime loop's run options (runtime turns only). */
     runOptions?: RuntimeTurnOptions | undefined;
     /** The finished run's result, before `run.result` goes out. */
@@ -257,11 +255,16 @@ export function createConversationOperations(
     // Set when the turn was refused for a reason that already answered the
     // client, so the generic "already processing" reply below stays quiet.
     let refusedWithReason = false;
+    // The run in the way is one of ours, so its end drains the queue.
+    let endsHere = false;
     let unlinkSignal: (() => void) | undefined;
     try {
       const prepared = await gate(async () => {
         const claimed = ctx.runControl.begin(ws, originSessionId);
-        if (!claimed) return null;
+        if (!claimed) {
+          endsHere = activeTurns.has(originSessionId);
+          return null;
+        }
         controller = claimed;
         activeTurns.add(originSessionId);
         const agent = ctx.getAgent(originSessionId);
@@ -309,6 +312,7 @@ export function createConversationOperations(
         return { agent, input, signal: claimed.signal };
       });
       if (!prepared) {
+        if (endsHere && turn.onBusy && (await turn.onBusy())) return;
         settle(false);
         if (refusedWithReason) return;
         // A runtime turn that lost the lock to a user turn is not an error
@@ -614,40 +618,13 @@ export function createConversationOperations(
         }),
       });
     },
-    userMessage: async (ws, msg) => {
-      const requestId = withRequestId(msg.payload, {}).requestId;
-      if (requestId)
-        ws = correlatedReply(ws, msg.payload, ['error', 'key.operation_result']).socket;
-      if (!ensureCurrentSession(ws, msg, 'user_message')) return;
-      const payload = (msg.payload ?? {}) as TurnPayload;
-      const originSessionId = requestedSessionId(msg) ?? ctx.getSessionId();
-      const start = async (settle?: (started: boolean) => void): Promise<void> => {
-        // Counted as pending user input until the turn claimed (or was refused)
-        // its run lock, so an auto-wake cannot slip in between a submit and its
-        // run while setup waits on the transition gate.
-        let release: (() => void) | undefined;
-        try {
-          release = ctx.onUserMessage?.(originSessionId);
-        } catch {
-          release = undefined;
-        }
-        await runTurn({
-          ws,
-          originSessionId,
-          payload,
-          origin: 'user',
-          onSettled: (started) => {
-            release?.();
-            settle?.(started);
-            if (started) showToSession(ctx.broadcast, originSessionId, payload);
-            if (started && requestId) ctx.send(ws, messageAccepted(requestId));
-          },
-        });
-      };
-      if (!requestId) return start();
-      if ((await deliveries.once(originSessionId, requestId, start)) === 'repeated')
-        ctx.send(ws, messageAccepted(requestId, true));
-    },
+    userMessage: createUserMessageRoute({
+      ctx,
+      accepts: ensureCurrentSession,
+      sessionOf: (msg) => requestedSessionId(msg) ?? ctx.getSessionId(),
+      runTurn: (turn) => runTurn({ ...turn, origin: 'user' }),
+      queue: promptQueue,
+    }),
     abort: (ws, msg) => {
       if (!ensureCurrentSession(ws, msg, 'abort')) return;
       const sessionId = requestedSessionId(msg) ?? ctx.getSessionId();

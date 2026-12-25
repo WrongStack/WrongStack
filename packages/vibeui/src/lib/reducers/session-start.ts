@@ -17,6 +17,7 @@ import { replayAgentSessions } from './agents';
 
 /** Session-scoped fields cleared when the browser lands on a different (or reset) session. */
 const sessionReset = (): Partial<SessionState> => ({
+  sharedQueue: [],
   todos: [],
   plan: [],
   tasks: [],

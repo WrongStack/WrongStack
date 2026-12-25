@@ -42,6 +42,8 @@ export interface WSQueueDrained {
       id: string;
       text: string;
       addedAt: number;
+      /** The `user_message` it was written as, when a run was in its way. */
+      requestId?: string | undefined;
       images?: Array<{ data: string; mediaType?: string | undefined; name?: string | undefined }>;
     };
   };

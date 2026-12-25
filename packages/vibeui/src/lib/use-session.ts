@@ -269,8 +269,8 @@ export function useSession() {
           setSessionTransition('');
         }
         requestModels(current.current.provider);
-        send('prefs.get', { sessionId: current.current.id });
-        send('modes.list', { sessionId: current.current.id });
+        for (const type of ['prefs.get', 'modes.list', 'queue.get'])
+          send(type, { sessionId: current.current.id });
         send('session.subscribe', { sessionIds: [current.current.id] });
         send('sessions.list', { sessionId: current.current.id, limit: 30 });
         refreshWorkspace();

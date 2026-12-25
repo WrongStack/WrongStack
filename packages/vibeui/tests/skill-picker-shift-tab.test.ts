@@ -3,6 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Composer } from '../src/components/composer';
+import { initialState } from '../src/lib/session';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -13,7 +14,7 @@ let host: HTMLDivElement;
 let root: Root;
 
 const controller = {
-  state: { id: 's1', model: 'm', running: false, prefs: {} },
+  state: { ...initialState(), id: 's1', model: 'm' },
   connection: 'open',
   ready: true,
   modelPending: false,

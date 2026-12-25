@@ -34,13 +34,30 @@ interface DeliveryConnection {
 const outbox = new MessageOutbox<Tracked>();
 
 /**
- * The last messages this page wrote. The composer adds their bubbles itself,
- * without the id, so the server's copy for the other windows is known by this.
+ * The last messages this page wrote, by id, with their text. The composer adds
+ * their bubbles itself, without the id, so the server's copy for the other
+ * windows is known by this.
  */
-const written: string[] = [];
+const written = new Map<string, string>();
 
 export function wasWrittenHere(id: string): boolean {
-  return written.includes(id);
+  return written.has(id);
+}
+
+/** It waits for the running turn instead: `queue.drained` shows it where it belongs. */
+export function takeBubbleBack(sessionId: string, id: string): void {
+  const text = written.get(id);
+  if (text === undefined || !hasLane(sessionId)) return;
+  written.delete(id);
+  const lane = chatLane(sessionId);
+  const own =
+    lane.messages.find((m) => m.id === id) ??
+    lane.messages.findLast((m) => m.role === 'user' && m.content === text);
+  if (own)
+    lane.setMessages(
+      lane.messages.filter((m) => m !== own),
+      { preserveLiveStream: true },
+    );
 }
 
 type TextReceiver = (sessionId: string, text: string, images: ImageAttachment[]) => void;
@@ -105,8 +122,9 @@ function follow(id: string, sessionId: string, payload: Tracked): void {
  * into the offline queue, nothing changes.
  */
 export function trackDelivery(client: Capable, payload: MessagePayload): MessagePayload {
-  written.push(payload.id);
-  if (written.length > 200) written.shift();
+  written.set(payload.id, payload.content);
+  const oldest = written.size > 200 ? written.keys().next().value : undefined;
+  if (oldest !== undefined) written.delete(oldest);
   if (!payload.sessionId || !client.isConnected) return payload;
   if (!client.supportsCapability('session.user-dedupe')) return payload;
   const tracked = { ...payload, requestId: payload.id };
@@ -156,6 +174,8 @@ export function installMessageDelivery(ws: DeliveryConnection): () => void {
     } else if (frame.type === 'mailbox.sent' && answered && !frame.payload.success) {
       giveBack(answered);
       toast.error(frame.payload.error ?? i18n.t('chat:input.messageReturned'));
+    } else if (answered && frame.type === 'key.operation_result' && frame.payload.queued) {
+      takeBubbleBack(answered.sessionId, answered.id);
     } else if (answered) {
       const bubble = bubbleOf(answered);
       const refused = frame.type === 'error' && frame.payload.phase === 'user_message';

@@ -401,6 +401,8 @@ export interface WSKeyOperationResult {
     message: string;
     /** Correlates an acknowledged operation with its submitting form. */
     requestId?: string | undefined;
+    /** A `user_message` that met a running turn: it waits in the prompt queue. */
+    queued?: boolean | undefined;
     /**
      * The tab whose request this answers.
      *

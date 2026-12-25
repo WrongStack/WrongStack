@@ -168,6 +168,28 @@ describe('a WebUI message whose connection dies', () => {
     expect(page.chatLane('s1').isLoading).toBe(true);
   });
 
+  it.each(['with', 'without'])(
+    'moves below the answer it had to wait for, %s the confirmation',
+    async (confirmed) => {
+      await open('a');
+      page.chatLane('s1').setMessages([]);
+      const id = page.getWSClient().sendMessage('next', undefined, false, 's1');
+      page.chatLane('s1').addMessage({ role: 'user', content: 'next' });
+      if (confirmed === 'with') {
+        confirm(id, { queued: true });
+        expect(page.chatLane('s1').messages).toEqual([]);
+      }
+      page.chatLane('s1').addMessage({ role: 'assistant', content: 'answer' });
+      receive('queue.drained', {
+        sessionId: 's1',
+        item: { id: 'q1', text: 'next', addedAt: 1, requestId: id },
+      });
+      confirm(id, { queued: true });
+      expect(page.chatLane('s1').messages.map((m) => m.content)).toEqual(['answer', 'next']);
+      expect(returned).toEqual([]);
+    },
+  );
+
   it('goes back to the input when the server was restarted meanwhile', async () => {
     await open('a');
     const id = write('do it');

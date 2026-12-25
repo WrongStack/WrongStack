@@ -44,6 +44,8 @@ export interface QueuedPrompt {
   shouldRefine?: boolean | undefined;
   /** Set by the TUI: the text before refinement, for the prompt journal. */
   journalRaw?: string | undefined;
+  /** The `user_message` it was sent as; its page takes the bubble back by this. Not stored. */
+  requestId?: string | undefined;
 }
 
 /** What a page renders: the prompt without its image bytes. */
@@ -84,6 +86,7 @@ export interface SessionPromptQueue {
       text: string;
       images?: IncomingImagePayload[];
       journalRaw?: string;
+      requestId?: string;
       /** Place the prompt ahead of the queued ones (a steer), instead of after them. */
       front?: boolean;
     },
@@ -163,6 +166,7 @@ function drainedView(item: QueuedPrompt) {
     id: item.id,
     text: item.text,
     addedAt: item.addedAt,
+    ...(item.requestId ? { requestId: item.requestId } : {}),
     ...(images.length > 0 ? { images } : {}),
   };
 }
@@ -453,6 +457,7 @@ export function createSessionPromptQueue(deps: SessionPromptQueueDeps): SessionP
         ...(typeof prompt.journalRaw === 'string' && prompt.journalRaw !== text
           ? { journalRaw: prompt.journalRaw }
           : {}),
+        ...(prompt.requestId ? { requestId: prompt.requestId } : {}),
       };
       // Another add can fill the last slot while attachments are being prepared.
       if (items.length >= QUEUE_MAX_ITEMS) {

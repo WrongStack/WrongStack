@@ -84,6 +84,19 @@ describe('a VibeUI message whose connection dies', () => {
     vi.useRealTimers();
   });
 
+  it('leaves the transcript while it waits for a run this page did not know of', async () => {
+    const id = messages()[0]!.requestId;
+    await confirm(id, { queued: true });
+    expect(api.state.messages).toEqual([]);
+    await run(() =>
+      transport.onMessage({
+        type: 'queue.drained',
+        payload: { sessionId: 's1', item: { id: 'q1', text: 'do it', addedAt: 1, requestId: id } },
+      }),
+    );
+    expect(api.state.messages.map((m) => m.text)).toEqual(['do it']);
+  });
+
   it('is sent again, once, after the session has been resumed', async () => {
     const id = messages()[0]!.requestId;
     expect(id).toEqual(expect.any(String));

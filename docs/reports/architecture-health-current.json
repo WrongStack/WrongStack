@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T20:06:50.042Z",
+  "generatedAt": "2026-12-25T20:12:01.509Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7084,
-    "testFiles": 7220,
-    "sourceLines": 1463248,
+    "sourceFiles": 7086,
+    "testFiles": 7221,
+    "sourceLines": 1463449,
     "workspaceEdges": 274,
-    "moduleEdges": 21039,
+    "moduleEdges": 21048,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1203,7 +1203,7 @@
     {
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
-      "sourceFiles": 112,
+      "sourceFiles": 113,
       "testFiles": 73,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
@@ -1282,8 +1282,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 396,
-      "testFiles": 503,
+      "sourceFiles": 397,
+      "testFiles": 504,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 503
+          "testFiles": 504
         }
       ]
     },
@@ -37829,6 +37829,12 @@
       },
       {
         "file": "packages/webui-server/tests/browser-live.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/busy-message.test.ts",
         "projects": [
           "root-node"
         ]
