@@ -379,7 +379,7 @@ describe('ClientTransport', () => {
     ];
     if (process.platform === 'win32') {
       expect(cmd.toLowerCase()).toMatch(/cmd\.exe$/);
-      expect(args).toEqual(['/d', '/c', 'call "agent" "--x"']);
+      expect(args).toEqual(['/d', '/c', 'call agent "--x"']);
       expect(opts.windowsVerbatimArguments).toBe(true);
     } else {
       expect(cmd).toBe('agent');
@@ -725,7 +725,7 @@ describe('ClientTransport', () => {
       args: ['--x'],
     });
     expect(stdioTransportCoverage.spawnInvocation('agent', ['--x'], 'win32')).toMatchObject({
-      args: ['/d', '/c', 'call "agent" "--x"'],
+      args: ['/d', '/c', 'call agent "--x"'],
       windowsVerbatimArguments: true,
     });
     expect(stdioTransportCoverage.verbatimOptions({})).toEqual({});

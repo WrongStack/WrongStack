@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Windows: `pnpm`, and any other `.cmd` program that looks for files next to itself, starts when it is called by name. MCP servers, hooks, language servers and the dependency audit that use it failed with "The system cannot find the path specified".
 - SDD: when the acceptance judge gives no clear answer or cannot be reached, the task keeps its work and waits for your review. It failed and lost the work, or passed because a command written by the model had passed. A run in which only reviews are left ends as `review`, not as `failed`.
+- The SDD board in the WebUI and the Desktop app, and a run's Kanban board, show why a task waits for review and let you accept it or send it back with a note, also after the run ended. `Run again` starts a run for the tasks that are left. The TUI board lists these tasks with the commands.
+- The Kanban board of an SDD run no longer shows a task in review as pending.
 - `/sdd return <N> :: <what to change>` sends a reviewed task back; your note goes to the next attempt.
 - Kanban: cards of a session show when they last changed. They were dated 1970, two of five cards in a real project. Existing cards of a session you resume are corrected.
 - SDD: the acceptance check of a parallel run compares the criteria with the files the task really changed. It read only the worker's own report, so a task could pass on a claim. A task that alone covers a requirement now gets its criteria; most planned tasks had none and were not checked at all.

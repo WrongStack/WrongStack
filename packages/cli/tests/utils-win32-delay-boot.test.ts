@@ -11,19 +11,21 @@ import { buildWin32CmdShimInvocation } from '../src/utils/win32-cmd.js';
 // ============================================================================
 
 describe('buildWin32CmdShimInvocation', () => {
-  it('builds a cmd invocation with quoted command', () => {
+  it('builds a cmd invocation, with quotes only around a command that needs them', () => {
     const result = buildWin32CmdShimInvocation('node');
     expect(result.command).toBe(process.env['COMSPEC'] ?? 'cmd.exe');
     expect(result.windowsVerbatimArguments).toBe(true);
     expect(result.args[0]).toBe('/d');
     expect(result.args[1]).toBe('/c');
-    expect(result.args[2]).toContain('call');
-    expect(result.args[2]).toContain('"node"');
+    expect(result.args[2]).toBe('call node');
+    expect(buildWin32CmdShimInvocation('C:\\My Tools\\a.cmd').args[2]).toBe(
+      'call "C:\\My Tools\\a.cmd"',
+    );
   });
 
   it('includes extra args wrapped in quotes', () => {
     const result = buildWin32CmdShimInvocation('node', ['run', 'test']);
-    expect(result.args[2]).toBe('call "node" "run" "test"');
+    expect(result.args[2]).toBe('call node "run" "test"');
   });
 
   it('throws on metacharacter in command', () => {
@@ -39,12 +41,12 @@ describe('buildWin32CmdShimInvocation', () => {
 
   it('accepts safe arguments without throwing', () => {
     const result = buildWin32CmdShimInvocation('node', ['--version', '-e', 'test']);
-    expect(result.args[2]).toBe('call "node" "--version" "-e" "test"');
+    expect(result.args[2]).toBe('call node "--version" "-e" "test"');
   });
 
   it('handles empty args array', () => {
     const result = buildWin32CmdShimInvocation('npm', []);
-    expect(result.args[2]).toBe('call "npm"');
+    expect(result.args[2]).toBe('call npm');
   });
 });
 

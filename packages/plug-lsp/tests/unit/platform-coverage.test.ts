@@ -18,7 +18,7 @@ describe('platform helper coverage', () => {
     });
     expect(safeSpawnCoverage.resolveCommandInvocation('server.cmd', ['--stdio'], 'win32')).toEqual({
       command: process.env['COMSPEC'] ?? 'cmd.exe',
-      args: ['/d', '/c', 'call "server.cmd" "--stdio"'],
+      args: ['/d', '/c', 'call server.cmd "--stdio"'],
       windowsVerbatimArguments: true,
     });
   });

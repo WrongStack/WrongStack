@@ -6,9 +6,9 @@
  * line to `cmd.exe`, where `&`, `|`, `<`, `>` and newlines separate commands. An
  * argument like `--flag=x&calc.exe` then runs a second program.
  *
- * This builds an explicit `cmd.exe /d /c call "<command>" "<arg>" …`
+ * This builds an explicit `cmd.exe /d /c call <command> "<arg>" …`
  * invocation with `windowsVerbatimArguments`, so Node passes the line through
- * untouched and every token stays quoted. Metacharacters are refused outright
+ * untouched and every token but a plain command name stays quoted. Metacharacters are refused outright
  * rather than escaped: inside `cmd.exe` double quotes, `%VAR%` still expands and
  * caret escaping does not apply, so quoting alone is not a complete defence.
  *
@@ -38,7 +38,7 @@ export function buildWin32CmdShimInvocation(
   args: readonly string[] = [],
 ): Win32CmdShimInvocation {
   assertSafeWin32CmdArgs([command, ...args]);
-  const line = ['call', quoteWin32CmdArg(command), ...args.map(quoteWin32CmdArg)].join(' ');
+  const line = ['call', win32CmdName(command), ...args.map(quoteWin32CmdArg)].join(' ');
   return {
     command: process.env['COMSPEC'] ?? 'cmd.exe',
     args: ['/d', '/c', line],
@@ -57,6 +57,16 @@ function assertSafeWin32CmdArgs(args: readonly unknown[]): void {
       );
     }
   }
+}
+
+/**
+ * A plain name stays unquoted. In a batch file that `call` finds on PATH by a
+ * quoted name, `%~dp0` is the working directory instead of the file's own
+ * folder, so a shim that looks for its program next to itself never starts:
+ * `call "pnpm"` ends in "The system cannot find the path specified".
+ */
+function win32CmdName(command: string): string {
+  return /^\w[\w.+-]*$/.test(command) ? command : quoteWin32CmdArg(command);
 }
 
 function quoteWin32CmdArg(arg: string): string {
