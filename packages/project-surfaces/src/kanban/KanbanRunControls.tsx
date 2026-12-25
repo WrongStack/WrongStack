@@ -6,6 +6,7 @@ import { HueChip } from '../ui/hue-chip';
 import { ModelPicker } from '../ui/ModelPicker';
 import { useKanbanHost } from './feed';
 import type { ModelCandidate } from './kanban-host';
+import { SddTaskReview } from './SddTaskReview';
 
 export interface RunLink {
   engine: 'sdd' | 'goal';
@@ -118,11 +119,15 @@ export function StartAsBar({
 export function RunTaskControls({
   runLink,
   runTaskId,
+  inReview,
+  reviewReason,
   modelCandidates,
   sendRaw,
 }: {
   runLink: RunLink;
   runTaskId: string;
+  inReview?: boolean | undefined;
+  reviewReason?: string | undefined;
   modelCandidates: ModelCandidate[];
   sendRaw: (type: string, payload?: Record<string, unknown>) => void;
 }) {
@@ -152,6 +157,15 @@ export function RunTaskControls({
       <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-foreground">
         {t('activity:kanban.runControls')}
       </div>
+      {isSdd && inReview && (
+        <SddTaskReview
+          className="mb-2"
+          reason={reviewReason}
+          merged
+          onAccept={() => sendRun('sdd.board.accept_task', { taskId: runTaskId })}
+          onSendBack={(note) => sendRun('sdd.board.send_back_task', { taskId: runTaskId, note })}
+        />
+      )}
       {isSdd && (
         <div className="mb-2">
           <div className="mb-1 text-[10px] uppercase text-muted-foreground">

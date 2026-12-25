@@ -113,6 +113,11 @@ export type ClientMessageWorkflows =
       };
     }
   | { type: 'sdd.board.cancel_task'; payload: { taskId: string; runId?: string | undefined } }
+  | { type: 'sdd.board.accept_task'; payload: { taskId: string; runId?: string | undefined } }
+  | {
+      type: 'sdd.board.send_back_task';
+      payload: { taskId: string; note?: string | undefined; runId?: string | undefined };
+    }
   | { type: 'sdd.board.delete_task'; payload: { taskId: string; runId?: string | undefined } }
   | {
       type: 'sdd.board.split_task';

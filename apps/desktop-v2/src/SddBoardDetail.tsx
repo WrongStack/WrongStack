@@ -1,13 +1,14 @@
 import { Activity } from 'lucide-react';
-import { useNow } from './use-now';
 import { useDesktopText } from './desktop-i18n';
 import { entries } from './engine-values';
 import { SddTaskDetails } from './SddTaskDetails';
+import { useNow } from './use-now';
 
 const FEED_WORDS: Record<string, string> = {
   started: 'Started',
   completed: 'Completed',
   failed: 'Failed',
+  review: 'Waiting for review',
   retrying: 'Retrying',
   wave: 'Wave',
   deadlock: 'Deadlock',

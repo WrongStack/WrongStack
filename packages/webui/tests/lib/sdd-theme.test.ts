@@ -5,16 +5,16 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  statusStyle,
-  priorityStyle,
   agentInitials,
-  fmtDuration,
   fmtAgo,
-  SDD_STATUS,
-  SDD_PRIORITY,
-  SDD_RUN_STATUS,
+  fmtDuration,
+  priorityStyle,
   SDD_AGENT_COLORS,
   SDD_FEED_KIND,
+  SDD_PRIORITY,
+  SDD_RUN_STATUS,
+  SDD_STATUS,
+  statusStyle,
 } from '../../src/lib/sdd-theme';
 
 describe('SDD_STATUS', () => {
@@ -91,8 +91,8 @@ describe('priorityStyle', () => {
 });
 
 describe('SDD_RUN_STATUS', () => {
-  it('has all 7 run status entries', () => {
-    expect(Object.keys(SDD_RUN_STATUS)).toHaveLength(7);
+  it('has all 8 run status entries', () => {
+    expect(Object.keys(SDD_RUN_STATUS)).toHaveLength(8);
   });
 });
 
@@ -110,7 +110,7 @@ describe('SDD_AGENT_COLORS', () => {
 
 describe('SDD_FEED_KIND', () => {
   it('has all feed kind entries', () => {
-    expect(Object.keys(SDD_FEED_KIND)).toHaveLength(10);
+    expect(Object.keys(SDD_FEED_KIND)).toHaveLength(11);
   });
 
   it('each entry has icon and color', () => {

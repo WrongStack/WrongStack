@@ -1,3 +1,4 @@
+import { SDD_REVIEW_NOTE_MAX } from '@wrongstack/project-surfaces/kanban/SddTaskReview';
 import { useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import { entries, record } from './engine-state';
@@ -45,6 +46,7 @@ export function SddTaskDetails({
   );
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null);
   const [splitText, setSplitText] = useState('');
+  const [note, setNote] = useState<string | null>(null);
   const [confirmSplit, setConfirmSplit] = useState(false);
   const live = ['running', 'paused'].includes(String(board['status']));
   const status = String(task['displayStatus'] ?? task['status']);
@@ -95,6 +97,63 @@ export function SddTaskDetails({
       </dl>
       {typeof task['verificationDetail'] === 'string' && task['verificationDetail'] && (
         <p className="session-error">{task['verificationDetail']}</p>
+      )}
+      {status === 'review' && (
+        <div className="sdd-task-controls">
+          <h4>{t('activity:sddReview.title')}</h4>
+          {typeof task['reviewReason'] === 'string' && <p>{task['reviewReason']}</p>}
+          {task['merged'] === true && <p>{t('activity:sddReview.merged')}</p>}
+          {note !== null && (
+            <label>
+              {t('activity:sddReview.noteLabel')}
+              <textarea
+                aria-label={t('activity:sddReview.noteLabel')}
+                maxLength={SDD_REVIEW_NOTE_MAX}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </label>
+          )}
+          <div className="sdd-actions">
+            {note === null && (
+              <button
+                type="button"
+                className="button primary"
+                disabled={waiting}
+                onClick={() => void mutate('accept_task', {}, t('activity:sddReview.accept'))}
+              >
+                {t('activity:sddReview.accept')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="button secondary"
+              disabled={waiting}
+              onClick={() => {
+                if (note === null) return setNote('');
+                setNote(null);
+                void mutate(
+                  'send_back_task',
+                  note.trim() ? { note: note.trim() } : {},
+                  t('activity:sddReview.sendBack'),
+                );
+              }}
+            >
+              {t('activity:sddReview.sendBack')}
+            </button>
+            {note !== null && (
+              <button type="button" onClick={() => setNote(null)}>
+                {t('sddView.cancel')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {status !== 'review' && typeof task['reviewNote'] === 'string' && task['reviewNote'] && (
+        <div>
+          <h4>{t('activity:sddReview.yourNote')}</h4>
+          <p>{task['reviewNote']}</p>
+        </div>
       )}
       {dependencies.length > 0 && (
         <div className="sdd-dependencies">

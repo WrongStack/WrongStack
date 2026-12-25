@@ -49,7 +49,8 @@ Such a report is not a check, so the task goes to **review** (👁) instead of
 done. The tasks after it go on; only the plan stays open. Look at the work, then
 accept it with `/sdd done <N>` or `/sdd done all`, or send it back with
 `/sdd return <N> :: <what to change>`; the note goes to the next attempt. In the
-WebUI and the Desktop app, open the task on the SDD board.
+WebUI and the Desktop app, open the task on the SDD board or on the Kanban board
+of the run. The TUI board (`Ctrl+B`) lists the tasks that wait.
 
 ## Key subcommands
 

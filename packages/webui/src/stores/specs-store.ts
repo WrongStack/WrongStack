@@ -52,6 +52,12 @@ export interface BoardTaskItem {
   verificationState?: 'passed' | 'failed' | undefined;
   /** Failure reason when verificationState is 'failed'. */
   verificationDetail?: string | undefined;
+  /** Why the task waits for a person (status `review`). */
+  reviewReason?: string | undefined;
+  /** What the person wrote when sending it back. */
+  reviewNote?: string | undefined;
+  /** An attempt of this task is already on the base branch. */
+  merged?: boolean | undefined;
 }
 
 export interface SpecColumn {

@@ -70,4 +70,24 @@ describe('KanbanRunControls runId threading', () => {
       );
     }
   });
+
+  it('answers a mirrored SDD task in review on the run it belongs to', () => {
+    const sendRaw = vi.fn();
+    const props = { runTaskId: 'task-7', modelCandidates: [], sendRaw };
+    const link = { engine: 'sdd' as const, runId: 'run-A' };
+    const view = render(
+      <RunTaskControls {...props} runLink={link} inReview reviewReason="judge down" />,
+    );
+    expect(view.getByText('judge down')).toBeTruthy();
+    fireEvent.click(view.getByText('Accept'));
+    fireEvent.click(view.getByText('Send back'));
+    fireEvent.click(view.getByText('Send back'));
+    expect(sendRaw.mock.calls).toEqual([
+      ['sdd.board.accept_task', { runId: 'run-A', taskId: 'task-7' }],
+      ['sdd.board.send_back_task', { runId: 'run-A', taskId: 'task-7', note: undefined }],
+    ]);
+    // Goal has no such answer.
+    view.rerender(<RunTaskControls {...props} runLink={{ engine: 'goal' }} inReview />);
+    expect(view.queryByText('Accept')).toBeNull();
+  });
 });

@@ -14,6 +14,16 @@ export type WSSystemMiscServerMessage =
   | { type: 'sdd.board.snapshot'; payload: Record<string, unknown> | null }
   | { type: 'sdd.board.list'; payload: { boards: unknown[] } }
   | {
+      type: 'sdd.board.review_result';
+      payload: {
+        ok: boolean;
+        taskId: string;
+        decision: 'accept' | 'send_back';
+        reason?: string;
+        needsRun?: boolean;
+      };
+    }
+  | {
       type: 'sdd.board.lifecycle_result';
       payload: {
         op: 'cleanup_worktrees' | 'rollback' | 'destroy';

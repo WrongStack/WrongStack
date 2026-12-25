@@ -341,6 +341,12 @@ export function createKanbanRunMirror(deps: KanbanRunMirrorDeps): KanbanRunMirro
     }
     let final = await overlayAssignments(boardId, live, board);
     if (disposed) return;
+    // The worker of a task in review is done, but the task is not: writing the
+    // assignment moved the card to completed, so give it the run's status back.
+    if (final !== board && snapshot.tasks.some((t) => t.displayStatus === 'review')) {
+      final = await syncGraph(boardId, graph, 'sdd', tags);
+      if (disposed) return;
+    }
 
     // Verification flows into the mirrored board: translate the run engine's
     // completion-gate outcome into a minimal KanbanVerificationReport so the
@@ -598,7 +604,13 @@ function desiredAssignmentFromSdd(t: SddBoardTask): DesiredAssignment | null {
     ...(t.verificationState === 'failed' && t.verificationDetail
       ? { error: t.verificationDetail }
       : {}),
-    ...(t.verificationState === 'passed' ? { lastResult: 'verification passed' } : {}),
+    // Always set: an absent field would keep the text of an earlier state.
+    lastResult:
+      t.displayStatus === 'review'
+        ? (t.reviewReason ?? '')
+        : t.verificationState === 'passed'
+          ? 'verification passed'
+          : '',
     status: status ?? 'assigned',
   };
 }
@@ -622,7 +634,7 @@ function desiredAssignmentFromGoal(t: {
 
 function runStatusFromDisplay(d: SddBoardTask['displayStatus']): KanbanAgentRunStatus | null {
   if (d === 'in_progress') return 'running';
-  if (d === 'completed') return 'completed';
+  if (d === 'completed' || d === 'review') return 'completed';
   if (d === 'failed') return 'failed';
   if (d === 'cancelled') return 'cancelled';
   return null;
@@ -654,7 +666,9 @@ function assignmentUnchanged(
     'error',
     'lastResult',
   ]) {
-    if (cur[k] !== des[k]) return false;
+    // The board stamps its own time on a completed run that reports none.
+    if (k === 'completedAt' && des['status'] === 'completed' && !des[k]) continue;
+    if ((cur[k] || undefined) !== (des[k] || undefined)) return false;
   }
   const cf = current.fallbackModels ?? [];
   const df = desired.fallbackModels ?? [];

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T14:56:04.651Z",
+  "generatedAt": "2026-12-25T15:00:36.439Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7065,
+    "sourceFiles": 7066,
     "testFiles": 7196,
-    "sourceLines": 1460082,
+    "sourceLines": 1460445,
     "workspaceEdges": 274,
-    "moduleEdges": 20991,
+    "moduleEdges": 20995,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -808,7 +808,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 352,
+      "sourceFiles": 353,
       "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -46579,7 +46579,7 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 773,
+      "lines": 744,
       "relativeImports": 15
     },
     {
@@ -46820,11 +46820,6 @@
       "relativeImports": 13
     },
     {
-      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 773,
-      "relativeImports": 15
-    },
-    {
       "file": "packages/coordination/src/sqlite-mailbox.ts",
       "lines": 772,
       "relativeImports": 14
@@ -46868,6 +46863,11 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
+    },
+    {
+      "file": "packages/tui/src/reducers/panel-pickers.ts",
+      "lines": 762,
+      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

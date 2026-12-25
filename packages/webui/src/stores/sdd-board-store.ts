@@ -7,6 +7,7 @@ export type SddBoardStatus =
   | 'paused'
   | 'stopped'
   | 'completed'
+  | 'review'
   | 'failed'
   | 'deadlocked';
 
@@ -21,6 +22,7 @@ export interface SddBoardFeedEntry {
     | 'started'
     | 'completed'
     | 'failed'
+    | 'review'
     | 'retrying'
     | 'wave'
     | 'deadlock'

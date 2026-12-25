@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-25T14:56:04.651Z
+**Generated:** 2026-12-25T15:00:36.439Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7065 |
-| Production source lines | 1460082 |
+| Production source files | 7066 |
+| Production source lines | 1460445 |
 | Test files | 7196 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20991 |
+| Relative module edges | 20995 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
@@ -56,7 +56,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/plugin-sdk | 14 | 20 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 174 | 183 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 27 | 62 | — |
-| @wrongstack/project-surfaces | 352 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/project-surfaces | 353 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 177 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 27 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 6 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
@@ -134,7 +134,6 @@ None.
 | 785 | `packages/tools/src/design.ts` |
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 774 | `apps/desktop-v2/src/ProjectGoals.tsx` |
-| 773 | `apps/desktop-v2/src/ProjectSdd.tsx` |
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
 | 770 | `packages/codebase/src/background-indexer.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
@@ -144,6 +143,7 @@ None.
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 | 763 | `packages/tools/src/read.ts` |
 | 763 | `packages/webui-server/src/server/http-server.ts` |
+| 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 
 ## Exports only tests reference
 

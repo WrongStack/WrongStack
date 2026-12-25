@@ -172,6 +172,23 @@ export function SddBoardView({ onClose }: { onClose: () => void }): React.ReactE
     (taskId: string) => send({ type: 'sdd.board.retry', payload: { taskId } }),
     [send],
   );
+  const onAccept = useCallback(
+    (taskId: string) =>
+      send({ type: 'sdd.board.accept_task', payload: { taskId, runId: snapshot?.runId } }),
+    [send, snapshot?.runId],
+  );
+  const onSendBack = useCallback(
+    (taskId: string, note: string | undefined) =>
+      send({ type: 'sdd.board.send_back_task', payload: { taskId, note, runId: snapshot?.runId } }),
+    [send, snapshot?.runId],
+  );
+  const onRunAgain = useCallback(() => {
+    if (!snapshot || !client) return;
+    client.send({
+      type: 'sdd.run.from_graph',
+      payload: { graphId: snapshot.graphId, worktrees: true, ...client.withSession({}) },
+    });
+  }, [client, snapshot]);
   const onRetryAllFailed = useCallback(
     () => send({ type: 'sdd.board.retry_all_failed', payload: {} }),
     [send],
@@ -357,6 +374,16 @@ export function SddBoardView({ onClose }: { onClose: () => void }): React.ReactE
                 worktrees; Rollback reverts its merged commits (history-preserving). */}
             {snapshot && !active && (
               <>
+                {p && p.pending + p.blocked > 0 && (
+                  <button
+                    type="button"
+                    onClick={onRunAgain}
+                    title={t('activity:sddBoard.runAgainTitle')}
+                    className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15"
+                  >
+                    <Play className="h-3.5 w-3.5" /> {t('activity:sddBoard.runAgain')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onCleanWorktrees}
@@ -423,6 +450,13 @@ export function SddBoardView({ onClose }: { onClose: () => void }): React.ReactE
                     label={t('activity:sddBoard.statRunning')}
                     value={p.inProgress}
                     color="text-warning"
+                  />
+                )}
+                {p.review > 0 && (
+                  <Stat
+                    label={t('activity:sdd.status.review')}
+                    value={p.review}
+                    color="text-primary"
                   />
                 )}
                 {p.failed > 0 && (
@@ -554,6 +588,8 @@ export function SddBoardView({ onClose }: { onClose: () => void }): React.ReactE
                 defaultModel={snapshot.defaultModel}
                 onClose={closeTaskDetail}
                 onToggleExpanded={() => setTaskDetailExpanded((value) => !value)}
+                onAccept={onAccept}
+                onSendBack={onSendBack}
                 onRetry={onRetry}
                 onReassign={onReassign}
                 onSetModel={onSetModel}

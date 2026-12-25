@@ -1646,6 +1646,8 @@
     "cleanWorktrees": "Pulisci worktree",
     "rollbackTitle": "Revert di {{count}} commit mergiati su {{base}}",
     "rollback": "Rollback ({{count}})",
+    "runAgain": "Esegui di nuovo",
+    "runAgainTitle": "Avvia una nuova esecuzione per le attività non terminate",
     "stopping": "Arresto…",
     "destroying": "Distruzione…",
     "destroyTitle": "Ferma, rimuovi tutti i worktree, revert opzionale dei commit mergiati ed elimina il progetto SDD",
@@ -1714,6 +1716,14 @@
     "splitPlaceholder": "Scrivi il layer dati :: aggiungi il repository\nCollega l'UI",
     "splitInto": "Dividi in sotto-attività",
     "deleteTitle": "Rimuovi questa attività non avviata dal run"
+  },
+  "sddReview": {
+    "title": "In attesa della tua revisione",
+    "merged": "Se rimandi indietro l’attività, il codice già unito resta e il prossimo tentativo lo corregge. Rollback rimuove il codice unito dell’intera esecuzione.",
+    "accept": "Accetta",
+    "sendBack": "Rimanda indietro",
+    "noteLabel": "Che cosa deve cambiare? (facoltativo)",
+    "yourNote": "La tua nota"
   },
   "sddWizard": {
     "phaseStart": "Avvia",

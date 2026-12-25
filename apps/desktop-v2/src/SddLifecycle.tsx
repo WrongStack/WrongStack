@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import type { EngineSend } from './engine-operations';
 import { type EngineState, entries } from './engine-state';
+import { Button } from './ui';
 
 type Operation = 'cleanup_worktrees' | 'rollback' | 'destroy';
 const titles: Record<Operation, string> = {
@@ -176,5 +177,65 @@ export function SddLifecycle({
         </div>
       )}
     </section>
+  );
+}
+
+/** Steer the run of the open board, or start a new one for the tasks it left open. */
+export function SddRunControls({
+  board,
+  tasks,
+  request,
+  onRunAgain,
+}: {
+  board: Record<string, unknown>;
+  tasks: Record<string, unknown>[];
+  request: (type: string, payload: Record<string, unknown>, description: string) => Promise<void>;
+  onRunAgain: (graphId: string) => void;
+}) {
+  const { t } = useDesktopText();
+  const [confirmStop, setConfirmStop] = useState(false);
+  const { runId, status, graphId } = board;
+  if (status !== 'running' && status !== 'paused')
+    return typeof graphId === 'string' && tasks.some((item) => item['status'] === 'pending') ? (
+      <Button
+        type="button"
+        variant="primary"
+        title={t('activity:sddBoard.runAgainTitle')}
+        onClick={() => onRunAgain(graphId)}
+      >
+        {t('activity:sddBoard.runAgain')}
+      </Button>
+    ) : null;
+  const steer = (action: 'pause' | 'resume' | 'stop') =>
+    void request(`sdd.board.${action}`, { runId }, t(`sddView.action.${action}`));
+  const toggle = status === 'running' ? 'pause' : 'resume';
+  return (
+    <>
+      <Button type="button" variant="secondary" onClick={() => steer(toggle)}>
+        {t(`sddView.${toggle}`)}
+      </Button>
+      {confirmStop ? (
+        <>
+          <span>{t('sddView.stopAsk')}</span>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => {
+              setConfirmStop(false);
+              steer('stop');
+            }}
+          >
+            {t('sddView.confirmStop')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setConfirmStop(false)}>
+            {t('sddView.cancel')}
+          </Button>
+        </>
+      ) : (
+        <Button type="button" variant="secondary" onClick={() => setConfirmStop(true)}>
+          {t('sddView.stop')}
+        </Button>
+      )}
+    </>
   );
 }

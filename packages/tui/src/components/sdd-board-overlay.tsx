@@ -19,6 +19,7 @@ const RUN_STATUS: Record<string, string> = {
   paused: 'magenta',
   stopped: 'gray',
   completed: 'green',
+  review: 'blue',
   failed: 'red',
   deadlocked: 'red',
   idle: 'gray',
@@ -36,6 +37,7 @@ const FEED_KIND: Record<string, { icon: string; color: string }> = {
   started: { icon: '▶', color: 'yellow' },
   completed: { icon: '✓', color: 'green' },
   failed: { icon: '✗', color: 'red' },
+  review: { icon: '◆', color: 'blue' },
   retrying: { icon: '↻', color: 'yellow' },
   wave: { icon: '≋', color: 'magenta' },
   deadlock: { icon: '⚠', color: 'red' },
@@ -44,6 +46,12 @@ const FEED_KIND: Record<string, { icon: string; color: string }> = {
   split: { icon: '⋔', color: 'cyan' },
   supervisor: { icon: '✦', color: 'magenta' },
 };
+
+const REVIEW_ROWS = 5;
+
+function oneLine(s: string): string {
+  return s.replace(/\s+/g, ' ').trim();
+}
 
 function clip(s: string, n: number): string {
   return truncateSafe(s, n);
@@ -92,6 +100,7 @@ export function SddBoardOverlay({
   const byShort = new Map<string, SddBoardTask>(snapshot.tasks.map((t) => [t.shortId, t]));
   const p = snapshot.progress;
   const chains = snapshot.diagnostics?.deadlockChains ?? [];
+  const waiting = snapshot.tasks.filter((t) => t.displayStatus === 'review');
   // Most-recent-first feed; the projector already caps + orders it.
   const recentFeed = (snapshot.feed ?? []).slice(0, 6);
   const focused =
@@ -119,6 +128,7 @@ export function SddBoardOverlay({
         <Text>{p.total}</Text>
         <Text dimColor>({p.percentComplete}%)</Text>
         {p.inProgress > 0 ? <Text color="yellow">▶{p.inProgress}</Text> : null}
+        {p.review > 0 ? <Text color="blue">◆{p.review}</Text> : null}
         {p.failed > 0 ? <Text color="red">✗{p.failed}</Text> : null}
         <Text dimColor>│ Ctrl+B close · c clean wt · z rollback · x destroy</Text>
         {focused !== null ? (
@@ -140,6 +150,28 @@ export function SddBoardOverlay({
               {c.blocked} ← {c.blockedBy.join(', ')}
             </Text>
           ))}
+        </Box>
+      ) : null}
+
+      {/* Tasks that only a person can decide */}
+      {waiting.length > 0 ? (
+        <Box flexDirection="column" marginBottom={1}>
+          <Text color="blue" bold>
+            ◆ Waiting for your review — /sdd done {'<title>'} accepts, /sdd return {'<title>'} ::{' '}
+            {'<note>'} sends back
+          </Text>
+          {waiting.slice(0, REVIEW_ROWS).map((t) => (
+            <Text key={t.id} wrap="truncate-end">
+              {'  '}
+              {t.shortId} {clip(t.title, 40)}
+              {t.reviewReason ? (
+                <Text dimColor> · {clip(oneLine(t.reviewReason), 120)}</Text>
+              ) : null}
+            </Text>
+          ))}
+          {waiting.length > REVIEW_ROWS ? (
+            <Text dimColor> +{waiting.length - REVIEW_ROWS} more</Text>
+          ) : null}
         </Box>
       ) : null}
 

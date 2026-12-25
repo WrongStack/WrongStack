@@ -102,6 +102,33 @@ describe('run projection integrity', () => {
       mirror.dispose();
     }
   });
+  it('shows a task in review with its reason, and the decision of the person after it', async () => {
+    const { mirror, emit, board } = await fixture();
+    const unjudged = { verificationState: undefined, completedAt: undefined };
+    try {
+      emit(
+        snapshot({
+          ...unjudged,
+          status: 'review',
+          displayStatus: 'review',
+          reviewReason: 'judge down',
+        }),
+      );
+      await mirror.flush();
+      expect((await board())?.tasks[0]).toMatchObject({
+        status: 'review',
+        assignment: { lastResult: 'judge down' },
+      });
+      emit(snapshot(unjudged));
+      await mirror.flush();
+      const task = (await board())?.tasks[0];
+      expect(task).toMatchObject({ status: 'completed', assignment: { status: 'completed' } });
+      expect(task?.assignment?.lastResult).toBeFalsy();
+    } finally {
+      mirror.dispose();
+    }
+  });
+
   it('does not show a command that never ran as a passed command', async () => {
     const { mirror, emit, board } = await fixture();
     try {

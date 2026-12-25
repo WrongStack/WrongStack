@@ -1708,6 +1708,8 @@
     "cleanWorktrees": "Worktree'leri temizle",
     "rollbackTitle": "{{base}} üzerinde {{count}} birleştirilmiş commit'i geri al",
     "rollback": "Geri al ({{count}})",
+    "runAgain": "Yeniden çalıştır",
+    "runAgainTitle": "Bitmemiş görevler için yeni bir çalıştırma başlat",
     "stopping": "Durduruluyor…",
     "destroying": "Yok ediliyor…",
     "destroyTitle": "Durdur, tüm worktree'leri kaldır, isteğe bağlı olarak birleştirilmiş commit'leri geri al ve SDD projesini sil",
@@ -1776,6 +1778,14 @@
     "splitPlaceholder": "Veri katmanını yaz :: depoyu ekle\nArayüzü bağla",
     "splitInto": "Alt görevlere böl",
     "deleteTitle": "Bu başlatılmamış görevi çalışmadan kaldır"
+  },
+  "sddReview": {
+    "title": "İncelemeni bekliyor",
+    "merged": "Görevi geri gönderirsen zaten birleştirilmiş kod kalır, sonraki deneme onu düzeltir. Geri al, bütün çalıştırmanın birleştirilmiş kodunu kaldırır.",
+    "accept": "Kabul et",
+    "sendBack": "Geri gönder",
+    "noteLabel": "Ne değişmeli? (isteğe bağlı)",
+    "yourNote": "Notun"
   },
   "sddWizard": {
     "phaseStart": "Başlat",

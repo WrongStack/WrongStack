@@ -1713,6 +1713,8 @@
     "cleanWorktrees": "Clean worktrees",
     "rollbackTitle": "Revert {{count}} merged commit(s) on {{base}}",
     "rollback": "Rollback ({{count}})",
+    "runAgain": "Run again",
+    "runAgainTitle": "Start a new run for the tasks that are not finished",
     "stopping": "Stopping…",
     "destroying": "Destroying…",
     "destroyTitle": "Stop, remove all worktrees, optionally revert merged commits, and delete the SDD project",
@@ -1781,6 +1783,14 @@
     "splitPlaceholder": "Write the data layer :: add the repository\nWire the UI",
     "splitInto": "Split into sub-tasks",
     "deleteTitle": "Remove this not-started task from the run"
+  },
+  "sddReview": {
+    "title": "Waiting for your review",
+    "merged": "If you send the task back, code that is already merged stays and the next attempt corrects it. Rollback removes the merged code of the whole run.",
+    "accept": "Accept",
+    "sendBack": "Send back",
+    "noteLabel": "What should change? (optional)",
+    "yourNote": "Your note"
   },
   "sddWizard": {
     "phaseStart": "Start",

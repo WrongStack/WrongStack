@@ -1646,6 +1646,8 @@
     "cleanWorktrees": "Nettoyer worktrees",
     "rollbackTitle": "Revert {{count}} commit(s) fusionné(s) sur {{base}}",
     "rollback": "Rollback ({{count}})",
+    "runAgain": "Relancer",
+    "runAgainTitle": "Lancer une nouvelle exécution pour les tâches non terminées",
     "stopping": "Arrêt…",
     "destroying": "Destruction…",
     "destroyTitle": "Arrêter, supprimer tous les worktrees, revert optionnel des commits fusionnés et supprimer le projet SDD",
@@ -1714,6 +1716,14 @@
     "splitPlaceholder": "Écrire la couche données :: ajouter le dépôt\nCâbler l'UI",
     "splitInto": "Diviser en sous-tâches",
     "deleteTitle": "Retirer cette tâche non démarrée du run"
+  },
+  "sddReview": {
+    "title": "En attente de votre révision",
+    "merged": "Si vous renvoyez la tâche, le code déjà fusionné reste et la prochaine tentative le corrige. Rollback retire le code fusionné de toute l’exécution.",
+    "accept": "Accepter",
+    "sendBack": "Renvoyer",
+    "noteLabel": "Que faut-il changer ? (facultatif)",
+    "yourNote": "Votre note"
   },
   "sddWizard": {
     "phaseStart": "Démarrer",

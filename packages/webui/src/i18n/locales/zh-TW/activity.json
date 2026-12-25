@@ -1713,6 +1713,8 @@
     "cleanWorktrees": "清理工作樹",
     "rollbackTitle": "恢復 {{base}} 上的 {{count}} 合併提交",
     "rollback": "回滾（{{count}}）",
+    "runAgain": "再次執行",
+    "runAgainTitle": "為未完成的任務啟動新的執行",
     "stopping": "停止…",
     "destroying": "摧毀…",
     "destroyTitle": "停止，刪除所有工作樹，可選擇恢復合併的提交，並刪除 SDD 專案",
@@ -1781,6 +1783,14 @@
     "splitPlaceholder": "編寫資料層::新增儲存庫\nWire UI",
     "splitInto": "分成子任務",
     "deleteTitle": "從執行中刪除此未啟動的任務"
+  },
+  "sddReview": {
+    "title": "等待你的審查",
+    "merged": "如果退回任務，已合併的程式碼會保留，下一次嘗試會進行修正。回滾會移除整個執行中已合併的程式碼。",
+    "accept": "接受",
+    "sendBack": "退回",
+    "noteLabel": "需要修改什麼？（選填）",
+    "yourNote": "你的備註"
   },
   "sddWizard": {
     "phaseStart": "開始",

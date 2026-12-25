@@ -426,6 +426,11 @@ export class SddBoardProjector {
   }
 
   /** Stop projecting and release subscriptions. */
+  /** Publish and store the board as it is now, also after the run finished. */
+  refresh(): void {
+    this.flush();
+  }
+
   dispose(): void {
     if (this.timer) {
       clearTimeout(this.timer);

@@ -96,6 +96,11 @@ interface SddControlCommand {
   payload?: unknown;
 }
 
+const FINAL_DRAIN_MS = 2_000;
+
+/** Commands that count even when the run has just ended. */
+const REVIEW_COMMANDS = new Set(['accept_task', 'send_back_task']);
+
 /** Apply one command drained from the cross-process board control channel. */
 export function applySddControlCommand(run: SddParallelRun, command: SddControlCommand): void {
   const payload = (command.payload ?? {}) as {
@@ -245,13 +250,17 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
   let controlDrainInFlight = false;
   let controlDrainPending = false;
   let controlDisposed = false;
+  let runEnded = false;
+  let reviewedAfterEnd = false;
   let unsubscribeControl: (() => void) | undefined;
-  const drainControl = async (): Promise<void> => {
-    if (controlDisposed) return;
-    if (controlDrainInFlight) {
-      controlDrainPending = true;
-      return;
-    }
+  let activeDrain: Promise<void> = Promise.resolve();
+  const drainControl = (): Promise<void> => {
+    if (controlDisposed) return Promise.resolve();
+    if (controlDrainInFlight) controlDrainPending = true;
+    else activeDrain = drainQueue();
+    return activeDrain;
+  };
+  const drainQueue = async (): Promise<void> => {
     controlDrainInFlight = true;
     try {
       do {
@@ -260,7 +269,12 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
           ? await opts.boardStore.drainControl(run.runId)
           : await drainKanbanWorkflowCommands(opts.projectRoot, workflowId);
         if (controlDisposed) return;
-        for (const command of commands) applySddControlCommand(run, command);
+        for (const command of commands) {
+          // Steering an ended run means nothing; a review still counts.
+          if (runEnded && !REVIEW_COMMANDS.has(command.type)) continue;
+          applySddControlCommand(run, command);
+          reviewedAfterEnd ||= runEnded;
+        }
       } while (controlDrainPending && !controlDisposed);
     } catch (error) {
       // Kanban IPC is the SDD run's only cross-process control channel.
@@ -345,9 +359,21 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
     try {
       return await run.run();
     } finally {
-      controlDisposed = true;
       clearInterval(controlTimer);
+      runEnded = true;
+      // The board said "running" until now, so an answer may still be queued.
+      // A queue that does not answer must not hold the end of the run.
+      let giveUp: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        drainControl(),
+        new Promise<void>((resolve) => {
+          giveUp = setTimeout(resolve, FINAL_DRAIN_MS);
+        }),
+      ]);
+      clearTimeout(giveUp);
+      controlDisposed = true;
       unsubscribeControl?.();
+      if (reviewedAfterEnd) projector.refresh();
       await projector.drain().catch(() => {});
       projector.dispose();
       opts.registry?.clear(run.runId);

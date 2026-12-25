@@ -4,6 +4,8 @@ import type {
 } from '@wrongstack/contracts/types/acp-runtime';
 import { applyAtlasFrame } from '@wrongstack/project-surfaces/atlas/frames';
 import { applyLoomFrame } from '@wrongstack/project-surfaces/loom/loom-store';
+import { toast } from '@/components/Toaster';
+import { i18n } from '@/i18n';
 import { prefetchAcpRuntimes } from '@/lib/acp-runtime';
 import { handleKanbanCompanionStatus } from '@/lib/kanban-companion-wire';
 import { messageSessionId, pipeViz, sessionFor } from '@/lib/ws-client-utils';
@@ -261,6 +263,10 @@ export const WS_HANDLERS: Partial<Record<WSServerMessage['type'], (msg: WSServer
     'sdd.board.list': (msg: WSServerMessage) => {
       const p = msg.payload as { boards?: import('@/stores/sdd-board-store').SddBoardSummary[] };
       useSddBoardStore.getState().setBoards(p.boards ?? []);
+    },
+    'sdd.board.review_result': (msg: WSServerMessage) => {
+      const p = msg.payload as { ok?: boolean; reason?: string };
+      if (!p.ok) toast.error(p.reason ?? i18n.t('activity:sddBoard.lcUnknownError'));
     },
     'sdd.board.lifecycle_result': (msg: WSServerMessage) => {
       const p = msg.payload as Omit<import('@/stores/sdd-board-store').SddLifecycleResultUI, 'at'>;

@@ -443,7 +443,7 @@
       "relativeImports": 15
     },
     "apps/desktop-v2/src/ProjectSdd.tsx": {
-      "lines": 773,
+      "lines": 744,
       "relativeImports": 15
     },
     "apps/desktop-v2/src/ProjectSessionHistory.tsx": {

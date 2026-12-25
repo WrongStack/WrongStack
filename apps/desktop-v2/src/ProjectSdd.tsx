@@ -19,7 +19,7 @@ import type { RequirementDraftStorage } from './requirement-draft';
 import type { RequirementRecordDraftStorageFactory } from './requirement-record-draft';
 import { SddBoardDetail } from './SddBoardDetail';
 import { SddDependencyGraph, SddTaskColumns } from './SddDependencyGraph';
-import { SddLifecycle } from './SddLifecycle';
+import { SddLifecycle, SddRunControls } from './SddLifecycle';
 import { RunOptions, runModelPayload, type SddRunModel } from './SddRunOptions';
 import { Badge, Button } from './ui';
 import './project-sdd.css';
@@ -135,6 +135,15 @@ export function ProjectSdd({
       setWaiting('');
     }
   }, [state.results['sdd.board.snapshot']]);
+  const reviewResult = state.results['sdd.board.review_result'];
+  const lastReview = useRef(reviewResult);
+  useEffect(() => {
+    if (!reviewResult || reviewResult === lastReview.current) return;
+    lastReview.current = reviewResult;
+    boardRequest.current = false;
+    setWaiting('');
+    if (reviewResult['ok'] !== true) setError(text(reviewResult['reason'], t('sddView.refused')));
+  }, [reviewResult]);
   useEffect(() => {
     const failure = state.results['sdd.spec.error'];
     if (failure && failure !== lastError.current) {
@@ -686,51 +695,13 @@ export function ProjectSdd({
                       {t('sddView.openBoard')}
                     </Button>
                   )}
-                  {board['status'] === 'running' && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() =>
-                        void request('sdd.board.pause', { runId }, t('sddView.action.pause'))
-                      }
-                    >
-                      {t('sddView.pause')}
-                    </Button>
-                  )}
-                  {board['status'] === 'paused' && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() =>
-                        void request('sdd.board.resume', { runId }, t('sddView.action.resume'))
-                      }
-                    >
-                      {t('sddView.resume')}
-                    </Button>
-                  )}
-                  {['running', 'paused'].includes(String(board['status'])) &&
-                    (confirm === 'stop' ? (
-                      <>
-                        <span>{t('sddView.stopAsk')}</span>
-                        <Button
-                          type="button"
-                          variant="danger"
-                          onClick={() => {
-                            setConfirm('');
-                            void request('sdd.board.stop', { runId }, t('sddView.action.stop'));
-                          }}
-                        >
-                          {t('sddView.confirmStop')}
-                        </Button>
-                        <Button type="button" variant="ghost" onClick={() => setConfirm('')}>
-                          {t('sddView.cancel')}
-                        </Button>
-                      </>
-                    ) : (
-                      <Button type="button" variant="secondary" onClick={() => setConfirm('stop')}>
-                        {t('sddView.stop')}
-                      </Button>
-                    ))}
+                  <SddRunControls
+                    key={runId}
+                    board={board}
+                    tasks={tasks}
+                    request={request}
+                    onRunAgain={(graphId) => beginRun('sdd.run.from_graph', { graphId })}
+                  />
                 </div>
                 <div className="sdd-progress">
                   <strong>

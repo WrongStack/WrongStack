@@ -178,4 +178,22 @@ describe('SddBoardOverlay', () => {
     expect(frame).toContain('t1');
     view.unmount();
   });
+
+  it('lists the tasks that wait for a person with the reason and the commands', () => {
+    const waiting = {
+      ...snapshot,
+      status: 'review',
+      progress: { ...snapshot.progress, review: 1 },
+      tasks: [
+        { ...snapshot.tasks[0], displayStatus: 'review', reviewReason: 'judge\n  down' },
+        snapshot.tasks[1],
+      ],
+    };
+    const view = render(React.createElement(SddBoardOverlay, { snapshot: waiting } as never));
+    const frame = view.lastFrame() ?? '';
+    expect(frame).toContain('Waiting for your review');
+    expect(frame).toContain('t1 Research · judge down');
+    expect(frame).toContain('/sdd return');
+    view.unmount();
+  });
 });

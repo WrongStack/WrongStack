@@ -114,12 +114,47 @@ describe('SddTaskDrawer controls', () => {
     now: Date.now(),
     modelCandidates: CANDIDATES,
     onClose: noop,
+    onAccept: noop,
+    onSendBack: noop,
     onRetry: noop,
     onReassign: noop,
     onSplit: noop,
     onSelectTask: noop,
     onSetVerification: noop,
   };
+
+  it('a task in review shows the reason and takes an answer, with or without a note', () => {
+    const onAccept = vi.fn();
+    const onSendBack = vi.fn();
+    const controls = { ...baseProps, onSetModel: noop, onCancel: noop, onDelete: noop };
+    const review = makeTask({
+      status: 'review',
+      displayStatus: 'review',
+      reviewReason: 'The judge gave no verdict',
+      merged: true,
+    });
+    const { rerender } = render(
+      <SddTaskDrawer {...controls} task={review} onAccept={onAccept} onSendBack={onSendBack} />,
+    );
+    expect(screen.getByText('The judge gave no verdict')).toBeTruthy();
+    expect(screen.getByText(/code that is already merged stays/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Accept'));
+    expect(onAccept).toHaveBeenCalledWith('task-1');
+    fireEvent.click(screen.getByText('Send back'));
+    expect(onSendBack).not.toHaveBeenCalled(); // asks for a note first
+    fireEvent.change(screen.getByLabelText('What should change? (optional)'), {
+      target: { value: ' add tests ' },
+    });
+    fireEvent.click(screen.getByText('Send back'));
+    expect(onSendBack).toHaveBeenLastCalledWith('task-1', 'add tests');
+    fireEvent.click(screen.getByText('Send back'));
+    fireEvent.click(screen.getByText('Send back'));
+    expect(onSendBack).toHaveBeenLastCalledWith('task-1', undefined);
+
+    rerender(<SddTaskDrawer {...controls} task={makeTask({ reviewNote: 'add tests' })} />);
+    expect(screen.queryByText('Accept')).toBeNull();
+    expect(screen.getByText('add tests')).toBeTruthy();
+  });
 
   it('Stop (running task) requires inline confirm, then fires onCancel', () => {
     const onCancel = vi.fn();

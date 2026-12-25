@@ -1,3 +1,4 @@
+import { SddTaskReview } from '@wrongstack/project-surfaces/kanban/SddTaskReview';
 import {
   ArrowLeft,
   Check,
@@ -36,6 +37,8 @@ export function SddTaskDrawer({
   defaultModel,
   onClose,
   onToggleExpanded,
+  onAccept,
+  onSendBack,
   onRetry,
   onReassign,
   onSetModel,
@@ -54,6 +57,8 @@ export function SddTaskDrawer({
   defaultModel?: string | undefined;
   onClose: () => void;
   onToggleExpanded?: () => void;
+  onAccept: (id: string) => void;
+  onSendBack: (id: string, note: string | undefined) => void;
   onRetry: (id: string) => void;
   onReassign: (id: string, agentName: string) => void;
   onSetModel: (id: string, model: string | undefined, provider?: string | undefined) => void;
@@ -187,6 +192,26 @@ export function SddTaskDrawer({
         >
           {task.title}
         </h3>
+
+        {task.displayStatus === 'review' && (
+          <SddTaskReview
+            className={cn(expanded && 'sm:col-span-2')}
+            reason={task.reviewReason}
+            merged={task.merged}
+            onAccept={() => onAccept(task.id)}
+            onSendBack={(note) => onSendBack(task.id, note)}
+          />
+        )}
+        {task.reviewNote && task.displayStatus !== 'review' && (
+          <div className={cn(expanded && 'sm:col-span-2')}>
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t('activity:sddReview.yourNote')}
+            </div>
+            <p className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md bg-muted p-2 text-[11px] text-foreground">
+              {task.reviewNote}
+            </p>
+          </div>
+        )}
 
         {/* worker */}
         {task.agentName && (

@@ -218,7 +218,10 @@ export function KanbanTaskExecution({
         {runLink && task.origin?.taskId && (
           <RunTaskControls
             runLink={runLink}
+            key={task.origin.taskId}
             runTaskId={task.origin.taskId}
+            inReview={task.status === 'review'}
+            reviewReason={task.assignment?.lastResult}
             modelCandidates={modelCandidates}
             sendRaw={sendRaw}
           />

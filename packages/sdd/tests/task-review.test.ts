@@ -83,9 +83,13 @@ describe('a decision after the run ended', () => {
     expect(result.snapshot?.tasks[0]).toMatchObject({ status: 'pending', reviewNote: 'add tests' });
   });
 
-  it('keeps a failed plan failed, and refuses an unknown run or a lost graph', async () => {
+  it('keeps a failed plan failed', async () => {
     const run = await endedRun('failed');
     expect((await run.decide('accept')).snapshot?.status).toBe('failed');
+  });
+
+  it('refuses an unknown run or a lost graph', async () => {
+    const run = await endedRun();
     const unknown = { projectRoot: dir, paths: run.paths, taskId: run.a.id } as const;
     expect(
       (await applySddReviewDecision({ ...unknown, runId: 'nope', decision: 'accept' })).ok,
@@ -108,7 +112,10 @@ describe('a decision after the run ended', () => {
 });
 
 describe('a run with a task nobody could judge', () => {
-  async function run(work: (attempt: number) => { review?: string }) {
+  async function run(
+    work: (attempt: number) => { review?: string },
+    beforeEnd: () => Promise<void> = async () => {},
+  ) {
     const tracker = new TaskTracker({ store: new DefaultTaskStore() });
     const graph = await tracker.createGraph('spec', 'Feature');
     const first = tracker.addNode(node('first', 'pending'));
@@ -119,8 +126,10 @@ describe('a run with a task nobody could judge', () => {
     events.on('sdd.task.review', (e) => reviews.push(e.taskId));
     const prompts: string[] = [];
     let attempt = 0;
-    const start = () =>
+    const boards = new SddBoardStore({ baseDir: path.join(dir, 'boards') });
+    const start = (over: { controlDrainMs?: number } = {}) =>
       startSddRun({
+        ...over,
         tracker,
         graph,
         agent: { events, run: async () => ({}) } as never,
@@ -137,12 +146,15 @@ describe('a run with a task nobody could judge', () => {
           },
           events: new EventBus(),
         })) as never,
-        boardStore: new SddBoardStore({ baseDir: path.join(dir, 'boards') }),
+        boardStore: boards,
         registry: new SddRunRegistry(),
-        verifyTask: async ({ task }) =>
-          task.id === first.id ? { ok: true, ...work(attempt++) } : { ok: true },
+        verifyTask: async ({ task }) => {
+          if (task.id === first.id) return { ok: true, ...work(attempt++) };
+          await beforeEnd();
+          return { ok: true };
+        },
       });
-    return { tracker, first, next, start, reviews, prompts };
+    return { tracker, first, next, start, reviews, prompts, boards };
   }
 
   it('finishes the rest, ends as "review" and not as done or failed', async () => {
@@ -172,6 +184,24 @@ describe('a run with a task nobody could judge', () => {
     await second.completion;
     expect(r.prompts.at(-1)).toContain('use the shared parser');
     expect(second.projector.snapshot().status).toBe('completed');
+  });
+
+  it('counts an answer that was queued while the run was ending, but no steering', async () => {
+    let handle: ReturnType<typeof startSddRun>;
+    const r = await run(
+      () => ({ review: 'unclear' }),
+      async () => {
+        const queue = (type: string, taskId: string) =>
+          r.boards.appendControl(handle.runId, { ts: 1, type, payload: { taskId } });
+        await queue('accept_task', r.first.id);
+        await queue('retry', r.next.id);
+      },
+    );
+    handle = r.start({ controlDrainMs: 60_000 });
+    await handle.completion;
+    expect(r.tracker.getNode(r.first.id)?.status).toBe('completed');
+    expect(r.tracker.getNode(r.next.id)?.status).toBe('completed');
+    expect((await r.boards.load(handle.runId))?.status).toBe('completed');
   });
 
   it('accepts through the command queue of a live run, once', async () => {

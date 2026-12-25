@@ -1646,6 +1646,8 @@
     "cleanWorktrees": "Worktrees bereinigen",
     "rollbackTitle": "{{count}} gemergte(s) Commit(s) auf {{base}} revertieren",
     "rollback": "Rollback ({{count}})",
+    "runAgain": "Erneut ausführen",
+    "runAgainTitle": "Neuen Lauf für die unfertigen Aufgaben starten",
     "stopping": "Stoppt…",
     "destroying": "Zerstört…",
     "destroyTitle": "Stoppen, alle Worktrees entfernen, optional gemergte Commits revertieren und das SDD-Projekt löschen",
@@ -1714,6 +1716,14 @@
     "splitPlaceholder": "Datenlayer schreiben :: Repository hinzufügen\nUI verdrahten",
     "splitInto": "In Sub-Tasks aufteilen",
     "deleteTitle": "Diese nicht gestartete Task aus dem Run entfernen"
+  },
+  "sddReview": {
+    "title": "Wartet auf deine Prüfung",
+    "merged": "Wenn du die Aufgabe zurückgibst, bleibt bereits gemergter Code bestehen und der nächste Versuch korrigiert ihn. Rollback entfernt den gemergten Code des ganzen Laufs.",
+    "accept": "Annehmen",
+    "sendBack": "Zurückgeben",
+    "noteLabel": "Was soll sich ändern? (optional)",
+    "yourNote": "Deine Notiz"
   },
   "sddWizard": {
     "phaseStart": "Start",
