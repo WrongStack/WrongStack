@@ -140,6 +140,7 @@ const PROJECT_WIDE_STORES = new Set([
   // The server broadcasts the project-wide goal catalog; selection is a
   // browser preference keyed by goal id, independent of conversation tabs.
   'useGoalCatalogStore',
+  'useGoalDeliveryStore',
   'useGoalRunStore',
   'useGoalStateStore',
   'useGoalStore',

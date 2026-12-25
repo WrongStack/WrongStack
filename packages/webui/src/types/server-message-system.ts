@@ -24,6 +24,14 @@ export type WSSystemMiscServerMessage =
       };
     }
   | {
+      type: 'goal.reviewed';
+      payload: import('@wrongstack/project-surfaces/goals/GoalDelivery').GoalReviewedReply;
+    }
+  | {
+      type: 'goal.merged';
+      payload: import('@wrongstack/project-surfaces/goals/GoalDelivery').GoalMergedReply;
+    }
+  | {
       type: 'sdd.board.lifecycle_result';
       payload: {
         op: 'cleanup_worktrees' | 'rollback' | 'destroy';

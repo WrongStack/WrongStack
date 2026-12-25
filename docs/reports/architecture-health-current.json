@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T17:30:13.401Z",
+  "generatedAt": "2026-12-25T17:49:53.066Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7075,
-    "testFiles": 7209,
-    "sourceLines": 1461843,
+    "sourceFiles": 7079,
+    "testFiles": 7212,
+    "sourceLines": 1462347,
     "workspaceEdges": 274,
-    "moduleEdges": 21021,
+    "moduleEdges": 21028,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -428,8 +428,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 632,
-      "testFiles": 447,
+      "sourceFiles": 633,
+      "testFiles": 448,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 447
+          "testFiles": 448
         }
       ]
     },
@@ -808,7 +808,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 353,
+      "sourceFiles": 354,
       "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1225,8 +1225,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 832,
-      "testFiles": 638,
+      "sourceFiles": 833,
+      "testFiles": 639,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 638
+          "testFiles": 639
         }
       ]
     },
@@ -1282,8 +1282,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 395,
-      "testFiles": 502,
+      "sourceFiles": 396,
+      "testFiles": 503,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 502
+          "testFiles": 503
         }
       ]
     },
@@ -2519,6 +2519,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/goal-revert.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/goal-review.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -38500,6 +38506,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/goal-ws-delivery.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/goal-ws-handler.gaps.test.ts",
         "projects": [
           "root-node"
@@ -41387,6 +41399,12 @@
       },
       {
         "file": "packages/webui/tests/components/github-view.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/goal-delivery.test.tsx",
         "projects": [
           "webui-jsdom"
         ]
@@ -45447,6 +45465,11 @@
       "syntax": "import"
     },
     {
+      "from": "apps/desktop-v2/src/GoalReview.tsx",
+      "specifier": "./surfaces.css",
+      "syntax": "import"
+    },
+    {
       "from": "apps/desktop-v2/src/HostBuildNotice.tsx",
       "specifier": "./update-notice.css",
       "syntax": "import"
@@ -46642,8 +46665,8 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 774,
-      "relativeImports": 13
+      "lines": 778,
+      "relativeImports": 14
     },
     {
       "file": "apps/desktop-v2/src/ProjectMailbox.tsx",
@@ -46894,8 +46917,8 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 774,
-      "relativeImports": 13
+      "lines": 778,
+      "relativeImports": 14
     },
     {
       "file": "packages/coordination/src/sqlite-mailbox.ts",

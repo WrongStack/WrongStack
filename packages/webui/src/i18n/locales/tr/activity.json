@@ -1779,6 +1779,21 @@
     "splitInto": "Alt görevlere böl",
     "deleteTitle": "Bu başlatılmamış görevi çalışmadan kaldır"
   },
+  "goalDelivery": {
+    "open": "Değişiklikleri incele",
+    "terminal": "Birleştirmek için terminalde şunu çalıştır:",
+    "reading": "Dal okunuyor…",
+    "summary": "Dosya: {{files}} · Commit: {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Goal başladığından beri {{base}} dalındaki yeni commit sayısı: {{commits}}",
+    "checkFirst": "Önce birleşmiş sonuç denetlenir; bu, testlerin kadar sürer. Klasörün yalnız denetim geçerse değişir.",
+    "unchecked": "Bu sonucu hiçbir denetim kapsamıyor.",
+    "merge": "Birleştir",
+    "mergeUnchecked": "Denetimsiz birleştir",
+    "merging": "Denetleniyor ve birleştiriliyor…",
+    "again": "Yeniden incele",
+    "merged": "{{base}} dalına birleştirildi.",
+    "notMerged": "Birleştirilmedi; klasörün değişmedi."
+  },
   "sddReview": {
     "title": "İncelemeni bekliyor",
     "merged": "Görevi geri gönderirsen zaten birleştirilmiş kod kalır, sonraki deneme onu düzeltir. Geri al, bütün çalıştırmanın birleştirilmiş kodunu kaldırır.",

@@ -135,6 +135,17 @@ export function runGoalSlashCommand(
     });
     return true;
   }
+  // Typed text can be a suggestion of the model: it opens the Goal, and never merges.
+  if ((subcmd === 'review' || subcmd === 'merge') && rest.length <= 1) {
+    const goalId = rest[0];
+    if (goalId) {
+      useGoalCatalogStore.getState().selectGoal(goalId);
+      useGoalRunStore.getState().clear();
+      client?.send?.({ type: 'goal.status', payload: { goalId } });
+    }
+    openMainView('goal');
+    return true;
+  }
   if (subcmd) {
     client?.send?.({
       type: 'goal-state.set',

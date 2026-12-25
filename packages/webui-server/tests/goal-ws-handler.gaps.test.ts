@@ -659,6 +659,27 @@ describe('GoalWebSocketHandler — stop, clear, revert', () => {
     handler.dispose();
   });
 
+  // The agent's browser can open this server, so a click here is no consent yet.
+  it('takes no merge from a socket, whatever it claims', async () => {
+    const { handler, ws } = makeHandler({ projectRoot: '/proj' });
+    handler.addClient(ws as unknown as WebSocket);
+    await handler.handleMessage(ws as unknown as WebSocket, {
+      type: 'goal.merge',
+      payload: {
+        goalId: 'g1',
+        branchSha: 'b'.repeat(40),
+        baseSha: 'a'.repeat(40),
+        allowUnchecked: true,
+        allowMerge: true,
+      },
+    });
+    expect(ws.sent.find((m) => m.type === 'goal.merged')?.payload).toMatchObject({
+      ok: false,
+      reason: 'Merge it in the terminal: /goal merge g1',
+    });
+    handler.dispose();
+  });
+
   it('refuses a revert without a captured git baseline', async () => {
     const { handler, ws } = makeHandler();
     handler.addClient(ws as unknown as WebSocket);

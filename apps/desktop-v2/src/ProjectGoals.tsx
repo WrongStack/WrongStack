@@ -14,6 +14,7 @@ import type { EngineSend } from './engine-operations';
 import { type EngineState, entries, record } from './engine-state';
 import { countedPhrase } from './engine-values';
 import { GoalRevert } from './GoalRevert';
+import { GoalReview } from './GoalReview';
 import { matchingGoalAssessment } from './goal-assessment';
 import { type GoalBudgetWords, goalBudgetPayload, goalBudgetText } from './goal-budget-model';
 import type { RunFocus } from './kanban-board-source';
@@ -630,6 +631,9 @@ export function ProjectGoals({
               </Button>
             </div>
           </div>
+          {status === 'completed' && !readOnly && summary?.['branch'] && (
+            <GoalReview goalId={selected} state={state} send={send} onError={setError} />
+          )}
           {!goal ? (
             <div className="goal-empty">
               {!goalError && <LoaderCircle size={22} className="spin" />}

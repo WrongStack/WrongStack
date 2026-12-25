@@ -5,6 +5,7 @@ import { i18n } from '@/i18n';
 import { chatFor } from '@/lib/ws-client-utils';
 import { useGoalRunStore, useGoalStateStore } from '@/stores';
 import { useGoalCatalogStore } from '@/stores/goal-catalog-store';
+import { useGoalDeliveryStore } from '@/stores/goal-delivery-store';
 import type { WSServerMessage } from '@/types';
 
 function acceptsGoal(payload: Record<string, unknown>): boolean {
@@ -219,6 +220,11 @@ export function handleGoalList(msg: WSServerMessage) {
     lastEvent: 'list',
     graphs: Array.isArray(p.graphs) ? p.graphs : [],
   });
+}
+
+export function handleGoalDelivery(msg: WSServerMessage) {
+  if (msg.type === 'goal.reviewed') useGoalDeliveryStore.setState({ reviewed: msg.payload });
+  else if (msg.type === 'goal.merged') useGoalDeliveryStore.setState({ merged: msg.payload });
 }
 
 export function handleGoalUpdated(msg: WSServerMessage) {

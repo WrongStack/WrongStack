@@ -33,6 +33,17 @@ export type ClientMessageWorkflows =
   | { type: 'goal.stop'; payload: { goalId?: string | undefined } }
   | { type: 'goal.clear'; payload?: { goalId?: string | undefined } }
   | { type: 'goal.revert'; payload?: { goalId?: string | undefined } }
+  | { type: 'goal.review'; payload: { goalId: string } }
+  | {
+      type: 'goal.merge';
+      payload: {
+        goalId: string;
+        /** The tips of the review that the person agreed to. */
+        branchSha: string;
+        baseSha: string;
+        allowUnchecked?: boolean | undefined;
+      };
+    }
   | { type: 'goal.status'; payload?: { goalId?: string | undefined } }
   | { type: 'goal.save'; payload?: { goalId?: string | undefined } }
   | { type: 'goal.list'; payload?: Record<string, never> }

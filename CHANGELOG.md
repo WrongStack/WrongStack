@@ -93,6 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: `/goal review` shows what a finished Goal changed, and `/goal merge` squashes it into its base branch. The combined result is checked in a separate checkout first, so your folder changes only when it passes. A merge asks for a key press at the terminal, so a command that the agent suggests cannot start it. `/worktree merge` and the Worktrees panel refuse a Goal branch.
 - Goal: the final check of an isolated Goal runs in a temporary checkout. Files that your tests wrote stayed in the Goal checkout and blocked its merge.
 - Goal and worktrees: starting WrongStack from a git hook or `git rebase --exec` no longer makes work in a separate checkout change your own repository. It could drop your staged changes.
+- Goal: the WebUI and Desktop show what a finished Goal changed, with **Review changes**. Merge it with `/goal merge` in the terminal.
 
 ## [1.8.24] — 2026-12-24
 

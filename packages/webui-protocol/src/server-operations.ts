@@ -19,6 +19,8 @@ export const SERVER_GOAL_MESSAGE_TYPES = [
   'goal.completed',
   'goal.cleared',
   'goal.reverted',
+  'goal.reviewed',
+  'goal.merged',
   'goal.progress',
   'goal.state',
   'in_flight.ended',

@@ -150,6 +150,9 @@ can answer: a command that the agent suggests cannot merge, and without an
 interactive terminal nothing is merged. `/worktree merge` and the Worktrees panel
 refuse a Goal branch.
 
+In the WebUI and Desktop, open the finished Goal and select **Review changes**. The
+merge itself needs the terminal.
+
 The Goal and its base branch are combined in a separate checkout, and the final
 check runs on that result. Your project folder changes only after the check passes,
 as one commit. It stays as it was when the check fails, the changes conflict or a

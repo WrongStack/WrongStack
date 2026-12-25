@@ -1784,6 +1784,21 @@
     "splitInto": "Split into sub-tasks",
     "deleteTitle": "Remove this not-started task from the run"
   },
+  "goalDelivery": {
+    "open": "Review changes",
+    "terminal": "To merge it, run this in the terminal:",
+    "reading": "Reading the branch…",
+    "summary": "Files: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "New commits on {{base}} since the Goal started: {{commits}}",
+    "checkFirst": "The combined result is checked first, which takes as long as your tests. Your folder changes only if it passes.",
+    "unchecked": "No check covers this result.",
+    "merge": "Merge",
+    "mergeUnchecked": "Merge without a check",
+    "merging": "Checking and merging…",
+    "again": "Review again",
+    "merged": "Merged into {{base}}.",
+    "notMerged": "Not merged; your folder is unchanged."
+  },
   "sddReview": {
     "title": "Waiting for your review",
     "merged": "If you send the task back, code that is already merged stays and the next attempt corrects it. Rollback removes the merged code of the whole run.",

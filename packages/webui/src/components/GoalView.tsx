@@ -1,3 +1,4 @@
+import { GoalDelivery } from '@wrongstack/project-surfaces/goals/GoalDelivery';
 import { Layers, Loader2, Pause, Play, Rocket, Square, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { showPanel } from '@/components/activity-bar/nav';
@@ -13,6 +14,8 @@ import {
   useWorktreeStore,
 } from '@/stores';
 import { useGoalCatalogStore } from '@/stores/goal-catalog-store';
+import { useGoalDeliveryStore } from '@/stores/goal-delivery-store';
+import type { WSClientMessage } from '@/types';
 import { BoardView } from './BoardView';
 import { MyGoals } from './MyGoals';
 import { Button } from './ui/button';
@@ -50,6 +53,11 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
   const lastError = useGoalRunStore((s) => s.lastError);
   const finalVerification = useGoalRunStore((s) => s.finalVerification);
   const graphs = useGoalRunStore((s) => s.graphs);
+  const delivery = useGoalDeliveryStore();
+  // Only an isolated Goal has a branch to merge.
+  const hasBranch = useGoalCatalogStore((s) =>
+    s.goals.some((entry) => entry.id === graphId && entry.branch),
+  );
 
   // Pull the list of persisted boards and current state for this project on mount.
   useEffect(() => {
@@ -380,6 +388,17 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
             {goalText}
           </p>
         </div>
+      )}
+
+      {hasPhases && graphId && hasBranch && status === 'completed' && !readOnly && (
+        <GoalDelivery
+          key={graphId}
+          goalId={graphId}
+          reviewed={delivery.reviewed}
+          merged={delivery.merged}
+          send={(type, payload) => client?.send?.({ type, payload } as WSClientMessage)}
+          className="max-h-[50vh] shrink-0 overflow-y-auto border-b border-border/60 px-4 py-2"
+        />
       )}
 
       {hasPhases ? (

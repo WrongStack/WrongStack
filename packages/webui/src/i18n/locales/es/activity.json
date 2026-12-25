@@ -1717,6 +1717,21 @@
     "splitInto": "Dividir en subtareas",
     "deleteTitle": "Quitar esta tarea no iniciada del run"
   },
+  "goalDelivery": {
+    "open": "Revisar cambios",
+    "terminal": "Para fusionarlo, ejecuta esto en la terminal:",
+    "reading": "Leyendo la rama…",
+    "summary": "Archivos: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Commits nuevos en {{base}} desde que empezó el Goal: {{commits}}",
+    "checkFirst": "Primero se comprueba el resultado combinado, lo que tarda tanto como tus pruebas. Tu carpeta solo cambia si la comprobación pasa.",
+    "unchecked": "Ninguna comprobación cubre este resultado.",
+    "merge": "Fusionar",
+    "mergeUnchecked": "Fusionar sin comprobar",
+    "merging": "Comprobando y fusionando…",
+    "again": "Revisar de nuevo",
+    "merged": "Fusionado en {{base}}.",
+    "notMerged": "No se fusionó; tu carpeta no ha cambiado."
+  },
   "sddReview": {
     "title": "Pendiente de tu revisión",
     "merged": "Si devuelves la tarea, el código ya fusionado se conserva y el siguiente intento lo corrige. Rollback elimina el código fusionado de toda la ejecución.",

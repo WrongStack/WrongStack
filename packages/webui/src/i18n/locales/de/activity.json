@@ -1717,6 +1717,21 @@
     "splitInto": "In Sub-Tasks aufteilen",
     "deleteTitle": "Diese nicht gestartete Task aus dem Run entfernen"
   },
+  "goalDelivery": {
+    "open": "Änderungen prüfen",
+    "terminal": "Zum Zusammenführen im Terminal ausführen:",
+    "reading": "Branch wird gelesen…",
+    "summary": "Dateien: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Neue Commits auf {{base}} seit dem Start des Goals: {{commits}}",
+    "checkFirst": "Zuerst wird das kombinierte Ergebnis geprüft; das dauert so lange wie deine Tests. Dein Ordner ändert sich nur, wenn die Prüfung besteht.",
+    "unchecked": "Keine Prüfung deckt dieses Ergebnis ab.",
+    "merge": "Zusammenführen",
+    "mergeUnchecked": "Ohne Prüfung zusammenführen",
+    "merging": "Wird geprüft und zusammengeführt…",
+    "again": "Erneut prüfen",
+    "merged": "In {{base}} zusammengeführt.",
+    "notMerged": "Nicht zusammengeführt; dein Ordner ist unverändert."
+  },
   "sddReview": {
     "title": "Wartet auf deine Prüfung",
     "merged": "Wenn du die Aufgabe zurückgibst, bleibt bereits gemergter Code bestehen und der nächste Versuch korrigiert ihn. Rollback entfernt den gemergten Code des ganzen Laufs.",

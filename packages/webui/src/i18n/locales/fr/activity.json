@@ -1717,6 +1717,21 @@
     "splitInto": "Diviser en sous-tâches",
     "deleteTitle": "Retirer cette tâche non démarrée du run"
   },
+  "goalDelivery": {
+    "open": "Examiner les changements",
+    "terminal": "Pour le fusionner, exécutez ceci dans le terminal :",
+    "reading": "Lecture de la branche…",
+    "summary": "Fichiers : {{files}} · Commits : {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Nouveaux commits sur {{base}} depuis le début du Goal : {{commits}}",
+    "checkFirst": "Le résultat combiné est d’abord vérifié, ce qui dure autant que vos tests. Votre dossier ne change que si la vérification réussit.",
+    "unchecked": "Aucune vérification ne couvre ce résultat.",
+    "merge": "Fusionner",
+    "mergeUnchecked": "Fusionner sans vérification",
+    "merging": "Vérification et fusion…",
+    "again": "Examiner à nouveau",
+    "merged": "Fusionné dans {{base}}.",
+    "notMerged": "Non fusionné ; votre dossier est inchangé."
+  },
   "sddReview": {
     "title": "En attente de votre révision",
     "merged": "Si vous renvoyez la tâche, le code déjà fusionné reste et la prochaine tentative le corrige. Rollback retire le code fusionné de toute l’exécution.",

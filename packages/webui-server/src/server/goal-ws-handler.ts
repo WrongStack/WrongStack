@@ -22,6 +22,7 @@ import {
   type GoalWorkerHost,
   repairGoalPhase,
 } from './goal-workers.js';
+import { GoalDeliveryController } from './goal-ws-delivery.js';
 import { broadcastGoalCatalog, routeToSelectedGoal } from './goal-ws-goal-routing.js';
 import {
   broadcastGoalFrame,
@@ -50,7 +51,7 @@ import {
   handleStart as handleStartFromHost,
   handleStop as handleStopFromHost,
 } from './goal-ws-run-controls.js';
-import { errMessage } from './ws-utils.js';
+import { errMessage, sendSerialized } from './ws-utils.js';
 
 /**
  * GoalWebSocketHandler — WebSocket-based goal-driven phase execution.
@@ -66,6 +67,7 @@ import { errMessage } from './ws-utils.js';
  */
 export class GoalWebSocketHandler {
   private readonly goals = new Map<string, GoalWebSocketHandler>();
+  private readonly delivery = new GoalDeliveryController();
   private readonly selections = new WeakMap<WebSocket, string>();
   private catalogTimer: ReturnType<typeof setInterval> | null = null;
   private catalogInFlight = false;
@@ -150,6 +152,7 @@ export class GoalWebSocketHandler {
 
   /** Release timers, in-flight work, and socket references owned by this host. */
   dispose(): void {
+    this.delivery.dispose();
     disposeGoalHandler(this.internals());
   }
 
@@ -198,6 +201,20 @@ export class GoalWebSocketHandler {
       }
     }
     if (this.disposed || ws.readyState === 3) return;
+    if (
+      await this.delivery.handle(
+        {
+          store: this.store,
+          projectRoot: this.projectRoot,
+          // Off until the agent's own browser can no longer open this server and click.
+          allowMerge: false,
+          reply: (frame) => void sendSerialized(ws, JSON.stringify(frame)),
+          merged: () => this.broadcastCatalog(),
+        },
+        msg,
+      )
+    )
+      return;
     if (!this.goalId && msg.type === 'goal.list') {
       await this.broadcastCatalog();
       return;

@@ -210,6 +210,15 @@ describe('runChatSlashCommand — agent/autonomy commands', () => {
     expect(mocks.setCurrentViewUI).toHaveBeenCalledWith('goal');
   });
 
+  // Typed text can come from a suggestion of the model: it must never merge.
+  it.each(['merge', 'review', 'merge goal-1'])('/goal %s only opens the goal view', (sub) => {
+    const opts = makeOptions({ raw: `/goal ${sub}` });
+    expect(runChatSlashCommand(opts)).toBe(true);
+    const sent = vi.mocked(opts.client!.send!).mock.calls.map(([message]) => message.type);
+    expect(sent.filter((type) => type !== 'goal.status')).toEqual([]);
+    expect(mocks.setCurrentViewUI).toHaveBeenCalledWith('goal');
+  });
+
   it.each([
     ['pause', 'goal-state.pause'],
     ['resume', 'goal-state.resume'],

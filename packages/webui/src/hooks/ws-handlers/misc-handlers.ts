@@ -30,6 +30,7 @@ import type { WSServerMessage } from '@/types';
 import type { GitImageDiff, WSSystemPromptInfo } from '@/types/server-message';
 import { handleBrainAnswer, handleBrainEvent } from './brain-handlers.js';
 import {
+  handleGoalDelivery,
   handleGoalLifecycle,
   handleGoalList,
   handleGoalProgress,
@@ -566,6 +567,8 @@ export const miscHandlerMap: Partial<Record<string, (msg: WSServerMessage) => vo
   'goal.failed': handleGoalLifecycle,
   'goal.error': handleGoalLifecycle,
   'goal.list': handleGoalList,
+  'goal.reviewed': handleGoalDelivery,
+  'goal.merged': handleGoalDelivery,
   // brain.status is NOT added to chat — the BrainSection component
   // renders this information natively in the settings panel.
   'brain.answer': handleBrainAnswer,

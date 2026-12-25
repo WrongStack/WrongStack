@@ -1784,6 +1784,21 @@
     "splitInto": "分成子任务",
     "deleteTitle": "从运行中删除此未启动的任务"
   },
+  "goalDelivery": {
+    "open": "审查更改",
+    "terminal": "要合并，请在终端中运行：",
+    "reading": "正在读取分支…",
+    "summary": "文件：{{files}} · 提交：{{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Goal 开始后 {{base}} 上的新提交：{{commits}}",
+    "checkFirst": "会先检查合并后的结果，所需时间与你的测试相同。只有检查通过，你的文件夹才会改变。",
+    "unchecked": "没有检查覆盖此结果。",
+    "merge": "合并",
+    "mergeUnchecked": "不检查直接合并",
+    "merging": "正在检查并合并…",
+    "again": "重新审查",
+    "merged": "已合并到 {{base}}。",
+    "notMerged": "未合并；你的文件夹没有变化。"
+  },
   "sddReview": {
     "title": "等待你的评审",
     "merged": "如果退回任务，已合并的代码会保留，下一次尝试会进行修正。回滚会移除整个运行中已合并的代码。",

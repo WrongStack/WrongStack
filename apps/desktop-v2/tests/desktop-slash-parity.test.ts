@@ -232,6 +232,17 @@ describe('/goal', () => {
     expect(context.navigate).toHaveBeenCalledWith({ page: 'goals' });
   });
 
+  // Typed text can come from a suggestion of the model: it must never merge.
+  it.each(['review', 'merge', 'merge goal-1'])(
+    'only opens the goals page for /goal %s',
+    (words) => {
+      const context = contextWith();
+      run(`/goal ${words}`, context);
+      expect(context.send).not.toHaveBeenCalled();
+      expect(context.navigate).toHaveBeenCalledWith({ page: 'goals' });
+    },
+  );
+
   it('requires an explicit target when two runs match', () => {
     const context = contextWith({
       goalStates: { one: { status: 'running' }, two: { status: 'running' } },

@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type GoalSummary, type PhaseGraph, summarizeGoal } from '@wrongstack/goal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoalView } from '../../src/components/GoalView.js';
 import { useGoalCatalogStore } from '../../src/stores/goal-catalog-store';
@@ -71,6 +72,33 @@ describe('GoalView', () => {
       type: 'goal.stop',
       payload: { goalId: expect.any(String) },
     });
+  });
+
+  it('offers the review of a finished Goal only when it has a branch', () => {
+    const phase = { id: 'p1', name: 'Build', status: 'completed', tasks: [] };
+    useGoalRunStore.setState({
+      title: 'Done',
+      status: 'completed',
+      graphId: 'g1',
+      phases: [phase],
+    } as unknown as Parameters<typeof useGoalRunStore.setState>[0]);
+    const goal = (branch: string | null): GoalSummary => ({
+      ...summarizeGoal({
+        id: 'g1',
+        title: 'Done',
+        phases: new Map(),
+        failedPhaseIds: [],
+        updatedAt: 1,
+      } as unknown as PhaseGraph),
+      status: 'completed',
+      branch,
+    });
+    useGoalCatalogStore.setState({ goals: [goal(null)], selectedGoalId: 'g1' });
+    render(<GoalView onClose={() => {}} />);
+    expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull();
+    act(() => useGoalCatalogStore.setState({ goals: [goal('wstack/goal')] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(sendMock).toHaveBeenLastCalledWith({ type: 'goal.review', payload: { goalId: 'g1' } });
   });
 
   it('renders interactive board view when phases exist', () => {

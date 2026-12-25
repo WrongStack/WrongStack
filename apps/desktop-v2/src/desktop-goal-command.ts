@@ -43,6 +43,13 @@ export function runGoal(argument: string, context: DesktopCommandContext): Deskt
     case 'journal':
       context.navigate({ page: 'goals' });
       return HANDLED;
+    case 'review':
+    case 'merge':
+      // Typed text can be a suggestion of the model: it opens the page, and never merges.
+      if (rest.length > 1)
+        return sendGoal(context, 'goal-state.set', { goal: argument }, 'Project mission set.');
+      context.navigate({ page: 'goals' });
+      return HANDLED;
     case 'start':
       if (!words) return refused('Use /goal start <title>.');
       return sendGoal(

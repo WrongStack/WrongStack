@@ -1717,6 +1717,21 @@
     "splitInto": "Dividi in sotto-attività",
     "deleteTitle": "Rimuovi questa attività non avviata dal run"
   },
+  "goalDelivery": {
+    "open": "Rivedi le modifiche",
+    "terminal": "Per unirlo, esegui questo nel terminale:",
+    "reading": "Lettura del ramo…",
+    "summary": "File: {{files}} · Commit: {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Nuovi commit su {{base}} dall’inizio del Goal: {{commits}}",
+    "checkFirst": "Prima viene verificato il risultato combinato, il che richiede quanto i tuoi test. La cartella cambia solo se la verifica riesce.",
+    "unchecked": "Nessuna verifica copre questo risultato.",
+    "merge": "Unisci",
+    "mergeUnchecked": "Unisci senza verifica",
+    "merging": "Verifica e unione in corso…",
+    "again": "Rivedi di nuovo",
+    "merged": "Unito in {{base}}.",
+    "notMerged": "Non unito; la cartella è invariata."
+  },
   "sddReview": {
     "title": "In attesa della tua revisione",
     "merged": "Se rimandi indietro l’attività, il codice già unito resta e il prossimo tentativo lo corregge. Rollback rimuove il codice unito dell’intera esecuzione.",

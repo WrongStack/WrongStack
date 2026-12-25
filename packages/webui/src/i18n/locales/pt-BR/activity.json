@@ -1717,6 +1717,21 @@
     "splitInto": "Dividir em subtarefas",
     "deleteTitle": "Remover esta tarefa não iniciada do run"
   },
+  "goalDelivery": {
+    "open": "Revisar alterações",
+    "terminal": "Para mesclar, execute isto no terminal:",
+    "reading": "Lendo a branch…",
+    "summary": "Arquivos: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Novos commits em {{base}} desde o início do Goal: {{commits}}",
+    "checkFirst": "Primeiro o resultado combinado é verificado, o que leva o mesmo tempo que seus testes. Sua pasta só muda se a verificação passar.",
+    "unchecked": "Nenhuma verificação cobre este resultado.",
+    "merge": "Mesclar",
+    "mergeUnchecked": "Mesclar sem verificar",
+    "merging": "Verificando e mesclando…",
+    "again": "Revisar novamente",
+    "merged": "Mesclado em {{base}}.",
+    "notMerged": "Não mesclado; sua pasta não mudou."
+  },
   "sddReview": {
     "title": "Aguardando sua revisão",
     "merged": "Se você devolver a tarefa, o código já mesclado permanece e a próxima tentativa o corrige. Rollback remove o código mesclado de toda a execução.",

@@ -1784,6 +1784,21 @@
     "splitInto": "分成子任務",
     "deleteTitle": "從執行中刪除此未啟動的任務"
   },
+  "goalDelivery": {
+    "open": "審查變更",
+    "terminal": "若要合併，請在終端機中執行：",
+    "reading": "正在讀取分支…",
+    "summary": "檔案：{{files}} · 提交：{{commits}} · +{{insertions}} −{{deletions}}",
+    "ahead": "Goal 開始後 {{base}} 上的新提交：{{commits}}",
+    "checkFirst": "會先檢查合併後的結果，所需時間與你的測試相同。只有檢查通過，你的資料夾才會改變。",
+    "unchecked": "沒有檢查涵蓋此結果。",
+    "merge": "合併",
+    "mergeUnchecked": "不檢查直接合併",
+    "merging": "正在檢查並合併…",
+    "again": "重新審查",
+    "merged": "已合併到 {{base}}。",
+    "notMerged": "未合併；你的資料夾沒有變更。"
+  },
   "sddReview": {
     "title": "等待你的審查",
     "merged": "如果退回任務，已合併的程式碼會保留，下一次嘗試會進行修正。回滾會移除整個執行中已合併的程式碼。",
