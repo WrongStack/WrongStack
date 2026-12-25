@@ -1,6 +1,7 @@
 import type { AcpNativeModeSelector } from '@wrongstack/contracts/types/acp-runtime';
 import { cachedAcpModeSelectors, inspectAcpRuntime, peekCachedAcpRuntime } from '@wrongstack/fleet';
 import { handleJevRoute } from './jev-routes.js';
+import type { PendingConfirm } from './pending-confirms.js';
 /**
  * WebUI route-table construction.
  *
@@ -74,6 +75,7 @@ export function buildRoutes(
   state: WebuiMutableState,
   deps: WebuiDeps,
   cb: WebuiCallbacks,
+  pendingConfirms?: Map<string, PendingConfirm>,
 ): AllRoutes {
   // Session-context resolution + the live provider/model switch live in
   // ./model-switch-core.ts; both are shared by several route records below.
@@ -260,6 +262,7 @@ export function buildRoutes(
     onSessionSwapped: cb.onSessionSwapped,
     abortActiveRun: state.abortRunLock,
     isRunActive: state.isRunActive,
+    pendingConfirms,
     // A new tab's Context is cloned from the leader's; this re-points it at
     // the configured default so the record and the runtime agree. A resume
     // restores the saved model. Neither is a pick, so the default stays.

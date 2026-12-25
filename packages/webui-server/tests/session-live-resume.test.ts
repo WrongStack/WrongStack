@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type WebSocket from 'ws';
+import { openUserInputs } from '../src/server/open-user-inputs.js';
+import type { PendingConfirm } from '../src/server/pending-confirms.js';
 import {
   createSessionAgentRegistry,
   inheritedSessionMeta,
@@ -43,6 +45,8 @@ function harness(options?: {
   claimSession?: () => Promise<() => Promise<void>>;
   /** Test hook: make the agent lookup throw for one session id. */
   failGetAgentFor?: string;
+  /** The host's unanswered approvals (its open questions hang off the same map). */
+  pendingConfirms?: Map<string, PendingConfirm>;
   /** Test hook: fired when the journal the resume opened is closed. */
   onResumeWriterClose?: () => void;
 }) {
@@ -128,6 +132,7 @@ function harness(options?: {
     sendMessage: (_ws, message) => sent.push(message),
     broadcastMessage: (message) => sent.push(message),
     // Test hooks last so they win over the defaults above.
+    ...(options?.pendingConfirms ? { pendingConfirms: options.pendingConfirms } : {}),
     ...(options?.onSessionSwapped ? { onSessionSwapped: options.onSessionSwapped } : {}),
     ...(options?.claimSession ? { claimSession: async () => options.claimSession!() } : {}),
   });
@@ -156,6 +161,38 @@ describe('resuming a tab that is already open', () => {
     const start = h.sent.find((m) => m.type === 'session.start');
     const payload = start?.payload as { replayUsage?: { input?: number } } | undefined;
     expect(payload?.replayUsage?.input).toBe(4242);
+  });
+
+  it('shows the session its open prompts again after the answer that clears them (F3329)', async () => {
+    const pendingConfirms = new Map<string, PendingConfirm>();
+    for (const [id, sessionId] of [
+      ['c_bg', 'sess_bg'],
+      ['c_other', 'sess_boot'],
+    ] as const)
+      pendingConfirms.set(id, { resolve: vi.fn(), sessionId, payload: { id, sessionId } });
+    openUserInputs(pendingConfirms).set('q_bg', { sessionId: 'sess_bg', request: { id: 'q_bg' } });
+    openUserInputs(pendingConfirms).set('q_x', { sessionId: 'sess_boot', request: { id: 'q_x' } });
+    const h = harness({ live: ['sess_bg'], pendingConfirms });
+
+    await h.handlers.resumeSession(ws, { type: 'session.resume', payload: { id: 'sess_bg' } });
+
+    // `session.start` with `reset` empties VibeUI's prompts, so they come after it.
+    const start = h.sent.findIndex((m) => m.type === 'session.start');
+    const prompts = h.sent
+      .slice(start)
+      .filter((m) => /confirm_needed|input_requested/.test(m.type));
+    expect(prompts).toEqual([
+      { type: 'tool.confirm_needed', payload: { id: 'c_bg', sessionId: 'sess_bg' } },
+      {
+        type: 'user.input_requested',
+        payload: { sessionId: 'sess_bg', request: { id: 'q_bg' } },
+      },
+    ]);
+
+    // A focus keeps the page's prompts; sending them again would ring for each tab click.
+    h.sent.length = 0;
+    await h.handlers.resumeSession(ws, { type: 'session.focus', payload: { id: 'sess_bg' } });
+    expect(h.sent.some((m) => /confirm_needed|input_requested/.test(m.type))).toBe(false);
   });
 
   it('moves the foreground pointer onto the session it just brought forward', async () => {

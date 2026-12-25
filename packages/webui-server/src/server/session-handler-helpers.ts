@@ -21,6 +21,7 @@ import {
 } from '@wrongstack/webui-protocol';
 import type { WebSocket } from 'ws';
 import type { CustomModeStore } from './custom-context-modes.js';
+import type { PendingConfirm } from './pending-confirms.js';
 import type { LoadAgentSessions } from './session-agent-sessions.js';
 import type { SessionIdentityTarget } from './standalone-session-identity.js';
 import type { ConnectedClient } from './types.js';
@@ -187,6 +188,8 @@ export interface SessionHandlersContext {
   /** When sessionId is provided, abort only that session's run; otherwise abort all. */
   abortActiveRun?: ((sessionId?: string) => void) | undefined;
   isRunActive?: ((sessionId?: string) => boolean) | undefined;
+  /** The host's unanswered approvals and questions, shown again after a resume. */
+  pendingConfirms?: Map<string, PendingConfirm> | undefined;
   hasSession?: ((id: string) => boolean) | undefined;
   /**
    * Does this host ALREADY hold an open writer for this session?

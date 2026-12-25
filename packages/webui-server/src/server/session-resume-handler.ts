@@ -17,6 +17,7 @@ import {
   sessionScopedPath,
 } from '@wrongstack/core/utils';
 import { buildReplayPayload, type ReplaySource } from '@wrongstack/webui-protocol';
+import { openPromptFrames } from './open-user-inputs.js';
 import { buildAgentSessionsPayload } from './session-agent-sessions.js';
 import type { SessionHandlerShared } from './session-handler-helpers.js';
 import { toSessionHistoryEntries } from './session-history.js';
@@ -150,6 +151,12 @@ export function createSessionResumeHandler(
               type: 'session.start',
               payload: startPayload,
             });
+            // A page that reconnects got these with the connection, and this
+            // reset just cleared them again. A focus keeps the page's prompts.
+            if (!focusOnly && ctx.pendingConfirms) {
+              for (const frame of openPromptFrames(ctx.pendingConfirms, canonicalId))
+                sendTo(ws, frame);
+            }
             sendTo(ws, {
               type: 'todos.updated',
               payload: { sessionId: canonicalId, todos: currentTodos },

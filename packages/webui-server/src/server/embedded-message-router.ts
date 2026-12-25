@@ -183,6 +183,7 @@ export function createEmbeddedMessageRouter(
 
   const session = createEmbeddedSessionRoutes({
     ...deps.sessionCtx,
+    pendingConfirms: deps.conversationCtx.pendingConfirms,
     withSessionTransition: sessionTransitionGate,
     // Abort every in-flight run before a session swap — a slow provider
     // stream from the previous session would otherwise keep running in the

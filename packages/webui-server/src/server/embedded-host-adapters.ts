@@ -390,6 +390,7 @@ export interface EmbeddedSessionOptions {
 }
 
 export interface EmbeddedSessionContext extends EmbeddedHostTransport {
+  pendingConfirms?: Map<string, PendingConfirm> | undefined;
   opts: EmbeddedSessionOptions;
   buildSessionStart: (overrides?: Record<string, unknown>) => Promise<unknown>;
   getCustomModeStore: () => Promise<CustomModeStore>;
@@ -552,6 +553,7 @@ export function createEmbeddedSessionRoutes(ctx: EmbeddedSessionContext): Sessio
     onSessionSwapped: async (sessionId, target) => opts.onSessionSwapped?.(sessionId, target),
     abortActiveRun: ctx.abortActiveRun,
     isRunActive: ctx.isRunActive,
+    pendingConfirms: ctx.pendingConfirms,
     ...(ctx.withSessionTransition ? { withSessionTransition: ctx.withSessionTransition } : {}),
     ...(ctx.getAgent ? { getAgent: ctx.getAgent } : {}),
     // Read-only twin of `getAgent` above: context.debug resolves through the

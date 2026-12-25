@@ -192,7 +192,7 @@ export function wireStandaloneWebuiRuntime(
     deps,
   });
 
-  const routes = buildRoutes(state, deps, cb);
+  const routes = buildRoutes(state, deps, cb, pendingConfirms);
   // The leader's provider/model/fallback management tools (CLI parity). A write is persisted
   // through the serialized config writer and applied live; a model switch targets the tab whose
   // leader called the tool, through the same switch `model.switch` uses.
