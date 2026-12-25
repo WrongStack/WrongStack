@@ -79,11 +79,13 @@ owner, branch, blockers and final check separately from the task count.
 - **Tests that give no result** do not block the run, and the check reads
   `not_run` with the reason. This happens when they need more than 10 minutes,
   the tool or the dependencies are missing, or `tools.exec.deny` refuses the tool.
-- **Workspaces:** the final check does not run the tests of a repository with
-  workspace packages when the Goal checkout has no `node_modules` of its own. Node
-  would load those packages from your main checkout, so the result would say
-  nothing about the Goal's work. Point `WRONGSTACK_GOAL_TEST_CMD` at a script that
-  installs first. Typecheck and lint still run there, with a note.
+- **Workspaces:** in an npm, yarn or bun workspace the Goal checkout gets a temporary
+  `node_modules` made of links while a check runs: your workspace packages lead to
+  the Goal checkout, everything else to what your project has installed. Nothing is
+  downloaded. If a check fails and a dependency is not installed or a package is not
+  built in the checkout, the tests read `not_run` and the note names it; point
+  `WRONGSTACK_GOAL_TEST_CMD` at a script that installs or builds first. In a pnpm
+  workspace the tests read `not_run` unless pnpm installs in the checkout.
 - Stopping the Goal also stops a check that is running.
 
 | Environment variable | Effect |

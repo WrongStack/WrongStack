@@ -1,3 +1,4 @@
+import { type LinkedModules, linkWorkspaceModules } from '@wrongstack/worktree';
 import {
   borrowsWorkspacePackages,
   failureExcerpt,
@@ -98,9 +99,49 @@ export async function verifyGoalCheckout(
     };
   }
 
+  const { root, parent } = await resolveVerificationRoot(cwd, projectRoot);
+  // The checks must see the workspace packages of this checkout. Without the
+  // links they see those of the project, and the result says so.
+  const links = await linkWorkspaceModules(root, parent).catch(() => undefined);
+  if (!links) return runBuiltInChecks(options, root, parent, testCommand);
+  let verdict: GoalCheckoutVerification;
+  try {
+    verdict = await runBuiltInChecks(options, root, parent, testCommand, links);
+  } finally {
+    await links.release();
+  }
+  const incomplete = describeIncomplete(links);
+  if (verdict.ok || verdict.blocked || !incomplete || signal?.aborted) return verdict;
+  // What failed may be the missing files and not the work. Without the links
+  // the quick checks still say something, and the tests count as not run.
+  const fallback = await runBuiltInChecks(options, root, parent, testCommand);
+  return { ...fallback, note: [fallback.note, incomplete].filter(Boolean).join('; ') };
+}
+
+/** Why a failure with these links proves nothing about the work. */
+function describeIncomplete(links: LinkedModules): string | undefined {
+  const list = (names: string[]) =>
+    names.slice(0, 5).join(', ') + (names.length > 5 ? ` and ${names.length - 5} more` : '');
+  return (
+    [
+      links.missing.length ? `not installed in the project: ${list(links.missing)}` : '',
+      links.unbuilt.length ? `not built in this checkout: ${list(links.unbuilt)}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ') || undefined
+  );
+}
+
+async function runBuiltInChecks(
+  options: GoalCheckoutVerifierOptions,
+  root: string,
+  parent: string,
+  testCommand: string | undefined,
+  links?: LinkedModules | undefined,
+): Promise<GoalCheckoutVerification> {
+  const { cwd, projectRoot, signal } = options;
   const checks = await verifyGoalProject({ cwd, projectRoot, signal });
   if (signal?.aborted) return STOPPED;
-  const { root, parent } = await resolveVerificationRoot(cwd, projectRoot);
   // The verdict stands, but it may not be about the packages this work changed.
   const borrowed =
     checks.ok && !checks.skipped && (await borrowsWorkspacePackages(root, parent))
@@ -112,6 +153,8 @@ export async function verifyGoalCheckout(
   }
 
   if (testCommand) {
+    // The user's command may install packages, and must not write through links.
+    await links?.release();
     const tests = await runTestCommand(testCommand, cwd, signal);
     const note = [tests.note, checks.skipped ? checks.output : borrowed].filter(Boolean).join('; ');
     return tests.ok && note ? { ...tests, note } : tests;

@@ -231,8 +231,83 @@ describe('verifyGoalCheckout — final check with tests', () => {
     TIMEOUT,
   );
 
-  // Node finds the project's node_modules above a Goal checkout, and its link to
-  // the package leads to the main checkout: a broken package read as "passed".
+  describe('in a checkout inside a workspace project', () => {
+    let checkout: string;
+    /** `lib` is installed as a link into the project, as npm, yarn and bun do. */
+    beforeEach(async () => {
+      checkout = path.join(dir, '.wrongstack', 'worktrees', 'goal-x');
+      for (const root of [dir, checkout]) {
+        await fs.mkdir(path.join(root, 'packages', 'lib'), { recursive: true });
+        await fs.writeFile(
+          path.join(root, 'packages', 'lib', 'package.json'),
+          JSON.stringify({ name: 'lib', main: 'index.js' }),
+        );
+        await fs.writeFile(path.join(root, 'packages', 'lib', 'index.js'), 'module.exports = 1;');
+        await fs.writeFile(
+          path.join(root, 'test.cjs'),
+          "process.exitCode = require('lib') === 1 ? 0 : 1;",
+        );
+        await fs.writeFile(
+          path.join(root, 'package.json'),
+          JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'node test.cjs' } }),
+        );
+      }
+      await fs.mkdir(path.join(dir, 'node_modules'));
+      await fs.symlink(
+        path.join(dir, 'packages', 'lib'),
+        path.join(dir, 'node_modules', 'lib'),
+        'junction',
+      );
+      await fs.writeFile(path.join(checkout, '.git'), 'gitdir: fixture');
+    });
+    const check = () => verifyGoalCheckout({ cwd: checkout, projectRoot: dir, final: true });
+    const lib = (file: string) => path.join(checkout, 'packages', 'lib', file);
+
+    it(
+      'tests the packages of the checkout and leaves no links behind',
+      async () => {
+        expect(await check()).toMatchObject({ ok: true, tests: 'passed' });
+        await fs.writeFile(lib('index.js'), 'module.exports = 2;');
+        expect(await check()).toMatchObject({ ok: false, tests: 'failed' });
+        await expect(fs.lstat(path.join(checkout, 'node_modules'))).rejects.toThrow();
+        await fs.access(path.join(dir, 'node_modules', 'lib', 'index.js'));
+      },
+      TIMEOUT,
+    );
+
+    it(
+      'gives no verdict when the package was built in the project only',
+      async () => {
+        await fs.writeFile(lib('package.json'), JSON.stringify({ name: 'lib', main: 'dist.js' }));
+        await fs.rm(lib('index.js')); // Node would fall back to it.
+        await fs.writeFile(path.join(dir, 'packages', 'lib', 'dist.js'), 'module.exports = 1;');
+        expect(await check()).toMatchObject({
+          ok: true,
+          skipped: true,
+          tests: 'not_run',
+          note: expect.stringContaining('not built in this checkout: lib'),
+        });
+      },
+      TIMEOUT,
+    );
+
+    it(
+      "runs the user's own test command without the links",
+      async () => {
+        await fs.writeFile(
+          path.join(checkout, 'own.cjs'),
+          "process.exitCode = require('node:fs').existsSync('node_modules') ? 1 : 0;",
+        );
+        vi.stubEnv('WRONGSTACK_GOAL_TEST_CMD', 'node own.cjs');
+        configureGoalPolicy({ allow: ['node'] });
+        expect(await check()).toMatchObject({ ok: true, tests: 'passed' });
+      },
+      TIMEOUT,
+    );
+  });
+
+  // pnpm links the same way, but its layout cannot be mirrored: Node finds the
+  // project's node_modules above, and a broken package read as "passed".
   it('does not count tests that would see workspace packages of the main checkout', async () => {
     const lib = path.join(dir, 'packages', 'lib');
     const checkout = path.join(dir, '.wrongstack', 'worktrees', 'goal-x');
@@ -249,8 +324,9 @@ describe('verifyGoalCheckout — final check with tests', () => {
     );
     await fs.writeFile(
       path.join(checkout, 'package.json'),
-      JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'node test.cjs' } }),
+      JSON.stringify({ scripts: { test: 'node test.cjs' } }),
     );
+    await fs.writeFile(path.join(checkout, 'pnpm-workspace.yaml'), 'packages: [packages/*]');
     const inCheckout = () => verifyGoalCheckout({ cwd: checkout, projectRoot: dir, final: true });
     expect(await inCheckout()).toMatchObject({
       ok: true,

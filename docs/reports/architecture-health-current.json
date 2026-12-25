@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T16:04:25.128Z",
+  "generatedAt": "2026-12-25T16:22:44.516Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7070,
-    "testFiles": 7200,
-    "sourceLines": 1461036,
+    "sourceFiles": 7071,
+    "testFiles": 7201,
+    "sourceLines": 1461348,
     "workspaceEdges": 274,
-    "moduleEdges": 21007,
+    "moduleEdges": 21008,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1326,8 +1326,8 @@
     {
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
-      "sourceFiles": 13,
-      "testFiles": 23,
+      "sourceFiles": 14,
+      "testFiles": 24,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1341,7 +1341,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 23
+          "testFiles": 24
         }
       ]
     },
@@ -44357,6 +44357,12 @@
       },
       {
         "file": "packages/worktree/tests/isolated-integration.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/linked-modules.test.ts",
         "projects": [
           "root-node"
         ]

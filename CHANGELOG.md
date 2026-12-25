@@ -82,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: the WebUI and Desktop use `WRONGSTACK_GOAL_VERIFY_CMD` and `tools.exec.deny` for these checks too. Only the terminal read them, and it stopped your command after 30 seconds.
 - Goal: when the final check fails, an agent gets up to two turns to repair it in a separate checkout. The repair joins the Goal only after the same check passes. Before, one failing test ended the whole Goal.
 - Goal: `WRONGSTACK_GOAL_TEST_CMD` sets a shorter test command for the final check, for repositories whose full test run takes too long.
-- Goal: in a repository with workspace packages, the final check no longer passes on the packages of your main checkout when the Goal broke its own. It does not run those tests and says why.
+- Goal: in a repository with workspace packages, the final check no longer passes on the packages of your main checkout when the Goal broke its own. The checks now see the packages of the Goal; when something is not installed or not built there, the result says so.
 - Goal: checks of pnpm projects start on Windows. They failed with "cannot find the path" on every phase, whatever the code.
 - Goal: `/goal review` shows what a finished Goal changed, and `/goal merge` squashes it into its base branch. The combined result is checked in a separate checkout first, so your folder changes only when it passes. A merge asks for a key press at the terminal, so a command that the agent suggests cannot start it. `/worktree merge` and the Worktrees panel refuse a Goal branch.
 - Goal: the final check of an isolated Goal runs in a temporary checkout. Files that your tests wrote stayed in the Goal checkout and blocked its merge.
