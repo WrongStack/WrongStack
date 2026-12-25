@@ -27,6 +27,7 @@ import {
   settledStatus,
   shortIdMap,
 } from './board-types.js';
+import { currentRunOwner } from './run-owner.js';
 import type { SddBoardEvent } from './sdd-board-store.js';
 
 export interface SddBoardPersistence {
@@ -91,6 +92,7 @@ export class SddBoardProjector {
   private readonly scrubber: SecretScrubber;
 
   private status: SddBoardStatus = 'idle';
+  private readonly owner = currentRunOwner();
   private wave = 0;
   private startedAt: number;
   private deadlockChains: SddDeadlockChain[] = [];
@@ -511,6 +513,7 @@ export class SddBoardProjector {
       this.now(),
     );
     snap.status = this.resolveStatus(snap.progress);
+    snap.owner = this.owner;
     snap.feed = this.feed.slice(0, SddBoardProjector.FEED_CAP);
     snap.taskEvents = Object.fromEntries(
       [...this.taskEvents].map(([taskId, entries]) => [taskId, entries.slice()]),

@@ -11,6 +11,7 @@
 
 import type { TaskGraph, TaskNode, TaskProgress } from '@wrongstack/contracts/types';
 import { computeTaskProgress } from '@wrongstack/core/tasking';
+import type { SddRunOwner } from './run-owner.js';
 import { mergedAttempts } from './task-review.js';
 
 export type SddBoardStatus =
@@ -128,6 +129,8 @@ export interface SddBoardSnapshot {
   status: SddBoardStatus;
   startedAt: number;
   updatedAt: number;
+  /** Who executes the run; only this process may change its graph while it lives. */
+  owner?: SddRunOwner | undefined;
   progress: TaskProgress;
   /** Current wave index (0-based) of the parallel run. */
   wave: number;

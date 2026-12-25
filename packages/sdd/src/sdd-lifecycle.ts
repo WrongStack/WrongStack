@@ -26,6 +26,7 @@ import {
 } from '@wrongstack/kanban';
 import { WorktreeManager } from '@wrongstack/worktree';
 import { buildBoardTasks, type SddBoardSnapshot, settledStatus } from './board-types.js';
+import { isRunOrphaned } from './run-owner.js';
 import { SddBoardStore } from './sdd-board-store.js';
 import { TaskGraphStore } from './task-graph-store.js';
 import { decideReviewedTask, type SddReviewDecision } from './task-review.js';
@@ -488,6 +489,8 @@ export interface SddReviewResult {
   taskId: string;
   decision: SddReviewDecision;
   reason?: string | undefined;
+  /** Nothing was changed: the run is active and must get the decision through its queue. */
+  live?: boolean | undefined;
   /** Nothing works on the task until the graph is started again. */
   needsRun?: boolean | undefined;
   /** The board after the decision; already stored. */
@@ -509,6 +512,7 @@ export async function applySddReviewDecision(opts: SddReviewOptions): Promise<Sd
       ? await loadSddSnapshot(opts.projectRoot, boardsDir, opts.runId, opts.stateTransport)
       : (await listSddSnapshots(opts.projectRoot, boardsDir, opts.stateTransport))[0];
     if (!board) return refuse('The board of this run was not found.');
+    if (isLive(board)) return { ...refuse('The run is still active.'), live: true };
     const store = new TaskGraphStore({ baseDir: opts.paths.projectTaskGraphs });
     let saveError: unknown;
     const tracker = new TaskTracker({
@@ -533,6 +537,11 @@ export async function applySddReviewDecision(opts: SddReviewOptions): Promise<Sd
   } catch (error) {
     return refuse(toErrorMessage(error));
   }
+}
+
+/** A crashed run leaves "running" behind; its board belongs to nobody any more. */
+function isLive(board: SddBoardSnapshot): boolean {
+  return (board.status === 'running' || board.status === 'paused') && !isRunOrphaned(board);
 }
 
 /** Store the board of an ended run again from its changed graph. */
@@ -596,7 +605,7 @@ export async function syncSddBoard(
     opts.runId,
     opts.stateTransport,
   );
-  if (!board || board.graphId !== graph.id || ['running', 'paused'].includes(board.status)) {
+  if (!board || board.graphId !== graph.id || isLive(board)) {
     return undefined;
   }
   return refreshSddBoard(opts, board, graph);

@@ -1,11 +1,18 @@
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
 import type { TrustBoundary } from '@wrongstack/core/security';
 import { TaskTracker } from '@wrongstack/core/tasking';
-import { type SddBoardSnapshot, SddBoardStore, TaskGraphStore } from '@wrongstack/sdd';
-import { afterEach, describe, expect, it } from 'vitest';
+import {
+  type SddBoardSnapshot,
+  SddBoardStore,
+  SddRunRegistry,
+  startSddRun,
+  TaskGraphStore,
+} from '@wrongstack/sdd';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SddBoardWebSocketHandler } from '../src/index.js';
 
 /** Minimal ws stub capturing sent JSON messages. */
@@ -389,7 +396,7 @@ describe('SddBoardWebSocketHandler — lifecycle', () => {
 });
 
 describe('SddBoardWebSocketHandler — answering a task in review', () => {
-  async function fixture(status: SddBoardSnapshot['status']) {
+  async function fixture(status: SddBoardSnapshot['status'], ownerPid = process.pid) {
     const root = await tmpDir();
     const boardsDir = path.join(root, 'sdd-boards');
     const lifecycle = lifecyclePaths(root, boardsDir);
@@ -405,13 +412,12 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     });
     await tracker.flushPersistence();
     await new SddBoardStore({ baseDir: boardsDir }).saveSnapshot(
-      snapshot({ graphId: graph.id, status }),
+      snapshot({ graphId: graph.id, status, owner: { pid: ownerPid, host: os.hostname() } }),
     );
     const published: SddBoardSnapshot[] = [];
     const handler = new SddBoardWebSocketHandler(boardsDir, undefined, {
       ...lifecycle,
       publish: (s) => published.push(s),
-      unreadReviewMs: 50,
     });
     const ws = fakeWs();
     handler.addClient(ws);
@@ -454,23 +460,90 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     const f = await fixture('running');
     await f.send('accept_task');
     expect(await readControl(f.boardsDir, 'r1')).toContain('"accept_task"');
-    // The run reads its queue.
-    expect(await new SddBoardStore({ baseDir: f.boardsDir }).drainControl('r1')).toHaveLength(1);
-    await new Promise((resolve) => setTimeout(resolve, 200));
     expect((await f.stored())?.status).toBe('review');
     expect(f.published).toEqual([]);
     f.handler.dispose();
   });
 
-  it('applies the answer itself when a crashed run left its board on "running"', async () => {
-    const f = await fixture('running');
+  it('applies the answer itself when the process of a "running" board is gone', async () => {
+    const f = await fixture('running', spawnSync(process.execPath, ['--version']).pid);
+    await f.handler.handleMessage({ type: 'sdd.board.stop', payload: { runId: 'r1' } });
     await f.send('accept_task');
-    await expect.poll(() => f.published.length, { timeout: 4_000 }).toBe(1);
-    expect(f.published[0]?.status).toBe('completed');
+    expect(f.published.map((s) => s.status)).toEqual(['completed']);
     expect((await f.stored())?.status).toBe('completed');
-    expect(await readControl(f.boardsDir, 'r1')).not.toContain('accept_task');
+    // Other commands stay where they are, and the answer is not queued as well.
+    const queue = await readControl(f.boardsDir, 'r1');
+    expect(queue).toContain('"stop"');
+    expect(queue).not.toContain('accept_task');
     f.handler.dispose();
   });
+
+  it('gives a live run that is silent for more than five seconds every command, once', async () => {
+    const root = await tmpDir();
+    const boardsDir = path.join(root, 'sdd-boards');
+    const lifecycle = lifecyclePaths(root, boardsDir);
+    const boards = new SddBoardStore({ baseDir: boardsDir });
+    const tracker = new TaskTracker({
+      store: new TaskGraphStore({ baseDir: lifecycle.paths.projectTaskGraphs }),
+    });
+    const graph = await tracker.createGraph('spec', 'T');
+    const add = (title: string) =>
+      tracker.addNode({
+        title,
+        description: title,
+        type: 'feature',
+        priority: 'medium',
+        status: 'pending',
+      });
+    const reviewed = add('reviewed');
+    add('slow');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const events = new EventBus();
+    const handle = startSddRun({
+      tracker,
+      graph,
+      agent: { events, run: async () => ({}) } as never,
+      projectRoot: root,
+      events,
+      sessionId: 'tab',
+      controlTransport: 'legacy-file',
+      controlDrainMs: 5_500,
+      parallelSlots: 2,
+      subagentFactory: (async () => ({
+        agent: { run: async () => ({ status: 'done', iterations: 1, finalText: 'done' }) },
+        events: new EventBus(),
+      })) as never,
+      boardStore: boards,
+      registry: new SddRunRegistry(),
+      verifyTask: async ({ task }) => {
+        if (task.id === reviewed.id) return { ok: true, review: 'unclear' };
+        await held;
+        return { ok: true };
+      },
+    });
+    const decide = vi.spyOn(handle.run, 'decideReview');
+    const stop = vi.spyOn(handle.run, 'stop');
+    const handler = new SddBoardWebSocketHandler(boardsDir, undefined, lifecycle);
+    await expect
+      .poll(() => tracker.getNode(reviewed.id)?.status, { timeout: 4_000 })
+      .toBe('review');
+    await handler.handleMessage({ type: 'sdd.board.stop', payload: { runId: handle.runId } });
+    await handler.handleMessage({
+      type: 'sdd.board.accept_task',
+      payload: { runId: handle.runId, taskId: reviewed.id },
+    });
+    expect(stop).not.toHaveBeenCalled();
+    await expect.poll(() => stop.mock.calls.length, { timeout: 10_000 }).toBe(1);
+    release();
+    await handle.completion;
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(decide).toHaveBeenCalledTimes(1);
+    expect(tracker.getNode(reviewed.id)?.status).toBe('completed');
+    handler.dispose();
+  }, 25_000);
 
   it('refuses an unknown run and a missing task', async () => {
     const f = await fixture('review');

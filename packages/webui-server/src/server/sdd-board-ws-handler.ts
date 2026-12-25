@@ -2,7 +2,6 @@ import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { Logger } from '@wrongstack/contracts/types';
 import type { TrustBoundary } from '@wrongstack/core/security';
 import {
-  drainKanbanWorkflowCommands,
   enqueueKanbanWorkflowCommand,
   kanbanWorkflowId,
   listBoards,
@@ -16,7 +15,6 @@ import {
   type SddBoardSnapshot,
   SddBoardStore,
   type SddLifecycleOp,
-  type SddReviewOptions,
   type SddReviewResult,
 } from '@wrongstack/sdd';
 import type { WebSocket } from 'ws';
@@ -74,8 +72,6 @@ interface SddBoardLifecycleDeps {
   projectRoot: string;
   /** Explicit compatibility hook for file-codec tests and old integrations. */
   controlTransport?: 'kanban' | 'legacy-file' | undefined;
-  /** How long a live run has to read a review from its queue. */
-  unreadReviewMs?: number | undefined;
   /** Tell the host's other views (Kanban mirror) about a board changed after its run. */
   publish?: ((snapshot: SddBoardSnapshot) => void) | undefined;
   /** Explicit compatibility hook for legacy snapshot-file readers. */
@@ -119,7 +115,6 @@ export class SddBoardWebSocketHandler {
   private unsub: (() => void) | null = null;
   private disposed = false;
   private reviewChain: Promise<void> = Promise.resolve();
-  private readonly unreadTimers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(
     boardsDir: string,
@@ -257,63 +252,10 @@ export class SddBoardWebSocketHandler {
     }
   }
 
-  /** Decide a review of a run that nobody executes any more, and show the result. */
-  private async applyStoredReview(
-    lifecycle: SddBoardLifecycleDeps,
-    runId: string,
-    review: Pick<SddReviewOptions, 'taskId' | 'decision' | 'note'>,
-  ): Promise<void> {
-    const { snapshot, ...result } = await applySddReviewDecision({
-      ...review,
-      projectRoot: lifecycle.projectRoot,
-      paths: lifecycle.paths,
-      runId,
-      stateTransport: lifecycle.stateTransport ?? 'kanban',
-    });
-    if (snapshot) {
-      if (!this.latest || this.latest.runId === runId) this.latest = snapshot;
-      this.broadcast({ type: 'sdd.board.snapshot', payload: snapshot });
-      lifecycle.publish?.(snapshot);
-    }
-    this.broadcast({ type: 'sdd.board.review_result', payload: result });
-  }
-
-  /**
-   * A crashed run leaves its board on "running", and nobody reads its queue. A
-   * live run reads it within a second, so an answer that is still there later
-   * has no reader. Taking it out is atomic: it is applied once, here or there.
-   */
-  private applyUnreadReviews(lifecycle: SddBoardLifecycleDeps, runId: string): void {
-    const timer = setTimeout(() => {
-      this.unreadTimers.delete(timer);
-      this.reviewChain = this.reviewChain
-        .then(async () => {
-          const unread =
-            lifecycle.controlTransport === 'legacy-file'
-              ? await this.store.drainControl(runId)
-              : await drainKanbanWorkflowCommands(
-                  lifecycle.projectRoot,
-                  kanbanWorkflowId('sdd', runId),
-                );
-          for (const { type, payload } of unread) {
-            const { taskId, note } = (payload ?? {}) as { taskId?: string; note?: string };
-            if (!taskId || (type !== 'accept_task' && type !== 'send_back_task')) continue;
-            const decision = type === 'accept_task' ? 'accept' : 'send_back';
-            await this.applyStoredReview(lifecycle, runId, { taskId, decision, note });
-          }
-        })
-        .catch((error) => {
-          this.security?.logger?.warn(`SDD review was not applied: ${errMessage(error)}`);
-        });
-    }, lifecycle.unreadReviewMs ?? 5_000);
-    timer.unref?.();
-    this.unreadTimers.add(timer);
-  }
-
   /**
    * A person accepts a task in review or sends it back. A live run applies it
-   * from its queue; an ended one has nobody to drain the queue, so the stored
-   * graph and board are changed here.
+   * from its queue. An ended or crashed one has nobody to read the queue, so the
+   * stored graph and board are changed here and the queue is left alone.
    */
   private async reviewTask(
     action: 'accept_task' | 'send_back_task',
@@ -328,16 +270,30 @@ export class SddBoardWebSocketHandler {
     if (!taskId) return refuse('taskId is required.');
     if (!this.lifecycle) return refuse('Reviews are not available in this session.');
     try {
-      const entries = await this.listBoardEntries();
-      const runId = typeof payload['runId'] === 'string' ? payload['runId'] : entries[0]?.runId;
-      const entry = entries.find((candidate) => candidate.runId === runId);
-      if (!runId || !entry) return refuse('The board of this run was not found.');
-      if (entry.status === 'running' || entry.status === 'paused') {
+      const runId =
+        typeof payload['runId'] === 'string'
+          ? payload['runId']
+          : (await this.listBoardEntries())[0]?.runId;
+      if (!runId) return refuse('The board of this run was not found.');
+      const { snapshot, live, ...result } = await applySddReviewDecision({
+        projectRoot: this.lifecycle.projectRoot,
+        paths: this.lifecycle.paths,
+        runId,
+        taskId,
+        decision,
+        note,
+        stateTransport: this.lifecycle.stateTransport ?? 'kanban',
+      });
+      if (live) {
         await this.enqueueControl(runId, action, { taskId, note });
-        this.applyUnreadReviews(this.lifecycle, runId);
         return answer({ ok: true, taskId, decision });
       }
-      await this.applyStoredReview(this.lifecycle, runId, { taskId, decision, note });
+      if (snapshot) {
+        if (!this.latest || this.latest.runId === runId) this.latest = snapshot;
+        this.broadcast({ type: 'sdd.board.snapshot', payload: snapshot });
+        this.lifecycle.publish?.(snapshot);
+      }
+      answer(result);
     } catch (error) {
       refuse(errMessage(error));
     }
@@ -420,8 +376,6 @@ export class SddBoardWebSocketHandler {
 
   dispose(): void {
     this.disposed = true;
-    for (const timer of this.unreadTimers) clearTimeout(timer);
-    this.unreadTimers.clear();
     this.stopPolling();
     this.unsub?.();
     this.unsub = null;

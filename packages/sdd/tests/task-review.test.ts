@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -57,7 +58,8 @@ async function endedRun(other: 'completed' | 'failed' = 'completed') {
   return { paths, store, graph, tracker, a, boards, snapshot, decide };
 }
 
-describe('a decision after the run ended', () => {
+// Real files: on Windows each save starts a process that sets the permissions.
+describe('a decision after the run ended', { timeout: 20_000 }, () => {
   it('shows the reason, and accepting finishes the plan on disk and on the board', async () => {
     const run = await endedRun();
     expect(run.snapshot.tasks[0]).toMatchObject({ status: 'review', reviewReason: 'judge down' });
@@ -98,6 +100,20 @@ describe('a decision after the run ended', () => {
     expect((await applySddReviewDecision({ ...unknown, decision: 'accept' })).reason).toContain(
       'graph',
     );
+  });
+
+  it('takes over a "running" board only when its process is proven gone', async () => {
+    const run = await endedRun();
+    const host = os.hostname();
+    const board = (owner?: { pid: number; host: string }) =>
+      run.boards.saveSnapshot({ ...run.snapshot, status: 'running', owner });
+    const gone = spawnSync(process.execPath, ['--version']).pid;
+    for (const owner of [undefined, { pid: process.pid, host }, { pid: gone, host: 'elsewhere' }]) {
+      await board(owner);
+      expect(await run.decide('accept')).toMatchObject({ ok: false, live: true });
+    }
+    await board({ pid: gone, host });
+    expect(await run.decide('accept')).toMatchObject({ ok: true });
   });
 
   it('a terminal change reaches the board of an ended run but never a live one', async () => {

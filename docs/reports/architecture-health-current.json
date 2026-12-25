@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T15:14:45.609Z",
+  "generatedAt": "2026-12-25T15:28:07.383Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7068,
+    "sourceFiles": 7069,
     "testFiles": 7198,
-    "sourceLines": 1460902,
+    "sourceLines": 1460901,
     "workspaceEdges": 274,
-    "moduleEdges": 21002,
+    "moduleEdges": 21005,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -995,7 +995,7 @@
     {
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
-      "sourceFiles": 50,
+      "sourceFiles": 51,
       "testFiles": 76,
       "workspaceDependencies": [
         "@wrongstack/contracts",
