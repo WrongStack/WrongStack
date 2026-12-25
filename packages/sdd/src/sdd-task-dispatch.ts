@@ -21,6 +21,7 @@ export interface SddTaskDispatchHost {
   ) => void;
   taskCwds: Map<string, string>;
   taskBranches: Map<string, string>;
+  taskWorktrees: ReadonlyMap<string, import('@wrongstack/worktree').WorktreeHandle>;
   taskSubagents: Map<string, string>;
   cancelledTasks: Set<string>;
   allocateWorktrees: (tasks: import('@wrongstack/contracts/types').TaskNode[]) => Promise<void>;
@@ -80,6 +81,7 @@ export async function executeOne(this: SddTaskDispatchHost, task: TaskNode): Pro
     emit: (event, payload) => this.emit(event, payload),
     taskCwds: this.taskCwds,
     taskBranches: this.taskBranches,
+    worktreeBase: (taskId) => this.taskWorktrees.get(taskId)?.baseBranch,
     taskSubagents: this.taskSubagents,
     cancelledTasks: this.cancelledTasks,
     allocateWorktrees: (tasks) => this.allocateWorktrees(tasks),

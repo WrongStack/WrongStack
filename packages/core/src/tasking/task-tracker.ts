@@ -61,9 +61,29 @@ export class TaskTracker {
    * cascading is skipped (prevents unbounded recursion).
    */
   private cascading = false;
+  /** See {@link setReviewUnblocks}. */
+  private reviewUnblocks = false;
   private static readonly MAX_TRANSITIONS = 10_000;
 
   constructor(private readonly opts: TaskTrackerOptions) {}
+
+  /**
+   * Let a task that waits for review free the tasks after it, as a completed
+   * one does. For a flow with no reviewer of its own (the terminal `/sdd`),
+   * where one unreviewed task would otherwise stop all the work behind it.
+   * Off by default: elsewhere a review is a gate.
+   */
+  setReviewUnblocks(enabled: boolean): void {
+    this.reviewUnblocks = enabled;
+  }
+
+  /** Whether a blocker in this state lets its dependents go on. */
+  private releases(status: TaskNode['status'] | undefined): boolean {
+    // Failed blockers should not permanently deadlock dependent tasks.
+    return (
+      status === 'completed' || status === 'failed' || (this.reviewUnblocks && status === 'review')
+    );
+  }
 
   /**
    * Subscribe to live task mutations (add / update / status change). Returns an
@@ -370,9 +390,9 @@ export class TaskTracker {
     // Auto-unblock / auto-block cascades. Re-entrancy is guarded inside the
     // helpers (flag set around their work): a listener notified mid-cascade
     // may mutate statuses but cannot re-enter the cascade itself.
-    if (status === 'completed' || status === 'failed') {
+    if (this.releases(status)) {
       this.unblockDependents(id);
-    } else if (from === 'completed' || from === 'failed') {
+    } else if (this.releases(from)) {
       this.blockInProgressDependents(id);
     }
 
@@ -467,12 +487,7 @@ export class TaskTracker {
 
   canStart(taskId: string): boolean {
     const blockers = this.getBlockers(taskId);
-    return blockers.every((id) => {
-      const node = this.graph?.nodes.get(id);
-      // A task can start when all blockers are either completed or failed.
-      // Failed blockers should not permanently deadlock dependent tasks.
-      return node?.status === 'completed' || node?.status === 'failed';
-    });
+    return blockers.every((id) => this.releases(this.graph?.nodes.get(id)?.status));
   }
 
   getProgress(): TaskProgress {
@@ -545,10 +560,9 @@ export class TaskTracker {
         const dep = this.graph.nodes.get(depId);
         if (dep?.status !== 'blocked') continue;
         const remainingBlockers = this.getBlockers(depId);
-        const allUnblocked = remainingBlockers.every((id) => {
-          const blocker = this.graph?.nodes.get(id);
-          return blocker?.status === 'completed' || blocker?.status === 'failed';
-        });
+        const allUnblocked = remainingBlockers.every((id) =>
+          this.releases(this.graph?.nodes.get(id)?.status),
+        );
         if (allUnblocked) {
           this.recordCascadeStatusChange(depId, dep, 'pending', reason);
         }
@@ -579,12 +593,7 @@ export class TaskTracker {
     this.cascading = true;
     try {
       const blockers = this.getBlockers(taskId);
-      const incomplete = blockers.filter((id) => {
-        const blocker = this.graph?.nodes.get(id);
-        // A task is only blocked by incomplete blockers that haven't failed.
-        // Failed tasks should not block their dependents.
-        return blocker?.status !== 'completed' && blocker?.status !== 'failed';
-      });
+      const incomplete = blockers.filter((id) => !this.releases(this.graph?.nodes.get(id)?.status));
       if (incomplete.length > 0) {
         const node = this.graph.nodes.get(taskId);
         if (node) {

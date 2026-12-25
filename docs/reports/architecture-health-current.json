@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T13:55:32.305Z",
+  "generatedAt": "2026-12-25T14:03:32.776Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7060,
-    "testFiles": 7189,
-    "sourceLines": 1458556,
+    "sourceFiles": 7063,
+    "testFiles": 7193,
+    "sourceLines": 1459152,
     "workspaceEdges": 274,
-    "moduleEdges": 20962,
+    "moduleEdges": 20975,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 696,
-      "testFiles": 815,
+      "testFiles": 817,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 815
+          "testFiles": 817
         }
       ]
     },
@@ -995,8 +995,8 @@
     {
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
-      "sourceFiles": 46,
-      "testFiles": 73,
+      "sourceFiles": 49,
+      "testFiles": 75,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 73
+          "testFiles": 75
         }
       ]
     },
@@ -9520,6 +9520,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/sdd-derived-command-permissions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/sdd-destroy-waits-for-run.test.ts",
         "projects": [
           "root-node"
@@ -9545,6 +9551,12 @@
       },
       {
         "file": "packages/cli/tests/sdd-proposal-events.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/sdd-reported-tasks-review.test.ts",
         "projects": [
           "root-node"
         ]
@@ -29320,18 +29332,6 @@
         ]
       },
       {
-        "file": "packages/sdd/tests/intake-kickoff-surrogate.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
-        "file": "packages/sdd/tests/intake-kickoff.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/sdd/tests/kanban-sdd-session-focus.test.ts",
         "projects": [
           "root-node"
@@ -29590,6 +29590,12 @@
         ]
       },
       {
+        "file": "packages/sdd/tests/task-changes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sdd/tests/task-flow.test.ts",
         "projects": [
           "root-node"
@@ -29626,6 +29632,12 @@
         ]
       },
       {
+        "file": "packages/sdd/tests/task-proposal-acceptance.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sdd/tests/task-tracker.test.ts",
         "projects": [
           "root-node"
@@ -29657,6 +29669,18 @@
       },
       {
         "file": "packages/sdd/tests/verifier-cleanup-order.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/verify-derived-command.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/verify-real-worktree.test.ts",
         "projects": [
           "root-node"
         ]

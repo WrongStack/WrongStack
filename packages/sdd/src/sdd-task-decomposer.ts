@@ -120,7 +120,8 @@ export class SddTaskDecomposer {
   }
 
   /**
-   * True when every node has reached a terminal state (completed or failed).
+   * True when no node is left for this run: completed, failed, or waiting for
+   * a person to review it (nothing in a run can finish that one).
    * This — not `isDone()` (which requires ALL completed) — is the correct loop
    * exit for the continuous scheduler: a terminally-failed task must not keep
    * the run spinning to its backstop.
@@ -128,7 +129,7 @@ export class SddTaskDecomposer {
   isSettled(): boolean {
     const nodes = this.tracker.getAllNodes();
     return (
-      nodes.length > 0 && nodes.every((n) => n.status === 'completed' || n.status === 'failed')
+      nodes.length > 0 && nodes.every((n) => ['completed', 'failed', 'review'].includes(n.status))
     );
   }
 

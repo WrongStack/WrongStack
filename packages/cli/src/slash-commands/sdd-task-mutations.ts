@@ -1,6 +1,10 @@
 import { expectDefined } from '@wrongstack/core/utils';
 import { sddState } from '../services/sdd/state.js';
-import { markTaskCompleted, matchTaskNode } from '../services/sdd/task-manager.js';
+import {
+  acceptReviewedTasks,
+  markTaskCompleted,
+  matchTaskNode,
+} from '../services/sdd/task-manager.js';
 import { sortTasksForSddDisplay } from './sdd-format.js';
 
 export function executeSddTaskMutation(cmd: string, restJoined: string): { message: string } {
@@ -13,7 +17,21 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
       }
 
       if (!restJoined) {
-        return { message: 'Usage: /sdd done <task title or number>' };
+        return {
+          message:
+            'Usage: /sdd done <task title or number>, or /sdd done all for every task in review',
+        };
+      }
+
+      if (restJoined.trim().toLowerCase() === 'all') {
+        const accepted = acceptReviewedTasks();
+        const { completed, total, percentComplete } = doneTracker.getProgress();
+        return {
+          message:
+            accepted === 0
+              ? 'No tasks in review.'
+              : `✅ ${accepted} reviewed task(s) accepted. (${completed}/${total} — ${percentComplete}%)`,
+        };
       }
 
       if (!markTaskCompleted(restJoined)) {

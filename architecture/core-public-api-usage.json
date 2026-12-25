@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 585,
+      "files": 586,
       "typeOnly": 417,
-      "runtimeOrMixed": 199
+      "runtimeOrMixed": 200
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 126,
+      "files": 127,
       "typeOnly": 26,
-      "runtimeOrMixed": 115
+      "runtimeOrMixed": 116
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -104,9 +104,9 @@
       "runtimeOrMixed": 62
     },
     "@wrongstack/core/registry": {
-      "files": 230,
+      "files": 232,
       "typeOnly": 86,
-      "runtimeOrMixed": 153
+      "runtimeOrMixed": 155
     },
     "@wrongstack/core/replay": {
       "files": 3,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 329,
+      "files": 330,
       "typeOnly": 32,
-      "runtimeOrMixed": 300
+      "runtimeOrMixed": 301
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -154,9 +154,9 @@
       "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
-      "files": 51,
+      "files": 53,
       "typeOnly": 21,
-      "runtimeOrMixed": 32
+      "runtimeOrMixed": 34
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1105,
+      "files": 1104,
       "typeOnly": 82,
-      "runtimeOrMixed": 1059
+      "runtimeOrMixed": 1058
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -214,9 +214,9 @@
       "runtimeOrMixed": 35
     },
     "@wrongstack/core/vcs": {
-      "files": 3,
+      "files": 4,
       "typeOnly": 0,
-      "runtimeOrMixed": 3
+      "runtimeOrMixed": 4
     },
     "@wrongstack/core/wiring/proxy-rewrite": {
       "files": 21,
@@ -1142,6 +1142,12 @@
       "file": "packages/cli/tests/runtime-controller-deps.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/sdd-derived-command-permissions.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -4361,6 +4367,12 @@
     },
     {
       "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/sdd-derived-command-permissions.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
       "file": "packages/cli/tests/skills-dir-flag.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -7109,6 +7121,12 @@
     },
     {
       "specifier": "@wrongstack/core/registry",
+      "file": "packages/cli/tests/sdd-derived-command-permissions.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
       "file": "packages/cli/tests/security-collision.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -7674,6 +7692,12 @@
     {
       "specifier": "@wrongstack/core/registry",
       "file": "packages/runtime/tests/wrongtrace-light-subagent-gate.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/registry",
+      "file": "packages/sdd/tests/verify-derived-command.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -8952,6 +8976,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/cli/tests/providers-models.gaps.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/cli/tests/sdd-derived-command-permissions.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -12605,9 +12635,21 @@
     },
     {
       "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/task-proposal-acceptance.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/tests/task-tracker.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/verify-real-worktree.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/tasking",
@@ -17417,12 +17459,6 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
-      "file": "packages/sdd/src/intake-kickoff.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/utils",
       "file": "packages/sdd/src/sdd-board-projector.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -20130,6 +20166,12 @@
     {
       "specifier": "@wrongstack/core/vcs",
       "file": "packages/coordination/src/dep-watcher.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/vcs",
+      "file": "packages/sdd/src/task-changes.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -129,15 +129,19 @@ export function createSddHandlers(
     const sddSubagentFactory = multiAgentHost.makeSubagentFactory(config);
 
     // Composite completion gate: deterministic command check + LLM
-    // acceptance-criteria judge (isolated read-only turn; degrades open on
-    // judge errors so a flaky judge can never wedge the run).
+    // acceptance-criteria judge (isolated read-only turn that sees the task's
+    // file changes). An inconclusive judge passes only if a command checked it.
     let verifySeq = 0;
     const verifyTask = sddApi.makeCompositeVerifier([
-      sddApi.makeCommandVerifier(),
+      sddApi.makeCommandVerifier({
+        // A command from a criterion runs with the worker's own permissions.
+        runDerived: sddApi.makeAgentCommandRunner(sddSubagentFactory, ownerSessionId),
+      }),
       sddApi.makeAcceptanceCriteriaVerifier({
-        run: async (prompt: string): Promise<string> => {
+        run: async (prompt: string, { cwd }: { cwd: string }): Promise<string> => {
           const r = await sddSubagentFactory({
             id: `sdd-acceptance-${verifySeq++}`,
+            cwd,
             role: 'executor',
             name: 'Acceptance Reviewer',
             disabledTools: ['delegate', 'write', 'edit', 'patch', 'bash', 'exec'],

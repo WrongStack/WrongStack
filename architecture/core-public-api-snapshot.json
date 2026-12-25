@@ -1243,7 +1243,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core tasking subpath",
       "sourceFiles": 3,
-      "sourceLines": 741
+      "sourceLines": 750
     },
     {
       "directory": "typesafe",

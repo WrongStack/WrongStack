@@ -220,6 +220,7 @@ export function buildExecutingPrompt(session: AISpecSession): string {
     '- Never use compiler, type, lint, or test suppressions (`as any`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `# noqa`, `#[allow(...)]`, `//nolint`, or skipped tests) to make a task pass',
     '- After completing each task, explicitly state what you did',
     '- Do not report completion for blocked, failed, or unverified tasks.',
+    '- A reported task waits in review (👁) for the user. Do not do it again; go on with the next pending task.',
     '- Then proceed to the next task automatically',
     '- When ALL tasks are done, provide a summary of everything implemented and stop immediately without extra exploratory turns',
     '',

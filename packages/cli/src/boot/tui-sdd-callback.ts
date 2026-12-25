@@ -27,6 +27,7 @@ export async function onSDDOutput(output: string): Promise<string[]> {
     trySaveImplementationPlan,
     trySaveTasksFromAIOutput,
     autoDetectTaskCompletion,
+    describeReportedTasks,
     getTaskProgress,
     getActiveSDDPhase,
   } = await import('../services/sdd-runtime.js');
@@ -47,9 +48,7 @@ export async function onSDDOutput(output: string): Promise<string[]> {
     if (autoCompleted > 0) {
       const progress = getTaskProgress();
       if (progress) {
-        messages.push(
-          `✓ ${autoCompleted} task(s) auto-completed! Progress: ${progress.completed}/${progress.total} (${progress.percentComplete}%)`,
-        );
+        messages.push(describeReportedTasks(autoCompleted, progress));
       }
     }
   }

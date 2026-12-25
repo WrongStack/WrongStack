@@ -113,12 +113,14 @@ export async function integrateTaskWorktree(params: {
     const baseShaBefore = await wt.baseHead(handle);
     const baseSha = opts.conflictResolver ? baseShaBefore : null;
     const verify = opts.verifyTask;
+    // The candidate is a clean checkout: its changes are commits on this base.
+    const baseline = baseShaBefore ? { ref: baseShaBefore } : undefined;
     const res = await wt.merge(handle, {
       squash: true,
       ...(verify
         ? {
             verify: ({ cwd }: { cwd: string }) =>
-              verify({ task, result: result ?? ({} as TaskResult), cwd }),
+              verify({ task, result: result ?? ({} as TaskResult), cwd, baseline }),
           }
         : {}),
       ...(opts.conflictResolver
@@ -142,6 +144,7 @@ export async function integrateTaskWorktree(params: {
             task,
             result: result ?? ({} as TaskResult),
             cwd: opts.projectRoot,
+            baseline,
           });
           if (!verdict.ok)
             regressed = verdict.reason ?? 'verification failed after conflict resolution';

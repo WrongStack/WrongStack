@@ -1,7 +1,13 @@
 import type { Specification, TaskGraph, TaskNode } from '@wrongstack/contracts/types';
 import { extractJSONArrayFromText } from './spec-builder-parsing.js';
-import { TaskGenerator } from './task-generator.js';
+import {
+  acceptanceCriteriaBlock,
+  derivedVerification,
+  extractVerificationCommand,
+  TaskGenerator,
+} from './task-generator.js';
 import type { TaskTracker } from './task-tracker.js';
+import { verificationFromAcceptanceEnabled } from './verification-source.js';
 
 /** Parse before allocating a graph: unrelated assistant replies must not create one. */
 export function parseTaskProposal(text: string): Record<string, unknown>[] {
@@ -60,8 +66,40 @@ export function appendTaskProposal(
   // requirement before the graph can be executed.
   new TaskGenerator({
     taskTracker: tracker,
-    verificationFromAcceptance: process.env['WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE'] === '1',
+    verificationFromAcceptance: verificationFromAcceptanceEnabled(),
   }).ensureRequirementCoverage(spec, graph);
+  for (const { nodeId } of created) attachCriteria(spec, tracker, graph, nodeId);
+}
+
+/**
+ * Give a proposed task the criteria of the requirement it covers. The gate
+ * reads them from the description, and a proposal seldom repeats them in that
+ * form: such a task was completed with nothing checked. A requirement shared by
+ * several tasks is left alone, since no single part has to satisfy all of it.
+ */
+function attachCriteria(
+  spec: Specification,
+  tracker: TaskTracker,
+  graph: TaskGraph,
+  nodeId: string,
+): void {
+  const node = graph.nodes.get(nodeId);
+  const requirement = spec.requirements?.find((r) => r.id === node?.specRequirementId);
+  const criteria = requirement?.acceptanceCriteria ?? [];
+  if (!node || criteria.length === 0) return;
+  const sharers = [...graph.nodes.values()].filter(
+    (other) => other.specRequirementId === node.specRequirementId,
+  );
+  if (sharers.length > 1) return;
+  if (!node.description.includes('**Acceptance Criteria:**')) {
+    tracker.updateNode(nodeId, {
+      description: `${node.description}${acceptanceCriteriaBlock(criteria)}`.trim(),
+    });
+  }
+  const command = extractVerificationCommand(criteria);
+  if (command && verificationFromAcceptanceEnabled()) {
+    tracker.patchMetadata(nodeId, derivedVerification(command));
+  }
 }
 
 const TASK_TYPES = ['feature', 'bugfix', 'refactor', 'docs', 'test', 'chore'] as const;

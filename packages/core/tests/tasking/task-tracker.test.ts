@@ -764,3 +764,37 @@ describe('TaskTracker — transition identity and filtering (BIZ-005)', () => {
     expect(loaded?.requiredRequirementIds).toEqual(['REQ-1', 'REQ-2']);
   });
 });
+
+describe('a blocker in review', () => {
+  async function chain(reviewUnblocks: boolean) {
+    const tracker = new TaskTracker({ store: new DefaultTaskStore() });
+    await tracker.createGraph('spec', 'g');
+    tracker.setReviewUnblocks(reviewUnblocks);
+    const node = (title: string) =>
+      tracker.addNode({
+        title,
+        description: '',
+        type: 'feature',
+        priority: 'medium',
+        status: 'pending',
+      }).id;
+    const [first, second] = [node('first'), node('second')];
+    tracker.addDependency(first, second);
+    tracker.updateNodeStatus(first, 'review');
+    return { tracker, second };
+  }
+
+  it('holds its dependents by default', async () => {
+    const { tracker, second } = await chain(false);
+    expect(tracker.canStart(second)).toBe(false);
+    tracker.updateNodeStatus(second, 'in_progress');
+    expect(tracker.getNode(second)?.status).toBe('blocked');
+  });
+
+  it('frees them where the host asked for it', async () => {
+    const { tracker, second } = await chain(true);
+    expect(tracker.canStart(second)).toBe(true);
+    tracker.updateNodeStatus(second, 'in_progress');
+    expect(tracker.getNode(second)?.status).toBe('in_progress');
+  });
+});

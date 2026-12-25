@@ -8,6 +8,7 @@ import type {
 } from '@wrongstack/contracts/types';
 import type { TaskTracker } from '@wrongstack/core/tasking';
 import { type AtomicityRuleSetConfig, assessAtomicity } from '@wrongstack/kanban';
+import { VERIFICATION_FROM_ACCEPTANCE, VERIFICATION_SOURCE_KEY } from './verification-source.js';
 
 /** Named estimate constants shared with the atomicity candidate mapping. */
 const OVERVIEW_ESTIMATE_HOURS = 4;
@@ -25,12 +26,10 @@ const DOCS_ESTIMATE_HOURS = 2;
 export interface TaskGeneratorOptions {
   taskTracker: TaskTracker;
   /**
-   * Opt-in (default off): derive each task's completion-gate
-   * `metadata.verificationCommand` from an acceptance criterion that carries a
-   * runnable-command marker (`$ <cmd>`, or `run:`/`verify:`/`cmd:` prefix). Off
-   * by default so the common case stays fast — auto-running a check per task is
-   * exactly the slowness the robustness initiative set out to avoid; enable it
-   * explicitly (the CLI gates it behind WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE).
+   * Derive a task's `metadata.verificationCommand` from an acceptance criterion
+   * with a command marker (`$ <cmd>`, or a `run:`/`verify:`/`cmd:` prefix). The
+   * task is marked as model-written, so the run applies the worker's permission
+   * checks to it. The hosts pass {@link verificationFromAcceptanceEnabled}.
    */
   verificationFromAcceptance?: boolean | undefined;
   /**
@@ -83,9 +82,22 @@ export function extractVerificationCommand(criteria: readonly string[]): string 
   const marker = /^\s*(?:\$\s+|(?:run|verify|cmd)\s*:\s*)(.+\S)\s*$/i;
   for (const c of criteria) {
     const m = marker.exec(c);
-    if (m?.[1]) return m[1].trim();
+    // Markdown backticks are not part of the command; a shell would run them.
+    if (m?.[1]) return m[1].trim().replace(/^`([^`]+)`$/, '$1');
   }
   return undefined;
+}
+
+/** Metadata for a command taken from an acceptance criterion. */
+export function derivedVerification(command: string): Record<string, unknown> {
+  return {
+    verificationCommand: command,
+    [VERIFICATION_SOURCE_KEY]: VERIFICATION_FROM_ACCEPTANCE,
+  };
+}
+
+export function acceptanceCriteriaBlock(criteria: readonly string[]): string {
+  return `\n\n**Acceptance Criteria:**\n${criteria.map((ac) => `- ${ac}`).join('\n')}`;
 }
 
 export interface GeneratedTask {
@@ -289,13 +301,13 @@ export class TaskGenerator {
   private addRequirementTask(req: SpecRequirement): TaskNode {
     const estimateHours = REQUIREMENT_ESTIMATE_HOURS[req.priority] ?? 1;
     const tags: string[] = [req.type, req.priority];
-    const acLines = (req.acceptanceCriteria ?? []).map((ac) => `- ${ac}`).join('\n');
+    const criteria = req.acceptanceCriteria ?? [];
     const blockedLine = req.blockedBy?.length
       ? `\n\n**Blocked by:** ${req.blockedBy.join(', ')}`
       : '';
     const description =
       `${req.description}\n\n**Type:** ${req.type}` +
-      (acLines ? `\n\n**Acceptance Criteria:**\n${acLines}` : '') +
+      (criteria.length > 0 ? acceptanceCriteriaBlock(criteria) : '') +
       blockedLine;
     const metadata: Record<string, unknown> = {
       ...this.atomicityMetadata({
@@ -307,7 +319,7 @@ export class TaskGenerator {
     };
     if (this.opts.verificationFromAcceptance) {
       const command = extractVerificationCommand(req.acceptanceCriteria ?? []);
-      if (command) metadata.verificationCommand = command;
+      if (command) Object.assign(metadata, derivedVerification(command));
     }
     return this.opts.taskTracker.addNode({
       title: req.description,

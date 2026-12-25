@@ -2,6 +2,7 @@ import type { DefaultMultiAgentCoordinator } from '@wrongstack/coordination';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import { splitGraphNode } from './graph-split.js';
 import type { SddParallelRunOptions, SddSubtaskSpec } from './sdd-parallel-run-types.js';
+import { VERIFICATION_SOURCE_KEY } from './verification-source.js';
 export interface SddParallelControlsHost {
   isRunning(): boolean;
   /** `run()` has not returned yet — also true while a stopped run drains. */
@@ -114,7 +115,11 @@ export function setTaskVerification(
 ): boolean {
   if (!host.opts.tracker.getNode(taskId)) return false;
   const cmd = verificationCommand?.trim();
-  host.opts.tracker.patchMetadata(taskId, { verificationCommand: cmd ? cmd : undefined });
+  host.opts.tracker.patchMetadata(taskId, {
+    verificationCommand: cmd ? cmd : undefined,
+    // A person set it now, whoever wrote the one before.
+    [VERIFICATION_SOURCE_KEY]: undefined,
+  });
   return true;
 }
 

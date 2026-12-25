@@ -13,6 +13,11 @@ export {
   type TaskTrackerOptions,
   type TaskTransition,
 } from '@wrongstack/core/tasking';
+export {
+  makeAgentCommandRunner,
+  type SddCommandOutcome,
+  type SddCommandRunner,
+} from './agent-command-runner.js';
 // Auto-Executor
 export {
   AutoExecutor,
@@ -57,12 +62,6 @@ export {
   type SubtaskGeneratorOptions,
 } from './decompose-task.js';
 export { type SplitGraphNodeOptions, splitGraphNode } from './graph-split.js';
-// Requirements Intake → spec-builder interview kickoff
-export {
-  type IntakeInterviewKickoff,
-  intakeToInterviewKickoff,
-  startInterviewFromIntake,
-} from './intake-kickoff.js';
 export { createKanbanSddSessionPersistence } from './kanban-sdd-session.js';
 export {
   assessTaskNodeAtomicity,
@@ -159,6 +158,7 @@ export {
   type StartSddRunOptions,
   startSddRun,
 } from './start-sdd-run.js';
+export type { TaskBaseline } from './task-changes.js';
 export {
   SpecDrivenDev,
   type SpecDrivenDevOptions,
@@ -189,12 +189,16 @@ export {
   renderTaskGraph,
   renderTaskList,
 } from './task-visualizer.js';
+export { verificationFromAcceptanceEnabled } from './verification-source.js';
 export {
   type AcceptanceCriteriaVerifierOptions,
   type CommandVerifierOptions,
   makeAcceptanceCriteriaVerifier,
   makeCommandVerifier,
   makeCompositeVerifier,
+  type SddCommandReport,
+  type SddVerifyInfo,
+  type SddVerifyOutcome,
   type SddVerifyTask,
   tokenizeCommand,
 } from './verify-task.js';

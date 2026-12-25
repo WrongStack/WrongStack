@@ -103,7 +103,7 @@ describe('SDD interface parity', () => {
       ['b', 'Active', 'in_progress'],
     ]);
     expect(autoDetectTaskCompletion('Task 1: done\n/sdd done 1')).toBe(1);
-    expect(tracker.getNode('b')?.status).toBe('completed');
+    expect(tracker.getNode('b')?.status).toBe('review');
     tracker.updateNodeStatus('b', 'in_progress');
     expect(getTaskListText()).toMatch(/^1\. 🔄 .*Active/);
   });
@@ -179,14 +179,19 @@ describe('SDD interface parity', () => {
     await onSDDOutput(fence([{ title: 'Unrelated result' }]));
     expect(tracker?.getProgress().total).toBe(3);
     await onSDDOutput('Completed: Write output');
+    expect(write?.status).toBe('review');
     expect(sddState.getPhase()).toBe('executing');
     await cmd.run('done Check output');
     await cmd.run('done 1');
+    expect(sddState.getPhase()).toBe('executing');
+    await cmd.run('done all');
     expect(tracker?.getProgress().completed).toBe(3);
     expect(sddState.getPhase()).toBe('done');
     await cmd.run('undo');
     expect(sddState.getPhase()).toBe('executing');
     await onSDDOutput('Task 1: done');
+    expect(sddState.getPhase()).toBe('executing');
+    await cmd.run('done all');
     expect(sddState.getPhase()).toBe('done');
   });
 

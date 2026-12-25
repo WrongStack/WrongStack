@@ -5,6 +5,7 @@ import type { Agent } from '@wrongstack/core/agent';
 import type { TaskTracker } from '@wrongstack/core/tasking';
 import type { WorktreeManager } from '@wrongstack/worktree';
 import type { TaskBatch } from './sdd-task-decomposer.js';
+import type { TaskBaseline } from './task-changes.js';
 /** A sub-task produced by splitting a parent task (see `splitTask`). */
 export interface SddSubtaskSpec {
   title: string;
@@ -103,7 +104,13 @@ export interface SddParallelRunOptions {
         task: TaskNode;
         result: TaskResult;
         cwd: string;
-      }) => Promise<{ ok: boolean; reason?: string }>)
+        /** Where the task started from, so the gate can read what it changed. */
+        baseline?: TaskBaseline | undefined;
+      }) => Promise<{
+        ok: boolean;
+        reason?: string;
+        command?: { passed: boolean; note: string } | undefined;
+      }>)
     | undefined;
   /**
    * Optional merge-conflict resolver, forwarded to `WorktreeManager.merge`. Given

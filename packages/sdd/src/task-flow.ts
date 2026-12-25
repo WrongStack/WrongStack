@@ -11,6 +11,7 @@ import { DefaultTaskStore, TaskTracker } from '@wrongstack/core/tasking';
 import { expectDefined } from '@wrongstack/core/utils';
 import { SpecParser } from './spec-parser.js';
 import { TaskGenerator } from './task-generator.js';
+import { verificationFromAcceptanceEnabled } from './verification-source.js';
 
 /**
  * Extended event map used internally by TaskFlow and multi-agent components.
@@ -93,7 +94,7 @@ export class TaskFlow {
     this.setPhase('generating');
     const generator = new TaskGenerator({
       taskTracker: this.opts.tracker,
-      verificationFromAcceptance: process.env['WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE'] === '1',
+      verificationFromAcceptance: verificationFromAcceptanceEnabled(),
     });
     this.graph = await generator.generateFromSpec(this.spec);
 

@@ -22,6 +22,7 @@ import type { SpecStore } from './spec-store.js';
 import { TaskGenerator } from './task-generator.js';
 import type { TaskGraphStore } from './task-graph-store.js';
 import { appendTaskProposal, parseTaskProposal } from './task-proposal.js';
+import { verificationFromAcceptanceEnabled } from './verification-source.js';
 
 export interface SddInterviewDriverOptions {
   /** Disk-backed spec store (`wpaths.projectSpecs`). */
@@ -299,7 +300,7 @@ export class SddInterviewDriver {
     if (this.graph && this.tracker) {
       const generator = new TaskGenerator({
         taskTracker: this.tracker,
-        verificationFromAcceptance: process.env['WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE'] === '1',
+        verificationFromAcceptance: verificationFromAcceptanceEnabled(),
       });
       generator.ensureRequirementCoverage(spec, this.graph);
       await this.persistGraph(this.graph);
@@ -309,7 +310,7 @@ export class SddInterviewDriver {
     const tracker = new TaskTracker({ store: this.o.graphStore });
     const generator = new TaskGenerator({
       taskTracker: tracker,
-      verificationFromAcceptance: process.env['WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE'] === '1',
+      verificationFromAcceptance: verificationFromAcceptanceEnabled(),
     });
     const graph = await generator.generateFromSpec(spec);
     this.tracker = tracker;

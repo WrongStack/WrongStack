@@ -5,6 +5,7 @@ import { ERROR_CODES, SddError } from '@wrongstack/contracts/types';
 import { assignNickname, type DefaultMultiAgentCoordinator } from '@wrongstack/coordination';
 import { expectDefined } from '@wrongstack/core/utils';
 import type { SddParallelRunOptions, TaskOutcome } from './sdd-parallel-run-types.js';
+import { captureSharedBaseline, type TaskBaseline } from './task-changes.js';
 
 export async function executeSddTask(params: {
   task: TaskNode;
@@ -18,6 +19,8 @@ export async function executeSddTask(params: {
   emit: <K extends keyof EventMap>(event: K, payload: EventMap[K]) => void;
   taskCwds: ReadonlyMap<string, string>;
   taskBranches: ReadonlyMap<string, string>;
+  /** Base branch of a task's own worktree; undefined on the shared folder. */
+  worktreeBase?: ((taskId: string) => string | undefined) | undefined;
   taskSubagents: Map<string, string>;
   cancelledTasks: ReadonlySet<string>;
   allocateWorktrees: (tasks: TaskNode[]) => Promise<void>;
@@ -40,6 +43,7 @@ export async function executeSddTask(params: {
 
   opts.tracker.updateNodeStatus(taskId, 'in_progress');
   await params.allocateWorktrees([task]);
+  const baseline = await taskBaseline(params);
 
   const subagentId = params.nextSubagentId();
   const correlationId = randomUUID();
@@ -131,7 +135,7 @@ export async function executeSddTask(params: {
     return { taskId, success: false, result };
   }
 
-  const verificationFailReason = await verifyTaskResult(params, result);
+  const verificationFailReason = await verifyTaskResult(params, result, baseline);
   if (isCancelled()) {
     await params.resolveWorktrees([task]);
     return { taskId, success: false, result };
@@ -221,9 +225,24 @@ function buildTaskDirective(graphTitle: string, task: TaskNode): string {
   ].join('\n');
 }
 
+/** Where the task starts from. Read before the worker runs. */
+async function taskBaseline(
+  params: Parameters<typeof executeSddTask>[0],
+): Promise<TaskBaseline | undefined> {
+  const { task, opts } = params;
+  if (!opts.verifyTask || !task.description.includes('**Acceptance Criteria:**')) return undefined;
+  const base = params.worktreeBase?.(task.id);
+  if (base) return { ref: base };
+  // Evidence only: a failure here must not stop the task.
+  return captureSharedBaseline(params.taskCwds.get(task.id) ?? opts.projectRoot).catch(
+    () => undefined,
+  );
+}
+
 async function verifyTaskResult(
   params: Parameters<typeof executeSddTask>[0],
   result: TaskResult,
+  baseline: TaskBaseline | undefined,
 ): Promise<string | undefined> {
   const { task, opts, taskCwds } = params;
   if (result.status !== 'success' || !opts.verifyTask) return undefined;
@@ -231,8 +250,10 @@ async function verifyTaskResult(
   const taskId = task.id;
   const cwd = taskCwds.get(taskId) ?? opts.projectRoot;
   let verificationFailReason: string | undefined;
+  let command: { passed: boolean; note: string } | undefined;
   try {
-    const verdict = await opts.verifyTask({ task, result, cwd });
+    const verdict = await opts.verifyTask({ task, result, cwd, baseline });
+    command = verdict.command;
     if (!verdict.ok) {
       verificationFailReason = `verification failed: ${verdict.reason ?? 'acceptance criteria not met'}`;
     }
@@ -241,7 +262,7 @@ async function verifyTaskResult(
   }
 
   const hadVerifiable =
-    typeof task.metadata?.['verificationCommand'] === 'string' ||
+    (typeof task.metadata?.['verificationCommand'] === 'string' && command?.passed !== false) ||
     task.description.includes('**Acceptance Criteria:**');
   if (verificationFailReason) {
     opts.tracker.patchMetadata(taskId, {
@@ -256,7 +277,8 @@ async function verifyTaskResult(
   } else if (hadVerifiable) {
     opts.tracker.patchMetadata(taskId, {
       verificationState: 'passed',
-      verificationDetail: undefined,
+      // Never let a skipped command pass for a check that ran.
+      verificationDetail: command?.passed === false ? command.note : undefined,
     });
   }
   return verificationFailReason;

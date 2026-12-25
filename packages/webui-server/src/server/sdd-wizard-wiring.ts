@@ -11,6 +11,7 @@ import {
   decomposeNonAtomicTasks,
   gatherProjectContext,
   makeAcceptanceCriteriaVerifier,
+  makeAgentCommandRunner,
   makeCommandVerifier,
   makeCompositeVerifier,
   makeLlmSubtaskGenerator,
@@ -57,7 +58,9 @@ export interface StartSddRunFromGraphDeps {
   taskStore?: TaskStore | undefined;
   registry?: SddRunRegistry | undefined;
   /** Isolated read-only LLM turn for the supervisor's auto-split. Omit → no split. */
-  runIsolatedTurn?: ((prompt: string, name: string) => Promise<string>) | undefined;
+  runIsolatedTurn?:
+    | ((prompt: string, name: string, cwd?: string | undefined) => Promise<string>)
+    | undefined;
 }
 
 /**
@@ -153,6 +156,14 @@ export async function startSddRunFromGraph(
           }).superviseFailure
         : undefined;
 
+  // A command from a criterion runs with the worker's own permissions.
+  const commandVerifier = makeCommandVerifier({
+    runDerived: makeAgentCommandRunner(
+      deps.subagentFactory,
+      ownerSessionId ?? deps.agent.ctx.session?.id,
+    ),
+  });
+
   return startSddRun({
     tracker: runTracker,
     graph,
@@ -164,16 +175,16 @@ export async function startSddRunFromGraph(
     boardStore: new SddBoardStore({ baseDir: deps.projectSddBoards }),
     registry: deps.registry ?? new SddRunRegistry(),
     // Composite completion gate: the deterministic command check always runs;
-    // the LLM acceptance-criteria judge is added only when an isolated-turn
-    // runner exists (it degrades open on judge errors, so it can't wedge runs).
+    // the LLM acceptance-criteria judge, which sees the task's file changes, is
+    // added only when an isolated-turn runner exists.
     verifyTask: deps.runIsolatedTurn
       ? makeCompositeVerifier([
-          makeCommandVerifier(),
+          commandVerifier,
           makeAcceptanceCriteriaVerifier({
-            run: (prompt) => deps.runIsolatedTurn!(prompt, 'Acceptance Reviewer'),
+            run: (prompt, { cwd }) => deps.runIsolatedTurn!(prompt, 'Acceptance Reviewer', cwd),
           }),
         ])
-      : makeCommandVerifier(),
+      : commandVerifier,
     ...(superviseFailure ? { superviseFailure } : {}),
     ...(config.parallelSlots !== undefined ? { parallelSlots: config.parallelSlots } : {}),
     ...(config.defaultModel !== undefined ? { defaultModel: config.defaultModel } : {}),
@@ -251,11 +262,16 @@ export function buildSddWizardDeps(opts: SddWizardWiringOptions): SddWizardDeps 
    * Run one self-contained, read-only LLM turn on a fresh isolated agent (off the
    * main chat bus). Shared by the interview and the supervisor's subtask splitter.
    */
-  const runIsolatedTurn = async (prompt: string, name: string): Promise<string> => {
+  const runIsolatedTurn = async (
+    prompt: string,
+    name: string,
+    cwd?: string | undefined,
+  ): Promise<string> => {
     const result = await opts.subagentFactory({
       id: `sdd-${name.toLowerCase().replace(/\s+/g, '-')}-${isolatedSeq++}`,
       role: 'executor',
       name,
+      ...(cwd ? { cwd } : {}),
       disabledTools: ['delegate', 'write', 'edit', 'patch', 'bash', 'exec'],
       allowedCapabilities: ['fs.read', 'net.outbound'],
     });

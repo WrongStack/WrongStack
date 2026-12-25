@@ -414,6 +414,7 @@ export abstract class SddParallelRunState {
     void (this.emit satisfies SddTaskDispatchHost['emit']);
     void (this.taskCwds satisfies SddTaskDispatchHost['taskCwds']);
     void (this.taskBranches satisfies SddTaskDispatchHost['taskBranches']);
+    void (this.taskWorktrees satisfies SddTaskDispatchHost['taskWorktrees']);
     void (this.taskSubagents satisfies SddTaskDispatchHost['taskSubagents']);
     void (this.cancelledTasks satisfies SddTaskDispatchHost['cancelledTasks']);
     void (this.allocateWorktrees satisfies SddTaskDispatchHost['allocateWorktrees']);

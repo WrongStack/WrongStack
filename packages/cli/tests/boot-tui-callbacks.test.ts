@@ -26,6 +26,8 @@ vi.mock('../src/services/sdd-runtime.js', () => ({
   trySaveImplementationPlan: mocks.trySaveImplementationPlan,
   trySaveTasksFromAIOutput: mocks.trySaveTasksFromAIOutput,
   autoDetectTaskCompletion: mocks.autoDetectTaskCompletion,
+  describeReportedTasks: (reported: number, progress: { review: number }) =>
+    `${reported} reported, ${progress.review} in review`,
   getTaskProgress: mocks.getTaskProgress,
   getActiveSDDPhase: mocks.getActiveSDDPhase,
 }));
@@ -131,13 +133,13 @@ describe('TUI boot callbacks', () => {
     mocks.autoDetectTaskCompletion.mockReturnValue(2);
     mocks.getTaskProgress
       .mockReturnValueOnce({ total: 5 })
-      .mockReturnValueOnce({ completed: 2, total: 5, percentComplete: 40 });
+      .mockReturnValueOnce({ review: 2, total: 5, percentComplete: 0 });
 
     await expect(onSDDOutput('assistant output')).resolves.toEqual([
       '✓ Spec detected and saved! Use /sdd approve to continue.',
       '✓ Implementation plan saved!',
       '✓ 5 tasks detected and saved! Use /sdd approve to execute.',
-      '✓ 2 task(s) auto-completed! Progress: 2/5 (40%)',
+      '2 reported, 2 in review',
     ]);
   });
 

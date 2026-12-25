@@ -5,6 +5,7 @@ export {
 } from './sdd/project-context.js';
 export {
   autoDetectTaskCompletion,
+  describeReportedTasks,
   trySaveImplementationPlan,
   trySaveSpecFromAIOutput,
 } from './sdd/spec-detection.js';

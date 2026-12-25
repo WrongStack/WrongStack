@@ -45,11 +45,17 @@ code blocks. Numbers in a single reply refer to the same task list:
 - `Completed: <exact title>`, `Done: <exact title>`, or `Finished: <exact title>`
 - `/sdd done N`
 
+Such a report is not a check, so the task goes to **review** (👁) instead of
+done. The tasks after it go on; only the plan stays open. Look at the work, then
+accept it with `/sdd done <N>` or `/sdd done all`, or send it back with
+`/sdd skip <N>`. A task whose verification already passed is completed at once.
+
 ## Key subcommands
 
 | Usage | Effect |
 |---|---|
 | `/sdd new [title]` | Start new session (add `--force` to skip resume check) |
+| `/sdd new --from [id]` | Start from a requirement intake record; without an id, the newest submitted one |
 | `/sdd resume` | Resume saved session |
 | `/sdd approve` | Advance to the next phase |
 | `/sdd spec` | Show current session's spec |
@@ -57,6 +63,7 @@ code blocks. Numbers in a single reply refer to the same task list:
 | `/sdd tasks` | Show task list with progress bar |
 | `/sdd next` | Show the next executable task and blockers |
 | `/sdd done <N>` | Mark task done by number or fuzzy title match |
+| `/sdd done all` | Accept every task that is in review |
 | `/sdd undo` | Undo last task completion |
 | `/sdd skip <N>` | Move a task back to pending |
 | `/sdd fail <N>` | Mark a task as failed |
@@ -81,14 +88,22 @@ code blocks. Numbers in a single reply refer to the same task list:
 A `/sdd parallel` run is guarded so it never silently gets stuck, explodes, or
 goes bad:
 
-- **Completion gate.** A task that sets `metadata.verificationCommand` only
-  completes when that command exits 0 (run in the task's worktree cwd, 180 s
-  timeout). Attach one per task from the WebUI board's task drawer, or omit it
-  (the default) for a fast run. The same gate runs from both the CLI and the
-  standalone WebUI (shared `makeCommandVerifier`). With
-  `WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE=1` (off by default), task generation
-  also derives a `verificationCommand` from any acceptance criterion that carries
-  a runnable marker (`$ <cmd>`, or a `run:`/`verify:`/`cmd:` prefix).
+- **Completion gate.** Two checks decide whether a task completes, the same in
+  the CLI and the WebUI:
+  1. *Command.* `metadata.verificationCommand` must exit 0 in the task's folder
+     (180 s limit). Set one per task in the WebUI board, or mark an acceptance
+     criterion as a command: `$ <cmd>`, or a `run:`/`verify:`/`cmd:` prefix. The
+     model writes the criteria, so such a command runs with the permissions of
+     the worker: your deny rules, the destructive-command guard, hooks and the
+     sandbox apply. If it is refused, or is not a command that exists, it does
+     not run and does not count as a check.
+     `WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE=0` turns these commands off.
+  2. *Acceptance judge.* A separate model turn compares the criteria with the
+     files the task really changed (read from git, size-limited, secrets masked)
+     and with the worker's report. It is told when nothing changed and when
+     something was left out. An unclear answer passes only if a command passed.
+
+  A task that alone covers a requirement gets that requirement's criteria.
 - **Mergeable worktrees.** A completed task is only marked done after a clean
   squash-merge of its worktree. An unresolved conflict retries on a fresh base,
   then fails — never a silent "completed". An opt-in resolver is available via

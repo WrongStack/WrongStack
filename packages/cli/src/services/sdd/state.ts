@@ -39,6 +39,9 @@ export class SDDState {
   setTaskTracker(t: TaskTracker | null, graph: TaskGraph | null = null) {
     this.taskGraph = graph;
     this.taskTracker = t;
+    // The agent's "done" is a report, not a check: its task waits in review
+    // while the next one goes on.
+    t?.setReviewUnblocks(true);
   }
   /** Only terminal execution can finish or reopen a session, never draft review. */
   syncExecutionPhase(): void {

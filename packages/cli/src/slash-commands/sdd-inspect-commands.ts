@@ -93,6 +93,11 @@ export async function runSddInspectCommand(inputs: {
         if (allDone.completed === allDone.total) {
           return { message: '🎉 All tasks completed! Run /sdd status for the full summary.' };
         }
+        if (allDone.review > 0) {
+          return {
+            message: `No pending tasks. ${allDone.review} task(s) wait for your review: accept with /sdd done <N> or /sdd done all, or send back with /sdd skip <N>.`,
+          };
+        }
         return { message: 'No pending tasks.' };
       }
 

@@ -9,6 +9,7 @@ import {
   TaskGenerator,
   TaskTracker,
   type TaskTrackerChange,
+  verificationFromAcceptanceEnabled,
 } from '@wrongstack/sdd';
 import { sddState } from './state.js';
 import { sortTasksForSddDisplay, taskStatusIcon } from './task-display.js';
@@ -124,7 +125,7 @@ async function persistTaskGraph(tasks?: Record<string, unknown>[]): Promise<bool
       if (!graph) {
         graph = await new TaskGenerator({
           taskTracker: tracker,
-          verificationFromAcceptance: process.env['WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE'] === '1',
+          verificationFromAcceptance: verificationFromAcceptanceEnabled(),
         }).generateFromSpec(spec);
         await tracker.flushPersistence();
       }
@@ -274,6 +275,15 @@ export function markTaskCompleted(taskTitle: string): boolean {
   tracker.updateNodeStatus(match.id, 'completed');
   sddState.syncExecutionPhase();
   return true;
+}
+
+/** Accept every task that waits for review. Returns how many. */
+export function acceptReviewedTasks(): number {
+  const tracker = sddState.getTaskTracker();
+  const waiting = tracker?.getAllNodes({ status: ['review'] }) ?? [];
+  for (const node of waiting) tracker?.updateNodeStatus(node.id, 'completed', 'accepted by user');
+  if (waiting.length > 0) sddState.syncExecutionPhase();
+  return waiting.length;
 }
 
 export function getTaskGraphId(): string | null {

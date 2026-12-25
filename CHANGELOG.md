@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SDD: the acceptance check of a parallel run compares the criteria with the files the task really changed. It read only the worker's own report, so a task could pass on a claim. A task that alone covers a requirement now gets its criteria; most planned tasks had none and were not checked at all.
+- SDD: a command marked in an acceptance criterion (`$ npm test`, `run: …`, `verify: …`) now runs as part of the check by default, with the permissions of the worker. `WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE=0` turns it off.
+- Terminal `/sdd`: a task the agent reports as finished waits in review instead of counting as done. The next tasks go on. Accept with `/sdd done <N>`, or `/sdd done all` for every reviewed task.
 - A specification interview started from a requirement gets everything collected in it: goal, expected outcome, scope, users, constraints, context and priority. WebUI and Desktop passed on the request text only, and the terminal had no way to do it: use `/sdd new --from <id>`, which `/intake` now prints.
 - Loom: `issue-to-pr` starts only when the working tree has no uncommitted changes, and names the files otherwise. It committed all of them, also unfinished work and files such as `.env.local`, and they could reach the pull request.
 - Telegram: the "Session ended" notification arrives when you close WrongStack. The connection was closed before it was sent.

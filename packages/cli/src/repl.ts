@@ -28,6 +28,7 @@ import { parseSuggestionsFromOutput } from './repl-suggestions.js';
 import {
   advanceToNextTask,
   autoDetectTaskCompletion,
+  describeReportedTasks,
   getActiveSDDContext,
   getActiveSDDPhase,
   getCurrentExecutingContext,
@@ -322,7 +323,7 @@ export async function runRepl(opts: ReplOptions): Promise<number> {
                     const progress = getTaskProgress();
                     if (progress) {
                       opts.renderer.write(
-                        `\n${color.cyan(`  ✓ ${autoCompleted} task(s) auto-completed! Progress: ${progress.completed}/${progress.total} (${progress.percentComplete}%)`)}\n`,
+                        `\n${color.cyan(`  ${describeReportedTasks(autoCompleted, progress)}`)}\n`,
                       );
                       const taskList = renderTaskListWithProgress();
                       if (taskList) {
@@ -526,7 +527,7 @@ export async function runRepl(opts: ReplOptions): Promise<number> {
               const progress = getTaskProgress();
               if (progress) {
                 opts.renderer.write(
-                  `\n${color.cyan(`  ✓ ${autoCompleted} task(s) auto-completed! Progress: ${progress.completed}/${progress.total} (${progress.percentComplete}%)`)}\n`,
+                  `\n${color.cyan(`  ${describeReportedTasks(autoCompleted, progress)}`)}\n`,
                 );
                 if (progress.percentComplete === 100) {
                   opts.renderer.write(
