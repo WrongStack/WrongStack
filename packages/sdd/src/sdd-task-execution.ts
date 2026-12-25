@@ -22,6 +22,8 @@ export async function executeSddTask(params: {
   taskBranches: ReadonlyMap<string, string>;
   /** Base branch of a task's own worktree; undefined on the shared folder. */
   worktreeBase?: ((taskId: string) => string | undefined) | undefined;
+  /** Names the files in a task's own worktree; see WorktreeManager.snapshotTree. */
+  snapshotWorktree?: ((taskId: string) => Promise<string | undefined>) | undefined;
   taskSubagents: Map<string, string>;
   cancelledTasks: ReadonlySet<string>;
   allocateWorktrees: (tasks: TaskNode[]) => Promise<void>;
@@ -29,6 +31,7 @@ export async function executeSddTask(params: {
   integrateWorktree: (
     task: TaskNode,
     result?: TaskResult,
+    verifiedTree?: string | undefined,
   ) => Promise<{
     ok: boolean;
     conflictFiles?: string[];
@@ -143,6 +146,11 @@ export async function executeSddTask(params: {
     return { taskId, success: false, result };
   }
 
+  // Before the check, so that whatever the check itself rewrites is checked again.
+  const verifiedTree =
+    result.status === 'success' && opts.verifyTask
+      ? await params.snapshotWorktree?.(taskId)
+      : undefined;
   const { failReason: verificationFailReason, review } = await verifyTaskResult(
     params,
     result,
@@ -155,7 +163,7 @@ export async function executeSddTask(params: {
 
   let success = false;
   if (result.status === 'success' && !verificationFailReason) {
-    const merged = await params.integrateWorktree(task, result);
+    const merged = await params.integrateWorktree(task, result, verifiedTree);
     if (isCancelled()) {
       await params.resolveWorktrees([task]);
       return { taskId, success: false, result };

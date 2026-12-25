@@ -80,6 +80,22 @@ it('shows the judge the change, once when the merge adds nothing to it', async (
   expect(fs.existsSync(path.join(repo, 'exporter.ts'))).toBe(true);
 }, 60_000);
 
+it('shows the judge the merge again when the commit rewrote what was checked', async () => {
+  // A formatter in a pre-commit hook, for example.
+  const hook = path.join(repo, '.git', 'hooks', 'pre-commit');
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  fs.writeFileSync(
+    hook,
+    "#!/bin/sh\nprintf 'export const exporter = 2;\\n' > exporter.ts\ngit add exporter.ts\n",
+    { mode: 0o755 },
+  );
+  const { shown } = await run({ worktrees: true, work: addExporter });
+  expect(shown.map(({ prompt }) => /exporter = \d/.exec(prompt)?.[0])).toEqual([
+    'exporter = 1',
+    'exporter = 2',
+  ]);
+}, 60_000);
+
 it('shows the merged candidate when the base moved while the task ran', async () => {
   const { shown, status } = await run({
     worktrees: true,

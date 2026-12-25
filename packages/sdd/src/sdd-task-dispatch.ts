@@ -29,6 +29,7 @@ export interface SddTaskDispatchHost {
   integrateWorktree: (
     task: import('@wrongstack/contracts/types').TaskNode,
     result?: import('@wrongstack/contracts/types').TaskResult<unknown> | undefined,
+    verifiedTree?: string | undefined,
   ) => Promise<{
     ok: boolean;
     conflictFiles?: string[];
@@ -88,11 +89,16 @@ export async function executeOne(this: SddTaskDispatchHost, task: TaskNode): Pro
     taskCwds: this.taskCwds,
     taskBranches: this.taskBranches,
     worktreeBase: (taskId) => this.taskWorktrees.get(taskId)?.baseBranch,
+    snapshotWorktree: async (taskId) => {
+      const handle = this.taskWorktrees.get(taskId);
+      return handle && this.opts.worktrees?.snapshotTree?.(handle);
+    },
     taskSubagents: this.taskSubagents,
     cancelledTasks: this.cancelledTasks,
     allocateWorktrees: (tasks) => this.allocateWorktrees(tasks),
     resolveWorktrees: (tasks) => this.resolveWorktrees(tasks),
-    integrateWorktree: (taskNode, result) => this.integrateWorktree(taskNode, result),
+    integrateWorktree: (taskNode, result, verifiedTree) =>
+      this.integrateWorktree(taskNode, result, verifiedTree),
     applyTaskFailure: (taskId, subagentId, errMsg) =>
       this.applyTaskFailure(taskId, subagentId, errMsg),
   });

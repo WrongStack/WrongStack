@@ -118,6 +118,8 @@ async function integrateNow(params: {
   state: SddWorktreeState;
   task: TaskNode;
   result?: TaskResult | undefined;
+  /** The files that passed the verification before this. */
+  verifiedTree?: string | undefined;
   runId: string;
   emit: <K extends keyof EventMap>(event: K, payload: EventMap[K]) => void;
   abortRun: (reason: string) => void;
@@ -156,10 +158,10 @@ async function integrateNow(params: {
       squash: true,
       retryMovedBase: MOVED_BASE_RETRIES,
       verifyInWorktree: true,
+      ...(params.verifiedTree ? { verifiedTree: params.verifiedTree } : {}),
       ...(verify
         ? {
             verify: async (candidate: { cwd: string; base?: string; unchanged?: boolean }) => {
-              // The caller verified exactly these files before it came here.
               if (candidate.unchanged) return { ok: true };
               const { cwd, base } = candidate;
               const verdict = await verify({

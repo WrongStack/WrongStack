@@ -85,6 +85,8 @@ export async function defaultRun(
   args: string[],
   cwd: string,
   indexFile?: string,
+  /** The repository to use, when git must not search for it from `cwd`. */
+  repository?: { GIT_DIR: string; GIT_WORK_TREE: string } | undefined,
 ): Promise<RunResult> {
   let env: Record<string, string> | undefined;
   if (READ_SUBCOMMANDS.has(args[0] ?? '')) {
@@ -103,7 +105,7 @@ export async function defaultRun(
   const { code, stdout, stderr } = await runVcs(gitBin, args, cwd, {
     checkout: true,
     maxOutputBytes: 1_000_000,
-    env: indexFile ? { ...env, GIT_INDEX_FILE: indexFile } : env,
+    env: { ...env, ...repository, ...(indexFile ? { GIT_INDEX_FILE: indexFile } : {}) },
   });
   return { code, stdout, stderr };
 }

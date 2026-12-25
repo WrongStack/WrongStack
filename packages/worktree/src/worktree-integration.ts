@@ -151,7 +151,7 @@ export async function integrateIsolated(
     await checkCandidate(ctx, dir, tip);
     if (opts.verify) {
       const verify = opts.verify;
-      const unchanged = (await tree(ctx, tip)) === (await tree(ctx, source.sha));
+      const unchanged = (await tree(ctx, tip)) === opts.verifiedTree;
       const check = (cwd: string) =>
         verify({ cwd, resolved: result.resolved === true, base: original, unchanged });
       const verdict =

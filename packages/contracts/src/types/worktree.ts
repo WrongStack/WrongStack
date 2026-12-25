@@ -64,9 +64,11 @@ export interface MergeOpts {
     resolved: boolean;
     /** Destination commit the candidate is built on. */
     base: string;
-    /** The candidate has exactly the files of the committed worktree. */
+    /** The candidate has exactly the files of `verifiedTree`. */
     unchanged: boolean;
   }) => Promise<{ ok: boolean; reason?: string }>;
+  /** The files the caller checked already, as `snapshotTree` named them. */
+  verifiedTree?: string | undefined;
   /**
    * Check the candidate in the worktree itself, where the worker installed the
    * dependencies; the temporary checkout has none. What the check leaves behind

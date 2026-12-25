@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { basename, join, resolve, sep } from 'node:path';
 import type { WorktreeManagerPort } from '@wrongstack/contracts/types/worktree';
 import { toErrorMessage } from '@wrongstack/core/utils';
@@ -233,6 +233,31 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
     this.handles.set(ownerId, handle);
     this.usedSlugs.add(slug);
     return handle;
+  }
+
+  /**
+   * Name the files in the worktree as they are now, without staging anything.
+   * A commit can differ from what was checked before it: a hook may rewrite
+   * files, and so may the check. Undefined when git cannot tell.
+   */
+  async snapshotTree(handle: WorktreeHandle): Promise<string | undefined> {
+    const location = await this.runGit(
+      ['rev-parse', '--path-format=absolute', '--git-path', 'index'],
+      handle.dir,
+    );
+    if (location.code !== 0) return undefined;
+    const index = location.stdout.replace(/\r?\n$/, '');
+    const copy = `${index}.snapshot-${crypto.randomUUID()}`;
+    try {
+      await copyFile(index, copy);
+      if ((await this.runGit(['add', '-A'], handle.dir, copy)).code !== 0) return undefined;
+      const written = await this.runGit(['write-tree'], handle.dir, copy);
+      return written.code === 0 ? written.stdout.trim() : undefined;
+    } catch {
+      return undefined;
+    } finally {
+      await rm(copy, { force: true }).catch(() => undefined);
+    }
   }
 
   /**

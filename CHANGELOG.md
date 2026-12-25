@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Worktrees: a test or a command of the model that removes or rewrites the `.git` file of its worktree no longer makes WrongStack commit, switch or discard your unsaved work in the project itself. Git runs in a worktree only while it is still the one that was made for the task. A merge is also checked again when a commit hook rewrote the files after they were checked.
 - Security: with a local address allowed, the browser of an agent could open your WebUI and press its buttons, also the ones that approve the agent's work. The browser, `fetch` and `read_url_content` now refuse WebUI, VibeUI and HQ (over HTTP), whatever is allowed. Your own local servers stay reachable.
 - Worktrees: cleanup also collects the temporary merge folder that a killed run left behind, unless someone worked in it.
 - SDD: in an npm, yarn or bun workspace, tasks are checked with their own packages. The check used the packages of the main checkout, so it passed when the task had broken a shared library.

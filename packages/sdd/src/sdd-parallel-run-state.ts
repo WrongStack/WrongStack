@@ -331,12 +331,14 @@ export abstract class SddParallelRunState {
   protected async integrateWorktree(
     task: TaskNode,
     result?: TaskResult,
-  ): Promise<{ ok: boolean; conflictFiles?: string[]; reason?: string; fatal?: boolean }> {
+    verifiedTree?: string | undefined,
+  ): ReturnType<typeof integrateTaskWorktree> {
     return integrateTaskWorktree({
       opts: this.opts,
       state: this.worktreeState,
       task,
       result,
+      verifiedTree,
       runId: this.runId,
       emit: this.emit.bind(this),
       abortRun: this.abortRun.bind(this),

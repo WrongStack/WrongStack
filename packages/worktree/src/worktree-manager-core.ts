@@ -6,6 +6,7 @@
 
 import { join, resolve } from 'node:path';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
+import { checkoutRepository } from './worktree-checkout.js';
 import {
   conflictMarkedFiles as conflictMarkedFilesFromHost,
   diffSummary as diffSummaryFromHost,
@@ -347,8 +348,14 @@ export abstract class WorktreeManagerCore {
     return typeof value === 'string' && value.length > 0 ? value : undefined;
   }
 
-  protected defaultRun(args: string[], cwd: string, indexFile?: string): Promise<RunResult> {
-    return defaultRun(this.gitBin, args, cwd, indexFile);
+  protected async defaultRun(args: string[], cwd: string, indexFile?: string): Promise<RunResult> {
+    let repository: Awaited<ReturnType<typeof checkoutRepository>>;
+    try {
+      repository = await checkoutRepository(this.worktreesRoot(), cwd);
+    } catch (error) {
+      return { code: 128, stdout: '', stderr: (error as Error).message };
+    }
+    return defaultRun(this.gitBin, args, cwd, indexFile, repository);
   }
 
   /** Bundle of manager state the handle-free managed-artifact ops operate on. */
