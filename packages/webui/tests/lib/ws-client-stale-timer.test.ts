@@ -45,6 +45,11 @@ describe('bindSocketLifecycle timeout ownership', () => {
 
     ws.onopen?.();
     expect(cb.onOpen).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(30_000);
+    expect(cb.onTimeout).not.toHaveBeenCalled();
+    // Only the heartbeat of the open socket is left, and it ends with it.
+    expect(vi.getTimerCount()).toBe(1);
+    ws.onclose?.({ code: 1006, reason: '' } as never);
     expect(vi.getTimerCount()).toBe(0);
   });
 

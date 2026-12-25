@@ -19,6 +19,10 @@ export interface SocketLifecycleCallbacks {
   onTimeout: () => void;
 }
 
+const HEARTBEAT_MS = 20_000;
+/** Unanswered pings after which the server counts as gone. */
+const MAX_UNANSWERED_PINGS = 3;
+
 /**
  * Bind standard WebSocket lifecycle handlers (open, message, error, close)
  * with generation check and connection timeout.
@@ -49,18 +53,50 @@ export function bindSocketLifecycle(
   const stale = (): boolean => {
     if (callbacks.isCurrentGeneration()) return false;
     clearTimeout(timer);
+    clearInterval(heartbeat);
     return true;
+  };
+
+  // After a sleep or a network change a socket can stay OPEN although nothing
+  // reaches the server any more: messages were accepted and lost. Pings are
+  // counted, not timed, so waking up does not drop a socket that still works.
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let unansweredPings = 0;
+  const beat = (): void => {
+    if (stale()) return;
+    if (unansweredPings < MAX_UNANSWERED_PINGS) {
+      unansweredPings += 1;
+      try {
+        ws.send(JSON.stringify({ type: 'ping' }));
+      } catch {
+        // Closing: the close event reports it.
+      }
+      return;
+    }
+    // Do not wait for its close event: without a peer that takes minutes.
+    clearInterval(heartbeat);
+    ws.onclose = null;
+    ws.onmessage = null;
+    ws.onerror = null;
+    try {
+      ws.close();
+    } catch {
+      // ignore
+    }
+    callbacks.onClose('The server stopped answering', false);
   };
 
   ws.onopen = () => {
     if (stale()) return;
     clearTimeout(timer);
     established = true;
+    heartbeat = setInterval(beat, HEARTBEAT_MS);
     callbacks.onOpen();
   };
 
   ws.onmessage = (event) => {
     if (stale()) return;
+    unansweredPings = 0;
     const decoded = decodeProtocolFrame(String(event.data), 'server');
     if (decoded.ok) {
       callbacks.onMessage(decoded.message as WSServerMessage);
@@ -96,6 +132,7 @@ export function bindSocketLifecycle(
 
   ws.onclose = (ev) => {
     if (stale()) return;
+    clearInterval(heartbeat);
     if (!established) {
       clearTimeout(timer);
       const reason = ev.reason || `Closed with code ${ev.code}`;

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ── Mocks ────────────────────────────────────────────────────────────────
 // We track how many times a handler for a given type is installed so the
@@ -30,6 +30,8 @@ vi.mock('@/lib/ws-client', () => ({
   getWSClient: () => makeFakeClient(),
 }));
 
+// It listens on its own (reconnect-refresh.test.tsx); these tests count WS_HANDLERS.
+vi.mock('@/lib/reconnect-refresh', () => ({ installReconnectRefresh: () => () => undefined }));
 vi.mock('@/lib/favicon', () => ({
   installFaviconVisibilityReset: vi.fn(),
 }));

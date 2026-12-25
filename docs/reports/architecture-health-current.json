@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T00:40:44.470Z",
+  "generatedAt": "2026-12-25T00:46:14.309Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7048,
-    "testFiles": 7174,
-    "sourceLines": 1456699,
+    "sourceFiles": 7049,
+    "testFiles": 7175,
+    "sourceLines": 1456834,
     "workspaceEdges": 274,
-    "moduleEdges": 20919,
+    "moduleEdges": 20925,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1225,8 +1225,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 830,
-      "testFiles": 635,
+      "sourceFiles": 831,
+      "testFiles": 636,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 635
+          "testFiles": 636
         }
       ]
     },
@@ -42581,6 +42581,12 @@
       },
       {
         "file": "packages/webui/tests/hooks/provider-status-snapshot.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/hooks/reconnect-refresh.test.tsx",
         "projects": [
           "webui-jsdom"
         ]

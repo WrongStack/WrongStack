@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- VibeUI shows an approval or question that is still open again after a reconnect. It disappeared, and the run waited for an answer nobody could give.
+- WebUI notices a connection that died without closing, for example after sleep, and reconnects within about 80 seconds. Messages sent into it were lost.
+- WebUI keeps trying to reconnect after a long outage, and does so at once when the computer is online again or the tab is opened. It gave up after ten attempts.
+- WebUI reads the settings again after a reconnect. A change made in another window during the outage was not shown.
+- WebUI closes approvals and questions of a server that was restarted. Such a question could not even be cancelled.
 - Stopping one conversation no longer closes the browser of another conversation in the same project, and neither sees the other's browser.
 - The agent's browser follows a link that opens a new tab, and `browser_close` with `tab: true` goes back. The click answered "ok" and the agent stayed on the old page.
 - Browser actions report the dialogs, uncaught errors and downloads they caused. A "Delete?" question got Cancel without a word.
