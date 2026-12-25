@@ -4325,10 +4325,9 @@
               "active",
               "satisfied",
               "violated",
-              "waived",
               "resolved"
             ],
-            "description": "Optional contract node state value for the selected Kanban action. Supply it only when that action requires it."
+            "description": "Only a person can waive a node."
           },
           "contractNodeEnforcement": {
             "type": "string",
@@ -4346,10 +4345,6 @@
           "contractMetricId": {
             "type": "string",
             "description": "Identifier for the contract metric used by the selected action."
-          },
-          "contractWaiverReason": {
-            "type": "string",
-            "description": "Required, with an actor, when contractNodeState is \"waived\"."
           },
           "contractEdgeId": {
             "type": "string",
@@ -6479,8 +6474,8 @@
   "schemaMeasurements": {
     "off": {
       "count": 78,
-      "wireBytes": 100357,
-      "estimatedTokens": 27777
+      "wireBytes": 100148,
+      "estimatedTokens": 27717
     },
     "minimal": {
       "count": 22,
@@ -6494,8 +6489,8 @@
     },
     "medium": {
       "count": 50,
-      "wireBytes": 78509,
-      "estimatedTokens": 21850
+      "wireBytes": 78300,
+      "estimatedTokens": 21790
     },
     "aggressive": {
       "count": 22,
@@ -6509,13 +6504,13 @@
     },
     "offV4": {
       "count": 78,
-      "wireBytes": 100357,
-      "estimatedTokens": 27777
+      "wireBytes": 100148,
+      "estimatedTokens": 27717
     },
     "offV5": {
       "count": 61,
-      "wireBytes": 91353,
-      "estimatedTokens": 25394
+      "wireBytes": 91144,
+      "estimatedTokens": 25334
     },
     "offV6": {
       "count": 44,

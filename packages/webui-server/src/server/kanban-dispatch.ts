@@ -1,3 +1,4 @@
+import { isKanbanLeaseOver } from '@wrongstack/coordination';
 import type { Context } from '@wrongstack/core/agent';
 import {
   areDependenciesMet,
@@ -31,6 +32,8 @@ export type KanbanTaskDispatcher = (
     name?: string | undefined;
     role?: string | undefined;
     allowedCapabilities?: readonly string[] | undefined;
+    /** Aborts when the worker lost its card. */
+    signal?: AbortSignal | undefined;
     context?:
       | {
           sessionId?: string;
@@ -209,6 +212,7 @@ export async function handleKanbanTaskDispatch(
   }
   // Use the dispatch service's lease for all subsequent fencing.
   const dispatchLeaseId = reserved.lease.leaseId;
+  const watch = watchLease(store, boardId, task.id, dispatchLeaseId);
 
   try {
     const assignment = reserved.task.assignment ?? { status: 'queued' as const };
@@ -235,7 +239,9 @@ export async function handleKanbanTaskDispatch(
             leaseId: dispatchLeaseId,
           },
         },
+        signal: watch.signal,
         onDone: async (result) => {
+          watch.end();
           // ── Complete/Fail via the shared dispatch service.
           // The service fences by leaseId, writes the terminal assignment,
           // runs the legacy completion gate or transitions managed lifecycle,
@@ -315,6 +321,7 @@ export async function handleKanbanTaskDispatch(
     }
     reply(ws, 'kanban.task.dispatch', true, { boardId: board.id, task: runningTask, summary });
   } catch (error) {
+    watch.end();
     const message = errMessage(error);
     // ── Fail via the shared dispatch service.
     await store.failKanbanDispatch({
@@ -327,6 +334,37 @@ export async function handleKanbanTaskDispatch(
     });
     reply(ws, 'kanban.task.dispatch', false, message);
   }
+}
+
+/** How often a dispatched worker's card is read to see that it still holds it. */
+const LEASE_WATCH_MS = 10_000;
+
+/** Stop the worker once its card was reassigned or closed by a person. */
+function watchLease(
+  store: ReturnType<typeof getServerKanbanStore>,
+  boardId: string,
+  taskId: string,
+  leaseId: string,
+): { signal: AbortSignal; end: () => void } {
+  const controller = new AbortController();
+  let reading = false;
+  const timer = setInterval(async () => {
+    if (reading) return;
+    reading = true;
+    try {
+      const board = await store.getBoard(boardId);
+      if (isKanbanLeaseOver(board ? findTask(board.tasks, taskId) : undefined, leaseId)) {
+        clearInterval(timer);
+        controller.abort(new Error('The Kanban card was closed or reassigned.'));
+      }
+    } catch {
+      // The next tick reads again; every write of the worker is fenced anyway.
+    } finally {
+      reading = false;
+    }
+  }, LEASE_WATCH_MS);
+  timer.unref?.();
+  return { signal: controller.signal, end: () => clearInterval(timer) };
 }
 
 function buildKanbanAgentPrompt(

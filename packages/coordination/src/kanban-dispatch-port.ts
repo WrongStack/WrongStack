@@ -78,3 +78,18 @@ export function kanbanDispatch(): KanbanDispatchPort {
   if (!port) notWired();
   return port!;
 }
+
+/**
+ * Whether the worker holding `leaseId` lost its card. Another lease means the
+ * card was reassigned; a done card without a lease means a person closed it. A
+ * missing lease alone may be a write in progress, so it stops nobody.
+ */
+export function isKanbanLeaseOver(
+  task: { status: string; assignment?: { leaseId?: string | undefined } | undefined } | undefined,
+  leaseId: string,
+): boolean {
+  const live = task?.assignment?.leaseId;
+  return live === undefined
+    ? task?.status === 'completed' && task.assignment !== undefined
+    : live !== leaseId;
+}

@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kanban: only a person can waive a contract map node. An agent could waive its own obligation.
 - `/kanban task metric add|set` and `/kanban task check add` work as the help describes them. They only answered with their usage line.
 - Kanban: an agent cannot assign a card again that you marked Done, and a worker the Director started for it is stopped.
+- Kanban: a worker you started from the WebUI stops within about ten seconds when you mark its card Done or the card goes to another worker. It went on working, and its result was dropped.
 
 ## [1.8.24] — 2026-12-24
 

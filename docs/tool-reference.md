@@ -4462,10 +4462,9 @@ Prefer: todo, plan.
         "active",
         "satisfied",
         "violated",
-        "waived",
         "resolved"
       ],
-      "description": "Optional contract node state value for the selected Kanban action. Supply it only when that action requires it."
+      "description": "Only a person can waive a node."
     },
     "contractNodeEnforcement": {
       "type": "string",
@@ -4483,10 +4482,6 @@ Prefer: todo, plan.
     "contractMetricId": {
       "type": "string",
       "description": "Identifier for the contract metric used by the selected action."
-    },
-    "contractWaiverReason": {
-      "type": "string",
-      "description": "Required, with an actor, when contractNodeState is \"waived\"."
     },
     "contractEdgeId": {
       "type": "string",

@@ -15,7 +15,7 @@ import {
   resultToText,
 } from './director-kanban-queue-helpers.js';
 import { LEADER_EFFORT_SCHEMA } from './director-spawn-model.js';
-import { kanbanDispatch } from './kanban-dispatch-port.js';
+import { isKanbanLeaseOver, kanbanDispatch } from './kanban-dispatch-port.js';
 
 export {
   makeAskResultTool,
@@ -473,7 +473,7 @@ export function makeKanbanQueueTool(
             try {
               const board = await kanbanDispatch().getBoard(projectRoot, dispatch.boardId);
               const liveTask = board?.tasks.find((t) => t.id === dispatch.taskId);
-              if (isLeaseOver(liveTask, dispatch.leaseId)) {
+              if (isKanbanLeaseOver(liveTask, dispatch.leaseId)) {
                 await director.terminate(dispatch.subagentId).catch(() => {});
                 runTaskIds.delete(dispatch.runTaskId);
                 continue;
@@ -638,7 +638,7 @@ async function renewAndRevokeLease(opts: {
   try {
     const board = await kanbanDispatch().getBoard(projectRoot, boardId);
     const liveTask = board?.tasks.find((t) => t.id === taskId);
-    if (isLeaseOver(liveTask, ourLeaseId)) {
+    if (isKanbanLeaseOver(liveTask, ourLeaseId)) {
       await director.terminate(subagentId).catch(() => {});
       disposers.get(runTaskId)?.();
       disposers.delete(runTaskId);
@@ -660,19 +660,4 @@ async function renewAndRevokeLease(opts: {
       )
       .catch(() => {});
   }
-}
-
-/**
- * Whether the worker holding `leaseId` lost its card. Another lease means the
- * card was reassigned; a done card without a lease means a person closed it. A
- * missing lease alone may be a write in progress, so it stops nobody.
- */
-function isLeaseOver(
-  task: { status: string; assignment?: { leaseId?: string | undefined } | undefined } | undefined,
-  leaseId: string,
-): boolean {
-  const live = task?.assignment?.leaseId;
-  return live === undefined
-    ? task?.status === 'completed' && task.assignment !== undefined
-    : live !== leaseId;
 }

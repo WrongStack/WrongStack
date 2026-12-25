@@ -188,4 +188,41 @@ describe('handleKanbanTaskDispatch dispatch service integration', () => {
     // failKanbanDispatch was NOT called.
     expect(mockStore.failKanbanDispatch).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['a person closed the card', { status: 'completed', assignment: { status: 'assigned' } }, true],
+    [
+      'another worker holds the card',
+      { status: 'in_progress', assignment: { leaseId: 'x' } },
+      true,
+    ],
+    ['the lease is still ours', {}, false],
+  ])('stops the worker only when it lost the card: %s', async (_name, change, stopped) => {
+    vi.useFakeTimers();
+    try {
+      let options: Parameters<KanbanTaskDispatcher>[1];
+      const dispatchTask = vi.fn<KanbanTaskDispatcher>(async (_description, opts) => {
+        options = opts;
+        return 'Spawned subagent sub-1 for task run-1.';
+      });
+      await handleKanbanTaskDispatch(
+        mockWs(),
+        { boardId: 'board-1', taskId: 'task-1' },
+        { projectRoot: '/tmp/project', requestSessionId: 'sess-stop', dispatchTask },
+      );
+      const board = managedBoard('running');
+      Object.assign(board.tasks[0]!, change);
+      mockStore.getBoard.mockResolvedValue(board);
+      await vi.advanceTimersByTimeAsync(10_500);
+      expect(options?.signal?.aborted).toBe(stopped);
+
+      // The watch ends with the run.
+      await options?.onDone?.({ status: 'failed', error: 'stopped' });
+      const reads = mockStore.getBoard.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(mockStore.getBoard.mock.calls.length).toBe(reads);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

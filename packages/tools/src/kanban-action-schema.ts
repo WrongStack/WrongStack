@@ -238,7 +238,6 @@ const ACTION_FIELDS = {
     [...CARD, 'contractNodeKind', 'contractNodeTitle'],
     [
       'contractNodeState',
-      'contractWaiverReason',
       'contractNodeId',
       'contractNodeDescription',
       'contractNodeEnforcement',

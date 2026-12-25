@@ -118,7 +118,7 @@ the assignment.
    is closed. Routing metadata and `lastResult` stay; the worker identity and
    the lease go. Reconciliation, stale recovery, the completion gate and late
    worker reports leave the card alone. The next heartbeat is refused, and the
-   Director stops a worker it dispatched.
+   Director and the WebUI stop a worker they dispatched.
 2. An agent cannot assign the card again; a person can. Reopening the card ends
    this, and a later `completed` from an agent follows the normal rules.
 3. A goal metric that a person sets to `waived` does not count against a

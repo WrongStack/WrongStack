@@ -284,7 +284,8 @@ export const KANBAN_INPUT_SCHEMA: JSONSchema = {
     contractNodeDescription: { type: 'string' },
     contractNodeState: {
       type: 'string',
-      enum: ['unknown', 'active', 'satisfied', 'violated', 'waived', 'resolved'],
+      enum: ['unknown', 'active', 'satisfied', 'violated', 'resolved'],
+      description: 'Only a person can waive a node.',
     },
     contractNodeEnforcement: {
       type: 'string',
@@ -293,10 +294,6 @@ export const KANBAN_INPUT_SCHEMA: JSONSchema = {
     /** Bind a node to an acceptance criterion or goal metric already on the task. */
     contractCheckId: { type: 'string' },
     contractMetricId: { type: 'string' },
-    contractWaiverReason: {
-      type: 'string',
-      description: 'Required, with an actor, when contractNodeState is "waived".',
-    },
     contractEdgeId: { type: 'string' },
     contractEdgeFrom: {
       type: 'string',

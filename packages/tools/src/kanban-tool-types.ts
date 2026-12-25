@@ -190,7 +190,6 @@ export interface KanbanToolInput extends Omit<AssignKanbanTaskInput, 'status'> {
   contractNodeEnforcement?: KanbanContractEnforcement | undefined;
   contractCheckId?: string | undefined;
   contractMetricId?: string | undefined;
-  contractWaiverReason?: string | undefined;
   contractEdgeId?: string | undefined;
   contractEdgeFrom?: string | undefined;
   contractEdgeTo?: string | undefined;

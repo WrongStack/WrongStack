@@ -81,6 +81,7 @@ export { ConsensusProtocol } from './consensus-protocol.js';
 export { FleetNotifier, type FleetNotifierOptions } from './fleet-notifier.js';
 
 export {
+  isKanbanLeaseOver,
   type KanbanDispatchPort,
   kanbanDispatch,
   setKanbanDispatch,

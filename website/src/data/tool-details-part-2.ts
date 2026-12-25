@@ -1130,9 +1130,8 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
       },
       {
         name: 'contractNodeState',
-        type: "'unknown' | 'active' | 'satisfied' | 'violated' | 'waived' | 'resolved'",
-        description:
-          'Optional contract node state value for the selected Kanban action. Supply it only when that action requires it.',
+        type: "'unknown' | 'active' | 'satisfied' | 'violated' | 'resolved'",
+        description: 'Only a person can waive a node.',
       },
       {
         name: 'contractNodeEnforcement',
@@ -1149,11 +1148,6 @@ export const toolDetailsPart2: Record<string, ToolDetail> = {
         name: 'contractMetricId',
         type: 'string',
         description: 'Identifier for the contract metric used by the selected action.',
-      },
-      {
-        name: 'contractWaiverReason',
-        type: 'string',
-        description: 'Required, with an actor, when contractNodeState is "waived".',
       },
       {
         name: 'contractEdgeId',
