@@ -451,7 +451,11 @@ function processRequest(state: ClientState, req: KanbanRequest): void {
     })
     .catch((err) => {
       try {
-        const described = describeStorageFailure(err, sqliteStorage?.databasePath);
+        const operation =
+          req.method === 'domainCall'
+            ? String((req.params as { operation?: unknown }).operation)
+            : req.method;
+        const described = describeStorageFailure(err, operation, sqliteStorage?.databasePath);
         sendFrame(state.socket, { id: req.id, error: errorFromThrown(described) });
       } catch {
         state.socket.destroy();
