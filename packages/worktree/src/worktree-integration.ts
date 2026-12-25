@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
 import { open, readFile, rename, unlink } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
+import { holdCandidate } from './worktree-candidate.js';
 import type { GitWorkspace } from './worktree-git.js';
 import { withIntegrationLock } from './worktree-hold.js';
 import { prepareMerge, recordSquash } from './worktree-safety.js';
@@ -130,10 +132,11 @@ export async function integrateIsolated(
 ): Promise<MergeResult> {
   const { projectRoot, runGit } = ctx;
   const original = await head(ctx, projectRoot);
-  const dir = join(ctx.worktreesRoot, `.integration-${crypto.randomUUID()}`);
-  const add = await runGit(['worktree', 'add', '--detach', '--', dir, original], projectRoot);
-  if (add.code !== 0) throw new Error(add.stderr || 'Cannot create detached integration checkout');
+  const { dir, release } = await holdCandidate(ctx.worktreesRoot, original);
   try {
+    const add = await runGit(['worktree', 'add', '--detach', '--', dir, original], projectRoot);
+    if (add.code !== 0)
+      throw new Error(add.stderr || 'Cannot create detached integration checkout');
     const result = await build(dir);
     if (!result.ok) return result;
     const tip = await head(ctx, dir);
@@ -195,6 +198,10 @@ export async function integrateIsolated(
   } finally {
     // Only the disposable checkout we created can contain speculative conflicts.
     // Never reset the user's checkout, and never retry a published merge over a cleanup error.
-    await runGit(['worktree', 'remove', '--force', '--', dir], projectRoot).catch(() => undefined);
+    const removed = await runGit(['worktree', 'remove', '--force', '--', dir], projectRoot).catch(
+      () => undefined,
+    );
+    // Keep the record of a checkout that could not be removed: it proves what it is.
+    if (removed?.code === 0 || !existsSync(dir)) await release();
   }
 }

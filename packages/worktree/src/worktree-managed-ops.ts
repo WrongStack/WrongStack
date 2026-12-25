@@ -13,6 +13,7 @@
 import { basename, resolve, sep } from 'node:path';
 import type { EventBus } from '@wrongstack/contracts/kernel/events';
 import { deleteUnreservedBranch } from './worktree-branch-ownership.js';
+import { isCandidate, removeLeftoverCandidate } from './worktree-candidate.js';
 import type { GitRunner } from './worktree-git.js';
 import { isManagedWorktreeHeld, withBranchLock } from './worktree-hold.js';
 import { disposable, managedPathKey } from './worktree-safety.js';
@@ -103,6 +104,10 @@ export async function cleanupAllManaged(ctx: ManagedOpsContext): Promise<{ remov
     }
 
     for (const rec of records) {
+      if (isCandidate(rec.dir) && !(await isManagedWorktreeHeld(root, rec.dir))) {
+        if (await removeLeftoverCandidate(ctx, rec.dir)) removed++;
+        continue;
+      }
       // A checkout held by a live owner (a running isolated Goal, here or in
       // another process) is not a leftover: keep it and its branch, exactly
       // like a checkout whose removal failed.

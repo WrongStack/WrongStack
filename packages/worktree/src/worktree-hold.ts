@@ -143,6 +143,14 @@ export async function holdManagedWorktree(
   };
 }
 
+/** Who recorded a hold on `dir`, also when that process is gone. */
+export async function managedHoldOwner(
+  worktreesRoot: string,
+  dir: string,
+): Promise<string | undefined> {
+  return (await readMarker(markerPath(worktreesRoot, dir)))?.ownerId;
+}
+
 /** True while some live holder — this process or another — owns `dir`. */
 export async function isManagedWorktreeHeld(worktreesRoot: string, dir: string): Promise<boolean> {
   const key = holdKey(dir);

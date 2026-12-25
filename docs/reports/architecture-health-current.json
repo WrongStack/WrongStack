@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T17:27:48.774Z",
+  "generatedAt": "2026-12-25T17:30:13.401Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7074,
-    "testFiles": 7208,
-    "sourceLines": 1461754,
+    "sourceFiles": 7075,
+    "testFiles": 7209,
+    "sourceLines": 1461843,
     "workspaceEdges": 274,
-    "moduleEdges": 21017,
+    "moduleEdges": 21021,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1326,8 +1326,8 @@
     {
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
-      "sourceFiles": 14,
-      "testFiles": 25,
+      "sourceFiles": 15,
+      "testFiles": 26,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1341,7 +1341,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 25
+          "testFiles": 26
         }
       ]
     },
@@ -44387,6 +44387,12 @@
       },
       {
         "file": "packages/worktree/tests/git-worktree-list-path.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/integration-leftovers.test.ts",
         "projects": [
           "root-node"
         ]
