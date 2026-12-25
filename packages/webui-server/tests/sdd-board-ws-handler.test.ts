@@ -527,8 +527,13 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     const decide = vi.spyOn(handle.run, 'decideReview');
     const stop = vi.spyOn(handle.run, 'stop');
     const handler = new SddBoardWebSocketHandler(boardsDir, undefined, lifecycle);
+    // On the stored board: the server answers from that, and so does a page.
     await expect
-      .poll(() => tracker.getNode(reviewed.id)?.status, { timeout: 4_000 })
+      .poll(
+        async () =>
+          (await boards.load(handle.runId))?.tasks.find((task) => task.id === reviewed.id)?.status,
+        { timeout: 4_000 },
+      )
       .toBe('review');
     await handler.handleMessage({ type: 'sdd.board.stop', payload: { runId: handle.runId } });
     await handler.handleMessage({

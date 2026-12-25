@@ -114,7 +114,6 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   'cli/src/wiring/session-command-handlers.ts': REASON_AGENT_CHILD,
   'cli/src/wiring/sdd-handlers.ts': REASON_AGENT_CHILD,
   'cli/src/chimera-cascade-evidence.ts': REASON_AGENT_CHILD,
-  'sdd/src/verify-task.ts': REASON_AGENT_CHILD,
   // ── CLI self-relaunch / bundled UI ──
   'cli/src/boot-provider-selection.ts': REASON_SELF_RELAUNCH,
   'cli/src/services/project-successor.ts': REASON_SELF_RELAUNCH,
