@@ -129,6 +129,35 @@ describe('run projection integrity', () => {
     }
   });
 
+  it('keeps the other task in review when one of two is accepted', async () => {
+    const { root, mirror, emit, board } = await fixture();
+    const review = {
+      status: 'review',
+      displayStatus: 'review',
+      reviewReason: 'judge down',
+    } as const;
+    const base = { verificationState: undefined, completedAt: undefined };
+    const both = (first: object) => {
+      const value = snapshot({ ...base, ...first });
+      const other = snapshot({ ...base, ...review, id: 'other', shortId: 't02', title: 'Other' });
+      return { ...value, tasks: [...value.tasks, ...other.tasks] } as SddBoardSnapshot;
+    };
+    try {
+      emit(both(review));
+      await mirror.flush();
+      emit(both({ completedAt: 5 }));
+      await mirror.flush();
+      // The supervisor of the board repairs cards that disagree with their assignment.
+      const { id } = (await board())!;
+      const context = { sessionId: 'test', actor: 'test' };
+      await kanban.reconcileKanbanBoard(root, id, context);
+      const statuses = (await board())?.tasks.map((task) => [task.title, task.status]);
+      expect(Object.fromEntries(statuses ?? [])).toEqual({ Work: 'completed', Other: 'review' });
+    } finally {
+      mirror.dispose();
+    }
+  });
+
   it('does not show a command that never ran as a passed command', async () => {
     const { mirror, emit, board } = await fixture();
     try {

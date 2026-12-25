@@ -411,6 +411,7 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     const handler = new SddBoardWebSocketHandler(boardsDir, undefined, {
       ...lifecycle,
       publish: (s) => published.push(s),
+      unreadReviewMs: 50,
     });
     const ws = fakeWs();
     handler.addClient(ws);
@@ -453,7 +454,21 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     const f = await fixture('running');
     await f.send('accept_task');
     expect(await readControl(f.boardsDir, 'r1')).toContain('"accept_task"');
+    // The run reads its queue.
+    expect(await new SddBoardStore({ baseDir: f.boardsDir }).drainControl('r1')).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve, 200));
     expect((await f.stored())?.status).toBe('review');
+    expect(f.published).toEqual([]);
+    f.handler.dispose();
+  });
+
+  it('applies the answer itself when a crashed run left its board on "running"', async () => {
+    const f = await fixture('running');
+    await f.send('accept_task');
+    await expect.poll(() => f.published.length, { timeout: 4_000 }).toBe(1);
+    expect(f.published[0]?.status).toBe('completed');
+    expect((await f.stored())?.status).toBe('completed');
+    expect(await readControl(f.boardsDir, 'r1')).not.toContain('accept_task');
     f.handler.dispose();
   });
 

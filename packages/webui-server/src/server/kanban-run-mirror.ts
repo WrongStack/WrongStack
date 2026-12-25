@@ -341,8 +341,9 @@ export function createKanbanRunMirror(deps: KanbanRunMirrorDeps): KanbanRunMirro
     }
     let final = await overlayAssignments(boardId, live, board);
     if (disposed) return;
-    // The worker of a task in review is done, but the task is not: writing the
-    // assignment moved the card to completed, so give it the run's status back.
+    // Writing an assignment that nobody runs moves the card back to the queue.
+    // A task in review waits there for a person, so set the run's status again.
+    // ("completed" would not do: the board supervisor completes such a card.)
     if (final !== board && snapshot.tasks.some((t) => t.displayStatus === 'review')) {
       final = await syncGraph(boardId, graph, 'sdd', tags);
       if (disposed) return;
@@ -634,7 +635,7 @@ function desiredAssignmentFromGoal(t: {
 
 function runStatusFromDisplay(d: SddBoardTask['displayStatus']): KanbanAgentRunStatus | null {
   if (d === 'in_progress') return 'running';
-  if (d === 'completed' || d === 'review') return 'completed';
+  if (d === 'completed') return 'completed';
   if (d === 'failed') return 'failed';
   if (d === 'cancelled') return 'cancelled';
   return null;
@@ -666,8 +667,6 @@ function assignmentUnchanged(
     'error',
     'lastResult',
   ]) {
-    // The board stamps its own time on a completed run that reports none.
-    if (k === 'completedAt' && des['status'] === 'completed' && !des[k]) continue;
     if ((cur[k] || undefined) !== (des[k] || undefined)) return false;
   }
   const cf = current.fallbackModels ?? [];

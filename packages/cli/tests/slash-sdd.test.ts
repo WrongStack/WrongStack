@@ -1,7 +1,9 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
+import { buildBoardSnapshot, type SddBoardSnapshot, SddBoardStore } from '@wrongstack/sdd';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sddState } from '../src/services/sdd/state.js';
 import {
@@ -642,6 +644,46 @@ describe('buildSddCommand with an active spec/tasks session', () => {
     await build().run('new TaskParse');
     // No spec yet → returns false even if JSON looks valid
     expect(await trySaveTasksFromAIOutput('```json\n[{"title":"x"}]\n```')).toBe(false);
+  });
+
+  it('shows an accepted task on the board of the ended run', async () => {
+    const events = new EventBus();
+    const shown: string[] = [];
+    events.on('sdd.board.snapshot', (e) => shown.push((e.snapshot as SddBoardSnapshot).status));
+    const sdd = build({ events });
+    await sdd.run('new Reviewed');
+    getActiveBuilder()!.setSpec({
+      id: 'reviewed-spec',
+      title: 'Reviewed',
+      version: '0.1.0',
+      status: 'draft',
+      overview: 'review test',
+      sections: [],
+      requirements: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+    await trySaveTasksFromAIOutput('```json\n[{"title":"Only one"}]\n```');
+    const tracker = sddState.getTaskTracker()!;
+    const graph = sddState.getTaskGraph()!;
+    tracker.updateNodeStatus(tracker.getAllNodes()[0]!.id, 'review');
+    const boards = new SddBoardStore({
+      baseDir: resolveWstackPaths({ projectRoot: tmp }).projectSddBoards,
+    });
+    await boards.saveSnapshot(
+      buildBoardSnapshot(graph, { runId: 'run-1', status: 'review', startedAt: 1, wave: 0 }, 1),
+    );
+    await getActiveBuilder()!.setLastRunId('run-1');
+
+    await sdd.run('return 1 :: add tests');
+    expect(await boards.load('run-1')).toMatchObject({
+      status: 'stopped',
+      tasks: [{ status: 'pending', reviewNote: 'add tests' }],
+    });
+    tracker.updateNodeStatus(tracker.getAllNodes()[0]!.id, 'review');
+    await sdd.run('done 1');
+    expect((await boards.load('run-1'))?.status).toBe('completed');
+    expect(shown).toEqual(['stopped', 'completed']);
   });
 
   it('persists the CLI task graph and restores it in a replacement session', async () => {
