@@ -104,6 +104,29 @@ describe('CLI Kanban HQ synchronization', () => {
     sync.stop();
   });
 
+  it('does not take the saved state of an SDD or Goal run for a board', async () => {
+    const root = await tempProject();
+    const board = createBoardObject({ title: 'Real' });
+    await writeBoard(root, board);
+    const warning = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+    const publishEvent = vi.fn();
+    const sync = createKanbanHqSync(root, 'workflow-project');
+    try {
+      await sync.attachPublisher({
+        publishEvent,
+        redactionPolicy: DEFAULT_POLICY,
+      } as unknown as HqPublisher);
+      sync.refresh('sdd:sdd-5985e8c8');
+      sync.refresh(board.id);
+      await waitForCondition(() => sync.getStats().localPublishRuns === 1, 'the board is read');
+      await new Promise<void>((resolve) => realSetTimeout(resolve, 100));
+      expect(warning).not.toHaveBeenCalled();
+    } finally {
+      sync.stop();
+      warning.mockRestore();
+    }
+  });
+
   it('chunks large local snapshots below the HQ websocket payload limit', async () => {
     const root = await tempProject();
     for (let index = 0; index < 40; index++) {

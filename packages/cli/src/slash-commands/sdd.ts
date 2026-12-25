@@ -6,6 +6,7 @@ import {
   syncSddBoard,
   type TaskTracker,
 } from '@wrongstack/sdd';
+import { runApprovedTasks } from '../services/sdd/parallel-run.js';
 import { getSessionState, sddState } from '../services/sdd/state.js';
 import {
   getTaskTrackerExport as _getTaskTracker,
@@ -131,8 +132,9 @@ export function buildSddCommand(opts: SlashCommandContext): SlashCommand {
         case 'run':
         case 'execute': {
           // If parallel is available, delegate to it; otherwise fall through
-          if (opts.onSddParallelRun) {
-            const message = await opts.onSddParallelRun(parseParallelSlots(restJoined) ?? {});
+          const run = opts.onSddParallelRun;
+          if (run) {
+            const message = await runApprovedTasks(() => run(parseParallelSlots(restJoined) ?? {}));
             return { message };
           }
           const runBuilder = sddState.getBuilder();
@@ -157,10 +159,11 @@ export function buildSddCommand(opts: SlashCommandContext): SlashCommand {
         }
 
         case 'parallel': {
-          if (!opts.onSddParallelRun) {
+          const run = opts.onSddParallelRun;
+          if (!run) {
             return { message: 'SDD parallel run is not available in this session.' };
           }
-          const message = await opts.onSddParallelRun(parseParallelSlots(restJoined) ?? {});
+          const message = await runApprovedTasks(() => run(parseParallelSlots(restJoined) ?? {}));
           return { message };
         }
 

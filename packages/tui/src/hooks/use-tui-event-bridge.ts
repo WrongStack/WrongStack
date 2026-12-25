@@ -286,6 +286,19 @@ function useGoalEvents(
           // Keep the terminal phase snapshot visible for inspection. A new
           // goalRunInit or an explicit session clear replaces it.
           dispatch({ type: 'goalRunRunningPhases', phaseIds: [] });
+          // It ran in the background: without a line here nobody learns that it
+          // ended, or how to get at the result.
+          const { graphId, error } = payload as { graphId: string; error?: string | undefined };
+          dispatch({
+            type: 'addEntry',
+            entry:
+              event === 'graph.completed'
+                ? { kind: 'info', text: `✓ The Goal is finished. See it: /goal review ${graphId}` }
+                : {
+                    kind: 'warn',
+                    text: `The Goal failed: ${error ?? 'unknown'}\nDetails: /goal status ${graphId}`,
+                  },
+          });
           break;
         }
         case 'sdd.board.snapshot': {

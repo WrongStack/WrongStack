@@ -181,6 +181,18 @@ describe('verifyGoalCheckout — final check with tests', () => {
     TIMEOUT,
   );
 
+  it('says which part did not run when the tests passed without node_modules', async () => {
+    await fs.writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ scripts: { test: 'node -e "0"' } }),
+    );
+    const verdict = await final();
+    expect(verdict).toMatchObject({ ok: true, tests: 'passed' });
+    expect(verdict.note).toBe(
+      'The tests passed. Typecheck and lint did not run: node_modules not found',
+    );
+  });
+
   it('does not run tests of a project whose dependencies are not installed', async () => {
     await fs.writeFile(
       path.join(dir, 'package.json'),

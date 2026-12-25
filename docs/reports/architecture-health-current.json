@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T19:39:07.638Z",
+  "generatedAt": "2026-12-25T19:40:51.346Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7083,
-    "testFiles": 7219,
-    "sourceLines": 1463207,
+    "sourceFiles": 7084,
+    "testFiles": 7220,
+    "sourceLines": 1463248,
     "workspaceEdges": 274,
-    "moduleEdges": 21037,
+    "moduleEdges": 21039,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 697,
-      "testFiles": 819,
+      "sourceFiles": 698,
+      "testFiles": 820,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 819
+          "testFiles": 820
         }
       ]
     },
@@ -9563,6 +9563,12 @@
       },
       {
         "file": "packages/cli/tests/sdd-parallel-isolation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/sdd-parallel-phase.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46457,7 +46463,7 @@
     },
     {
       "file": "packages/runtime/src/hq-host/kanban-hq-sync.ts",
-      "lines": 720,
+      "lines": 721,
       "relativeImports": 0
     },
     {

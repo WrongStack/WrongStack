@@ -40,7 +40,7 @@ function stubEventBus(): unknown {
   };
 }
 
-const baseState = { fleetChat: 'full' } as unknown as State;
+const baseState = { fleetChat: 'full', entries: [], nextId: 1 } as unknown as State;
 
 async function until(cond: () => boolean, what: string, ms = 3000): Promise<void> {
   const t0 = Date.now();
@@ -104,6 +104,24 @@ describe('goal run task counting', () => {
       );
 
       expect(phaseView(captured)?.completedTasks).toBe(2);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('says in the conversation that the Goal ended, and what to do next', async () => {
+    const captured: Captured = {};
+    const view = mountBridge(captured);
+    try {
+      await until(() => captured.handler !== undefined, 'subscribeGoal handler captured');
+      const h = captured.handler as GoalHandler;
+      const said = () => JSON.stringify(captured.stateRef?.current.entries ?? []);
+
+      h('graph.completed', { graphId: 'g-done', durationMs: 10 });
+      await until(() => said().includes('/goal review g-done'), 'the end is announced');
+      h('graph.failed', { graphId: 'g-bad', failedPhaseId: 'p1', error: 'tests are red' });
+      await until(() => said().includes('tests are red'), 'the failure is announced');
+      expect(said()).toContain('/goal status g-bad');
     } finally {
       view.unmount();
     }

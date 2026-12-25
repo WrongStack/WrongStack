@@ -173,7 +173,8 @@ export function createKanbanHqSync(
   };
 
   const schedulePublish = (boardId: string | null): void => {
-    if (stopped || publisher === undefined) return;
+    // An id with ":" is the saved state of a run (`sdd:<id>`), not a board.
+    if (stopped || publisher === undefined || boardId?.includes(':')) return;
     if (boardId === null) fullRescanPending = true;
     else pendingBoardIds.add(boardId);
     // During a remote apply only record the change. Dropping it here lost a

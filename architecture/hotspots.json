@@ -231,7 +231,7 @@
       "relativeImports": 4
     },
     "packages/runtime/src/hq-host/kanban-hq-sync.ts": {
-      "lines": 720,
+      "lines": 721,
       "relativeImports": 0
     },
     "packages/runtime/src/portable-commands/acp.ts": {

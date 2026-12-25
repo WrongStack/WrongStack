@@ -101,6 +101,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: the WebUI and Desktop show what a finished Goal changed, with **Review changes**, and merge it when you select **Merge**.
 - Goal: `/goal pr` publishes a finished Goal as a GitHub pull request. You see the remote, the commit and the whole text first; nothing is sent until you confirm with a key.
 - SDD and Goal: when git cannot give a task its own worktree (git not found, a damaged repository, no commit yet), the run does not start and says why. The tasks changed your folder directly before, without commits, and the run still reported success. A single task that gets no worktree fails instead. In a folder without git, `/sdd parallel` and `/goal start` say that your files change directly.
+- TUI: when a Goal ends, the conversation says so and names the command that shows the result, or why it failed. Only a small panel changed before.
+- SDD: a session is finished once `/sdd parallel` has completed every task. It stayed in "Task Review" at 100% and asked for `/sdd approve`.
+- Goal: after a merge without `node_modules`, the note says that the tests passed and which checks did not run. It said only "verify skipped".
+- HQ: an SDD run no longer writes "Invalid kanban board id" to the log on every change.
 
 ## [1.8.24] — 2026-12-24
 

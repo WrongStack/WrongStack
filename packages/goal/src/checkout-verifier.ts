@@ -168,13 +168,17 @@ async function runBuiltInChecks(
   });
   const command = tests.command ? ` (${tests.command})` : '';
   const unchecked = checks.skipped ? checks.output : borrowed;
+  // "verify skipped" beside a passed result read as if nothing had been checked.
+  const passedNote = checks.skipped
+    ? `The tests passed. Typecheck and lint did not run: ${(checks.output ?? '').replace(/^verify skipped: /, '')}`
+    : borrowed;
   switch (tests.status) {
     case 'aborted':
       return STOPPED;
     case 'failed':
       return { ok: false, tests: 'failed', output: `Tests failed${command}: ${tests.detail}` };
     case 'passed':
-      return { ok: true, tests: 'passed', ...(unchecked ? { note: unchecked } : {}) };
+      return { ok: true, tests: 'passed', ...(passedNote ? { note: passedNote } : {}) };
     default: {
       const note = [`Tests did not run${command}: ${tests.detail}`, unchecked]
         .filter(Boolean)
