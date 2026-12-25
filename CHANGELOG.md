@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- SDD: when a failed task is split into smaller ones, its unfinished work is no longer merged into your project.
+- SDD: a cancelled task stays cancelled. Retry, delete and split wait until its last step has ended.
+- Goal: a phase with a blocked task or a task in review no longer counts as completed.
+- Goal: stopping a Goal while it commits no longer lets the merge go on.
+- Goal: a check command can no longer get past the list of allowed programs with quotes, or go on in the background with `&`.
+- Worktrees: a checkout whose `.git` file leads to another repository is refused, and a leftover checkout with your own branch in it is kept.
+- Loom: a check with `onError: fail` stops the run, a cancel right after a pause is honoured, and pruning keeps the child runs of an active run.
+- Browser: the pages of WrongStack are refused under every name of their address, and an aborted start leaves no browser context open.
+- WebUI: text and thinking keep their order while an answer streams, and a queued message that is sent again is reported as queued.
+- WebUI server: malformed `Host` and `Origin` headers are refused.
+- Code index: a client that reconnects no longer shows the state of the old connection.
+
 ## [1.8.25] — 2026-12-26
 
 ### Added

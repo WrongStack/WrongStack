@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T23:58:57.453Z",
+  "generatedAt": "2026-12-26T00:00:26.304Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7232,
-    "sourceLines": 1463866,
+    "testFiles": 7233,
+    "sourceLines": 1463899,
     "workspaceEdges": 274,
     "moduleEdges": 21052,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 37,
+    "testsWithoutTypecheck": 38,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1140
   },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 35,
+      "testFiles": 36,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -11501,6 +11501,12 @@
       },
       {
         "file": "packages/codebase/tests/atlas-export-toggle-a11y.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/audit-f3414-f3416.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44897,6 +44903,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/audit-f3414-f3416.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/background-indexer-lifecycle.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -46322,6 +46335,11 @@
       "file": "packages/codebase/src/infra-parser.ts",
       "lines": 904,
       "relativeImports": 2
+    },
+    {
+      "file": "packages/codebase/src/project-server-frames-support.ts",
+      "lines": 717,
+      "relativeImports": 10
     },
     {
       "file": "packages/contracts/src/types/index.ts",

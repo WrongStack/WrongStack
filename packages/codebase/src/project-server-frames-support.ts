@@ -78,6 +78,7 @@ export class ProjectServerConnection {
   private health: ProjectIndexServerClientHealth | null = null;
   private healthCheck: Promise<ProjectIndexServerClientHealth> | null = null;
   private connecting: Promise<void> | null = null;
+  private connectingSpawns = false;
   /** Bumped by close(); an election started before it must not spawn or retry. */
   private connectEpoch = 0;
   private connectResolve: (() => void) | null = null;
@@ -140,8 +141,12 @@ export class ProjectServerConnection {
     await this.ensureConnected(spawnIfMissing);
     if (this.healthCheck) return this.healthCheck;
     const startedAt = Date.now();
-    this.healthCheck = this.request<ProjectIndexServerHealth>({ type: 'ping' }, { timeoutMs })
+    const epoch = this.connectEpoch;
+    const check = this.request<ProjectIndexServerHealth>({ type: 'ping' }, { timeoutMs })
       .then((server) => {
+        if (this.connectEpoch !== epoch || !this.isConnected()) {
+          throw new Error('codebase-index client disconnected');
+        }
         const now = Date.now();
         this.health = {
           status: 'healthy',
@@ -155,7 +160,7 @@ export class ProjectServerConnection {
         return this.health;
       })
       .catch((error) => {
-        if (!this.isConnected()) throw error;
+        if (this.connectEpoch !== epoch || !this.isConnected()) throw error;
         if ((this.health?.lastHealthyAt ?? 0) > startedAt) return this.health!;
         const missedHeartbeats = (this.health?.missedHeartbeats ?? 0) + 1;
         const status = missedHeartbeats >= 3 ? 'unresponsive' : 'degraded';
@@ -171,9 +176,10 @@ export class ProjectServerConnection {
         return this.health;
       })
       .finally(() => {
-        this.healthCheck = null;
+        if (this.healthCheck === check) this.healthCheck = null;
       });
-    return this.healthCheck;
+    this.healthCheck = check;
+    return check;
   }
 
   private markResponsive(): void {
@@ -245,10 +251,12 @@ export class ProjectServerConnection {
   ): Promise<void> {
     await this.ensureConnected(true);
     const startedAt = Date.now();
+    const epoch = this.connectEpoch;
     const result = await this.request<{ watching: boolean; health?: unknown }>(
       { type: 'configure', watchExternal, debounceMs, coalesceWindowMs },
       { timeoutMs: SERVER_CONTROL_TIMEOUT_MS },
     );
+    if (this.connectEpoch !== epoch || !this.isConnected()) return;
     if (isProjectIndexServerHealth(result.health)) {
       const now = Date.now();
       this.health = {
@@ -269,6 +277,8 @@ export class ProjectServerConnection {
     // explicit teardown; it captures this epoch before its first suspension.
     this.connectEpoch += 1;
     this.connecting = null;
+    this.connectingSpawns = false;
+    this.healthCheck = null;
     this.socket = null;
     this.info = null;
     this.activity = null;
@@ -377,27 +387,50 @@ export class ProjectServerConnection {
           return;
         }
       }
-      this.write({ ...message, id, authToken: this.currentAuthToken() });
+      try {
+        this.write({ ...message, id, authToken: this.currentAuthToken() });
+      } catch (error) {
+        const entry = this.pending.get(id);
+        if (entry) {
+          this.pending.delete(id);
+          this.cleanupPending(entry);
+        }
+        reject(error);
+      }
     });
   }
 
   private async ensureConnected(spawnIfMissing: boolean): Promise<void> {
-    if (this.socket && !this.socket.destroyed && this.info) return;
-    if (this.connecting) return this.connecting;
-    this.transition('connecting');
-    const epoch = this.connectEpoch;
-    const attempt = this.connectWithElection(spawnIfMissing)
-      .catch((error) => {
-        // close() already published 'offline'; a stale election must not
-        // overwrite that state with an error after teardown.
-        if (this.connectEpoch === epoch) this.transition('error', { error });
-        throw error;
-      })
-      .finally(() => {
-        if (this.connecting === attempt) this.connecting = null;
-      });
-    this.connecting = attempt;
-    return attempt;
+    while (true) {
+      if (this.socket && !this.socket.destroyed && this.info) return;
+      if (this.connecting) {
+        if (!spawnIfMissing || this.connectingSpawns) return this.connecting;
+        const epoch = this.connectEpoch;
+        await this.connecting.catch(() => undefined);
+        if (this.connectEpoch !== epoch) {
+          throw new Error('codebase-index client disconnected');
+        }
+        continue;
+      }
+      this.transition('connecting');
+      const epoch = this.connectEpoch;
+      this.connectingSpawns = spawnIfMissing;
+      const attempt = this.connectWithElection(spawnIfMissing)
+        .catch((error) => {
+          // close() already published 'offline'; a stale election must not
+          // overwrite that state with an error after teardown.
+          if (this.connectEpoch === epoch) this.transition('error', { error });
+          throw error;
+        })
+        .finally(() => {
+          if (this.connecting === attempt) {
+            this.connecting = null;
+            this.connectingSpawns = false;
+          }
+        });
+      this.connecting = attempt;
+      return attempt;
+    }
   }
 
   private async connectWithElection(spawnIfMissing: boolean): Promise<void> {

@@ -62,6 +62,10 @@
       "lines": 904,
       "relativeImports": 2
     },
+    "packages/codebase/src/project-server-frames-support.ts": {
+      "lines": 717,
+      "relativeImports": 10
+    },
     "packages/contracts/src/types/index.ts": {
       "lines": 731,
       "relativeImports": 79
