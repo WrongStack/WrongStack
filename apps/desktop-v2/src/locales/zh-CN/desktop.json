@@ -4923,6 +4923,7 @@
     "runs": "运行",
     "transferAsk": "用此需求替换当前的面试草稿？",
     "keepDraft": "保留当前草稿",
+    "fromRequirement": "将包含需求中收集的信息。",
     "useRequirement": "使用需求",
     "startTitle": "从结果开始",
     "startHint": "WrongStack 将面试你，准备规格并将其分解为工作。现有面试由引擎保留。",

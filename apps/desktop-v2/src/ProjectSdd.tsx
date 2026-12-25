@@ -59,8 +59,10 @@ export function ProjectSdd({
   // Board actions are answered by the next board snapshot, which clears their waiting line.
   const boardRequest = useRef(false);
   const [view, setView] = useState<'requirements' | 'interview' | 'specs' | 'runs'>('interview');
-  const [transfer, setTransfer] = useState<string | null>(null);
+  const [transfer, setTransfer] = useState<{ goal: string; intakeId: string } | null>(null);
   const [goal, setGoal] = useState('');
+  // The requirement behind the goal; the engine adds the facts collected in it.
+  const [intakeId, setIntakeId] = useState('');
   const [requirementsRefresh, setRequirementsRefresh] = useState(0);
   const [reply, setReply] = useState('');
   const [error, setError] = useState('');
@@ -149,9 +151,16 @@ export function ProjectSdd({
     }
     lastRun.current = state.results['sdd.run.started'];
   }, [state.results['sdd.run.started'], send]);
+  useEffect(() => {
+    if (started) setIntakeId('');
+  }, [started]);
   const submitGoal = () => {
     if (goal.trim())
-      void request('sdd.spec.start', { goal: goal.trim() }, t('sddView.action.interview'));
+      void request(
+        'sdd.spec.start',
+        { goal: goal.trim(), ...(intakeId ? { intakeId } : {}) },
+        t('sddView.action.interview'),
+      );
   };
   const submitReply = () => {
     if (reply.trim()) {
@@ -237,7 +246,8 @@ export function ProjectSdd({
               type="button"
               variant="primary"
               onClick={() => {
-                setGoal(transfer);
+                setGoal(transfer.goal);
+                setIntakeId(transfer.intakeId);
                 setTransfer(null);
                 setView('interview');
               }}
@@ -254,16 +264,17 @@ export function ProjectSdd({
           {...(draftStorage ? { draftStorage } : {})}
           {...(recordDraftStorage ? { recordDraftStorage } : {})}
           {...(resourceInputStorage ? { resourceInputStorage } : {})}
-          onStartSdd={(value) => {
+          onStartSdd={(value, id) => {
             if (started) {
               setError(t('sddView.interviewActive'));
               return;
             }
             if (goal.trim() && goal !== value) {
-              setTransfer(value);
+              setTransfer({ goal: value, intakeId: id });
               return;
             }
             setGoal(value);
+            setIntakeId(id);
             setView('interview');
           }}
         />
@@ -281,10 +292,14 @@ export function ProjectSdd({
                   <textarea
                     aria-label={t('sddView.outcome')}
                     value={goal}
-                    onChange={(e) => setGoal(e.target.value)}
+                    onChange={(e) => {
+                      setGoal(e.target.value);
+                      if (!e.target.value.trim()) setIntakeId('');
+                    }}
                     placeholder={t('sddView.outcomePlaceholder')}
                   />
                 </label>
+                {intakeId && <p>{t('sddView.fromRequirement')}</p>}
                 <Button
                   type="button"
                   variant="primary"

@@ -28,6 +28,7 @@ export function SddHub(): React.ReactElement {
   const activeTab = useSddWizardStore((s) => s.activeHubTab);
   const setActiveTab = useSddWizardStore((s) => s.setActiveHubTab);
   const setPrefilledGoal = useSddWizardStore((s) => s.setPrefilledGoal);
+  const setIntakeId = useSddWizardStore((s) => s.setIntakeId);
   const startedRunId = useSddWizardStore((s) => s.startedRunId);
   const setStartedRunId = useSddWizardStore((s) => s.setStartedRunId);
 
@@ -108,6 +109,7 @@ export function SddHub(): React.ReactElement {
         >
           <RequirementIntakeView
             onStartSdd={async (intake) => {
+              setIntakeId(intake.id);
               try {
                 const res = await fetch(
                   `/api/requirement-intakes/${encodeURIComponent(intake.id)}`,

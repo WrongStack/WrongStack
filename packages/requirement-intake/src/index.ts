@@ -57,7 +57,6 @@ export {
   type SuggestionKind,
   type SuggestionStatus,
 } from './constants.js';
-
 // Errors
 export {
   IntakeAuthorizationError,
@@ -72,6 +71,8 @@ export {
   type IntakeValidationIssue,
 } from './errors.js';
 export { IntakeEventEmitter } from './events.js';
+// Hand-over to the SDD interview
+export { intakeFacts, intakeInterviewIntent } from './interview-intent.js';
 
 // Lifecycle
 export {

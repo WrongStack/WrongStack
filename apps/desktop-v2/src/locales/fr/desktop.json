@@ -4923,6 +4923,7 @@
     "runs": "Exécutions",
     "transferAsk": "Remplacer le brouillon d’entretien actuel par cette exigence ?",
     "keepDraft": "Garder le brouillon actuel",
+    "fromRequirement": "Les informations recueillies dans l’exigence sont incluses.",
     "useRequirement": "Utiliser l’exigence",
     "startTitle": "Commencez par le résultat",
     "startHint": "WrongStack va vous interroger, préparer une spécification et la découper en travail. Un entretien existant est conservé par le moteur.",

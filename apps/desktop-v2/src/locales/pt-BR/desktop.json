@@ -4923,6 +4923,7 @@
     "runs": "Execuções",
     "transferAsk": "Substituir o rascunho da entrevista por este requisito?",
     "keepDraft": "Manter o rascunho atual",
+    "fromRequirement": "As informações coletadas no requisito são incluídas.",
     "useRequirement": "Usar o requisito",
     "startTitle": "Comece pelo resultado",
     "startHint": "O WrongStack vai entrevistar você, preparar uma especificação e dividi-la em trabalho. Uma entrevista existente é preservada pelo motor.",

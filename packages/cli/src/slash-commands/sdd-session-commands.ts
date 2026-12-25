@@ -1,11 +1,49 @@
 import * as fsp from 'node:fs/promises';
 import type { SlashCommand } from '@wrongstack/contracts/types';
-import { expectDefined } from '@wrongstack/core/utils';
+import { ensureProjectIdentity, expectDefined } from '@wrongstack/core/utils';
+import {
+  intakeInterviewIntent,
+  type RequirementIntakeRecord,
+  RequirementIntakeStore,
+} from '@wrongstack/requirement-intake';
 import { AISpecBuilder, TaskGraphStore, TaskTracker } from '@wrongstack/sdd';
 import { gatherProjectContext } from '../services/sdd/project-context.js';
 import { sddState } from '../services/sdd/state.js';
 import { advanceToNextTask, getTaskListText, saveTaskGraph } from '../services/sdd/task-manager.js';
 import { formatExistingSddSessionMessage } from './sdd-command-helpers.js';
+
+/** `--from [id]` of `/sdd new`; without an id it means the newest open record. */
+function takeFromFlag(args: readonly string[]): { rest: string[]; from?: string | true } {
+  const rest: string[] = [];
+  let from: string | true | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? '';
+    if (arg !== '--from') {
+      if (arg.startsWith('--from=')) from = arg.slice('--from='.length) || true;
+      else rest.push(arg);
+      continue;
+    }
+    const next = args[i + 1];
+    if (next?.startsWith('reqi_')) {
+      from = next;
+      i++;
+    } else from = true;
+  }
+  return { rest, ...(from !== undefined ? { from } : {}) };
+}
+
+async function findIntake(
+  baseDir: string,
+  projectRoot: string,
+  from: string | true,
+): Promise<RequirementIntakeRecord | null> {
+  const store = new RequirementIntakeStore({ baseDir });
+  if (from !== true) return store.load(from);
+  const { identity } = await ensureProjectIdentity(projectRoot);
+  const open = await store.list(identity.projectId, { statuses: ['submitted'] });
+  return open[0] ?? null;
+}
+
 export async function runSddSessionCommand(inputs: {
   cmd: string;
   restArgs: string[];
@@ -42,11 +80,32 @@ export async function runSddSessionCommand(inputs: {
 
     case 'create': {
       const forceFlag = restArgs.includes('--force') || restArgs.includes('-f');
+      const { rest, from } = takeFromFlag(restArgs);
+      let intake: RequirementIntakeRecord | null = null;
+      if (from !== undefined) {
+        try {
+          intake = await findIntake(opts.paths.projectRequirementIntakes, projectRoot, from);
+        } catch (error) {
+          return {
+            message: `Requirement could not be read: ${error instanceof Error ? error.message : String(error)}`,
+          };
+        }
+        if (!intake) {
+          return {
+            message:
+              from === true
+                ? 'No submitted requirement in this project. Record one with /intake <request>.'
+                : `Requirement ${from} was not found. /intake prints the id of a record.`,
+          };
+        }
+      }
       const title =
-        restArgs
+        rest
           .filter((a) => !a.startsWith('-'))
           .join(' ')
-          .trim() || 'Untitled Feature';
+          .trim() ||
+        intake?.title ||
+        'Untitled Feature';
 
       // Check for existing session and offer to resume (unless --force)
       if (!sessionState.getBuilder() && !forceFlag) {
@@ -94,7 +153,7 @@ export async function runSddSessionCommand(inputs: {
       sddState.setSessionStartTime(Date.now());
       sddState.setPhaseStartTime(Date.now());
       const builder = expectDefined(sddState.getBuilder());
-      builder.startSession(title);
+      builder.startSession(title, intake ? intakeInterviewIntent(intake) : undefined);
 
       const aiPrompt = builder.getAIPrompt();
 
@@ -103,6 +162,7 @@ export async function runSddSessionCommand(inputs: {
           `╔═══ SDD: AI Spec Builder ═══╗`,
           '',
           `Feature: "${title}"`,
+          ...(intake ? [`Requirement: ${intake.id}`] : []),
           '',
           'The AI will now ask you contextual questions.',
           'Answer naturally — it will generate the spec when ready.',

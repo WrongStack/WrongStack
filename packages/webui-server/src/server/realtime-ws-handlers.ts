@@ -1,6 +1,7 @@
 import type { SecretScrubber } from '@wrongstack/contracts/types/secret-scrubber';
 import type { CollaborationBus } from '@wrongstack/coordination';
 import type { Agent } from '@wrongstack/core/agent';
+import { RequirementIntakeStore } from '@wrongstack/requirement-intake';
 import type { AgentServices, AgentServicesInput } from './backend-services-types.js';
 import { CollaborationWebSocketHandler } from './collaboration-ws-handler.js';
 import { createGoalUsagePricer } from './goal-usage-pricer.js';
@@ -63,8 +64,8 @@ export function createBackendRealtimeHandlers(opts: {
     },
     { trustBoundary: input.trustBoundary, logger },
   );
-  const sddWizardHandler = new SddWizardWebSocketHandler(
-    buildSddWizardDeps({
+  const sddWizardHandler = new SddWizardWebSocketHandler({
+    ...buildSddWizardDeps({
       agent,
       events,
       projectRoot,
@@ -78,7 +79,9 @@ export function createBackendRealtimeHandlers(opts: {
         projectSddSession: wpaths.projectSddSession,
       },
     }),
-  );
+    loadIntake: (id) =>
+      new RequirementIntakeStore({ baseDir: wpaths.projectRequirementIntakes }).load(id),
+  });
   const worktreeHandler = new WorktreeWebSocketHandler(events, logger, {
     projectRoot,
     boardsDir: wpaths.projectSddBoards,

@@ -1807,6 +1807,7 @@
     "planDecompose": "自动拆分大任务",
     "planDecomposeOn": "在分派之前，拆分原子性引擎标记为太大的任务。",
     "planDecomposeOff": "保持已批准的任务图不变（如果任务失败，仍会在运行时拆分）。",
+    "fromIntake": "将包含需求中收集的信息。",
     "goalPrompt": "你想建造什么？",
     "goalPlaceholder": "例如使用会话管理添加 OAuth 登录 (Google + GitHub)",
     "startingInterview": "开始采访……",

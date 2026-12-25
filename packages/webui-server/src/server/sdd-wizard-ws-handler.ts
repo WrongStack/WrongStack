@@ -1,3 +1,7 @@
+import {
+  intakeInterviewIntent,
+  type RequirementIntakeRecord,
+} from '@wrongstack/requirement-intake';
 import type { AISpecPhase, SddInterviewDriver, SddInterviewSnapshot } from '@wrongstack/sdd';
 import type { WebSocket } from 'ws';
 import { errMessage, sendSerialized } from './ws-utils.js';
@@ -62,6 +66,11 @@ export interface SddWizardDeps {
    * runId; the live board flows through the existing board handler.
    */
   startRun: (driver: SddInterviewDriver, opts: SddRunStartOpts) => Promise<{ runId: string }>;
+  /**
+   * Read a requirement intake record, so an interview started from it knows the
+   * facts collected there. Omit → `intakeId` on `sdd.spec.start` is an error.
+   */
+  loadIntake?: ((intakeId: string) => Promise<RequirementIntakeRecord | null>) | undefined;
   /**
    * Start a multi-agent SDD run from an already-persisted task graph (Specs
    * "Run as SDD"). Omit → `sdd.run.from_graph` / `sdd.run.from_spec` error.
@@ -215,7 +224,8 @@ export class SddWizardWebSocketHandler {
         case 'sdd.spec.start': {
           const goal = String(msg.payload?.goal ?? '').trim();
           const force = msg.payload?.force === true;
-          await this.exclusive(() => this.onStart(goal, { force }));
+          const intakeId = String(msg.payload?.intakeId ?? '').trim();
+          await this.exclusive(() => this.onStart(goal, { force, intakeId }));
           break;
         }
         case 'sdd.spec.message':
@@ -308,7 +318,7 @@ export class SddWizardWebSocketHandler {
     };
   }
 
-  private async onStart(goal: string, opts: { force?: boolean }): Promise<void> {
+  private async onStart(goal: string, opts: { force?: boolean; intakeId?: string }): Promise<void> {
     if (!goal) {
       this.broadcast({ type: 'sdd.spec.error', payload: { message: 'A goal is required.' } });
       return;
@@ -340,6 +350,21 @@ export class SddWizardWebSocketHandler {
       }
     }
 
+    // Read before anything is discarded: a missing record must not cost the
+    // operator the previous interview.
+    let intent = goal;
+    if (opts.intakeId) {
+      const record = await this.deps.loadIntake?.(opts.intakeId);
+      if (!record) {
+        this.broadcast({
+          type: 'sdd.spec.error',
+          payload: { message: `Requirement ${opts.intakeId} was not found.` },
+        });
+        return;
+      }
+      intent = intakeInterviewIntent(record, goal);
+    }
+
     // Force / post-completion restart: drop any leftover on-disk session first so
     // a crash mid-start cannot rehydrate the previous interview.
     if (opts.force || this.driver) {
@@ -355,7 +380,7 @@ export class SddWizardWebSocketHandler {
     // Keep the operator's full prompt as the interview's intent/goal, but give
     // the session a short readable title — pasting the whole prompt as the title
     // made the wizard header unreadable.
-    const prompt = this.driver.start(deriveTitle(goal), goal);
+    const prompt = this.driver.start(deriveTitle(goal), intent);
     await this.runTurn(prompt);
   }
 

@@ -5,8 +5,7 @@
 Turns the current request into a structured **requirement intake record**:
 the exact text is preserved verbatim as the record's immutable
 `originalRequest`, associated with the project and the operator, validated,
-and submitted. Downstream modules (SDD interview kickoff, planning) consume
-the record later — this command only collects and preserves.
+and submitted. `/sdd new --from <id>` turns it into a specification.
 
 ## Usage
 
@@ -39,9 +38,11 @@ and storage location.
 
 ## Next steps after intake
 
-- `/sdd` — start a spec-driven development interview; the intake record can
-  seed the interview (see `intakeToInterviewKickoff` /
-  `startInterviewFromIntake` in `@wrongstack/sdd`).
+- `/sdd new --from <id>` — start the specification interview from the record.
+  The request and everything collected with it (goal, expected outcome, scope,
+  users, constraints, context, priority) reach the interview, so it does not ask
+  again. `--from` without an id takes the newest submitted record. In WebUI and
+  Desktop, use the start button on the record.
 - WebUI — the requirement-intake REST API under
   `/api/projects/:projectId/requirement-intakes` serves the same records.
 
@@ -49,4 +50,4 @@ and storage location.
 
 - `packages/cli/src/slash-commands/intake.ts` — the `/intake` command
 - `packages/requirement-intake/src/service.ts` — `RequirementIntakeService`
-- `packages/sdd/src/intake-kickoff.ts` — intake → SDD interview bridge
+- `packages/requirement-intake/src/interview-intent.ts` — what the interview gets

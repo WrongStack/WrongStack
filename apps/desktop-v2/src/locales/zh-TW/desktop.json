@@ -4923,6 +4923,7 @@
     "runs": "執行",
     "transferAsk": "是否以此需求取代當前的面試草稿？",
     "keepDraft": "保留當前草稿",
+    "fromRequirement": "將包含需求中收集的資訊。",
     "useRequirement": "使用需求",
     "startTitle": "從結果開始",
     "startHint": "WrongStack 將面試您，準備規格並將其拆分成工作。引擎會保留現有的面試。",

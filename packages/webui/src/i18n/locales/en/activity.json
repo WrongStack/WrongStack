@@ -1807,6 +1807,7 @@
     "planDecompose": "Auto-split large tasks",
     "planDecomposeOn": "Before dispatch, split tasks the atomicity engine flags as too large.",
     "planDecomposeOff": "Keep the approved task graph as-is (still split at runtime if a task fails).",
+    "fromIntake": "The details collected in the requirement are included.",
     "goalPrompt": "What do you want to build?",
     "goalPlaceholder": "e.g. Add OAuth login (Google + GitHub) with session management",
     "startingInterview": "Starting interview…",

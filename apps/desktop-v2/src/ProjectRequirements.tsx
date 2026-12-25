@@ -89,7 +89,7 @@ export function ProjectRequirements({
   http: EngineHttp;
   /** Bumped by the page's Refresh, which reloads the requirements with everything else. */
   refreshKey?: number;
-  onStartSdd: (goal: string) => void;
+  onStartSdd: (goal: string, intakeId: string) => void;
   draftStorage?: RequirementDraftStorage;
   recordDraftStorage?: RequirementRecordDraftStorageFactory;
   resourceInputStorage?: (formKey: string) => FormDraftStorage;
@@ -670,7 +670,9 @@ export function ProjectRequirements({
                       type="button"
                       variant="primary"
                       disabled={busy}
-                      onClick={() => onStartSdd(text(detail['originalRequest']))}
+                      onClick={() =>
+                        onStartSdd(text(detail['originalRequest']), text(detail['id']))
+                      }
                     >
                       {t('req.prepareSdd')}
                     </Button>

@@ -49,6 +49,36 @@ describe('SddWizard run navigation', () => {
     expect(useSddWizardStore.getState().startedRunId).toBeNull();
   });
 
+  it('starts the interview with the requirement the goal came from', () => {
+    act(() => {
+      useSddWizardStore.getState().setPrefilledGoal('Add OAuth login');
+      useSddWizardStore.getState().setIntakeId('reqi_1');
+    });
+    const screen = render(<SddWizard onClose={vi.fn()} />);
+    screen.getByText('activity:sddWizard.fromIntake');
+    fireEvent.click(screen.getByRole('button', { name: 'activity:sddWizard.startInterview' }));
+    expect(send).toHaveBeenCalledWith({
+      type: 'sdd.spec.start',
+      payload: { goal: 'Add OAuth login', intakeId: 'reqi_1' },
+    });
+  });
+
+  it('forgets the requirement when the goal is emptied', () => {
+    act(() => {
+      useSddWizardStore.getState().setPrefilledGoal('Add OAuth login');
+      useSddWizardStore.getState().setIntakeId('reqi_1');
+    });
+    const screen = render(<SddWizard onClose={vi.fn()} />);
+    const field = screen.getByRole('textbox');
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.change(field, { target: { value: 'Something else' } });
+    fireEvent.click(screen.getByRole('button', { name: 'activity:sddWizard.startInterview' }));
+    expect(send).toHaveBeenCalledWith({
+      type: 'sdd.spec.start',
+      payload: { goal: 'Something else' },
+    });
+  });
+
   it('sends the chat tab that initiated a wizard run', () => {
     act(() => {
       useSddWizardStore.getState().setSnapshot({

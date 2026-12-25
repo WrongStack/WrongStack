@@ -133,7 +133,10 @@ export type ClientMessageWorkflows =
   | { type: 'worktree.remove'; payload: { dir?: string | undefined; branch?: string | undefined } }
   | { type: 'worktree.merge'; payload: { branch: string; baseBranch?: string | undefined } }
   | { type: 'worktree.diff'; payload: { dir: string; baseBranch?: string | undefined } }
-  | { type: 'sdd.spec.start'; payload: { goal: string; force?: boolean | undefined } }
+  | {
+      type: 'sdd.spec.start';
+      payload: { goal: string; force?: boolean | undefined; intakeId?: string | undefined };
+    }
   | { type: 'sdd.spec.message'; payload: { text: string } }
   | { type: 'sdd.spec.approve'; payload?: Record<string, never> }
   | { type: 'sdd.spec.rewind'; payload?: { targetPhase?: string | undefined } }

@@ -4923,6 +4923,7 @@
     "runs": "Esecuzioni",
     "transferAsk": "Sostituire la bozza dell’intervista attuale con questo requisito?",
     "keepDraft": "Mantieni la bozza attuale",
+    "fromRequirement": "Sono incluse le informazioni raccolte nel requisito.",
     "useRequirement": "Usa il requisito",
     "startTitle": "Inizia dal risultato",
     "startHint": "WrongStack ti intervisterà, preparerà una specifica e la suddividerà in lavoro. Un’intervista esistente è conservata dal motore.",

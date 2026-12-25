@@ -1802,6 +1802,7 @@
     "planDecompose": "Büyük görevleri otomatik böl",
     "planDecomposeOn": "Dağıtımdan önce atomiklik motorunun çok büyük işaretlediği görevleri böler.",
     "planDecomposeOff": "Onaylı görev grafiğini olduğu gibi bırakır (görev başarısız olursa çalışma sırasında yine de bölünebilir).",
+    "fromIntake": "Gereksinimde toplanan bilgiler de eklenir.",
     "goalPrompt": "Ne inşa etmek istiyorsunuz?",
     "goalPlaceholder": "örn. Oturum yönetimiyle OAuth girişi (Google + GitHub) ekle",
     "startingInterview": "Görüşme başlatılıyor…",

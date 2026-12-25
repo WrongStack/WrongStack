@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A specification interview started from a requirement gets everything collected in it: goal, expected outcome, scope, users, constraints, context and priority. WebUI and Desktop passed on the request text only, and the terminal had no way to do it: use `/sdd new --from <id>`, which `/intake` now prints.
 - Loom: `issue-to-pr` starts only when the working tree has no uncommitted changes, and names the files otherwise. It committed all of them, also unfinished work and files such as `.env.local`, and they could reach the pull request.
 - Telegram: the "Session ended" notification arrives when you close WrongStack. The connection was closed before it was sent.
 - Telegram: a photo, file or voice message no longer disappears without a word. The agent gets its caption and a note that it cannot open the attachment.

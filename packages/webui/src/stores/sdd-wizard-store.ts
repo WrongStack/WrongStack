@@ -76,12 +76,15 @@ interface SddWizardState {
   activeHubTab: SddTab;
   /** Prefilled goal prompt for the wizard (e.g. when kicked off from an intake record). */
   prefilledGoal: string;
+  /** Intake record behind the goal; the server adds the facts collected in it. */
+  intakeId: string | null;
   setSnapshot: (s: SddWizardSnapshot) => void;
   setAgentText: (t: string) => void;
   setError: (e: string | null) => void;
   setStartedRunId: (id: string | null) => void;
   setActiveHubTab: (tab: SddTab) => void;
   setPrefilledGoal: (goal: string) => void;
+  setIntakeId: (id: string | null) => void;
   reset: () => void;
 }
 
@@ -92,6 +95,7 @@ export const useSddWizardStore = create<SddWizardState>()((set) => ({
   startedRunId: null,
   activeHubTab: 'project',
   prefilledGoal: '',
+  intakeId: null,
   setSnapshot: (snapshot) => {
     // A discard ack clears local state so the goal form returns.
     if (snapshot.discarded || (snapshot.phase === 'idle' && !snapshot.sessionId)) {
@@ -110,6 +114,7 @@ export const useSddWizardStore = create<SddWizardState>()((set) => ({
   setStartedRunId: (startedRunId) => set({ startedRunId }),
   setActiveHubTab: (activeHubTab) => set({ activeHubTab }),
   setPrefilledGoal: (prefilledGoal) => set({ prefilledGoal }),
+  setIntakeId: (intakeId) => set({ intakeId }),
   reset: () =>
     set({
       snapshot: null,
@@ -118,5 +123,6 @@ export const useSddWizardStore = create<SddWizardState>()((set) => ({
       startedRunId: null,
       activeHubTab: 'project',
       prefilledGoal: '',
+      intakeId: null,
     }),
 }));

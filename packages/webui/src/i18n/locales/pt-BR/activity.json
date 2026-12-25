@@ -1740,6 +1740,7 @@
     "planDecompose": "Dividir automaticamente tarefas grandes",
     "planDecomposeOn": "Antes do despacho, divide tarefas que o motor de atomicidade marca como grandes demais.",
     "planDecomposeOff": "Mantém o grafo de tarefas aprovado como está (ainda pode dividir em runtime se uma tarefa falhar).",
+    "fromIntake": "As informações coletadas no requisito são incluídas.",
     "goalPrompt": "O que você quer construir?",
     "goalPlaceholder": "ex. Adicionar login OAuth (Google + GitHub) com gestão de sessão",
     "startingInterview": "Iniciando entrevista…",

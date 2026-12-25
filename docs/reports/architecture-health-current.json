@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T13:32:25.828Z",
+  "generatedAt": "2026-12-25T13:47:28.437Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7056,
-    "testFiles": 7185,
-    "sourceLines": 1457928,
+    "sourceFiles": 7057,
+    "testFiles": 7187,
+    "sourceLines": 1458090,
     "workspaceEdges": 274,
-    "moduleEdges": 20950,
+    "moduleEdges": 20952,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 696,
-      "testFiles": 814,
+      "testFiles": 815,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 814
+          "testFiles": 815
         }
       ]
     },
@@ -857,8 +857,8 @@
     {
       "name": "@wrongstack/requirement-intake",
       "dir": "packages/requirement-intake",
-      "sourceFiles": 18,
-      "testFiles": 26,
+      "sourceFiles": 19,
+      "testFiles": 27,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -871,7 +871,7 @@
         {
           "path": "packages/requirement-intake/tsconfig.test.json",
           "error": null,
-          "testFiles": 26
+          "testFiles": 27
         }
       ]
     },
@@ -9527,6 +9527,12 @@
       },
       {
         "file": "packages/cli/tests/sdd-format.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/sdd-new-from-intake.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26999,6 +27005,12 @@
       },
       {
         "file": "packages/requirement-intake/tests/integration.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/requirement-intake/tests/interview-intent.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46508,12 +46520,12 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
-      "lines": 961,
+      "lines": 963,
       "relativeImports": 15
     },
     {
       "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 758,
+      "lines": 773,
       "relativeImports": 15
     },
     {
@@ -46600,7 +46612,7 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
-      "lines": 961,
+      "lines": 963,
       "relativeImports": 15
     },
     {
@@ -46749,6 +46761,11 @@
       "relativeImports": 9
     },
     {
+      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
+      "lines": 773,
+      "relativeImports": 15
+    },
+    {
       "file": "packages/coordination/src/sqlite-mailbox.ts",
       "lines": 772,
       "relativeImports": 14
@@ -46797,11 +46814,6 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
-    },
-    {
-      "file": "packages/tui/src/reducers/panel-pickers.ts",
-      "lines": 762,
-      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

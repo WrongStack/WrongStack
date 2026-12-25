@@ -1740,6 +1740,7 @@
     "planDecompose": "Dividi automaticamente le attività grandi",
     "planDecomposeOn": "Prima del dispatch, suddivide le attività che il motore di atomicità marca come troppo grandi.",
     "planDecomposeOff": "Mantieni il grafo attività approvato così com'è (può comunque suddividersi a runtime se un'attività fallisce).",
+    "fromIntake": "Sono incluse le informazioni raccolte nel requisito.",
     "goalPrompt": "Cosa vuoi costruire?",
     "goalPlaceholder": "es. Aggiungi login OAuth (Google + GitHub) con gestione sessione",
     "startingInterview": "Avvio intervista…",

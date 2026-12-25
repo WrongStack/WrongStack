@@ -196,10 +196,9 @@ optional and falls back to this when omitted).
   `wstack-requirement-intake-mcp`, a project-scoped MCP server with
   `requirement_intake_list` (read tier) and `requirement_intake_submit`
   (writable tier) tools, mirroring the kanban-mcp pattern.
-- **SDD** — `startInterviewFromIntake(driver, record)` /
-  `intakeToInterviewKickoff(record)` in `@wrongstack/sdd` seed a spec-builder
-  interview from a submitted intake record, using the original request as the
-  interview intent and the collected facts as project context.
+- **SDD** — `intakeInterviewIntent(record, request?)` is what the interview gets:
+  the request followed by the collected facts. `/sdd new --from <id>`, WebUI and
+  Desktop use it.
 
 ## WebUI scope: minimal-by-design
 

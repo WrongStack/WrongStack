@@ -56,6 +56,9 @@ export function SddWizard({
   const prefilledGoal = useSddWizardStore((s) => s.prefilledGoal);
   const setPrefilledGoal = useSddWizardStore((s) => s.setPrefilledGoal);
 
+  const intakeId = useSddWizardStore((s) => s.intakeId);
+  const setIntakeId = useSddWizardStore((s) => s.setIntakeId);
+
   const [goal, setGoal] = useState('');
 
   useEffect(() => {
@@ -106,8 +109,10 @@ export function SddWizard({
   const priorRunId = snapshot?.lastRunId;
 
   useEffect(() => {
-    if (started) setSubmitting(false);
-  }, [started]);
+    if (!started) return;
+    setSubmitting(false);
+    setIntakeId(null);
+  }, [started, setIntakeId]);
 
   const lastQuestion = snapshot?.answers[snapshot.answers.length - 1]?.question ?? '';
   const canRun =
@@ -121,7 +126,7 @@ export function SddWizard({
     const g = goal.trim();
     if (!g || busy || submitting) return;
     setSubmitting(true);
-    send({ type: 'sdd.spec.start', payload: { goal: g } });
+    send({ type: 'sdd.spec.start', payload: { goal: g, ...(intakeId ? { intakeId } : {}) } });
   };
 
   const sendReply = () => {
@@ -346,7 +351,10 @@ export function SddWizard({
             <textarea
               id="sdd-goal"
               value={goal}
-              onChange={(e) => setGoal(e.target.value)}
+              onChange={(e) => {
+                setGoal(e.target.value);
+                if (!e.target.value.trim()) setIntakeId(null);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) startGoal();
               }}
@@ -354,6 +362,11 @@ export function SddWizard({
               placeholder={t('activity:sddWizard.goalPlaceholder')}
               className="w-full resize-none rounded-md border border-border bg-card px-3 py-2 text-sm outline-none focus:border-primary"
             />
+            {intakeId ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {t('activity:sddWizard.fromIntake')}
+              </p>
+            ) : null}
             <Button className="mt-3" onClick={startGoal} disabled={!goal.trim() || submitting}>
               {submitting ? (
                 <>

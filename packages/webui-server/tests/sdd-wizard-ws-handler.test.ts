@@ -84,7 +84,10 @@ const TASKS_OUTPUT = [
   '```',
 ].join('\n');
 
-function makeHandler(turnScript?: string[]) {
+function makeHandler(
+  turnScript?: string[],
+  extra: Partial<ConstructorParameters<typeof SddWizardWebSocketHandler>[0]> = {},
+) {
   const dir = tmp();
   const turns = [...(turnScript ?? [QUESTION, SPEC_OUTPUT, TASKS_OUTPUT])];
   const turnPrompts: string[] = [];
@@ -109,6 +112,7 @@ function makeHandler(turnScript?: string[]) {
       });
       return { runId: 'run-xyz' };
     },
+    ...extra,
   });
   return { handler, turnPrompts, startRunCalls };
 }
@@ -128,6 +132,39 @@ describe('SddWizardWebSocketHandler (end-to-end message flow)', () => {
     expect(internal.clients.size).toBe(0);
     expect(internal.driver).toBeNull();
     expect(internal.lastAgentText).toBe('');
+  });
+
+  it('gives the interview the facts collected in the requirement record', async () => {
+    const { handler, turnPrompts } = makeHandler(undefined, {
+      loadIntake: async (id) =>
+        ({
+          id,
+          originalRequest: 'Add OAuth login',
+          businessGoal: 'Fewer password tickets',
+          targetUsers: [],
+          constraints: ['Keep existing sessions'],
+          providedContext: [],
+          priority: 'high',
+        }) as never,
+    });
+    await handler.handleMessage({
+      type: 'sdd.spec.start',
+      payload: { goal: 'Add OAuth login', intakeId: 'reqi_1' },
+    });
+    expect(turnPrompts[0]).toContain('Business goal: Fewer password tickets');
+    expect(turnPrompts[0]).toContain('Constraint: Keep existing sessions');
+  });
+
+  it('reports a missing requirement and runs no model turn', async () => {
+    const { handler, turnPrompts } = makeHandler(undefined, { loadIntake: async () => null });
+    const ws = fakeWs();
+    handler.addClient(ws);
+    await handler.handleMessage({
+      type: 'sdd.spec.start',
+      payload: { goal: 'Add OAuth login', intakeId: 'reqi_gone' },
+    });
+    expect(turnPrompts).toEqual([]);
+    expect(JSON.stringify(ws)).toContain('reqi_gone');
   });
 
   it('drives goal → question → spec → tasks → run.start over WS', async () => {

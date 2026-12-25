@@ -8,6 +8,7 @@ export function sddHelp(): string {
     '  ┌─ 🆕 Start ──────────────────────────────────────────────┐',
     '  │  /sdd new [title]    Start a new spec session            │',
     '  │  /sdd new --force    Start fresh (skip resume check)     │',
+    '  │  /sdd new --from [id] Start from an /intake record       │',
     '  │  /sdd resume         Resume a saved session              │',
     '  └──────────────────────────────────────────────────────────┘',
     '',

@@ -4923,6 +4923,7 @@
     "runs": "Läufe",
     "transferAsk": "Den aktuellen Interview-Entwurf durch diese Anforderung ersetzen?",
     "keepDraft": "Aktuellen Entwurf behalten",
+    "fromRequirement": "Die in der Anforderung erfassten Angaben werden übernommen.",
     "useRequirement": "Anforderung verwenden",
     "startTitle": "Beginne mit dem Ergebnis",
     "startHint": "WrongStack befragt dich, erstellt eine Spezifikation und teilt sie in Arbeit auf. Ein bestehendes Interview bewahrt die Engine.",

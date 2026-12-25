@@ -1740,6 +1740,7 @@
     "planDecompose": "Große Tasks automatisch aufteilen",
     "planDecomposeOn": "Vor dem Dispatch Tasks aufteilen, die die Atomizitäts-Engine als zu groß markiert.",
     "planDecomposeOff": "Genehmigten Task-Graphen unverändert lassen (bei Fehlschlag ggf. zur Laufzeit splitten).",
+    "fromIntake": "Die in der Anforderung erfassten Angaben werden übernommen.",
     "goalPrompt": "Was willst du bauen?",
     "goalPlaceholder": "z. B. OAuth-Login (Google + GitHub) mit Session-Management hinzufügen",
     "startingInterview": "Interview startet…",

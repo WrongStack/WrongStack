@@ -46,8 +46,8 @@ export function buildIntakeCommand(opts: SlashCommandContext): SlashCommand {
       '                 No text → uses the most recent prompt in this session.',
       '',
       "The exact text is preserved verbatim as the record's original request;",
-      'the record is stored under the project state dir and is ready for',
-      'downstream modules (SDD interview kickoff, planning).',
+      'the record is stored under the project state dir. /sdd new --from <id>',
+      'starts the specification interview with everything collected in it.',
     ].join('\n'),
     async run(args) {
       const text = args.trim() || lastUserPrompt(opts);
@@ -92,9 +92,8 @@ export function buildIntakeCommand(opts: SlashCommandContext): SlashCommand {
           `  status: ${submitted.status} (${created ? 'new' : 'existing'})`,
           `  stored: ${baseDir}`,
           '',
-          'Use /sdd to turn this into a specification. Records live under the',
-          'project state dir (see `stored` above) and are consumed by the',
-          'WebUI requirement-intake API.',
+          `Next: /sdd new --from ${submitted.id} turns it into a specification.`,
+          'WebUI and Desktop show the same record.',
         ].join('\n'),
       };
     },

@@ -4923,6 +4923,7 @@
     "runs": "Runs",
     "transferAsk": "Replace the current interview draft with this requirement?",
     "keepDraft": "Keep current draft",
+    "fromRequirement": "The details collected in the requirement are included.",
     "useRequirement": "Use requirement",
     "startTitle": "Start with the outcome",
     "startHint": "WrongStack will interview you, prepare a specification and break it into work. An existing interview is preserved by the engine.",

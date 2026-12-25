@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import type { Context } from '@wrongstack/core/agent';
 import type { TrustBoundary } from '@wrongstack/core/security';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
+import { RequirementIntakeStore } from '@wrongstack/requirement-intake';
 import {
   buildSddWizardDeps,
   GoalWebSocketHandler,
@@ -90,8 +91,8 @@ export function createWebuiDomainHandlers(
 
   const sddWizardHandler =
     opts.sddSubagentFactory && specsPaths
-      ? new SddWizardWebSocketHandler(
-          buildSddWizardDeps({
+      ? new SddWizardWebSocketHandler({
+          ...buildSddWizardDeps({
             agent: opts.agent,
             events: opts.events,
             projectRoot: opts.projectRoot ?? process.cwd(),
@@ -105,7 +106,9 @@ export function createWebuiDomainHandlers(
               projectSddSession: specsPaths.projectSddSession,
             },
           }),
-        )
+          loadIntake: (id) =>
+            new RequirementIntakeStore({ baseDir: specsPaths.projectRequirementIntakes }).load(id),
+        })
       : null;
 
   return {

@@ -1740,6 +1740,7 @@
     "planDecompose": "Découper automatiquement les grosses tâches",
     "planDecomposeOn": "Avant le dispatch, découpe les tâches que le moteur d'atomicité marque comme trop grandes.",
     "planDecomposeOff": "Garde le graphe de tâches approuvé tel quel (découpe possible à l'exécution si une tâche échoue).",
+    "fromIntake": "Les informations recueillies dans l’exigence sont incluses.",
     "goalPrompt": "Que voulez-vous construire ?",
     "goalPlaceholder": "ex. Ajouter un login OAuth (Google + GitHub) avec gestion de session",
     "startingInterview": "Démarrage de l'entretien…",

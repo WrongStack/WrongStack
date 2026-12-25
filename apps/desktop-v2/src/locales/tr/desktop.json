@@ -4923,6 +4923,7 @@
     "runs": "Çalıştırmalar",
     "transferAsk": "Mevcut görüşme taslağı bu gereksinimle değiştirilsin mi?",
     "keepDraft": "Mevcut taslağı koru",
+    "fromRequirement": "Gereksinimde toplanan bilgiler de eklenir.",
     "useRequirement": "Gereksinimi kullan",
     "startTitle": "Sonuçla başla",
     "startHint": "WrongStack seninle görüşecek, bir şartname hazırlayacak ve onu işlere bölecek. Mevcut bir görüşme motor tarafından korunur.",
