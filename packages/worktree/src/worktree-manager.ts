@@ -342,11 +342,10 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
       if (handle) this.fail(handle, stderr, 'merge');
       return { ok: false, stderr };
     };
-    const source = await prepareMerge(ctx, branch, base, handle?.dir);
-    if ('reason' in source) return failed(source.reason);
-    let result: MergeResult;
-    try {
-      result = await integrateIsolated(ctx, branch, source, opts, (dir) =>
+    const attempt = async (retries: number): Promise<{ base: string; result: MergeResult }> => {
+      const source = await prepareMerge(ctx, branch, base, handle?.dir);
+      if ('reason' in source) throw new Error(source.reason);
+      const result = await integrateIsolated(ctx, branch, source, opts, (dir) =>
         new WorktreeManager({ projectRoot: dir, run: this.runGit }).buildCandidate(
           branch,
           source.sha,
@@ -354,10 +353,20 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
           handle,
         ),
       );
+      if (result.baseMoved && retries > 0) return attempt(retries - 1);
+      return { base: source.base, result };
+    };
+    let merged: Awaited<ReturnType<typeof attempt>>;
+    try {
+      merged = await attempt(opts.retryMovedBase ?? 0);
     } catch (error) {
       return failed(toErrorMessage(error));
     }
-    if (!result.ok && !result.conflict) return failed(result.stderr || 'merge failed');
+    const { result } = merged;
+    if (!result.ok && !result.conflict) {
+      const { ok, stderr } = failed(result.stderr || 'merge failed');
+      return { ok, stderr, ...(result.baseMoved ? { baseMoved: true } : {}) };
+    }
     if (!handle) return result;
     if (result.conflictFiles) handle.conflictFiles = result.conflictFiles;
     if (result.conflict) {
@@ -374,7 +383,7 @@ export class WorktreeManager extends WorktreeManagerCore implements WorktreeMana
         handleId: handle.id,
         ownerId: handle.ownerId,
         branch,
-        baseBranch: source.base,
+        baseBranch: merged.base,
         squash,
       });
     }

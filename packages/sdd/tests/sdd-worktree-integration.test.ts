@@ -145,7 +145,7 @@ describe('sdd-worktree-integration', () => {
         verifyTask,
         conflictResolver: async () => true,
         projectRoot: '/root',
-        tracker: { patchMetadata },
+        tracker: { getNode: () => task, patchMetadata },
       } as unknown as SddParallelRunOptions,
       state,
       task,

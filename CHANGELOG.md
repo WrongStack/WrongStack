@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SDD: tasks that finish at the same time are merged one after the other. Only the first was accepted before; the finished work of the others was thrown away and done again by the model, or failed. If someone else commits to the branch meanwhile, only the merge and its check repeat.
 - Windows: `pnpm`, and any other `.cmd` program that looks for files next to itself, starts when it is called by name. MCP servers, hooks, language servers and the dependency audit that use it failed with "The system cannot find the path specified".
 - SDD: when the acceptance judge gives no clear answer or cannot be reached, the task keeps its work and waits for your review. It failed and lost the work, or passed because a command written by the model had passed. A run in which only reviews are left ends as `review`, not as `failed`.
 - The SDD board in the WebUI and the Desktop app, and a run's Kanban board, show why a task waits for review and let you accept it or send it back with a note, also after the run ended. `Run again` starts a run for the tasks that are left. The TUI board lists these tasks with the commands.

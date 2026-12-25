@@ -84,7 +84,36 @@ export async function resolveTaskWorktrees(
   }
 }
 
-export async function integrateTaskWorktree(params: {
+/** Integrations of one run follow each other; the manager belongs to the run. */
+const integrationQueues = new WeakMap<object, Promise<unknown>>();
+/** Another session or the user may commit meanwhile; each time only the check repeats. */
+const MOVED_BASE_RETRIES = 3;
+
+/**
+ * Merge a finished task into the base branch. Tasks that finish together wait
+ * for each other: a merge checked against a base that moved is not published,
+ * and the finished work would be thrown away and done again.
+ */
+export function integrateTaskWorktree(
+  params: Parameters<typeof integrateNow>[0],
+): ReturnType<typeof integrateNow> {
+  const { opts, task } = params;
+  const key = opts.worktrees;
+  if (!key) return integrateNow(params);
+  const turn = (integrationQueues.get(key) ?? Promise.resolve()).then(() =>
+    // The caller releases the worktree of a task that was cancelled meanwhile.
+    opts.tracker?.getNode(task.id)?.metadata?.cancelled
+      ? { ok: false, reason: 'cancelled before it was merged' }
+      : integrateNow(params),
+  );
+  integrationQueues.set(
+    key,
+    turn.catch(() => undefined),
+  );
+  return turn;
+}
+
+async function integrateNow(params: {
   opts: SddParallelRunOptions;
   state: SddWorktreeState;
   task: TaskNode;
@@ -125,14 +154,16 @@ export async function integrateTaskWorktree(params: {
     let review: string | undefined;
     const res = await wt.merge(handle, {
       squash: true,
+      retryMovedBase: MOVED_BASE_RETRIES,
       ...(verify
         ? {
-            verify: async ({ cwd }: { cwd: string }) => {
+            verify: async ({ cwd, base }: { cwd: string; base?: string }) => {
               const verdict = await verify({
                 task,
                 result: result ?? ({} as TaskResult),
                 cwd,
-                baseline,
+                // The base may have moved since: then this is another one.
+                baseline: base ? { ref: base } : baseline,
               });
               review = verdict.review;
               return verdict;

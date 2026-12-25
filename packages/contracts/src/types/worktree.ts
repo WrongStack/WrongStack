@@ -59,7 +59,17 @@ export interface MergeOpts {
    */
   resolve?: (info: { conflictFiles: string[]; cwd: string }) => Promise<boolean>;
   /** Check the committed, detached candidate before publication. A failed or thrown check blocks it. */
-  verify?: (info: { cwd: string; resolved: boolean }) => Promise<{ ok: boolean; reason?: string }>;
+  verify?: (info: {
+    cwd: string;
+    resolved: boolean;
+    /** Destination commit the candidate is built on. */
+    base: string;
+  }) => Promise<{ ok: boolean; reason?: string }>;
+  /**
+   * Build and check the candidate again, at most this often, when only the
+   * destination moved meanwhile. Default 0: report it and let the caller decide.
+   */
+  retryMovedBase?: number | undefined;
 }
 
 export interface MergeResult {
@@ -69,6 +79,8 @@ export interface MergeResult {
   conflict?: boolean | undefined;
   conflictFiles?: string[] | undefined;
   stderr?: string | undefined;
+  /** Nothing was wrong with the work: the destination moved while it was checked. */
+  baseMoved?: boolean | undefined;
   /** True when an initial conflict was successfully resolved by `opts.resolve`. */
   resolved?: boolean | undefined;
 }

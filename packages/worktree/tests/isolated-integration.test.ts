@@ -114,6 +114,40 @@ describe('isolated integration', () => {
     60_000,
   );
 
+  it('checks the work again, on the new base, when only the destination moved', async () => {
+    const h = await worker();
+    const bases: string[] = [];
+    const commit = (name: string) => {
+      git(root, 'commit', '-qm', name, '--allow-empty');
+      return head(root);
+    };
+    const first = head(root);
+    let second = '';
+    const result = await wm.merge(h, {
+      retryMovedBase: 1,
+      verify: async ({ base }) => {
+        if (bases.push(base) === 1) second = commit('meanwhile');
+        return { ok: true };
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect(bases).toEqual([first, second]);
+    expect(git(root, 'rev-parse', 'HEAD^')).toBe(second);
+    expect(h.status).toBe('merged');
+  }, 60_000);
+
+  it('gives up when the destination keeps moving, and says that it was not the work', async () => {
+    const h = await worker();
+    const verify = vi.fn(async () => {
+      git(root, 'commit', '-qm', 'again', '--allow-empty');
+      return { ok: true };
+    });
+    const result = await wm.merge(h, { retryMovedBase: 1, verify });
+    expect(result).toMatchObject({ ok: false, baseMoved: true });
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(existsSync(h.dir)).toBe(true);
+  }, 60_000);
+
   it('rejects a same-tip branch switch after destination validation', async () => {
     const h = await worker();
     const before = head(root);

@@ -109,7 +109,11 @@ export async function integrateIsolated(
     }
     await checkCandidate(ctx, dir, tip);
     if (opts.verify) {
-      const verdict = await opts.verify({ cwd: dir, resolved: result.resolved === true });
+      const verdict = await opts.verify({
+        cwd: dir,
+        resolved: result.resolved === true,
+        base: original,
+      });
       if (!verdict.ok)
         return { ok: false, stderr: verdict.reason || 'Candidate verification failed' };
     }
@@ -117,13 +121,11 @@ export async function integrateIsolated(
       await checkCandidate(ctx, dir, tip);
       const current = await prepareMerge(ctx, branch, source.base, source.dir);
       if ('reason' in current) return { ok: false, stderr: current.reason };
-      if (
-        current.sha !== source.sha ||
-        current.dir !== source.dir ||
-        (await head(ctx, projectRoot)) !== original
-      ) {
+      const sourceMoved = current.sha !== source.sha || current.dir !== source.dir;
+      if (sourceMoved || (await head(ctx, projectRoot)) !== original) {
         return {
           ok: false,
+          ...(sourceMoved ? {} : { baseMoved: true }),
           stderr: 'Source or destination changed during verification; retry the merge',
         };
       }

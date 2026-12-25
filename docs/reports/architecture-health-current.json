@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T15:33:34.218Z",
+  "generatedAt": "2026-12-25T15:48:15.093Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7069,
-    "testFiles": 7198,
-    "sourceLines": 1460939,
+    "testFiles": 7199,
+    "sourceLines": 1460993,
     "workspaceEdges": 274,
     "moduleEdges": 21005,
     "nonCommandSlashImports": 0,
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 51,
-      "testFiles": 76,
+      "testFiles": 77,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 76
+          "testFiles": 77
         }
       ]
     },
@@ -29471,6 +29471,12 @@
       },
       {
         "file": "packages/sdd/tests/sdd-lifecycle.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/sdd-parallel-finish.test.ts",
         "projects": [
           "root-node"
         ]

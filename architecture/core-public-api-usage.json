@@ -154,9 +154,9 @@
       "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
-      "files": 57,
+      "files": 58,
       "typeOnly": 22,
-      "runtimeOrMixed": 37
+      "runtimeOrMixed": 38
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -12582,6 +12582,12 @@
     {
       "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/tests/sdd-board-projector.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/sdd-parallel-finish.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
