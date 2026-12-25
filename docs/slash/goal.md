@@ -64,7 +64,8 @@ owner, branch, blockers and final check separately from the task count.
   on the Goal branch.
 - **Repair:** when the final check fails, an agent gets up to two turns to fix it
   in a separate checkout. A repair is merged into the Goal branch only after the
-  same check passes, and failing tests must then pass, not disappear. The agent is
+  same check passes, and failing tests must then pass, not disappear. A repair
+  counts against the Goal's budget. The agent is
   told to change nothing when the failure is older than the Goal; its answer is
   shown. Otherwise the Goal fails and its branch stays as it was. The attempt is
   kept on a branch that the error names.
@@ -74,6 +75,11 @@ owner, branch, blockers and final check separately from the task count.
 - **Tests that give no result** do not block the run, and the check reads
   `not_run` with the reason. This happens when they need more than 10 minutes,
   the tool or the dependencies are missing, or `tools.exec.deny` refuses the tool.
+- **Workspaces:** the final check does not run the tests of a repository with
+  workspace packages when the Goal checkout has no `node_modules` of its own. Node
+  would load those packages from your main checkout, so the result would say
+  nothing about the Goal's work. Point `WRONGSTACK_GOAL_TEST_CMD` at a script that
+  installs first. Typecheck and lint still run there, with a note.
 - Stopping the Goal also stops a check that is running.
 
 | Environment variable | Effect |

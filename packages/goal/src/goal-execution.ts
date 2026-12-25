@@ -35,45 +35,57 @@ export class GoalExecution {
       ctx: {
         ...ctx,
         executeTask: async (...args) => {
-          await this.pricing;
-          this.tick();
-          const reason =
-            goalBudgetExceeded(graph.budget, this.usage) ??
-            (graph.budget?.maxCostUsd !== undefined && !this.price
-              ? 'Budget reached: provider pricing is unavailable on this host.'
-              : undefined);
-          if (reason) {
-            graph.runError = this.stopReason = reason;
-            this.orchestrator.stop();
-            throw new Error(reason);
-          }
-          args[3]?.throwIfAborted();
-          this.usage.tasks++;
-          if (graph.budget && ctx.onTaskAdmission) {
-            try {
-              await ctx.onTaskAdmission();
-            } catch (error) {
-              this.usage.tasks--;
-              graph.runError = this.stopReason =
-                'Could not save budget usage. Reload before resuming.';
-              this.orchestrator.stop();
-              throw error;
-            }
-            args[3]?.throwIfAborted();
-          }
+          await this.admit(ctx, 'task', args[3]);
           return ctx.executeTask(...args);
         },
         repairGoal:
           ctx.repairGoal &&
           (async (...args) => {
-            await this.pricing;
-            this.tick();
-            const reason = goalBudgetExceeded(graph.budget, this.usage);
-            if (reason) throw new Error(reason);
+            await this.admit(ctx, 'repair');
             return (await ctx.repairGoal?.(...args)) ?? '';
           }),
       },
     });
+  }
+
+  /**
+   * Count one more agent against the budget, or throw when it is used up. A
+   * refused task stops the run; a refused repair leaves it to fail with what
+   * the final check found.
+   */
+  private async admit(
+    ctx: PhaseOrchestratorOptions['ctx'],
+    kind: 'task' | 'repair',
+    signal?: AbortSignal | undefined,
+  ): Promise<void> {
+    const { graph } = this;
+    const stopRun = (reason: string): void => {
+      if (kind === 'repair') return;
+      graph.runError = this.stopReason = reason;
+      this.orchestrator.stop();
+    };
+    await this.pricing;
+    this.tick();
+    const reason =
+      goalBudgetExceeded(graph.budget, this.usage) ??
+      (graph.budget?.maxCostUsd !== undefined && !this.price
+        ? 'Budget reached: provider pricing is unavailable on this host.'
+        : undefined);
+    if (reason) {
+      stopRun(reason);
+      throw new Error(reason);
+    }
+    signal?.throwIfAborted();
+    this.usage.tasks++;
+    if (!graph.budget || !ctx.onTaskAdmission) return;
+    try {
+      await ctx.onTaskAdmission();
+    } catch (error) {
+      this.usage.tasks--;
+      stopRun('Could not save budget usage. Reload before resuming.');
+      throw error;
+    }
+    signal?.throwIfAborted();
   }
 
   readonly report: GoalUsageReporter = (usage, model) => {

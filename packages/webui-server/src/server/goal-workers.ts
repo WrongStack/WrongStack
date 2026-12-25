@@ -20,6 +20,27 @@ export interface GoalWorkerHost {
   assessSeq: number;
 }
 
+type UsageObserver = (usage: Usage, source: { providerId: string; model: string }) => void;
+
+/**
+ * Report the provider usage of an agent run to the Goal's budget. Embedders'
+ * factories may omit the bus despite the type; such a run is not metered.
+ */
+function meterUsage(events: EventBus | undefined, onUsage: UsageObserver | undefined): () => void {
+  if (!onUsage || typeof events?.on !== 'function') return () => {};
+  return events.on('provider.response', (event) => {
+    try {
+      // The model and provider let a Goal price this response against its cost budget.
+      onUsage(event.usage, {
+        providerId: String(event.ctx?.provider?.id ?? ''),
+        model: String(event.model ?? ''),
+      });
+    } catch {
+      // A budget observer must not break the run.
+    }
+  });
+}
+
 export async function executeGoalTask(
   host: GoalWorkerHost,
   task: import('@wrongstack/contracts/types').TaskNode,
@@ -28,22 +49,7 @@ export async function executeGoalTask(
   signal?: AbortSignal | undefined,
   onUsage?: ((usage: Usage, source: { providerId: string; model: string }) => void) | undefined,
 ): Promise<unknown> {
-  /** Reports the provider usage of this task's agent run (Goal token budgets). */
-  // Embedders' factories may omit the bus despite the type; such a task is simply not metered.
-  const meter = (events: EventBus | undefined) =>
-    onUsage && typeof events?.on === 'function'
-      ? events.on('provider.response', (event) => {
-          try {
-            // The model and provider let a Goal price this response against its cost budget.
-            onUsage(event.usage, {
-              providerId: String(event.ctx?.provider?.id ?? ''),
-              model: String(event.model ?? ''),
-            });
-          } catch {
-            // A budget observer must not break the task run.
-          }
-        })
-      : () => {};
+  const meter = (events: EventBus | undefined) => meterUsage(events, onUsage);
   // Give the task a human worker identity (reuse a manual assignment if one
   // exists) so the board shows who is running it; reflect it on the node and
   // push a live state update before the (long) run begins.
@@ -127,6 +133,7 @@ export async function repairGoalPhase(
   env?: { cwd?: string | undefined; branch?: string | undefined },
   /** Replaces the phase instructions, for the repair of the final check. */
   finalPrompt?: string | undefined,
+  onUsage?: UsageObserver | undefined,
 ): Promise<string> {
   const cwd = env?.cwd ?? host.projectRoot ?? host.context.cwd;
   const prompt =
@@ -147,6 +154,7 @@ export async function repairGoalPhase(
         'package.install',
       ],
     });
+    const unmeter = meterUsage(built.events, onUsage);
     try {
       const result = (await built.agent.run(prompt, { signal: host.abort?.signal })) as {
         status?: string | undefined;
@@ -160,6 +168,7 @@ export async function repairGoalPhase(
       }
       return result.finalText ?? '';
     } finally {
+      unmeter();
       await built.dispose?.();
     }
   }
@@ -167,6 +176,7 @@ export async function repairGoalPhase(
   // Compatibility path for embedders without a worker factory.
   const previousCwd = host.context.cwd;
   host.context.cwd = cwd;
+  const unmeter = meterUsage(host.agent.events, onUsage);
   try {
     const result = (await host.agent.run(prompt, { signal: host.abort?.signal })) as {
       status?: string | undefined;
@@ -178,6 +188,7 @@ export async function repairGoalPhase(
     }
     return result.finalText ?? '';
   } finally {
+    unmeter();
     host.context.cwd = previousCwd;
   }
 }

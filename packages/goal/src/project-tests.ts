@@ -1,11 +1,11 @@
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
-import { buildChildEnv, buildWin32CmdShimInvocation, stripAnsi } from '@wrongstack/core/utils';
+import { buildChildEnv, stripAnsi } from '@wrongstack/core/utils';
 import {
+  commandInvocation,
   detectPackageManager,
   exists,
   readScripts,
-  win32CommandExists,
 } from './project-verifier.js';
 import { isGoalCommandDenied, runCaptured, type VerifyCommandResult } from './verify-command.js';
 
@@ -109,11 +109,30 @@ async function nativeTests(root: string): Promise<TestCommand | string> {
 async function dependenciesMissing(root: string, projectRoot: string): Promise<boolean> {
   if (await exists(path.join(root, 'node_modules'))) return false;
   if (await exists(path.join(projectRoot, 'node_modules'))) return false;
-  const raw = await fsp.readFile(path.join(root, 'package.json'), 'utf8');
-  const manifest = JSON.parse(raw.replace(/^\uFEFF/, '')) as Record<string, unknown>;
+  const manifest = await readManifest(root);
   return ['dependencies', 'devDependencies'].some(
     (key) => Object.keys((manifest[key] as object | undefined) ?? {}).length > 0,
   );
+}
+
+/**
+ * A Goal checkout lies inside the project, so Node finds the project's
+ * `node_modules` above it. Its links to workspace packages lead to the main
+ * checkout: a test there passes on a package that the Goal broke.
+ */
+export async function borrowsWorkspacePackages(
+  root: string,
+  projectRoot: string,
+): Promise<boolean> {
+  if (root === projectRoot || !(await exists(path.join(root, 'package.json')))) return false;
+  if (await exists(path.join(root, 'node_modules'))) return false;
+  if (await exists(path.join(root, 'pnpm-workspace.yaml'))) return true;
+  return Boolean((await readManifest(root))['workspaces']);
+}
+
+async function readManifest(root: string): Promise<Record<string, unknown>> {
+  const raw = await fsp.readFile(path.join(root, 'package.json'), 'utf8');
+  return JSON.parse(raw.replace(/^\uFEFF/, '')) as Record<string, unknown>;
 }
 
 export function formatLimit(ms: number): string {
@@ -154,6 +173,13 @@ export async function runProjectTests(options: ProjectTestOptions): Promise<Proj
   const command = [tests.command, ...tests.args].join(' ');
   if (js && (await dependenciesMissing(root, projectRoot)))
     return { status: 'not_run', command, detail: 'the project dependencies are not installed' };
+  if (js && (await borrowsWorkspacePackages(root, projectRoot)))
+    return {
+      status: 'not_run',
+      command,
+      detail:
+        'this checkout has no node_modules, so its workspace packages would be tested in the version of the main checkout. Set WRONGSTACK_GOAL_TEST_CMD to a script that installs first',
+    };
   if (isGoalCommandDenied(tests.command))
     return { status: 'not_run', command, detail: `tools.exec.deny refuses ${tests.command}` };
   const missing: ProjectTestResult = {
@@ -161,12 +187,8 @@ export async function runProjectTests(options: ProjectTestOptions): Promise<Proj
     command,
     detail: `${tests.command} was not found`,
   };
-  const win32 = process.platform === 'win32';
-  // The cmd.exe shim exits 1 for a missing tool, which reads as failed tests.
-  if (win32 && !(await win32CommandExists(tests.command))) return missing;
-  const invocation = win32
-    ? buildWin32CmdShimInvocation(tests.command, tests.args)
-    : { command: tests.command, args: tests.args, windowsVerbatimArguments: false };
+  const invocation = await commandInvocation(tests.command, tests.args);
+  if (!invocation) return missing;
   const env = buildChildEnv();
   const result = await runCaptured(invocation.command, invocation.args, {
     cwd: root,

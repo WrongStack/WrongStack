@@ -321,8 +321,22 @@ export class GoalWebSocketHandler {
     attempt: number,
     env?: { cwd?: string | undefined; branch?: string | undefined },
     finalPrompt?: string | undefined,
+    onUsage?:
+      | ((
+          usage: import('@wrongstack/contracts/types').Usage,
+          source: { providerId: string; model: string },
+        ) => void)
+      | undefined,
   ): Promise<string> {
-    return repairGoalPhase(this.goalWorkerHost(), phase, failure, attempt, env, finalPrompt);
+    return repairGoalPhase(
+      this.goalWorkerHost(),
+      phase,
+      failure,
+      attempt,
+      env,
+      finalPrompt,
+      onUsage,
+    );
   }
 
   /** Run a lightweight chimera-style review before the task is settled. */

@@ -231,6 +231,81 @@ describe('verifyGoalCheckout — final check with tests', () => {
     TIMEOUT,
   );
 
+  // Node finds the project's node_modules above a Goal checkout, and its link to
+  // the package leads to the main checkout: a broken package read as "passed".
+  it('does not count tests that would see workspace packages of the main checkout', async () => {
+    const lib = path.join(dir, 'packages', 'lib');
+    const checkout = path.join(dir, '.wrongstack', 'worktrees', 'goal-x');
+    await fs.mkdir(lib, { recursive: true });
+    await fs.mkdir(path.join(dir, 'node_modules'));
+    await fs.writeFile(path.join(lib, 'index.js'), 'module.exports = 1;');
+    await fs.symlink(lib, path.join(dir, 'node_modules', 'lib'), 'junction');
+    await fs.cp(path.join(dir, 'packages'), path.join(checkout, 'packages'), { recursive: true });
+    await fs.writeFile(path.join(checkout, '.git'), 'gitdir: fixture');
+    await fs.writeFile(path.join(checkout, 'packages', 'lib', 'index.js'), 'module.exports = 2;');
+    await fs.writeFile(
+      path.join(checkout, 'test.cjs'),
+      "process.exitCode = require('lib') === 1 ? 0 : 1;",
+    );
+    await fs.writeFile(
+      path.join(checkout, 'package.json'),
+      JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'node test.cjs' } }),
+    );
+    const inCheckout = () => verifyGoalCheckout({ cwd: checkout, projectRoot: dir, final: true });
+    expect(await inCheckout()).toMatchObject({
+      ok: true,
+      skipped: true,
+      tests: 'not_run',
+      note: expect.stringContaining('workspace packages'),
+    });
+    // Checks that did run there say what they may have seen, also in a phase.
+    const manifest = path.join(checkout, 'package.json');
+    const { scripts, ...rest } = JSON.parse(await fs.readFile(manifest, 'utf8'));
+    await fs.writeFile(
+      manifest,
+      JSON.stringify({ ...rest, scripts: { ...scripts, typecheck: 'node -e "0"' } }),
+    );
+    expect(await verifyGoalCheckout({ cwd: checkout, projectRoot: dir })).toMatchObject({
+      ok: true,
+      note: expect.stringContaining('main checkout'),
+    });
+    // With its own install the checkout tests its own package.
+    await fs.mkdir(path.join(checkout, 'node_modules'));
+    await fs.symlink(
+      path.join(checkout, 'packages', 'lib'),
+      path.join(checkout, 'node_modules', 'lib'),
+      'junction',
+    );
+    expect(await inCheckout()).toMatchObject({ ok: false, tests: 'failed' });
+  }, 60_000);
+
+  // pnpm's own pnpm.cmd: `%~dp0` without npm's `CALL :label` is the working
+  // directory when `call` starts the file by a quoted bare name.
+  it.runIf(process.platform === 'win32')(
+    'starts a shim that finds itself by %~dp0',
+    async () => {
+      const bin = path.join(dir, 'bin dir');
+      await fs.mkdir(bin);
+      await fs.writeFile(
+        path.join(bin, 'tool.cjs'),
+        "require('node:fs').writeFileSync('ran', '');",
+      );
+      await fs.writeFile(
+        path.join(bin, 'pnpm.cmd'),
+        `@"${process.execPath}" "%~dp0\\tool.cjs" %*\r\n`,
+      );
+      await fs.writeFile(path.join(dir, 'pnpm-lock.yaml'), '');
+      await fs.writeFile(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ scripts: { test: 'anything' } }),
+      );
+      vi.stubEnv('PATH', bin);
+      expect(await final()).toMatchObject({ ok: true, tests: 'passed' });
+      await fs.access(path.join(dir, 'ran'));
+    },
+    60_000,
+  );
+
   it('honours tools.exec.deny and a missing tool, and says which', async () => {
     await fs.writeFile(path.join(dir, 'go.mod'), '');
     await stubTool('go', 'ok  \tx\t0.1s\n', 0);

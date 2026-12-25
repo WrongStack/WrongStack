@@ -524,13 +524,16 @@ describe('GoalWebSocketHandler — goal.start', () => {
     const mainRun = vi.fn(async () => ({ status: 'done' }));
     const repairRun = vi.fn(async () => ({ status: 'done' }));
     const dispose = vi.fn();
+    const unmeter = vi.fn();
+    const on = vi.fn((_event: string, _listener: (event: unknown) => void) => unmeter);
     const taskAgentFactory = vi.fn(async () => ({
       agent: { run: repairRun },
+      events: { on },
       dispose,
     }));
     const { handler, ws } = makeHandler({
       agentRun: mainRun,
-      taskAgentFactory,
+      taskAgentFactory: taskAgentFactory as never,
       projectRoot: '/proj',
     });
     await handler.handleMessage(ws as unknown as WebSocket, {
@@ -569,6 +572,9 @@ describe('GoalWebSocketHandler — goal.start', () => {
       expect.stringContaining('/phase-worktree'),
       expect.any(Object),
     );
+    // Its provider calls count against the Goal's budget, like those of a task.
+    expect(on).toHaveBeenCalledWith('provider.response', expect.any(Function));
+    expect(unmeter).toHaveBeenCalledOnce();
     expect(mainRun).not.toHaveBeenCalled();
     expect(dispose).toHaveBeenCalledOnce();
     handler.dispose();

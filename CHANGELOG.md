@@ -77,6 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: the WebUI and Desktop use `WRONGSTACK_GOAL_VERIFY_CMD` and `tools.exec.deny` for these checks too. Only the terminal read them, and it stopped your command after 30 seconds.
 - Goal: when the final check fails, an agent gets up to two turns to repair it in a separate checkout. The repair joins the Goal only after the same check passes. Before, one failing test ended the whole Goal.
 - Goal: `WRONGSTACK_GOAL_TEST_CMD` sets a shorter test command for the final check, for repositories whose full test run takes too long.
+- Goal: in a repository with workspace packages, the final check no longer passes on the packages of your main checkout when the Goal broke its own. It does not run those tests and says why.
+- Goal: checks of pnpm projects start on Windows. They failed with "cannot find the path" on every phase, whatever the code.
 
 ## [1.8.24] — 2026-12-24
 

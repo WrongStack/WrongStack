@@ -167,6 +167,46 @@ it('starts no repair once the Goal budget is used up', async () => {
     { maxTasks: 1 },
   );
   expect(repairGoal).not.toHaveBeenCalled();
+  // The failure stays visible next to the reason for no repair.
   expect(graph.runState).toBe('failed');
-  expect(graph.finalVerification?.error).toContain('Budget reached');
+  expect(graph.finalVerification?.error).toMatch(/^bad\n.*Budget reached/s);
+});
+
+it('counts a repair against the budget and saves the count before it starts', async () => {
+  const saved = vi.fn(async () => {});
+  const graph = await graphOf();
+  graph.worktrees = false;
+  graph.budget = { maxTasks: 2 };
+  const repairGoal = vi.fn(async () => 'x');
+  await new GoalExecution(PhaseOrchestrator, graph, {
+    ctx: {
+      executeTask: async () => {},
+      verifyGoal: async () => ({ ok: false, output: 'bad' }),
+      repairGoal,
+      onTaskAdmission: saved,
+    },
+  }).start();
+  // The task took one, the first repair the other; the second repair is refused.
+  expect(repairGoal).toHaveBeenCalledOnce();
+  expect(saved).toHaveBeenCalledTimes(2);
+  expect(graph.budgetUsage?.tasks).toBe(2);
+  expect(graph.runState).toBe('failed');
+});
+
+it('starts no repair under a cost limit when the host has no prices', async () => {
+  const graph = await graphOf();
+  graph.worktrees = false;
+  const repairGoal = vi.fn(async () => 'x');
+  await new GoalExecution(PhaseOrchestrator, graph, {
+    ctx: {
+      // Set after the only task was admitted; that gate would stop the run first.
+      executeTask: async () => {
+        graph.budget = { maxCostUsd: 5 };
+      },
+      verifyGoal: async () => ({ ok: false, output: 'bad' }),
+      repairGoal,
+    },
+  }).start();
+  expect(repairGoal).not.toHaveBeenCalled();
+  expect(graph.finalVerification?.error).toContain('pricing is unavailable');
 });

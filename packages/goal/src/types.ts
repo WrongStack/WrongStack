@@ -281,6 +281,8 @@ export interface PhaseExecutionContext {
         output?: string | undefined;
         /** The checker found nothing to run (e.g. no scripts or no installed dependencies). */
         skipped?: boolean | undefined;
+        /** What the verdict does not cover; kept with the phase's record. */
+        note?: string | undefined;
       }>)
     | undefined;
   /**

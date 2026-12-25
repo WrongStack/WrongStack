@@ -89,6 +89,12 @@ export interface GoalWsHandlerInternals extends GoalWsRunControlsHost {
     attempt: number,
     env?: { cwd?: string | undefined; branch?: string | undefined },
     finalPrompt?: string | undefined,
+    onUsage?:
+      | ((
+          usage: import('@wrongstack/contracts/types').Usage,
+          source: { providerId: string; model: string },
+        ) => void)
+      | undefined,
   ): Promise<string>;
   runChimeraReview(
     task: import('@wrongstack/contracts/types').TaskNode,

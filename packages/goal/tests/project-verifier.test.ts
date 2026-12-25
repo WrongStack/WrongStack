@@ -75,7 +75,7 @@ describe('verifyGoalProject', () => {
       expect(execFile.mock.calls[0]?.[2]).toMatchObject({ cwd: checkout });
       const [command, args] = execFile.mock.calls[0] ?? [];
       expect([command, ...args].join(' ').replaceAll('"', '')).toMatch(
-        new RegExp(`\\b${manager}(?:\\.exe|\\.cmd)? run typecheck$`),
+        new RegExp(`\\b${manager}(?:\\.exe|\\.cmd)? run typecheck$`, 'i'),
       );
     },
   );

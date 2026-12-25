@@ -111,10 +111,9 @@ async function runStep(
   signal: AbortSignal | undefined,
 ): Promise<{ ok: boolean; output: string }> {
   const args = ['run', step];
+  // Not found: the shim's own message says so, and the step fails.
   const invocation =
-    process.platform === 'win32'
-      ? buildWin32CmdShimInvocation(manager, args)
-      : { command: manager, args, windowsVerbatimArguments: false };
+    (await commandInvocation(manager, args)) ?? buildWin32CmdShimInvocation(manager, args);
   return new Promise((resolve) => {
     let settled = false;
     let release: (() => void) | undefined;
@@ -148,11 +147,11 @@ async function runStep(
 }
 
 /**
- * Whether a bare command resolves on PATH (with PATHEXT). On win32 the cmd.exe
+ * Where a bare command resolves on PATH (with PATHEXT). On win32 the cmd.exe
  * shim always exists, so a missing toolchain never surfaces as ENOENT — it
  * exits 1 with "is not recognized", indistinguishable from a failed check.
  */
-export async function win32CommandExists(command: string): Promise<boolean> {
+async function findWin32Command(command: string): Promise<string | undefined> {
   const exts = (process.env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
   for (const rawDir of (process.env['PATH'] ?? '').split(path.delimiter)) {
     // cmd.exe accepts a quoted entry (`"C:\Program Files\Go\bin"`); joined
@@ -161,10 +160,33 @@ export async function win32CommandExists(command: string): Promise<boolean> {
     if (!dir) continue;
     for (const ext of ['', ...exts]) {
       if (ext === '' && !path.extname(command)) continue;
-      if (await exists(path.join(dir, command + ext))) return true;
+      const file = path.join(dir, command + ext);
+      if (await exists(file)) return file;
     }
   }
-  return false;
+  return undefined;
+}
+
+/**
+ * How to start `command` here; undefined when it is not installed (win32 only,
+ * elsewhere the spawn reports it). The full path matters: in a batch file that
+ * `call` starts by a quoted bare name, `%~dp0` is the working directory, and
+ * pnpm's own `pnpm.cmd` then looks for itself there and never runs.
+ */
+export async function commandInvocation(
+  command: string,
+  args: readonly string[],
+): Promise<{ command: string; args: string[]; windowsVerbatimArguments: boolean } | undefined> {
+  if (process.platform !== 'win32')
+    return { command, args: [...args], windowsVerbatimArguments: false };
+  const file = await findWin32Command(command);
+  if (!file) return undefined;
+  try {
+    return buildWin32CmdShimInvocation(file, args);
+  } catch {
+    // A directory name with a shell metacharacter; the bare name may still do.
+    return buildWin32CmdShimInvocation(command, args);
+  }
 }
 
 async function runBinary(
@@ -175,13 +197,10 @@ async function runBinary(
   signal: AbortSignal | undefined,
   label: string,
 ): Promise<{ ok: boolean; output: string; missingBinary?: boolean }> {
-  if (process.platform === 'win32' && !(await win32CommandExists(command))) {
+  const invocation = await commandInvocation(command, args);
+  if (!invocation) {
     return { ok: true, output: `verify skipped: ${command} not found`, missingBinary: true };
   }
-  const invocation =
-    process.platform === 'win32'
-      ? buildWin32CmdShimInvocation(command, [...args])
-      : { command, args: [...args], windowsVerbatimArguments: false };
   return new Promise((resolve) => {
     let settled = false;
     let release: (() => void) | undefined;

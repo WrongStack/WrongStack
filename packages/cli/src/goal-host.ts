@@ -227,6 +227,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
                 `goal-repair-${phase.name}`.slice(0, 48),
                 abort.signal,
                 env?.cwd ?? runRoot,
+                execution.report,
               );
             }
           : undefined,

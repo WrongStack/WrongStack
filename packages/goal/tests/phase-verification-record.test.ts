@@ -43,6 +43,21 @@ describe('phase verification record', () => {
       expect.objectContaining({ attempt: 1, ok: true }),
     ]);
   });
+  it('keeps what a passed check did not cover', async () => {
+    const graph = await singlePhase();
+    await new PhaseOrchestrator({
+      graph,
+      ctx: {
+        executeTask: async () => {},
+        verifyPhase: async () => ({ ok: true, note: 'saw other packages' }),
+      },
+      autonomous: false,
+    }).start();
+    const phase = Array.from(graph.phases.values())[0]!;
+    expect(phase.metadata?.['verificationAttempts']).toEqual([
+      expect.objectContaining({ ok: true, output: 'saw other packages' }),
+    ]);
+  });
   it('records a check that found nothing to run as skipped', async () => {
     const graph = await singlePhase();
     const orch = new PhaseOrchestrator({

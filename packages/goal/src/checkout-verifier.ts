@@ -1,4 +1,9 @@
-import { failureExcerpt, formatLimit, runProjectTests } from './project-tests.js';
+import {
+  borrowsWorkspacePackages,
+  failureExcerpt,
+  formatLimit,
+  runProjectTests,
+} from './project-tests.js';
 import {
   type GoalProjectVerificationResult,
   resolveVerificationRoot,
@@ -95,20 +100,23 @@ export async function verifyGoalCheckout(
 
   const checks = await verifyGoalProject({ cwd, projectRoot, signal });
   if (signal?.aborted) return STOPPED;
-  if (!options.final) return checks;
+  const { root, parent } = await resolveVerificationRoot(cwd, projectRoot);
+  // The verdict stands, but it may not be about the packages this work changed.
+  const borrowed =
+    checks.ok && !checks.skipped && (await borrowsWorkspacePackages(root, parent))
+      ? 'Typecheck and lint may have seen workspace packages of the main checkout: this checkout has no node_modules'
+      : undefined;
+  if (!options.final) return borrowed ? { ...checks, note: borrowed } : checks;
   if (!checks.ok) {
     return { ...checks, output: failureExcerpt(checks.output ?? 'the checks failed') };
   }
 
   if (testCommand) {
     const tests = await runTestCommand(testCommand, cwd, signal);
-    const note = [tests.note, checks.skipped ? checks.output : undefined]
-      .filter(Boolean)
-      .join('; ');
+    const note = [tests.note, checks.skipped ? checks.output : borrowed].filter(Boolean).join('; ');
     return tests.ok && note ? { ...tests, note } : tests;
   }
 
-  const { root, parent } = await resolveVerificationRoot(cwd, projectRoot);
   const tests = await runProjectTests({
     root,
     projectRoot: parent,
@@ -116,7 +124,7 @@ export async function verifyGoalCheckout(
     signal,
   });
   const command = tests.command ? ` (${tests.command})` : '';
-  const unchecked = checks.skipped ? checks.output : undefined;
+  const unchecked = checks.skipped ? checks.output : borrowed;
   switch (tests.status) {
     case 'aborted':
       return STOPPED;

@@ -68,6 +68,12 @@ export interface GoalRunHost {
     attempt: number,
     env?: { cwd?: string | undefined; branch?: string | undefined },
     finalPrompt?: string | undefined,
+    onUsage?:
+      | ((
+          usage: import('@wrongstack/contracts/types').Usage,
+          source: { providerId: string; model: string },
+        ) => void)
+      | undefined,
   ): Promise<string>;
   executeTaskWithAgent(
     task: import('@wrongstack/contracts/types').TaskNode,
@@ -287,7 +293,7 @@ export async function startGoalRun(
         signal: runAbort.signal,
       });
     maybeVerify.repairPhase = async (phase, failure, attempt, env) => {
-      await host.runRepairPhase(phase, failure, attempt, env);
+      await host.runRepairPhase(phase, failure, attempt, env, undefined, execution.report);
     };
     maybeVerify.repairGoal = (failure, attempt, env) =>
       host.runRepairPhase(
@@ -296,6 +302,7 @@ export async function startGoalRun(
         attempt,
         { ...env, cwd: env?.cwd ?? runRoot },
         buildFinalRepairPrompt(goal, failure, attempt),
+        execution.report,
       );
   }
 

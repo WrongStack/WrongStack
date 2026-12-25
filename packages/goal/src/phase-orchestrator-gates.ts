@@ -2,6 +2,7 @@
  * Phase start/finish gates for PhaseOrchestrator: isolated worktree
  * acquisition and the verify→repair loop. Split out of phase-orchestrator.ts.
  */
+import type { GoalCheckoutVerification } from './checkout-verifier.js';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
   failPhaseAfterTasks,
@@ -83,8 +84,9 @@ const VERIFY_ATTEMPT_LIMIT = 10;
 function recordVerification(
   phase: PhaseNode,
   attempt: number,
-  verdict: { ok: boolean; output?: string | undefined; skipped?: boolean | undefined },
+  verdict: GoalCheckoutVerification,
 ): void {
+  const text = verdict.output ?? verdict.note;
   const previous = Array.isArray(phase.metadata?.['verificationAttempts'])
     ? (phase.metadata['verificationAttempts'] as unknown[])
     : [];
@@ -100,7 +102,7 @@ function recordVerification(
         // A skipped check passed only because nothing could be checked.
         ...(verdict.skipped ? { skipped: true } : {}),
         at: Date.now(),
-        ...(verdict.output ? { output: keepTail(verdict.output, VERIFY_OUTPUT_LIMIT) } : {}),
+        ...(text ? { output: keepTail(text, VERIFY_OUTPUT_LIMIT) } : {}),
       },
     ].slice(-VERIFY_ATTEMPT_LIMIT),
   };
@@ -127,7 +129,7 @@ export async function runPhaseVerifyGate(
     if (isStopped()) return { ok: false, output: 'stopped before verification completed' };
 
     int.emit('phase.verifying', { phaseId: phase.id, name: phase.name, attempt });
-    let verdict: { ok: boolean; output?: string | undefined; skipped?: boolean | undefined };
+    let verdict: GoalCheckoutVerification;
     try {
       verdict = await int.ctx.verifyPhase(phase, env);
     } catch (err) {
