@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-25T01:23:29.157Z
+**Generated:** 2026-12-25T01:28:11.499Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,20 +8,20 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7052 |
-| Production source lines | 1457299 |
-| Test files | 7180 |
+| Production source files | 7055 |
+| Production source lines | 1457594 |
+| Test files | 7182 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20935 |
+| Relative module edges | 20945 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 1 |
+| Type-inclusive module cycles | 3 |
 | Tests without TypeScript test-project coverage | 37 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-PASS — no blocking architecture-health errors.
+- 2 unexcepted module cycle(s)
 
 ## Workspace packages
 
@@ -71,8 +71,8 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/tools | 336 | 431 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 525 | 534 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 33 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
-| @wrongstack/vibeui | 109 | 71 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
-| @wrongstack/webui | 831 | 636 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/vibeui | 111 | 72 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
+| @wrongstack/webui | 832 | 637 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 36 | 29 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 395 | 501 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 13 | 23 | @wrongstack/contracts, @wrongstack/core |
@@ -89,6 +89,8 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
+- packages/vibeui/src/lib/use-message-delivery.ts ↔ packages/vibeui/src/lib/use-session.ts
+- packages/webui/src/lib/message-delivery.ts ↔ packages/webui/src/lib/ws-client-session-methods.ts ↔ packages/webui/src/lib/ws-client.ts
 
 ## Largest production files
 
@@ -132,9 +134,9 @@ None.
 | 787 | `packages/plugins/src/branch-guard/index.ts` |
 | 786 | `packages/mailbox-mcp/src/adapter.ts` |
 | 785 | `packages/tools/src/design.ts` |
-| 783 | `packages/vibeui/src/lib/use-session.ts` |
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
+| 772 | `packages/vibeui/src/lib/use-session.ts` |
 | 771 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 770 | `packages/codebase/src/background-indexer.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |

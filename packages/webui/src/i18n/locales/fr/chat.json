@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "Auto-clôturé en",
     "notConnectedDraftKept": "Non connecté — votre message n'a pas été envoyé. Il a été restauré dans le champ de saisie.",
+    "messageUnconfirmed": "Pas encore confirmé par le serveur…",
+    "messageReturned": "La connexion a été perdue et ce message n'a peut-être pas été traité. Il est de nouveau dans le champ de saisie ; vérifiez la discussion avant de le renvoyer.",
     "refineTimeoutFallback": "L'affinage n'a pas répondu — envoi de votre message d'origine.",
     "topicShiftChecking": "Vérification si ce message lance un nouveau sujet…",
     "topicShiftTitle": "Démarrer un nouveau contexte ?",

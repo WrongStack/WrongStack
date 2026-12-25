@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "自動隔離為",
     "notConnectedDraftKept": "未連線 — 您的訊息未傳送。已經恢復到輸入狀態了。",
+    "messageUnconfirmed": "伺服器尚未確認…",
+    "messageReturned": "連線已中斷，此訊息可能未被處理。它已恢復到輸入框；重新傳送前請先查看對話。",
     "refineTimeoutFallback": "最佳化未回應 — 正在傳送您的原始訊息。",
     "topicShiftChecking": "正在檢查此提示詞是否開啟新主題…",
     "topicShiftTitle": "開始新的內容脈絡？",

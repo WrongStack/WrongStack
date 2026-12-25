@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "Otomatik çitlendi:",
     "notConnectedDraftKept": "Bağlantı yok — mesajınız gönderilmedi. Girdi alanına geri yüklendi.",
+    "messageUnconfirmed": "Sunucu henüz onaylamadı…",
+    "messageReturned": "Bağlantı koptu ve bu mesaj işlenmemiş olabilir. Girdi alanına geri konuldu; yeniden göndermeden önce sohbeti kontrol edin.",
     "refineTimeoutFallback": "İyileştirme yanıt vermedi — orijinal mesajınız gönderiliyor.",
     "topicShiftChecking": "Bu istemin yeni bir konu başlatıp başlatmadığı kontrol ediliyor…",
     "topicShiftTitle": "Yeni bir context başlatılsın mı?",

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A message written in WebUI or VibeUI while the connection was dead is sent again after the reconnect, and runs once. If the server was restarted, or more than two minutes passed, the text goes back to the input with a notice.
 - Chronicle totals include the model calls, tokens and tool calls of subagents. They counted the leader only, which left out half of the calls in a project that works with agents. Without a filter, days recorded before this version keep their old totals.
 - Chronicle shows the real 95th percentile of model call times. Without a filter it showed the longest call, up to eight times as much.
 - A filtered Chronicle view opens much faster: a day of 40,000 events took 17 seconds, now about one.

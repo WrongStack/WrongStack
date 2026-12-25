@@ -30,8 +30,12 @@ vi.mock('@/lib/ws-client', () => ({
   getWSClient: () => makeFakeClient(),
 }));
 
-// It listens on its own (reconnect-refresh.test.tsx); these tests count WS_HANDLERS.
+// These listen on their own (reconnect-refresh and message-delivery tests); these tests count WS_HANDLERS.
 vi.mock('@/lib/reconnect-refresh', () => ({ installReconnectRefresh: () => () => undefined }));
+vi.mock('@/lib/message-delivery', () => ({
+  installMessageDelivery: () => () => undefined,
+  onTextReturned: () => () => undefined,
+}));
 vi.mock('@/lib/favicon', () => ({
   installFaviconVisibilityReset: vi.fn(),
 }));

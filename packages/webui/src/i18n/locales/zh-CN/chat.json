@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "自动隔离为",
     "notConnectedDraftKept": "未连接 — 您的消息未发送。已经恢复到输入状态了。",
+    "messageUnconfirmed": "服务器尚未确认…",
+    "messageReturned": "连接已断开，此消息可能未被处理。它已恢复到输入框；重新发送前请先查看对话。",
     "refineTimeoutFallback": "优化未响应 — 正在发送您的原始消息。",
     "topicShiftChecking": "正在检查此提示词是否开启新主题…",
     "topicShiftTitle": "开始新的上下文？",

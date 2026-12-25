@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // ── stubs ───────────────────────────────────────────────────────────────────
 
 const installFaviconVisibilityReset = vi.fn();
-// It listens on its own (reconnect-refresh.test.tsx); these tests count WS_HANDLERS.
+// These listen on their own (reconnect-refresh and message-delivery tests); these tests count WS_HANDLERS.
 vi.mock('@/lib/reconnect-refresh', () => ({ installReconnectRefresh: () => () => undefined }));
+vi.mock('@/lib/message-delivery', () => ({
+  installMessageDelivery: () => () => undefined,
+  onTextReturned: () => () => undefined,
+}));
 vi.mock('@/lib/favicon', () => ({ installFaviconVisibilityReset, setFaviconStatus: vi.fn() }));
 
 type Handler = (msg: unknown) => void;

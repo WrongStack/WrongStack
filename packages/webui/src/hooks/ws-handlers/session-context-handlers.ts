@@ -1,3 +1,4 @@
+import { isMessageConfirmation } from '@wrongstack/webui-protocol';
 import { toast } from '@/components/Toaster';
 import { streamCoalescer } from '@/lib/stream-coalescer';
 import { getWSClient } from '@/lib/ws-client';
@@ -115,7 +116,7 @@ export function handleContextDebug(msg: WSServerMessage) {
  */
 export function handleKeyOperationResult(msg: WSServerMessage) {
   const p = msg.payload as { success: boolean; message: string };
-  if (!p || typeof p.message !== 'string') return;
+  if (!p || typeof p.message !== 'string' || isMessageConfirmation(msg)) return;
   // Session transitions / tab switches must be silent without popup toast noise
   if (
     p.message.startsWith('Resumed session') ||

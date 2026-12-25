@@ -315,8 +315,8 @@
       "relativeImports": 12
     },
     "packages/vibeui/src/lib/use-session.ts": {
-      "lines": 783,
-      "relativeImports": 8
+      "lines": 772,
+      "relativeImports": 10
     },
     "packages/webui/src/components/ChimeraReviewsView.tsx": {
       "lines": 715,

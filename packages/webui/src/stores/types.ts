@@ -144,7 +144,7 @@ export interface ChatMessage {
    * in the chat list; this flag lets the UI mark them visually instead
    * of leaving them indistinguishable from sent messages.
    */
-  status?: 'sent' | 'failed' | undefined;
+  status?: 'sent' | 'unconfirmed' | 'failed' | undefined;
   /**
    * Parsed next-steps suggestions extracted from the assistant message
    * at finalization time. The canonical `<nextsteps>` block is stripped

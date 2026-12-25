@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "Recintato automaticamente come",
     "notConnectedDraftKept": "Non connesso — il messaggio non è stato inviato. È stato ripristinato nel campo di input.",
+    "messageUnconfirmed": "Non ancora confermato dal server…",
+    "messageReturned": "La connessione è caduta e questo messaggio potrebbe non essere stato elaborato. È di nuovo nel campo di input; controlla la chat prima di inviarlo di nuovo.",
     "refineTimeoutFallback": "Il perfezionamento non ha risposto — invio del messaggio originale.",
     "topicShiftChecking": "Verifica se questo messaggio avvia un nuovo argomento…",
     "topicShiftTitle": "Avviare un nuovo contesto?",

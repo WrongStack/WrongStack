@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "Auto-cercado como",
     "notConnectedDraftKept": "Sem conexão — sua mensagem não foi enviada. Ela foi restaurada no campo de entrada.",
+    "messageUnconfirmed": "Ainda não confirmada pelo servidor…",
+    "messageReturned": "A conexão caiu e esta mensagem pode não ter sido processada. Ela está de volta no campo de entrada; confira a conversa antes de enviá-la de novo.",
     "refineTimeoutFallback": "O refinamento não respondeu — enviando sua mensagem original.",
     "topicShiftChecking": "Verificando se esta mensagem inicia um novo assunto…",
     "topicShiftTitle": "Iniciar um novo contexto?",

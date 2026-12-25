@@ -6,6 +6,7 @@ import { isActiveAgent } from './agent-state';
 import type { Artifact } from './artifacts';
 import { compactionQueueNotice, pendingOpFailureNotice } from './component-guards';
 import { useFailedRunResume } from './failed-run-resume';
+import { holdStopped } from './hold-stopped';
 import { clientId } from './ids';
 import {
   draftKey,
@@ -20,6 +21,7 @@ import {
 } from './session';
 import { SessionSwitch } from './session-switch';
 import { type Connection, VibeTransport } from './transport';
+import { useMessageDelivery } from './use-message-delivery';
 
 export interface Attachment {
   id: string;
@@ -40,21 +42,6 @@ export interface DraftRequest {
   text?: string;
   reference?: string;
   images?: Attachment[];
-}
-
-/** Keep a confirmed stop on screen until the user starts another run. */
-function holdStopped(state: SessionState): SessionState {
-  return {
-    ...state,
-    running: false,
-    runOutcome: state.runOutcome === 'error' ? state.runOutcome : 'aborted',
-    agents: state.agents.map((agent) =>
-      isActiveAgent(agent.status) ? { ...agent, status: 'stopped', currentTool: '' } : agent,
-    ),
-    tools: state.tools.map((tool) =>
-      tool.status === 'running' ? { ...tool, status: 'interrupted' } : tool,
-    ),
-  };
 }
 
 export function useSession() {
@@ -125,6 +112,7 @@ export function useSession() {
     },
     [send],
   );
+  const delivery = useMessageDelivery({ current, ownedRuns, send, update, setDraftRequest });
   const refreshWorkspace = useCallback(() => {
     const sessionId = current.current.id;
     if (!sessionId) return;
@@ -333,7 +321,7 @@ export function useSession() {
         refreshWorkspace();
     };
     const client = new VibeTransport({
-      onMessage: handle,
+      onMessage: (frame) => void (delivery.receive(frame) || handle(frame)),
       onState: (next) => {
         setConnection(next);
         if (next !== 'open') {
@@ -378,7 +366,7 @@ export function useSession() {
       clearTimeout(treeTimeout.current);
       clearTimeout(compactTimeout.current);
     };
-  }, [send, update, requestModels, refreshWorkspace, setQueuePaused]);
+  }, [send, update, requestModels, refreshWorkspace, setQueuePaused, delivery]);
 
   const dispatch = useCallback(
     (content: string, images: Attachment[], id = clientId()): boolean => {
@@ -391,7 +379,7 @@ export function useSession() {
         compacting.current
       )
         return false;
-      const delivered = send('user_message', {
+      const payload = delivery.prepare({
         sessionId: s.id,
         id,
         content,
@@ -400,10 +388,11 @@ export function useSession() {
           ? { images: images.map(({ data, mediaType, name }) => ({ data, mediaType, name })) }
           : {}),
       });
-      if (!delivered) {
+      if (!send('user_message', payload)) {
         notice('Connection interrupted. Your message has been kept.');
         return false;
       }
+      delivery.sent(payload);
       ownedRuns.current.set(s.id, id);
       stopping.current = '';
       update((previous) => ({
@@ -424,7 +413,7 @@ export function useSession() {
       }));
       return true;
     },
-    [send, update, notice],
+    [send, update, notice, delivery],
   );
 
   const submit = useCallback(

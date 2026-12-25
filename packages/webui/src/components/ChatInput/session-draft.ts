@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import { onTextReturned } from '@/lib/message-delivery';
 import { useFileReferenceStore, useSessionStore, useUIStore } from '@/stores';
 import { onLaneDisposed } from '@/stores/chat-lanes';
 import { useConfirmModalStore } from '../ConfirmModal.js';
@@ -83,6 +84,22 @@ export function useSessionDraft({
   textareaRef,
 }: UseSessionDraftOptions): void {
   const prevSessionIdRef = useRef<string | null>(sessionId);
+
+  // A message that could not be delivered goes back to the tab that wrote it,
+  // after whatever the user has typed there since.
+  useEffect(
+    () =>
+      onTextReturned((owner, text) => {
+        const join = (typed: string) => [typed, text].filter((part) => part.trim()).join('\n\n');
+        if (owner === prevSessionIdRef.current) {
+          setInput(join);
+          return;
+        }
+        const saved = sessionDraftMap.get(owner) ?? { input: '', images: [], refs: [] };
+        sessionDraftMap.set(owner, { ...saved, input: join(saved.input) });
+      }),
+    [setInput],
+  );
 
   useEffect(() => {
     if (prevSessionIdRef.current === sessionId) return;

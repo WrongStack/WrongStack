@@ -6,6 +6,7 @@ import type {
   WSServerMessage,
   WSUserMessageImage,
 } from '../types';
+import { trackDelivery } from './message-delivery';
 import type { WSSendOptions } from './ws-client-contracts';
 import type { EventHandler, PendingConfirm } from './ws-client-utils';
 
@@ -38,6 +39,8 @@ export type WSMailboxSendOptions = {
 const MODEL_SWITCH_TIMEOUT_MS = 45_000;
 
 export interface WsClientSessionHost {
+  readonly isConnected: boolean;
+  supportsCapability(capability: string): boolean;
   send(message: WSClientMessage, options?: WSSendOptions): boolean;
   withSession<T extends Record<string, unknown>>(
     payload: T,
@@ -117,7 +120,7 @@ export const sessionMethods: WsClientSessionMethods = {
     // A manual send on this session supersedes any armed auto-retry — firing
     // the parked replay after this would duplicate the user's own message.
     if (payload.sessionId) this.armedResends.delete(payload.sessionId);
-    this.send({ type: 'user_message', payload });
+    this.send({ type: 'user_message', payload: trackDelivery(this, payload) });
     return id;
   },
 

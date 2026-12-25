@@ -449,6 +449,11 @@ export const MessageBubble = memo(function MessageBubble({
             {t('activity:message.failedToSend')}
           </span>
         )}
+        {isUser && message.status === 'unconfirmed' && (
+          <span className="text-[10px] font-medium text-warning px-1" role="status">
+            {t('chat:input.messageUnconfirmed')}
+          </span>
+        )}
 
         {/* Next steps — read from message.nextSteps (parsed at finalize time).
             Only show after the run completes (!isLoading) so the user can't

@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "Auto-umzäunt als",
     "notConnectedDraftKept": "Keine Verbindung — deine Nachricht wurde nicht gesendet. Sie wurde im Eingabefeld wiederhergestellt.",
+    "messageUnconfirmed": "Vom Server noch nicht bestätigt …",
+    "messageReturned": "Die Verbindung ging verloren, und diese Nachricht wurde vielleicht nicht verarbeitet. Sie steht wieder im Eingabefeld; prüfe den Chat, bevor du sie erneut sendest.",
     "refineTimeoutFallback": "Die Verfeinerung hat nicht geantwortet — deine ursprüngliche Nachricht wird gesendet.",
     "topicShiftChecking": "Es wird geprüft, ob diese Eingabe ein neues Thema beginnt…",
     "topicShiftTitle": "Einen neuen Kontext beginnen?",

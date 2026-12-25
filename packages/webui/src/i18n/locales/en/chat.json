@@ -31,6 +31,8 @@
   "input": {
     "autoFencedAs": "Auto-fenced as",
     "notConnectedDraftKept": "Not connected — your message wasn't sent. It has been restored to the input.",
+    "messageUnconfirmed": "Not confirmed by the server yet…",
+    "messageReturned": "The connection was lost and this message may not have been processed. It is back in the input; check the chat before you send it again.",
     "refineTimeoutFallback": "Refinement didn't respond — sending your original message.",
     "topicShiftChecking": "Checking whether this prompt starts a new topic…",
     "topicShiftTitle": "Start a fresh context?",

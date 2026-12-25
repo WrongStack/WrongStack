@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T01:23:29.157Z",
+  "generatedAt": "2026-12-25T01:28:11.499Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7052,
-    "testFiles": 7180,
-    "sourceLines": 1457299,
+    "sourceFiles": 7055,
+    "testFiles": 7182,
+    "sourceLines": 1457594,
     "workspaceEdges": 274,
-    "moduleEdges": 20935,
+    "moduleEdges": 20945,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 3,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1138
   },
-  "errors": [],
+  "errors": [
+    "2 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1203,8 +1205,8 @@
     {
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
-      "sourceFiles": 109,
-      "testFiles": 71,
+      "sourceFiles": 111,
+      "testFiles": 72,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,15 +1220,15 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 71
+          "testFiles": 72
         }
       ]
     },
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 831,
-      "testFiles": 636,
+      "sourceFiles": 832,
+      "testFiles": 637,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1254,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 636
+          "testFiles": 637
         }
       ]
     },
@@ -1422,12 +1424,43 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/vibeui/src/lib/use-message-delivery.ts",
+          "packages/vibeui/src/lib/use-session.ts"
+        ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/webui/src/lib/message-delivery.ts",
+          "packages/webui/src/lib/ws-client-session-methods.ts",
+          "packages/webui/src/lib/ws-client.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/vibeui/src/lib/use-message-delivery.ts",
+          "packages/vibeui/src/lib/use-session.ts"
+        ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/webui/src/lib/message-delivery.ts",
+          "packages/webui/src/lib/ws-client-session-methods.ts",
+          "packages/webui/src/lib/ws-client.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -37120,6 +37153,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/use-message-delivery.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/use-session-compact-disconnect.test.tsx",
         "projects": [
           "root-node"
@@ -42586,6 +42625,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/hooks/message-delivery.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/hooks/operation-result-per-tab.test.ts",
         "projects": [
           "webui-jsdom"
@@ -46323,8 +46368,8 @@
     },
     {
       "file": "packages/vibeui/src/lib/use-session.ts",
-      "lines": 783,
-      "relativeImports": 8
+      "lines": 772,
+      "relativeImports": 10
     },
     {
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
@@ -46714,11 +46759,6 @@
       "relativeImports": 1
     },
     {
-      "file": "packages/vibeui/src/lib/use-session.ts",
-      "lines": 783,
-      "relativeImports": 8
-    },
-    {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
       "lines": 781,
       "relativeImports": 9
@@ -46727,6 +46767,11 @@
       "file": "packages/coordination/src/sqlite-mailbox.ts",
       "lines": 772,
       "relativeImports": 14
+    },
+    {
+      "file": "packages/vibeui/src/lib/use-session.ts",
+      "lines": 772,
+      "relativeImports": 10
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",

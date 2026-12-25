@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { installFaviconVisibilityReset } from '@/lib/favicon';
+import { installMessageDelivery } from '@/lib/message-delivery';
 import { installReconnectRefresh } from '@/lib/reconnect-refresh';
 import { observeStreamActivity } from '@/lib/stream-activity';
 import type { WrongStackWebSocketClient, WSSendOptions } from '@/lib/ws-client';
@@ -115,11 +116,13 @@ export function useWebSocketBootstrap(): void {
       });
 
     const offRefresh = installReconnectRefresh(ws);
+    const offDelivery = installMessageDelivery(ws);
     const off = installHandlers(ws);
     return () => {
       cancelled = true;
       off();
       offRefresh();
+      offDelivery();
       offStatus();
     };
   }, [autoConnect, wsUrl, setWsStatus]);
