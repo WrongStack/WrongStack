@@ -154,9 +154,9 @@
       "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
-      "files": 58,
+      "files": 59,
       "typeOnly": 22,
-      "runtimeOrMixed": 38
+      "runtimeOrMixed": 39
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1108,
+      "files": 1109,
       "typeOnly": 82,
-      "runtimeOrMixed": 1062
+      "runtimeOrMixed": 1063
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -12724,6 +12724,12 @@
       "runtimeOrMixed": 1
     },
     {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/webui-server/tests/sdd-review-live-browser-smoke.mjs",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
       "specifier": "@wrongstack/core/typesafe",
       "file": "packages/cli/src/config-doctor.ts",
       "typeOnly": 0,
@@ -19464,6 +19470,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/tests/requirement-intake-handlers.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/sdd-review-live-browser-smoke.mjs",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

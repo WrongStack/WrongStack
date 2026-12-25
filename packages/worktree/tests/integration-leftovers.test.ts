@@ -25,7 +25,8 @@ afterEach(() => rm(root, { force: true, recursive: true, maxRetries: 5 }));
 async function killedDuringCheck() {
   const source = pathToFileURL(join(import.meta.dirname, '../src/worktree-manager.ts')).href;
   const child = spawn(
-    'bun',
+    // A `bun` on the PATH can be a .cmd shim, which takes no script as an argument.
+    process.versions.bun ? process.execPath : 'bun',
     [
       '-e',
       `import { writeFileSync } from 'node:fs';
