@@ -144,6 +144,9 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
   // Resume safety: orphaned in_progress tasks (from a prior crash, no agent
   // running them) are reset to pending so the run re-executes them.
   SddParallelRun.resetOrphans(opts.tracker);
+  // No worker of a run can finish a task that waits for a person. It must not
+  // silently hold back everything behind it, whichever surface starts the run.
+  opts.tracker.setReviewUnblocks(true);
 
   const run = new SddParallelRun({
     tracker: opts.tracker,

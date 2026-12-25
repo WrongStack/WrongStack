@@ -187,6 +187,30 @@ describe('startSddRun (integration — real SddParallelRun + coordinator)', () =
     await handle.completion;
   });
 
+  it('runs the tasks behind one that waits for review and leaves that one alone', async () => {
+    const tracker = new TaskTracker({ store: makeFakeStore() });
+    const graph = await tracker.createGraph('spec', 'review');
+    const add = (title: string, status: 'review' | 'pending') =>
+      tracker.addNode({ title, description: '', type: 'feature', priority: 'medium', status }).id;
+    const reviewed = add('reviewed', 'review');
+    const next = add('next', 'pending');
+    tracker.addDependency(reviewed, next);
+    const handle = startSddRun({
+      tracker,
+      graph,
+      agent: fakeLeader(),
+      projectRoot: '/tmp/x',
+      events: new EventBus(),
+      sessionId: 'tab-1',
+      subagentFactory: successFactory({ count: 0 }),
+      boardStore: new SddBoardStore({ baseDir: tmp() }),
+      registry: new SddRunRegistry(),
+    });
+    expect((await handle.completion).deadlocked).toBe(false);
+    expect(tracker.getNode(next)?.status).toBe('completed');
+    expect(tracker.getNode(reviewed)?.status).toBe('review');
+  });
+
   it('drives every task to completion via the injected factory', async () => {
     const { tracker, graph } = await makeGraph(3);
     const events = new EventBus();

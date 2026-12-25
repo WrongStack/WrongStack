@@ -277,6 +277,7 @@ async function verifyTaskResult(
   } else if (hadVerifiable) {
     opts.tracker.patchMetadata(taskId, {
       verificationState: 'passed',
+      verificationCommandSkipped: command?.passed === false ? true : undefined,
       // Never let a skipped command pass for a check that ran.
       verificationDetail: command?.passed === false ? command.note : undefined,
     });

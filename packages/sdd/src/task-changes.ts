@@ -238,6 +238,8 @@ export async function collectTaskChanges(
 
 /** The changes as prompt text. `fence` must not be guessable by the worker. */
 export function formatTaskChanges(changes: TaskChanges, fence: string): string {
+  // A file name is worker input too: it must stay on its own line.
+  const name = (entry: string) => scrubber.scrub(entry.replace(/\p{Cc}/gu, '?'));
   if (changes.status === 'unavailable') {
     return `CHANGES: unknown, ${changes.reason}. Do not assume that files were changed.`;
   }
@@ -256,17 +258,21 @@ export function formatTaskChanges(changes: TaskChanges, fence: string): string {
       ? ['This folder is shared: some of these changes may come from other work, not this task.']
       : []),
     `<<<${fence}`,
-    ...changes.files,
+    ...changes.files.map(name),
     ...(more > 0 ? [`… and ${more} more file(s)`] : []),
     '',
     changes.body,
-    `${fence}>>>`,
     ...(list.length > 0
       ? [
-          'NOT SHOWN above, so do not fail the task only because you cannot see it:',
-          ...list.map((entry) => `- ${scrubber.scrub(entry)}`),
+          '',
+          'NOT SHOWN:',
+          ...list.map((entry) => `- ${name(entry)}`),
           ...(changes.omitted.length > list.length ? ['- and others'] : []),
         ]
+      : []),
+    `${fence}>>>`,
+    ...(list.length > 0
+      ? ['Do not fail the task only because of something listed under NOT SHOWN.']
       : []),
   ].join('\n');
 }

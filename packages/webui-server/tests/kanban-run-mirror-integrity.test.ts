@@ -102,6 +102,24 @@ describe('run projection integrity', () => {
       mirror.dispose();
     }
   });
+  it('does not show a command that never ran as a passed command', async () => {
+    const { mirror, emit, board } = await fixture();
+    try {
+      emit(
+        snapshot({
+          verificationCommand: 'pnpm test',
+          verificationCommandSkipped: true,
+          verificationDetail: '`pnpm test` was NOT run (denied).',
+        }),
+      );
+      await mirror.flush();
+      const check = (await board())?.tasks[0]?.verificationReport?.checks[0];
+      expect(check?.description).not.toContain('pnpm test');
+      expect(check?.evidence).toMatchObject({ detail: '`pnpm test` was NOT run (denied).' });
+    } finally {
+      mirror.dispose();
+    }
+  });
   it.each(['title', 'description', 'provider', 'completedAt'] as const)(
     'projects a changed %s without a status/model/verdict change',
     async (field) => {

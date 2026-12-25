@@ -58,6 +58,8 @@ export interface SddBoardTask {
   verificationCommand?: string | undefined;
   /** Completion-gate outcome for the last worker attempt, if verification ran. */
   verificationState?: 'passed' | 'failed' | undefined;
+  /** The command was refused or switched off: the verdict does not come from it. */
+  verificationCommandSkipped?: boolean | undefined;
   /** Failure reason when verificationState is 'failed'. */
   verificationDetail?: string | undefined;
 }
@@ -225,6 +227,7 @@ export function buildBoardTasks(graph: TaskGraph): {
         typeof meta['verificationCommand'] === 'string'
           ? (meta['verificationCommand'] as string)
           : undefined,
+      ...(meta['verificationCommandSkipped'] === true ? { verificationCommandSkipped: true } : {}),
       verificationState:
         meta['verificationState'] === 'passed' || meta['verificationState'] === 'failed'
           ? (meta['verificationState'] as 'passed' | 'failed')

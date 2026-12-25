@@ -24,11 +24,11 @@ describe('a task the agent reports as finished', () => {
     },
   );
 
-  it('is completed when a verification already passed', () => {
+  it('waits even with a verdict left over from an earlier attempt', () => {
     const tracker = createMockTracker([['a', 'First']]);
     tracker.patchMetadata('a', { verificationState: 'passed' });
     autoDetectTaskCompletion('✅ First');
-    expect(tracker.getNode('a')?.status).toBe('completed');
+    expect(tracker.getNode('a')?.status).toBe('review');
   });
 
   it('does not stop the tasks behind it, but does not finish the plan either', () => {
@@ -70,9 +70,7 @@ describe('a task the agent reports as finished', () => {
     ]);
     executeSddTaskMutation('done', 'all');
     expect(tracker.getNode('b')?.status).toBe('pending');
-    expect(describeReportedTasks(1, tracker.getProgress())).toBe(
-      '✓ 1 task(s) completed! Progress: 1/2 (50%)',
-    );
+    expect(describeReportedTasks(1, tracker.getProgress())).toContain('/sdd skip <N>');
   });
 
   it('sent back for work, it holds its dependents again', () => {

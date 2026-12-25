@@ -364,9 +364,10 @@ export function createKanbanRunMirror(deps: KanbanRunMirrorDeps): KanbanRunMirro
         const checks: KanbanVerificationCheckResult[] = [
           {
             checkId: `sdd-gate-${t.id}`,
-            description: t.verificationCommand
-              ? `SDD completion gate: ${t.verificationCommand}`
-              : 'SDD completion gate (command / acceptance-criteria verification)',
+            description:
+              t.verificationCommand && !t.verificationCommandSkipped
+                ? `SDD completion gate: ${t.verificationCommand}`
+                : 'SDD completion gate (command / acceptance-criteria verification)',
             type: 'command',
             status: verdict,
             evidence: {

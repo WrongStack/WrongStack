@@ -48,7 +48,7 @@ code blocks. Numbers in a single reply refer to the same task list:
 Such a report is not a check, so the task goes to **review** (👁) instead of
 done. The tasks after it go on; only the plan stays open. Look at the work, then
 accept it with `/sdd done <N>` or `/sdd done all`, or send it back with
-`/sdd skip <N>`. A task whose verification already passed is completed at once.
+`/sdd skip <N>`.
 
 ## Key subcommands
 

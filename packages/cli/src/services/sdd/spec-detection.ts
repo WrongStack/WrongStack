@@ -59,8 +59,8 @@ export function trySaveImplementationPlan(aiOutput: string): boolean {
 
 /**
  * Auto-detect task completion reports in AI output. Nothing has checked the
- * work at this point, so the task goes to review; `/sdd done` by the user, or a
- * verification that already passed, completes it.
+ * work at this point, so the task goes to review; `/sdd done` by the user
+ * completes it.
  * Returns the number of tasks reported as finished.
  */
 export function autoDetectTaskCompletion(aiOutput: string): number {
@@ -92,22 +92,15 @@ export function autoDetectTaskCompletion(aiOutput: string): number {
         : undefined;
     if (!match || !['pending', 'in_progress'].includes(match.status) || !tracker.canStart(match.id))
       continue;
-    const verified = match.metadata?.['verificationState'] === 'passed';
-    tracker.updateNodeStatus(
-      match.id,
-      verified ? 'completed' : 'review',
-      verified ? undefined : 'reported finished by the agent, not verified',
-    );
+    tracker.updateNodeStatus(match.id, 'review', 'reported finished by the agent, not verified');
     reported++;
   }
-  if (reported > 0) sddState.syncExecutionPhase();
   return reported;
 }
 
 /** What to tell the user after {@link autoDetectTaskCompletion} found reports. */
 export function describeReportedTasks(reported: number, progress: TaskProgress): string {
   const summary = `Progress: ${progress.completed}/${progress.total} (${progress.percentComplete}%)`;
-  if (progress.review === 0) return `✓ ${reported} task(s) completed! ${summary}`;
   const open = progress.pending + progress.inProgress + progress.blocked;
   return [
     `👁 ${reported} task(s) reported finished, not verified yet. ${progress.review} in review · ${summary}`,

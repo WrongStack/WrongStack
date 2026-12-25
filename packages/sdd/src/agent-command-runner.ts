@@ -10,7 +10,7 @@
  */
 import { accessSync } from 'node:fs';
 import * as path from 'node:path';
-import type { ToolUseBlock } from '@wrongstack/contracts/types';
+import type { ToolExecutionOutput, ToolUseBlock } from '@wrongstack/contracts/types';
 import type { AgentFactory } from '@wrongstack/coordination';
 import { tokenizeCommand } from './command-tokens.js';
 
@@ -25,7 +25,9 @@ export type SddCommandRunner = (input: {
   timeoutMs: number;
 }) => Promise<SddCommandOutcome>;
 
-const SHELL_BUILTINS = new Set(['cd', 'test', '[', 'export', 'set', 'true', 'false', 'echo', '!']);
+const SHELL_BUILTINS = new Set(['cd', 'test', '[', 'export', 'set', 'false', '!']);
+/** Always succeed: as a check they would only hide that nothing was checked. */
+const PROVES_NOTHING = new Set(['true', ':', 'echo', 'printf', 'exit']);
 
 /**
  * Whether the text starts with a program that exists. `run:` and `verify:` are
@@ -35,7 +37,7 @@ const SHELL_BUILTINS = new Set(['cd', 'test', '[', 'export', 'set', 'true', 'fal
 function looksRunnable(command: string, cwd: string): boolean {
   if (/^make (?:sure|certain)\b/i.test(command)) return false;
   const program = tokenizeCommand(command)?.find((token) => !/^\w+=/.test(token));
-  if (!program) return false;
+  if (!program || PROVES_NOTHING.has(program)) return false;
   if (SHELL_BUILTINS.has(program)) return true;
   const dirs = /[\\/]/.test(program)
     ? [cwd]
@@ -66,7 +68,10 @@ export function makeAgentCommandRunner(
   let sequence = 0;
   return async ({ command, cwd, timeoutMs }) => {
     if (!looksRunnable(command, cwd)) {
-      return { kind: 'refused', reason: 'it does not start with a program that exists here' };
+      return {
+        kind: 'refused',
+        reason: 'it does not start with a program here that can check something',
+      };
     }
     const id = `sdd-verify-command-${sequence++}`;
     const worker = await factory({
@@ -83,11 +88,12 @@ export function makeAgentCommandRunner(
       if (!agent.toolExecutor || !agent.tools?.get('bash')) {
         return { kind: 'refused', reason: 'the worker has no shell tool' };
       }
-      const seen: { exit?: SddCommandOutcome } = {};
+      const seen: { started?: boolean; exit?: SddCommandOutcome } = {};
       // Same tool, same permission checks; only the raw exit code is kept.
-      agent.tools.wrap('bash', ({ executeStream: _stream, ...tool }) => ({
+      const unwrap = agent.tools.wrapScoped('bash', ({ executeStream: _stream, ...tool }) => ({
         ...tool,
         execute: async (input, ctx, opts) => {
+          seen.started = true;
           const output = await tool.execute(input, ctx, opts);
           const raw = output as { exit_code?: unknown; timed_out?: unknown };
           seen.exit = {
@@ -104,8 +110,15 @@ export function makeAgentCommandRunner(
         name: 'bash',
         input: { command, timeout_ms: timeoutMs },
       };
-      const { outputs } = await agent.toolExecutor.executeBatch([use], agent.ctx, 'sequential');
+      let outputs: ToolExecutionOutput[];
+      try {
+        ({ outputs } = await agent.toolExecutor.executeBatch([use], agent.ctx, 'sequential'));
+      } finally {
+        unwrap();
+      }
       if (seen.exit) return seen.exit;
+      // It did run and was cut off: that is a failed check, not a skipped one.
+      if (seen.started) return { kind: 'exit', code: null, timedOut: false };
       const result = outputs[0]?.result;
       const detail =
         result?.type === 'tool_result' && typeof result.content === 'string'

@@ -195,6 +195,41 @@ it('starts a worker for a command and not for a sentence', async () => {
     expect(await starts(no), no).toBe(false);
   }
   vi.stubEnv('PATH', undefined);
-  vi.stubEnv('Path', undefined);
   expect(await starts('node -v')).toBe(false);
+});
+
+it('counts a command that was cut off as failed, not as skipped, and restores the tool', async () => {
+  const tools = new ToolRegistry();
+  tools.register({
+    name: 'bash',
+    description: 'shell',
+    inputSchema: { type: 'object', properties: {} },
+    permission: 'auto',
+    mutating: true,
+    execute: async () => {
+      throw new Error('aborted');
+    },
+  } as unknown as Tool);
+  const before = tools.get('bash')?.execute;
+  const factory = (async () => ({
+    agent: {
+      tools,
+      ctx: {},
+      toolExecutor: {
+        executeBatch: async () => {
+          await Promise.resolve(tools.get('bash')?.execute({}, {} as never, {} as never)).catch(
+            () => {},
+          );
+          return { outputs: [{ result: { type: 'tool_result', content: 'timed out' } }] };
+        },
+      },
+    },
+  })) as unknown as AgentFactory;
+  const input = { command: COMMAND, cwd, timeoutMs: 1 };
+  expect(await makeAgentCommandRunner(factory)(input)).toMatchObject({ kind: 'exit', code: null });
+  expect(tools.get('bash')?.execute).toBe(before);
+  // A command that cannot fail is no check.
+  expect((await makeAgentCommandRunner(factory)({ ...input, command: 'true' })).kind).toBe(
+    'refused',
+  );
 });
