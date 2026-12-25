@@ -324,6 +324,10 @@
             "type": "string",
             "minLength": 1,
             "description": "Browser session id returned by browser_open."
+          },
+          "tab": {
+            "type": "boolean",
+            "description": "Close only the current tab and go back to the one before it."
           }
         },
         "required": [
@@ -333,7 +337,7 @@
       "icon": "web",
       "riskTier": "safe",
       "category": "Browser & E2E",
-      "usageHint": "browser_close({ sessionId })",
+      "usageHint": "browser_close({ sessionId, tab? })",
       "issues": [],
       "color": "#34d399"
     },
@@ -6475,8 +6479,8 @@
   "schemaMeasurements": {
     "off": {
       "count": 78,
-      "wireBytes": 100255,
-      "estimatedTokens": 27748
+      "wireBytes": 100357,
+      "estimatedTokens": 27777
     },
     "minimal": {
       "count": 22,
@@ -6505,8 +6509,8 @@
     },
     "offV4": {
       "count": 78,
-      "wireBytes": 100255,
-      "estimatedTokens": 27748
+      "wireBytes": 100357,
+      "estimatedTokens": 27777
     },
     "offV5": {
       "count": 61,

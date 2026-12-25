@@ -57,6 +57,11 @@
       "fingerprint": "8f0a065f34a0d18f"
     },
     {
+      "file": "packages/browser-tools/tests/browser-page-events.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "0e4026c9d9e59f88"
+    },
+    {
       "file": "packages/chronicle/tests/counter-sink-token-cost.test.ts",
       "kind": "skipIf",
       "fingerprint": "a36aa62f3e4b7460"
