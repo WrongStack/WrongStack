@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T22:39:42.692Z",
+  "generatedAt": "2026-12-25T23:26:43.701Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7226,
+    "testFiles": 7227,
     "sourceLines": 1463602,
     "workspaceEdges": 274,
     "moduleEdges": 21052,
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 113,
-      "testFiles": 73,
+      "testFiles": 74,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 73
+          "testFiles": 74
         }
       ]
     },
@@ -37115,6 +37115,12 @@
       },
       {
         "file": "packages/vibeui/tests/github-mentions.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vibeui/tests/hold-stopped.test.ts",
         "projects": [
           "root-node"
         ]
