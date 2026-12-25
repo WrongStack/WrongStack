@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T17:25:16.956Z",
+  "generatedAt": "2026-12-25T17:27:48.774Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7073,
-    "testFiles": 7207,
-    "sourceLines": 1461647,
+    "sourceFiles": 7074,
+    "testFiles": 7208,
+    "sourceLines": 1461754,
     "workspaceEdges": 274,
-    "moduleEdges": 21015,
+    "moduleEdges": 21017,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -995,8 +995,8 @@
     {
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
-      "sourceFiles": 51,
-      "testFiles": 78,
+      "sourceFiles": 52,
+      "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 78
+          "testFiles": 79
         }
       ]
     },
@@ -29765,6 +29765,12 @@
       },
       {
         "file": "packages/sdd/tests/vibe-protocol.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/workspace-verifier.test.ts",
         "projects": [
           "root-node"
         ]

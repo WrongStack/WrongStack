@@ -108,6 +108,12 @@ goes bad:
      the work is merged and the task waits in review, also when a command passed:
      the model writes the command, so it does not cover the criteria.
 
+  In an npm, yarn or bun workspace a verification command sees the packages of
+  the task: for the time of the check its worktree gets links to what the
+  project has installed. A command that may install packages (`npm ci`, `make`,
+  `npx`) runs without them. Its pass then proves nothing and the task waits in
+  review, as it does when a package is not installed or not built.
+
   A task in review does not hold back the ones after it, but the plan is not
   finished until you decide. A run in which only such tasks are left ends as
   `review`. Sending a task back keeps the code that is already merged; the next

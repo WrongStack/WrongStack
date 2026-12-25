@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SDD: in an npm, yarn or bun workspace, tasks are checked with their own packages. The check used the packages of the main checkout, so it passed when the task had broken a shared library.
 - SDD: a verification command no longer receives your API keys and other credentials.
 - SDD: a task whose packages are installed in its own worktree no longer fails when it is merged. The merged result was checked in a temporary folder without them. A merge that changes nothing is not checked twice.
 - Kanban: reading a board no longer fails when the Kanban service stops, crashes or is updated at that moment. The read is sent once more. A change that may already be stored is never sent twice.

@@ -34,6 +34,7 @@ import {
   VERIFICATION_SOURCE_KEY,
   verificationFromAcceptanceEnabled,
 } from './verification-source.js';
+import { withWorkspacePackages } from './workspace-verifier.js';
 
 export { tokenizeCommand };
 
@@ -307,6 +308,10 @@ export function makeCommandVerifier(options: CommandVerifierOptions = {}): SddVe
   return async function verifyTask(info) {
     const rawCommand = info.task.metadata?.[metadataKey];
     if (typeof rawCommand !== 'string' || !rawCommand.trim()) return { ok: true };
+    return withWorkspacePackages(rawCommand, info.cwd, () => verifyCommand(info, rawCommand));
+  };
+
+  async function verifyCommand(info: SddVerifyInfo, rawCommand: string): Promise<SddVerifyOutcome> {
     if (info.task.metadata?.[VERIFICATION_SOURCE_KEY] === VERIFICATION_FROM_ACCEPTANCE) {
       return verifyDerivedCommand(options.runDerived, rawCommand, info.cwd, timeoutMs);
     }
@@ -393,5 +398,5 @@ export function makeCommandVerifier(options: CommandVerifierOptions = {}): SddVe
         );
       });
     });
-  };
+  }
 }
