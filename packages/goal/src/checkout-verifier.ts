@@ -49,18 +49,21 @@ export async function verifyGoalCheckout(
     if (res.aborted) return STOPPED;
     if (res.timedOut) {
       const note = `${custom} did not finish within ${formatLimit(timeoutMs)}`;
-      return { ok: true, skipped: true, output: note, note };
+      // A phase must not merge on a check that never ended.
+      return options.final
+        ? { ok: true, skipped: true, output: note, note }
+        : { ok: false, output: `[verify] ${note}` };
     }
-    return res.code === 0
-      ? { ok: true }
-      : { ok: false, output: `[verify] exited ${res.code}\n${res.out}` };
+    if (res.code === 0) return { ok: true };
+    // A phase hands the whole text to the repair agent; the final one a person reads.
+    const text = options.final ? failureExcerpt(res.out) : res.out;
+    return { ok: false, output: `[verify] exited ${res.code}\n${text}` };
   }
 
   const checks = await verifyGoalProject({ cwd, projectRoot, signal });
   if (signal?.aborted) return STOPPED;
   if (!options.final) return checks;
   if (!checks.ok) {
-    // A phase hands the whole text to the repair agent; this one a person reads.
     return { ...checks, output: failureExcerpt(checks.output ?? 'the checks failed') };
   }
 

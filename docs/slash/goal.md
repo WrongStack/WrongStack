@@ -73,7 +73,7 @@ owner, branch, blockers and final check separately from the task count.
 | Environment variable | Effect |
 |---|---|
 | `WRONGSTACK_GOAL_TEST_TIMEOUT_MS` | Time limit for the tests or your own command. Default `600000`. |
-| `WRONGSTACK_GOAL_VERIFY_CMD` | One command that replaces all checks above, for phases and at the end, for example `pnpm test:quick`. Works in the terminal and the WebUI. See [allowed commands](../configuration-environment.md). |
+| `WRONGSTACK_GOAL_VERIFY_CMD` | One command that replaces all checks above, for phases and at the end, for example `pnpm test:quick`. It fails a phase when it exceeds the time limit. Works in the terminal and the WebUI. See [allowed commands](../configuration-environment.md). |
 | `WRONGSTACK_GOAL_VERIFY=0` | Turns the checks off for new runs. |
 
 ## State ownership

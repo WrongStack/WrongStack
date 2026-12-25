@@ -270,7 +270,7 @@ describe('verifyGoalCheckout — WRONGSTACK_GOAL_VERIFY_CMD', () => {
   );
 
   it(
-    'is not run, not failed, when it takes too long',
+    'is not run at the end, but fails a phase, when it takes too long',
     async () => {
       await fs.writeFile(path.join(dir, 'hang.cjs'), 'setInterval(() => {}, 1000);');
       vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', `${node} hang.cjs`);
@@ -281,10 +281,29 @@ describe('verifyGoalCheckout — WRONGSTACK_GOAL_VERIFY_CMD', () => {
         skipped: true,
         note: expect.stringContaining('did not finish within 1.5 s'),
       });
+      expect(await verifyGoalCheckout({ cwd: dir, projectRoot: dir })).toEqual({
+        ok: false,
+        output: `[verify] ${node} hang.cjs did not finish within 1.5 s`,
+      });
     },
     TIMEOUT,
   );
 });
+
+it('shortens the failure of a custom command at the end, and keeps it whole for a repair', async () => {
+  const node = process.versions.bun ? 'bun' : 'node';
+  await fs.writeFile(
+    path.join(dir, 'long.cjs'),
+    "console.log('line\\n'.repeat(5000) + 'FAIL adds numbers'); process.exitCode = 2;",
+  );
+  vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', `${node} long.cjs`);
+  configureGoalPolicy({ allow: [node] });
+  const last = await final();
+  expect(last.output).toMatch(/^\[verify\] exited 2\nFAIL adds numbers/);
+  expect(last.output?.length).toBeLessThan(500);
+  const phase = await verifyGoalCheckout({ cwd: dir, projectRoot: dir });
+  expect(phase.output?.length).toBeGreaterThan(20_000);
+}, 60_000);
 
 describe('failureExcerpt', () => {
   it('drops colours and package-manager noise, and keeps the end when nothing is marked', () => {

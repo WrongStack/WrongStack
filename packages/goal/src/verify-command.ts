@@ -145,7 +145,7 @@ export function runCaptured(
     env?: NodeJS.ProcessEnv | undefined;
   },
 ): Promise<VerifyCommandResult> {
-  const { signal } = opts;
+  const { signal, shell = false } = opts;
   if (signal?.aborted) return Promise.resolve({ code: 1, out: '', aborted: true });
   return new Promise((resolve, reject) => {
     const tail = createTailBuffer(MAX_CMD_OUTPUT);
@@ -155,7 +155,7 @@ export function runCaptured(
         cwd: opts.cwd,
         env: opts.env ?? buildChildEnv(),
         stdio: ['ignore', 'pipe', 'pipe'],
-        shell: opts.shell ?? false,
+        shell,
         windowsHide: true,
         windowsVerbatimArguments: opts.windowsVerbatimArguments ?? false,
         // Its own process group, so the stop below reaches every descendant.

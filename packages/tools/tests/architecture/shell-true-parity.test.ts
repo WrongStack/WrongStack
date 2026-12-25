@@ -87,7 +87,7 @@ describe('S4: every shell-enabling spawn site is paired with the cmd-shim helper
       // the old literal-only grep could not see a shorthand or a computed
       // value. They are recorded rather than swept in one commit — but they
       // are now visible, which they were not before.
-      'packages/cli/src/goal-commands.ts', // shorthand `shell,` — caller-supplied
+      'packages/goal/src/verify-command.ts', // shorthand `shell,` — caller-supplied
       'packages/techstack/src/advisory/native-audit-command.ts',
       'packages/webui-server/src/server/frontend-static-serve.ts',
       'packages/tools/src/bash.ts', // pickShell(), not a spawn option
@@ -192,6 +192,6 @@ describe('S4: every shell-enabling spawn site is paired with the cmd-shim helper
     const files = output.split('\n').filter(Boolean).map(toPosix);
     expect(files.length).toBeGreaterThan(20);
     // A canonical shorthand site the old literal-only pattern could not see.
-    expect(files).toContain('packages/cli/src/goal-commands.ts');
+    expect(files).toContain('packages/goal/src/verify-command.ts');
   });
 });
