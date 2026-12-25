@@ -43,9 +43,14 @@ export const providerReducers: FrameReducerTable = {
   },
   'provider.model_switched': modelSwitched,
   'model.switch_result': modelSwitched,
-  'key.operation_result': (state, p) => ({
-    ...state,
-    notice:
-      text(p.message) || (p.success ? 'Provider connected.' : 'Provider could not be connected.'),
-  }),
+  'key.operation_result': (state, p) => {
+    // The conversation itself shows that it was opened. After every reconnect this
+    // replaced a notice the user still needed.
+    if (p.success === true && p.phase === 'session.resume') return state;
+    return {
+      ...state,
+      notice:
+        text(p.message) || (p.success ? 'Provider connected.' : 'Provider could not be connected.'),
+    };
+  },
 };

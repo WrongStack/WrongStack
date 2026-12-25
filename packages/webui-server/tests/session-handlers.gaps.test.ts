@@ -539,7 +539,10 @@ describe('createSessionHandlers — resume, save, inspect', () => {
       } as never,
     );
     const res = h.sent.find((m) => m.type === 'key.operation_result');
-    expect(res?.payload['message']).toBe('Session is already active');
+    expect(res?.payload).toMatchObject({
+      message: 'Session is already active',
+      phase: 'session.resume',
+    });
   });
 
   it('resumes a session, restores todos, and broadcasts the replay payload', async () => {

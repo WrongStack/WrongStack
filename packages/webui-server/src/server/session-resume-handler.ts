@@ -164,7 +164,7 @@ export function createSessionResumeHandler(
             // The tab now shows this session: release background-delegation
             // results held while nobody was displaying it.
             notifyDisplayed([canonicalId]);
-            result(ws, true, 'Session is already active');
+            result(ws, true, 'Session is already active', 'session.resume');
             return;
           }
           sendResumeProgress(ws, canonicalId, 'reserve_ownership');
@@ -297,7 +297,7 @@ export function createSessionResumeHandler(
           // The resume is complete: answer before the history broadcast. Listing up to 200
           // sessions goes through the session catalog, which a just-started engine may still be
           // bringing up; the desktop's restore waits for this answer before it connects.
-          result(ws, true, `Resumed session ${id}`);
+          result(ws, true, `Resumed session ${id}`, 'session.resume');
           try {
             const list = await ctx.getSessionStore().list(200);
             broadcastToAll({

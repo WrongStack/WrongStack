@@ -85,3 +85,14 @@ it('shows what another window of the chat wrote, and its own message once', () =
   ]);
   expect(next.running).toBe(true);
 });
+
+it('keeps the notice when a reconnect opens the conversation again, but shows a failure', () => {
+  const state = { ...initialState(), notice: 'Your message may not have been processed.' };
+  const answer = (success: boolean, message: string) =>
+    reduceFrame(state, {
+      type: 'key.operation_result',
+      payload: { success, message, ...(success ? { phase: 'session.resume' } : {}) },
+    }).notice;
+  expect(answer(true, 'Session is already active')).toBe(state.notice);
+  expect(answer(false, 'Session not found')).toBe('Session not found');
+});

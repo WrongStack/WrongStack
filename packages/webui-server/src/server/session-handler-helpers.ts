@@ -304,7 +304,7 @@ export interface SessionHandlerShared {
   sendSessionStart: (ws: WebSocket, payload: unknown) => void;
   sendTodosUpdated: (ws: WebSocket, payload: unknown) => void;
   broadcastToAll: (message: OutboundMessage) => void;
-  result: (ws: WebSocket, success: boolean, message: string) => void;
+  result: (ws: WebSocket, success: boolean, message: string, phase?: string) => void;
   sendResumeProgress: (
     ws: WebSocket,
     sessionId: string,
@@ -358,8 +358,11 @@ export function buildSessionHandlerShared(ctx: SessionHandlersContext): SessionH
     if (ctx.broadcastMessage) ctx.broadcastMessage(message);
     else broadcastAll(ctx.clients ?? new Map(), message);
   };
-  const result = (ws: WebSocket, success: boolean, message: string): void => {
-    sendTo(ws, { type: 'key.operation_result', payload: { success, message } });
+  const result = (ws: WebSocket, success: boolean, message: string, phase?: string): void => {
+    sendTo(ws, {
+      type: 'key.operation_result',
+      payload: { success, message, ...(phase ? { phase } : {}) },
+    });
   };
   const sendResumeProgress = (
     ws: WebSocket,
