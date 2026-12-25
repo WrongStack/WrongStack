@@ -214,18 +214,30 @@ export class LoomEngineCore {
       if (pending === 'cancel') return await this.cancelHeld(run, 'Cancelled on request');
       let requested: RunControl | null = null;
       const poll = setInterval(() => {
-        void this.opts.runs.readControl(runId).then((action) => {
-          if (action && !requested) {
-            requested = action;
-            control.abort();
-          }
-        });
+        void this.opts.runs
+          .readControl(runId)
+          .then((action) => {
+            if (!action) return;
+            if (!requested || (action === 'cancel' && requested !== 'cancel')) {
+              requested = action;
+              control.abort();
+            }
+          })
+          .catch(() => undefined);
       }, CONTROL_POLL_MS);
       try {
         const outcome = await this.driveHeld(run);
-        if (requested && outcome.status === 'interrupted') {
+        clearInterval(poll);
+        const latest = await this.opts.runs.readControl(runId).catch(() => null);
+        if (
+          (outcome.status === 'interrupted' || outcome.status === 'waiting') &&
+          (requested === 'cancel' || latest === 'cancel')
+        ) {
           await this.opts.runs.clearControl(runId);
-          if (requested === 'cancel') return await this.cancelHeld(run, 'Cancelled on request');
+          return await this.cancelHeld(run, 'Cancelled on request');
+        }
+        if (outcome.status === 'interrupted' && (requested === 'pause' || latest === 'pause')) {
+          await this.opts.runs.clearControl(runId);
         }
         return outcome;
       } finally {
@@ -624,10 +636,12 @@ export class LoomEngineCore {
   private async route(run: Driving, from: string): Promise<RunOutcome | null> {
     const node = run.pipeline.nodes[from] as NodeDef;
     const result = run.state.nodes[from];
-    if (result?.error && onErrorOf(node) === 'fail') {
+    if (result && (result.error || !result.ok) && onErrorOf(node) === 'fail') {
       return this.finish(run, 'failure', {
-        kind: result.error.kind === 'output-schema' ? 'output-schema' : 'node-failed',
-        message: `Node '${from}' failed (${result.error.kind}): ${result.error.message}`,
+        kind: result.error?.kind === 'output-schema' ? 'output-schema' : 'node-failed',
+        message: result.error
+          ? `Node '${from}' failed (${result.error.kind}): ${result.error.message}`
+          : `Node '${from}' failed`,
       });
     }
     const scope = buildScope(run.meta, run.state);

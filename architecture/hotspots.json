@@ -143,7 +143,7 @@
       "relativeImports": 4
     },
     "packages/loom/src/engine/runner-core.ts": {
-      "lines": 709,
+      "lines": 723,
       "relativeImports": 17
     },
     "packages/mailbox-mcp/src/adapter.ts": {

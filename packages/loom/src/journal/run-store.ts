@@ -163,13 +163,32 @@ export class RunStore {
     return owner !== null && isProcessAlive(owner.pid);
   }
 
+  /** True when any ancestor run is active (`running` / `waiting`) or holds a live lease. */
+  private async hasActiveAncestor(
+    meta: RunMeta,
+    byId?: ReadonlyMap<string, RunMeta>,
+  ): Promise<boolean> {
+    const seen = new Set<string>([meta.runId]);
+    let parentId = meta.parent?.runId;
+    for (let depth = 0; depth < 32 && parentId; depth++) {
+      if (seen.has(parentId)) return false;
+      seen.add(parentId);
+      const parent = byId ? byId.get(parentId) : await this.readMeta(parentId).catch(() => null);
+      if (!parent) return false;
+      if (this.active(parent) || (await this.live(parent))) return true;
+      parentId = parent.parent?.runId;
+    }
+    return false;
+  }
+
   /**
    * Which settled runs a prune would remove. `before` is an epoch-ms cutoff on
-   * `updatedAt`; `keep` preserves the newest otherwise-eligible runs. Active or
-   * leased runs are always kept.
+   * `updatedAt`; `keep` preserves the newest otherwise-eligible runs. Active,
+   * leased, or child-of-active runs are always kept.
    */
   async prunePlan(options: RunPruneOptions): Promise<RunPrunePlan> {
     const metas = await this.list();
+    const byId = new Map(metas.map((m) => [m.runId, m]));
     const eligible: RunMeta[] = [];
     const kept: RunMeta[] = [];
     for (const meta of metas) {
@@ -178,7 +197,7 @@ export class RunStore {
         kept.push(meta);
         continue;
       }
-      if (await this.live(meta)) {
+      if ((await this.live(meta)) || (await this.hasActiveAncestor(meta, byId))) {
         kept.push(meta);
         continue;
       }
@@ -216,6 +235,10 @@ export class RunStore {
         }
         if (this.active(meta)) {
           failed.push({ runId, reason: 'became active' });
+          continue;
+        }
+        if (await this.hasActiveAncestor(meta)) {
+          failed.push({ runId, reason: 'parent run is active' });
           continue;
         }
         const at = Date.parse(meta.updatedAt);
