@@ -4999,6 +4999,7 @@
       "default": "Project engine default",
       "chooseModel": "Choose a model",
       "isolate": "Isolate work in Git worktrees",
+      "noRepository": "No git repository was found here. The tasks will change your files directly, and nothing is committed.",
       "decompose": "Decompose plan before execution"
     },
     "feed": {

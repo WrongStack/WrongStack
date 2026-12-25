@@ -1829,6 +1829,7 @@
     "isolateWorktrees": "在 git 工作樹中隔離",
     "worktreeOn": "每個任務都在自己的工作樹中執行，並在完成時進行壓縮合併。",
     "worktreeOff": "任務直接在目前分支上執行（無隔離）。",
+    "noRepository": "此處找不到 Git 儲存庫。任務會直接修改你的檔案，而且不會提交任何內容。",
     "planDecompose": "自動拆分大任務",
     "planDecomposeOn": "在分派之前，拆分原子性引擎標記為太大的任務。",
     "planDecomposeOff": "保持已核准的任務圖不變（如果任務失敗，仍會在執行階段拆分）。",

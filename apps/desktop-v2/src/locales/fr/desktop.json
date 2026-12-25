@@ -4999,6 +4999,7 @@
       "default": "Par défaut du moteur du projet",
       "chooseModel": "Choisir un modèle",
       "isolate": "Isoler le travail dans des worktrees Git",
+      "noRepository": "Aucun dépôt Git n'a été trouvé ici. Les tâches modifieront directement vos fichiers et rien ne sera commité.",
       "decompose": "Décomposer le plan avant l’exécution"
     },
     "feed": {

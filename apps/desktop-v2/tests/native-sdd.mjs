@@ -86,7 +86,7 @@ export async function exerciseNativeSdd({
   await sdd.getByText('Depends on: t01', { exact: true }).waitFor();
   assert.equal(
     await sdd.getByRole('checkbox', { name: 'Isolate work in Git worktrees' }).isChecked(),
-    false,
+    true,
   );
   assert.equal((await rpc('snapshot')).sessions.length, 0, 'SDD specifications are project-owned');
   await sdd.getByRole('button', { name: 'Dependency graph' }).click();

@@ -72,7 +72,7 @@ export function ProjectSdd({
   const [specView, setSpecView] = useState<'list' | 'graph'>('list');
   const [confirm, setConfirm] = useState('');
   const [slots, setSlots] = useState(4);
-  const [isolate, setIsolate] = useState(false);
+  const [isolate, setIsolate] = useState(true);
   const [decompose, setDecompose] = useState(false);
   const [runModel, setRunModel] = useState<SddRunModel>({ provider: '', model: '' });
   const lastError = useRef(state.results['sdd.spec.error']);

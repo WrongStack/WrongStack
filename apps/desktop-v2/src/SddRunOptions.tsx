@@ -54,6 +54,24 @@ function useModelChoices(command: EngineCommand | undefined, provider: string) {
   return { providers, models };
 }
 
+/** True once the engine says that the project has no git branch, so no worktrees either. */
+function useNoRepository(command: EngineCommand | undefined, wanted: boolean): boolean {
+  const [none, setNone] = useState(false);
+  useEffect(() => {
+    if (!command || !wanted) return;
+    let current = true;
+    void command('git.info', {}, ['git.info'])
+      .then((reply) => {
+        if (current) setNone(reply['branch'] === '');
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [command, wanted]);
+  return wanted && none;
+}
+
 export function RunOptions({
   slots,
   setSlots,
@@ -78,6 +96,7 @@ export function RunOptions({
 }) {
   const { t } = useDesktopText();
   const { providers, models } = useModelChoices(command, model.provider);
+  const noRepository = useNoRepository(command, isolate);
   return (
     <div className="sdd-options">
       <label>
@@ -121,6 +140,7 @@ export function RunOptions({
         <input type="checkbox" checked={isolate} onChange={(e) => setIsolate(e.target.checked)} />{' '}
         {t('sddView.options.isolate')}
       </label>
+      {noRepository && <p role="note">{t('sddView.options.noRepository')}</p>}
       <label>
         <input
           type="checkbox"

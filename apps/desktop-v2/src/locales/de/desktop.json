@@ -4999,6 +4999,7 @@
       "default": "Standard der Projekt-Engine",
       "chooseModel": "Modell wählen",
       "isolate": "Arbeit in Git-Worktrees isolieren",
+      "noRepository": "Hier wurde kein Git-Repository gefunden. Die Aufgaben ändern deine Dateien direkt, und nichts wird committet.",
       "decompose": "Plan vor der Ausführung zerlegen"
     },
     "feed": {

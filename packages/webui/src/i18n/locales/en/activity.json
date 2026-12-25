@@ -1829,6 +1829,7 @@
     "isolateWorktrees": "Isolate in git worktrees",
     "worktreeOn": "Each task runs in its own worktree, squash-merged back on completion.",
     "worktreeOff": "Tasks run directly on the current branch (no isolation).",
+    "noRepository": "No git repository was found here. The tasks will change your files directly, and nothing is committed.",
     "planDecompose": "Auto-split large tasks",
     "planDecomposeOn": "Before dispatch, split tasks the atomicity engine flags as too large.",
     "planDecomposeOff": "Keep the approved task graph as-is (still split at runtime if a task fails).",

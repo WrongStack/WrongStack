@@ -76,7 +76,7 @@ export function ProjectGoals({
   const [verify, setVerify] = useState(true);
   const [multiBoard, setMultiBoard] = useState(false);
   const [review, setReview] = useState(false);
-  const [isolate, setIsolate] = useState(false);
+  const [isolate, setIsolate] = useState(true);
   // Optional limits: tasks started, active run time and provider tokens, checked before each task.
   const [budgetTasks, setBudgetTasks] = useState(''),
     [budgetMinutes, setBudgetMinutes] = useState(''),

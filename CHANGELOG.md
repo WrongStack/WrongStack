@@ -108,6 +108,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: after a merge without `node_modules`, the note says that the tests passed and which checks did not run. It said only "verify skipped".
 - HQ: an SDD run no longer writes "Invalid kanban board id" to the log on every change.
 - SDD: every worker and its reviewer now see what the whole work is for: the request with its goal, constraints and scope, its requirement id, and the overview of the specification. A constraint that the planner left out of a task was lost before. The reviewer still judges only the criteria of the task; if a stated constraint seems broken, the task waits for your review.
+- Desktop: a new SDD run or Goal works in Git worktrees by default, as in the WebUI and the CLI. The box was off, so SDD tasks changed your folder directly unless you switched it on.
+- WebUI and Desktop: before an SDD run starts in a folder without a git repository, the form says that the tasks change your files directly and commit nothing.
 
 ## [1.8.24] — 2026-12-24
 

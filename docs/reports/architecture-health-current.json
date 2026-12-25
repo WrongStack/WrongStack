@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T20:32:41.466Z",
+  "generatedAt": "2026-12-25T20:41:41.505Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7087,
-    "testFiles": 7223,
-    "sourceLines": 1463559,
+    "sourceFiles": 7088,
+    "testFiles": 7226,
+    "sourceLines": 1463604,
     "workspaceEdges": 274,
-    "moduleEdges": 21051,
+    "moduleEdges": 21052,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -429,7 +429,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 633,
-      "testFiles": 448,
+      "testFiles": 450,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 448
+          "testFiles": 450
         }
       ]
     },
@@ -1225,8 +1225,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 833,
-      "testFiles": 639,
+      "sourceFiles": 834,
+      "testFiles": 640,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 639
+          "testFiles": 640
         }
       ]
     },
@@ -2584,6 +2584,12 @@
         ]
       },
       {
+        "file": "apps/desktop-v2/tests/isolation-default.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "apps/desktop-v2/tests/jev-settings.test.ts",
         "projects": [
           "root-node"
@@ -3551,6 +3557,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/sdd-board-feed.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/sdd-no-repository.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -41861,6 +41873,12 @@
       },
       {
         "file": "packages/webui/tests/components/next-steps-parser.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/no-repository-note.test.tsx",
         "projects": [
           "webui-jsdom"
         ]

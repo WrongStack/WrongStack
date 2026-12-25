@@ -1824,6 +1824,7 @@
     "isolateWorktrees": "Git worktree'lerinde yalıt",
     "worktreeOn": "Her görev kendi worktree'sinde çalışır, tamamlandığında squash-merge edilir.",
     "worktreeOff": "Görevler doğrudan mevcut dalda çalışır (yalıtım yok).",
+    "noRepository": "Burada git deposu bulunamadı. Görevler dosyalarını doğrudan değiştirir ve hiçbir şey commit edilmez.",
     "planDecompose": "Büyük görevleri otomatik böl",
     "planDecomposeOn": "Dağıtımdan önce atomiklik motorunun çok büyük işaretlediği görevleri böler.",
     "planDecomposeOff": "Onaylı görev grafiğini olduğu gibi bırakır (görev başarısız olursa çalışma sırasında yine de bölünebilir).",

@@ -22,6 +22,7 @@ import { useAppTranslation } from '@/i18n';
 import { priorityStyle } from '@/lib/sdd-theme';
 import { cn } from '@/lib/utils';
 import { useSddWizardStore } from '@/stores';
+import { NoRepositoryNote } from './NoRepositoryNote';
 import { type FlowTask, SddFlowGraph } from './SddFlowGraph';
 import { SddRunConfigPopover } from './SddRunConfigPopover';
 import { ChatBubble, extractQuickReplies, stripJsonBlocks } from './sdd-chat-bubble.js';
@@ -281,6 +282,8 @@ export function SddWizard({
           </Button>
         </div>
       </header>
+
+      {canRun && runWorktrees && <NoRepositoryNote />}
 
       {/* Phase stepper */}
       {started && (

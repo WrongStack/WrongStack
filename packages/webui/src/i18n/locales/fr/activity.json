@@ -1762,6 +1762,7 @@
     "isolateWorktrees": "Isoler dans des worktrees git",
     "worktreeOn": "Chaque tâche tourne dans son propre worktree, squash-mergé à la fin.",
     "worktreeOff": "Les tâches tournent directement sur la branche courante (pas d'isolation).",
+    "noRepository": "Aucun dépôt Git n'a été trouvé ici. Les tâches modifieront directement vos fichiers et rien ne sera commité.",
     "planDecompose": "Découper automatiquement les grosses tâches",
     "planDecomposeOn": "Avant le dispatch, découpe les tâches que le moteur d'atomicité marque comme trop grandes.",
     "planDecomposeOff": "Garde le graphe de tâches approuvé tel quel (découpe possible à l'exécution si une tâche échoue).",

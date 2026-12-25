@@ -1762,6 +1762,7 @@
     "isolateWorktrees": "Isolar em worktrees git",
     "worktreeOn": "Cada tarefa roda no seu próprio worktree, squash-mergedo ao concluir.",
     "worktreeOff": "As tarefas rodam diretamente no ramo atual (sem isolamento).",
+    "noRepository": "Nenhum repositório Git foi encontrado aqui. As tarefas vão alterar seus arquivos diretamente e nada será commitado.",
     "planDecompose": "Dividir automaticamente tarefas grandes",
     "planDecomposeOn": "Antes do despacho, divide tarefas que o motor de atomicidade marca como grandes demais.",
     "planDecomposeOff": "Mantém o grafo de tarefas aprovado como está (ainda pode dividir em runtime se uma tarefa falhar).",

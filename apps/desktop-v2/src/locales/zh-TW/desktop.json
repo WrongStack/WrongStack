@@ -4999,6 +4999,7 @@
       "default": "專案引擎預設值",
       "chooseModel": "選擇模型",
       "isolate": "在 Git 工作樹中隔離工作",
+      "noRepository": "此處找不到 Git 儲存庫。任務會直接修改你的檔案，而且不會提交任何內容。",
       "decompose": "執行前分解計畫"
     },
     "feed": {

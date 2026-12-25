@@ -1762,6 +1762,7 @@
     "isolateWorktrees": "In Git-Worktrees isolieren",
     "worktreeOn": "Jede Task läuft im eigenen Worktree, bei Abschluss squash-gemergt.",
     "worktreeOff": "Tasks laufen direkt auf dem aktuellen Branch (keine Isolation).",
+    "noRepository": "Hier wurde kein Git-Repository gefunden. Die Aufgaben ändern deine Dateien direkt, und nichts wird committet.",
     "planDecompose": "Große Tasks automatisch aufteilen",
     "planDecomposeOn": "Vor dem Dispatch Tasks aufteilen, die die Atomizitäts-Engine als zu groß markiert.",
     "planDecomposeOff": "Genehmigten Task-Graphen unverändert lassen (bei Fehlschlag ggf. zur Laufzeit splitten).",
