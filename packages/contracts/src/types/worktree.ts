@@ -64,7 +64,15 @@ export interface MergeOpts {
     resolved: boolean;
     /** Destination commit the candidate is built on. */
     base: string;
+    /** The candidate has exactly the files of the committed worktree. */
+    unchanged: boolean;
   }) => Promise<{ ok: boolean; reason?: string }>;
+  /**
+   * Check the candidate in the worktree itself, where the worker installed the
+   * dependencies; the temporary checkout has none. What the check leaves behind
+   * there is discarded. Only for a worktree that nobody else uses.
+   */
+  verifyInWorktree?: boolean | undefined;
   /**
    * Build and check the candidate again, at most this often, when only the
    * destination moved meanwhile. Default 0: report it and let the caller decide.

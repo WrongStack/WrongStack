@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultRun } from '../src/worktree-git.js';
@@ -134,6 +134,40 @@ describe('isolated integration', () => {
     expect(bases).toEqual([first, second]);
     expect(git(root, 'rev-parse', 'HEAD^')).toBe(second);
     expect(h.status).toBe('merged');
+  }, 60_000);
+
+  it('checks a changed candidate in the worktree and leaves no trace of the check', async () => {
+    await writeFile(join(root, '.gitignore'), '.wrongstack/\ndeps/\n');
+    git(root, 'add', '.gitignore');
+    git(root, 'commit', '-qm', 'ignore deps');
+    const h = await worker();
+    await mkdir(join(h.dir, 'deps'));
+    await writeFile(join(h.dir, 'deps', 'installed'), '');
+    await writeFile(join(root, 'other.txt'), 'other task');
+    git(root, 'add', 'other.txt');
+    git(root, 'commit', '-qm', 'other');
+    const seen: unknown[] = [];
+    const verify = async ({ cwd, unchanged }: { cwd: string; unchanged: boolean }) => {
+      seen.push([cwd === h.dir, unchanged, existsSync(join(cwd, 'deps', 'installed'))]);
+      expect(await readFile(join(cwd, 'other.txt'), 'utf8')).toBe('other task');
+      expect(await readFile(join(cwd, 'work.txt'), 'utf8')).toBe('worker');
+      await writeFile(join(cwd, 'report.xml'), 'made by the check');
+      await writeFile(join(cwd, 'work.txt'), 'rewritten by the check');
+      return { ok: seen.length > 1, reason: 'broken' };
+    };
+    const tip = head(h.dir);
+    expect((await wm.merge(h, { verifyInWorktree: true, verify })).ok).toBe(false);
+    expect(git(h.dir, 'branch', '--show-current')).toBe(h.branch);
+    expect(head(h.dir)).toBe(tip);
+    expect(git(h.dir, 'status', '--porcelain')).toBe('');
+    expect(existsSync(join(h.dir, 'deps', 'installed'))).toBe(true);
+    expect((await wm.merge(h, { verifyInWorktree: true, verify })).ok).toBe(true);
+    expect(seen).toEqual([
+      [true, false, true],
+      [true, false, true],
+    ]);
+    expect(await readFile(join(root, 'work.txt'), 'utf8')).toBe('worker');
+    expect(existsSync(join(root, 'report.xml'))).toBe(false);
   }, 60_000);
 
   it('gives up when the destination keeps moving, and says that it was not the work', async () => {

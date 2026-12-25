@@ -101,8 +101,27 @@ describe('tasks that finish at the same time', () => {
     expect(statuses).toEqual({ alpha: 'completed', beta: 'completed' });
     expect([...attempts].sort()).toEqual(titles);
     expect(titles.every((title) => has(repo, `${title}.txt`))).toBe(true);
+    // Once each in its worktree. The first merge publishes exactly that; the
+    // other one is checked again together with what was merged before it.
     expect(checked.every((check) => check.own)).toBe(true);
-    expect(checked.filter((check) => check.others)).toHaveLength(1);
+    expect(checked.map((check) => check.others).sort()).toEqual([false, false, true]);
+  }, 60_000);
+
+  it('are checked where their dependencies are installed', async () => {
+    const { statuses } = await run(
+      ['alpha', 'beta'],
+      async ({ cwd }) => {
+        await slowly();
+        return has(cwd, 'deps', 'installed')
+          ? { ok: true }
+          : { ok: false, reason: 'Cannot find module' };
+      },
+      (cwd) => {
+        fs.mkdirSync(path.join(cwd, 'deps'));
+        fs.writeFileSync(path.join(cwd, 'deps', 'installed'), '');
+      },
+    );
+    expect(statuses).toEqual({ alpha: 'completed', beta: 'completed' });
   }, 60_000);
 
   it('still fail when the merged code is broken', async () => {

@@ -72,14 +72,30 @@ async function run(opts: { worktrees: boolean; work?: (cwd: string) => void }) {
 const addExporter = (cwd: string) =>
   fs.writeFileSync(path.join(cwd, 'exporter.ts'), 'export const exporter = 1;\n');
 
-it('shows the judge the change in the worktree and again in the merged candidate', async () => {
+it('shows the judge the change, once when the merge adds nothing to it', async () => {
   const { shown, status } = await run({ worktrees: true, work: addExporter });
   expect(status).toBe('completed');
-  expect(shown).toHaveLength(2);
+  expect(shown).toHaveLength(1);
   expect(shown[0]?.prompt).toContain('exporter.ts (new)');
-  expect(shown[1]?.prompt).toContain('exporter.ts (+1 -0)');
-  expect(shown.every((entry) => entry.cwd !== repo && entry.cwd !== '')).toBe(true);
   expect(fs.existsSync(path.join(repo, 'exporter.ts'))).toBe(true);
+}, 60_000);
+
+it('shows the merged candidate when the base moved while the task ran', async () => {
+  const { shown, status } = await run({
+    worktrees: true,
+    work: (cwd) => {
+      addExporter(cwd);
+      fs.writeFileSync(path.join(repo, 'other.ts'), 'export {};\n');
+      git('add', 'other.ts');
+      git('commit', '--no-verify', '-m', 'other');
+    },
+  });
+  expect(status).toBe('completed');
+  expect(shown).toHaveLength(2);
+  // Only the change of this task, not what the base gained meanwhile.
+  expect(shown[1]?.prompt).toContain('exporter.ts (+1 -0)');
+  expect(shown[1]?.prompt).not.toContain('other.ts');
+  expect(shown.every((entry) => entry.cwd !== repo && entry.cwd !== '')).toBe(true);
 }, 60_000);
 
 it('does not complete a code task that only claims to be done', async () => {

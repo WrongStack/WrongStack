@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SDD: a task whose packages are installed in its own worktree no longer fails when it is merged. The merged result was checked in a temporary folder without them. A merge that changes nothing is not checked twice.
 - Kanban: reading a board no longer fails when the Kanban service stops, crashes or is updated at that moment. The read is sent once more. A change that may already be stored is never sent twice.
 - Kanban: an "out of memory" or "disk I/O error" now says how much memory the Kanban service used, how long it ran and how large its database is.
 - Kanban: sessions keep their board connection when the computer wakes from sleep. The Kanban service counted the sleep as silence and dropped every client, and requests that were waiting failed with "timed out".

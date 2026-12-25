@@ -1,5 +1,5 @@
 import { open, readFile, rename, unlink } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import type { GitWorkspace } from './worktree-git.js';
 import { withIntegrationLock } from './worktree-hold.js';
 import { prepareMerge, recordSquash } from './worktree-safety.js';
@@ -23,6 +23,44 @@ async function checkCandidate(ctx: GitWorkspace, dir: string, tip: string) {
   if (detached.code !== 1 || status.code !== 0 || status.stdout || (await head(ctx, dir)) !== tip) {
     throw new Error('Integration candidate changed or could not be verified');
   }
+}
+
+async function tree(ctx: GitWorkspace, commit: string) {
+  const result = await ctx.runGit(['rev-parse', '--verify', `${commit}^{tree}`], ctx.projectRoot);
+  if (result.code !== 0) throw new Error('Cannot compare the candidate with its source');
+  return result.stdout.trim();
+}
+
+/**
+ * Show the candidate in the worktree while it is checked. Its own work is
+ * committed (prepareMerge refuses anything else), so whatever is there
+ * afterwards was made by the check.
+ */
+async function checkInWorktree<T>(
+  { runGit }: GitWorkspace,
+  dir: string,
+  branch: string,
+  tip: string,
+  check: () => Promise<T>,
+  elsewhere: () => Promise<T>,
+): Promise<T> {
+  // Refuses when an ignored or untracked file is in the way; nothing changed then.
+  const shown = await runGit(['checkout', '--no-overwrite-ignore', '--detach', tip, '--'], dir);
+  if (shown.code !== 0) return elsewhere();
+  const restore = async () => {
+    const restored = await runGit(['checkout', '--force', branch, '--'], dir);
+    if (restored.code !== 0) throw new Error(restored.stderr || 'Cannot restore the worktree');
+    await runGit(['clean', '-fd'], dir);
+  };
+  let result: T;
+  try {
+    result = await check();
+  } catch (error) {
+    await restore();
+    throw error;
+  }
+  await restore();
+  return result;
 }
 
 /** Keep ordinary checkout/switch out while preparing the replacement index. The
@@ -109,11 +147,22 @@ export async function integrateIsolated(
     }
     await checkCandidate(ctx, dir, tip);
     if (opts.verify) {
-      const verdict = await opts.verify({
-        cwd: dir,
-        resolved: result.resolved === true,
-        base: original,
-      });
+      const verify = opts.verify;
+      const unchanged = (await tree(ctx, tip)) === (await tree(ctx, source.sha));
+      const check = (cwd: string) =>
+        verify({ cwd, resolved: result.resolved === true, base: original, unchanged });
+      const verdict =
+        opts.verifyInWorktree && !unchanged
+          ? await checkInWorktree(
+              ctx,
+              source.dir,
+              branch,
+              tip,
+              // Git prints forward slashes, also on Windows.
+              () => check(resolve(source.dir)),
+              () => check(dir),
+            )
+          : await check(dir);
       if (!verdict.ok)
         return { ok: false, stderr: verdict.reason || 'Candidate verification failed' };
     }

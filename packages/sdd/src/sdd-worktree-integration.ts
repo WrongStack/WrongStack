@@ -155,9 +155,13 @@ async function integrateNow(params: {
     const res = await wt.merge(handle, {
       squash: true,
       retryMovedBase: MOVED_BASE_RETRIES,
+      verifyInWorktree: true,
       ...(verify
         ? {
-            verify: async ({ cwd, base }: { cwd: string; base?: string }) => {
+            verify: async (candidate: { cwd: string; base?: string; unchanged?: boolean }) => {
+              // The caller verified exactly these files before it came here.
+              if (candidate.unchanged) return { ok: true };
+              const { cwd, base } = candidate;
               const verdict = await verify({
                 task,
                 result: result ?? ({} as TaskResult),
