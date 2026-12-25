@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T15:48:15.093Z",
+  "generatedAt": "2026-12-25T16:04:25.128Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7069,
-    "testFiles": 7199,
-    "sourceLines": 1460993,
+    "sourceFiles": 7070,
+    "testFiles": 7200,
+    "sourceLines": 1461036,
     "workspaceEdges": 274,
-    "moduleEdges": 21005,
+    "moduleEdges": 21007,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1139
   },
   "errors": [],
   "packageCycles": [],
@@ -584,8 +584,8 @@
     {
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
-      "sourceFiles": 113,
-      "testFiles": 144,
+      "sourceFiles": 114,
+      "testFiles": 145,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 144
+          "testFiles": 145
         }
       ]
     },
@@ -21299,6 +21299,12 @@
       },
       {
         "file": "packages/kanban/tests/client-frame-drain.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/client-lease.test.ts",
         "projects": [
           "root-node"
         ]
@@ -48968,6 +48974,10 @@
     {
       "file": "packages/kanban/src/manager/task-readiness.ts",
       "name": "formatDependencyReadinessIssues"
+    },
+    {
+      "file": "packages/kanban/src/server/client-lease.ts",
+      "name": "CLIENT_LEASE_MS"
     },
     {
       "file": "packages/kanban/src/server/kanban-store.ts",

@@ -58,6 +58,8 @@ const VERIFYING_OPERATIONS: ReadonlySet<unknown> = new Set<KanbanDomainOperation
   'completeKanbanDispatch',
 ]);
 const MAX_TIMER_MS = 2_147_483_647;
+/** A timeout that fires this late means the process slept, not that the daemon is slow. */
+const LATE_TIMEOUT_MS = 5_000;
 /** How long to keep retrying a connect after spawning a daemon. */
 const SPAWN_CONNECT_DEADLINE_MS = 5_000;
 const SPAWN_CONNECT_RETRY_MS = 50;
@@ -490,11 +492,23 @@ class KanbanServerConnection {
       ? Math.max(0, Math.min(MAX_TIMER_MS, rawTimeoutMs))
       : REQUEST_TIMEOUT_MS;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new Error(`Request ${method} timed out`));
-      }, timeoutMs);
-      timer.unref?.();
+      const armTimeout = (): ReturnType<typeof setTimeout> => {
+        const dueAt = Date.now() + timeoutMs;
+        const timer = setTimeout(() => {
+          const pending = this.pending.get(id);
+          // After a sleep this fires before the socket is read, so the answer
+          // may already be here. Wait once more from now.
+          if (pending && Date.now() - dueAt > LATE_TIMEOUT_MS) {
+            pending.timer = armTimeout();
+            return;
+          }
+          this.pending.delete(id);
+          reject(new Error(`Request ${method} timed out`));
+        }, timeoutMs);
+        timer.unref?.();
+        return timer;
+      };
+      const timer = armTimeout();
       this.pending.set(id, {
         resolve: (result) => resolve(result as KanbanServerOperations[M]['result']),
         reject,

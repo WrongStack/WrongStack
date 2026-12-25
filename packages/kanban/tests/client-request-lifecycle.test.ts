@@ -120,6 +120,29 @@ describe('Kanban client request lifecycle', () => {
     await rejected;
   });
 
+  // On wake-up the timeout runs before the socket is read: the answer was there
+  // and the request failed anyway.
+  it('does not count the time the computer slept against a request', async () => {
+    const { connection, state } = await connect();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const settled = vi.fn();
+    const pending = connection.request('domainCall', {
+      operation: 'getBoard',
+      wireArgs: [],
+    } as never);
+    void pending.then(settled, settled);
+    await vi.advanceTimersByTimeAsync(1_000);
+    vi.setSystemTime(Date.now() + 8 * 3_600_000);
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(settled).not.toHaveBeenCalled();
+
+    // Still no answer after a full limit awake: the daemon is stuck.
+    const rejected = expect(pending).rejects.toThrow('timed out');
+    await vi.advanceTimersByTimeAsync(30_000);
+    await rejected;
+    expect(state.pending.size).toBe(0);
+  });
+
   it('does not retain a request when serialization fails', async () => {
     const { connection, state } = await connect();
     const failure = new Error('cannot serialize parameters');

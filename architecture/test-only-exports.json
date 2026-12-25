@@ -1143,6 +1143,9 @@
     "packages/kanban/src/manager/task-readiness.ts": [
       "formatDependencyReadinessIssues"
     ],
+    "packages/kanban/src/server/client-lease.ts": [
+      "CLIENT_LEASE_MS"
+    ],
     "packages/kanban/src/server/kanban-store.ts": [
       "ServerKanbanStore"
     ],
