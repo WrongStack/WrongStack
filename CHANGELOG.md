@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Kanban: cards of a session show when they last changed. They were dated 1970, two of five cards in a real project. Existing cards of a session you resume are corrected.
 - SDD: the acceptance check of a parallel run compares the criteria with the files the task really changed. It read only the worker's own report, so a task could pass on a claim. A task that alone covers a requirement now gets its criteria; most planned tasks had none and were not checked at all.
 - SDD: a command marked in an acceptance criterion (`$ npm test`, `run: …`, `verify: …`) now runs as part of the check by default, with the permissions of the worker. `WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE=0` turns it off.
 - Terminal `/sdd`: a task the agent reports as finished waits in review instead of counting as done. The next tasks go on. Accept with `/sdd done <N>`, or `/sdd done all` for every reviewed task.

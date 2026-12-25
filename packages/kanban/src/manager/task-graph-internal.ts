@@ -87,6 +87,34 @@ export function taskInputFromGraphNode(
   };
 }
 
+/**
+ * Session todo, task and plan lists have no times, so their nodes carry the
+ * position in the list where a time belongs. Nothing here is older than this.
+ */
+const EARLIEST_REAL_TIME = Date.UTC(2000, 0, 1);
+
+/** Everything a sync can change on a card, except its dates and its place. */
+function syncedContent(task: KanbanTask): string {
+  const { updatedAt: _updated, completedAt: _completed, order: _order, ...content } = task;
+  return JSON.stringify(content);
+}
+
+/** When the card last changed, for a node that may only carry a position. */
+function cardUpdatedAt(
+  node: TaskNode,
+  previous: string | undefined,
+  task: KanbanTask,
+  changed: boolean,
+  now: string,
+): string {
+  if (node.updatedAt >= EARLIEST_REAL_TIME) return isoFromTimestamp(node.updatedAt, now);
+  if (changed) return now;
+  const isReal = (value: string | undefined): value is string =>
+    value !== undefined && Date.parse(value) >= EARLIEST_REAL_TIME;
+  // Cards written before this check hold a date in 1970; use the best one left.
+  return [previous, task.completedAt, task.createdAt].find(isReal) ?? now;
+}
+
 export function applyGraphNodeToTask(
   board: KanbanBoard,
   graph: TaskGraph,
@@ -96,6 +124,8 @@ export function applyGraphNodeToTask(
   now: string,
 ): void {
   const previousColumnId = task.columnId;
+  const previousUpdatedAt = task.updatedAt;
+  const previousContent = syncedContent(task);
   task.title = requireNonBlank(node.title, 'Kanban task title');
   const sessionMirror = (options.sourceSystem ?? task.origin?.system ?? '').startsWith('session-');
   const enriched =
@@ -135,12 +165,13 @@ export function applyGraphNodeToTask(
     ...(node.specRequirementId !== undefined ? { specRequirementId: node.specRequirementId } : {}),
     ...(options.phaseId !== undefined ? { phaseId: options.phaseId } : {}),
   };
-  task.updatedAt = isoFromTimestamp(node.updatedAt, now);
+  const changed = syncedContent(task) !== previousContent;
   if (node.completedAt !== undefined && task.status === 'completed') {
     task.completedAt = isoFromTimestamp(node.completedAt, now);
   } else {
     applyCompletedAtForStatus(task, now);
   }
+  task.updatedAt = cardUpdatedAt(node, previousUpdatedAt, task, changed, now);
   if (previousColumnId !== task.columnId) {
     normalizeColumnTaskOrders(board, previousColumnId);
     placeTaskInColumn(board, task, task.columnId, undefined);

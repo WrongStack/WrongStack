@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T14:34:41.011Z",
+  "generatedAt": "2026-12-25T14:36:22.522Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7064,
-    "testFiles": 7194,
-    "sourceLines": 1459442,
+    "testFiles": 7195,
+    "sourceLines": 1459473,
     "workspaceEdges": 274,
     "moduleEdges": 20980,
     "nonCommandSlashImports": 0,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 113,
-      "testFiles": 143,
+      "testFiles": 144,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 143
+          "testFiles": 144
         }
       ]
     },
@@ -21749,6 +21749,12 @@
       },
       {
         "file": "packages/kanban/tests/server/protocol-nonfinite-roundtrip.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/session-card-dates.test.ts",
         "projects": [
           "root-node"
         ]
