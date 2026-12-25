@@ -119,6 +119,7 @@ describe('connection-handler', () => {
 
     const handler = createConnectionHandler({
       getSessionId: () => 'session-abc',
+      isRunActive: () => false,
       sessionStartPayload: vi.fn().mockResolvedValue({ status: 'ok' }),
       tokenCounter: { total: () => ({ inputTokens: 0, outputTokens: 0 }) } as never,
       context: { agentId: 'agent-1', projectRoot: '/repo' } as never,

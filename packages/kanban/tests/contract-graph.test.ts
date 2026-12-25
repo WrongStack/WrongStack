@@ -52,9 +52,12 @@ function configureContractGraph(
 }
 
 function upsertContractNode(
-  ...args: [string, string, Parameters<typeof upsertContractNodeDomain>[2]]
+  projectRoot: string,
+  boardId: string,
+  input: Parameters<typeof upsertContractNodeDomain>[2],
+  context: Parameters<typeof upsertContractNodeDomain>[3] = EVENT_CONTEXT,
 ): ReturnType<typeof upsertContractNodeDomain> {
-  return upsertContractNodeDomain(...args, EVENT_CONTEXT);
+  return upsertContractNodeDomain(projectRoot, boardId, input, context);
 }
 
 function addContractEdge(

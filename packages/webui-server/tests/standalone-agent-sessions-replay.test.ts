@@ -59,6 +59,7 @@ describe('the standalone connect payload carries the subagents', () => {
   it('adds agentSessions to the first session.start', async () => {
     const handler = createConnectionHandler({
       getSessionId: () => 'sess_boot',
+      isRunActive: () => false,
       sessionStartPayload: async () => ({ sessionId: 'sess_boot' }),
       tokenCounter: { total: () => ({}) } as never,
       context: { agentId: 'a', projectRoot: '/repo', messages: [] } as never,

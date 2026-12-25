@@ -40,7 +40,7 @@ afterEach(async () => {
 });
 
 async function runningCard() {
-  const board = await createBoard(root, { title: 'Plain' }, AGENT);
+  const board = await createBoard(root, { title: 'Plain' });
   const { task } = (await addTask(root, board.id, { title: 'Work' }, AGENT))!;
   await assignTask(root, board.id, task.id, { agentId: 'worker', name: 'worker' }, AGENT);
   const past = new Date(Date.now() - 3_600_000).toISOString();
@@ -205,7 +205,7 @@ describe('a card an agent marked done', () => {
 
 describe('a waived metric', () => {
   async function metricCard() {
-    const board = await createBoard(root, { title: 'Plain' }, AGENT);
+    const board = await createBoard(root, { title: 'Plain' });
     const { task } = (await addTask(root, board.id, { title: 'Fast' }, AGENT))!;
     await addCheckToTask(root, board.id, task.id, { description: 'metric', type: 'metric' }, AGENT);
     const updated = await addGoalMetricToTask(
@@ -327,7 +327,7 @@ describe('a waived metric', () => {
 describe('a waived contract node', () => {
   const waiver = { actor: 'Lead', reason: 'Later', at: new Date().toISOString() };
   async function waivedNode() {
-    const board = await createBoard(root, { title: 'Plain' }, AGENT);
+    const board = await createBoard(root, { title: 'Plain' });
     const { task } = (await addTask(root, board.id, { title: 'Work' }, AGENT))!;
     const input = { taskId: task.id, kind: 'guardrail' as const, title: 'Keep the old path' };
     const { node } = (await upsertContractNode(
