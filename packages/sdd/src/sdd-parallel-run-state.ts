@@ -88,6 +88,8 @@ export abstract class SddParallelRunState {
   protected taskWorktrees = new Map<string, WorktreeHandle>();
   /** Live subagent id per running task — lets cancelTask() abort exactly one. */
   protected taskSubagents = new Map<string, string>();
+  /** In-flight task execution attempts (full lifecycle, incl. verify/merge/supervise). */
+  protected activeAttempts = new Map<string, { cancelled: boolean }>();
   /** Tasks the user cancelled mid-flight — skip retry, mark terminal-cancelled. */
   protected cancelledTasks = new Set<string>();
   /**
@@ -418,6 +420,7 @@ export abstract class SddParallelRunState {
     void (this.taskBranches satisfies SddTaskDispatchHost['taskBranches']);
     void (this.taskWorktrees satisfies SddTaskDispatchHost['taskWorktrees']);
     void (this.taskSubagents satisfies SddTaskDispatchHost['taskSubagents']);
+    void (this.activeAttempts satisfies SddTaskDispatchHost['activeAttempts']);
     void (this.cancelledTasks satisfies SddTaskDispatchHost['cancelledTasks']);
     void (this.allocateWorktrees satisfies SddTaskDispatchHost['allocateWorktrees']);
     void (this.resolveWorktrees satisfies SddTaskDispatchHost['resolveWorktrees']);
@@ -450,6 +453,7 @@ export abstract class SddParallelRunState {
       emit: this.emit,
       runId: this.runId,
       taskSubagents: this.taskSubagents,
+      activeAttempts: this.activeAttempts,
       coordinator: this.coordinator,
     } satisfies SddParallelControlsHost);
     return this as unknown as SddParallelControlsHost;

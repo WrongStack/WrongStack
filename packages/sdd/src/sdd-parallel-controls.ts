@@ -22,6 +22,7 @@ export interface SddParallelControlsHost {
   ): void;
   runId: string;
   taskSubagents: Map<string, string>;
+  activeAttempts?: Map<string, { cancelled: boolean }> | undefined;
   coordinator: DefaultMultiAgentCoordinator | null;
 }
 
@@ -61,7 +62,8 @@ export function retryTask(host: SddParallelControlsHost, taskId: string): boolea
     !node ||
     node.status === 'in_progress' ||
     node.status === 'completed' ||
-    host.taskSubagents.has(taskId)
+    host.taskSubagents.has(taskId) ||
+    host.activeAttempts?.has(taskId)
   ) {
     return false;
   }
@@ -146,6 +148,8 @@ export async function cancelTask(host: SddParallelControlsHost, taskId: string):
   // completed total. Cancelling a *failed* task stays allowed: its cancelled
   // marker is what blocks the end-of-run retry sweep from requeueing it.
   if (node.status === 'completed') return false;
+  const activeAttempt = host.activeAttempts?.get(taskId);
+  if (activeAttempt) activeAttempt.cancelled = true;
   host.cancelledTasks.add(taskId);
   // Terminal failed + cancel marker: failed keeps dependents un-deadlocked,
   // the marker drives the "Cancelled" board look and blocks retry/auto-redispatch.
@@ -170,7 +174,8 @@ export function deleteTask(host: SddParallelControlsHost, taskId: string): boole
   if (
     node.status === 'in_progress' ||
     node.status === 'completed' ||
-    host.taskSubagents.has(taskId)
+    host.taskSubagents.has(taskId) ||
+    host.activeAttempts?.has(taskId)
   ) {
     return false;
   }
@@ -185,7 +190,7 @@ export function splitTask(
   subtasks: SddSubtaskSpec[],
 ): string[] {
   const leafIds = splitGraphNode(host.opts.tracker, taskId, subtasks, {
-    isRunning: (id) => host.taskSubagents.has(id),
+    isRunning: (id) => host.taskSubagents.has(id) || Boolean(host.activeAttempts?.has(id)),
   });
   if (!leafIds.length) return [];
   host.cancelledTasks.delete(taskId);

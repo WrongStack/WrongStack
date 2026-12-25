@@ -20,7 +20,8 @@ export function computeDeadlockChains(
   const tracker = host.opts.tracker;
   const chains: Array<{ blocked: string; blockedBy: string[] }> = [];
   for (const node of tracker.getAllNodes()) {
-    if (node.status === 'completed' || node.status === 'failed') continue;
+    if (node.status === 'completed' || node.status === 'failed' || node.status === 'review')
+      continue;
     const blockedBy = tracker
       .getBlockers(node.id)
       .filter((id) => tracker.getNode(id)?.status !== 'completed');
@@ -41,7 +42,7 @@ export function recoverFailedBlockers(host: SddTaskRecoveryHost): boolean {
     if (host.cancelledTasks.has(node.id) || node.metadata?.cancelled) continue;
     const blocksIncomplete = tracker.getDependents(node.id).some((d) => {
       const s = tracker.getNode(d)?.status;
-      return s !== 'completed' && s !== 'failed';
+      return s !== 'completed' && s !== 'failed' && s !== 'review';
     });
     if (blocksIncomplete) {
       host.retryMap.delete(node.id);

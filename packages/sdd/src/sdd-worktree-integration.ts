@@ -233,7 +233,9 @@ async function integrateNow(params: {
           mergedShas: [...mergedAttempts(task), baseShaAfter],
         });
       }
-      await wt.release(handle, { keep: false });
+      // Post-publish cleanup errors must not convert an already-landed merge
+      // into a task failure and retry.
+      await wt.release(handle, { keep: false }).catch(() => {});
       forgetTaskWorktree(state, task.id);
       return { ok: true, ...(review ? { review } : {}) };
     }

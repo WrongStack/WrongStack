@@ -23,6 +23,7 @@ export interface SddTaskDispatchHost {
   taskBranches: Map<string, string>;
   taskWorktrees: ReadonlyMap<string, import('@wrongstack/worktree').WorktreeHandle>;
   taskSubagents: Map<string, string>;
+  activeAttempts: Map<string, { cancelled: boolean }>;
   cancelledTasks: Set<string>;
   allocateWorktrees: (
     tasks: import('@wrongstack/contracts/types').TaskNode[],
@@ -96,6 +97,8 @@ export async function executeOne(this: SddTaskDispatchHost, task: TaskNode): Pro
       return handle && this.opts.worktrees?.snapshotTree?.(handle);
     },
     taskSubagents: this.taskSubagents,
+    activeAttempts: this.activeAttempts,
+    isStopRequested: () => this.stopRequested,
     cancelledTasks: this.cancelledTasks,
     allocateWorktrees: (tasks) => this.allocateWorktrees(tasks),
     resolveWorktrees: (tasks) => this.resolveWorktrees(tasks),
@@ -170,7 +173,11 @@ export async function trySupervisorRescue(
   } catch {
     return false; // a flaky supervisor must not block terminal failure
   }
-  if (this.cancelledTasks.has(taskId) || this.opts.tracker.getNode(taskId)?.metadata?.cancelled) {
+  if (
+    this.activeAttempts.get(taskId)?.cancelled ||
+    this.cancelledTasks.has(taskId) ||
+    this.opts.tracker.getNode(taskId)?.metadata?.cancelled
+  ) {
     return false;
   }
   if (!verdict || verdict.action === 'fail') return false;
@@ -196,6 +203,7 @@ export async function trySupervisorRescue(
     if (this.opts.tracker.getNode(taskId)?.status === 'in_progress') {
       this.opts.tracker.updateNodeStatus(taskId, 'pending', 'supervisor split');
     }
+    this.activeAttempts.delete(taskId);
     const ids = this.splitTask(taskId, verdict.subtasks);
     if (ids.length === 0) return false; // split refused (e.g. running) → let it fail
     this.emit('sdd.supervisor.decision', { runId: this.runId, taskId, action: 'split' });

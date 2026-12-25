@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T23:46:48.703Z",
+  "generatedAt": "2026-12-25T23:51:05.207Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7229,
-    "sourceLines": 1463681,
+    "testFiles": 7230,
+    "sourceLines": 1463742,
     "workspaceEdges": 274,
     "moduleEdges": 21052,
     "nonCommandSlashImports": 0,
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 53,
-      "testFiles": 80,
+      "testFiles": 81,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 80
+          "testFiles": 81
         }
       ]
     },
@@ -29363,6 +29363,12 @@
       },
       {
         "file": "packages/sage/tests/wrongmemory-worktree.integration.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/audit-f3405-f3407.test.ts",
         "projects": [
           "root-node"
         ]

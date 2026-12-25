@@ -154,9 +154,9 @@
       "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
-      "files": 60,
+      "files": 61,
       "typeOnly": 22,
-      "runtimeOrMixed": 40
+      "runtimeOrMixed": 41
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -12528,6 +12528,12 @@
     {
       "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/src/task-visualizer.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/audit-f3405-f3407.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

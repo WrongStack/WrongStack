@@ -379,6 +379,7 @@ export class SddParallelRun extends SddParallelRunState {
   retryAllFailed(): number {
     const failed = this.opts.tracker.getAllNodes({ status: ['failed'] });
     for (const node of failed) {
+      if (this.taskSubagents.has(node.id) || this.activeAttempts.has(node.id)) continue;
       this.cancelledTasks.delete(node.id);
       this.opts.tracker.patchMetadata(node.id, { cancelled: undefined });
     }
