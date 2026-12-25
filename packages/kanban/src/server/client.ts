@@ -42,6 +42,7 @@ import {
   type KanbanServerMethod,
   type KanbanServerOperations,
 } from './protocol.js';
+import { KanbanConnectionLostError } from './request-retry.js';
 
 const MAX_FRAME_CHARS = 8 * 1024 * 1024;
 const CONNECT_TIMEOUT_MS = 5_000;
@@ -65,6 +66,7 @@ const SPAWN_CONNECT_DEADLINE_MS = 5_000;
 const SPAWN_CONNECT_RETRY_MS = 50;
 const HEARTBEAT_MS = 10_000;
 const MAX_CACHED_CONNECTIONS = 8;
+const CLIENT_CLOSED = 'client closed';
 
 interface PendingRequest {
   resolve: (result: unknown) => void;
@@ -101,6 +103,8 @@ class KanbanServerConnection {
   private eventListeners = new Set<(ev: KanbanServerEvent) => void>();
   private disconnectListeners = new Set<() => void>();
   private destroyed = false;
+  /** This process closed the connection itself, so nothing may reopen it. */
+  private closedLocally = false;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private connectPromise: Promise<KanbanHelloFrame> | null = null;
   private authToken: string | undefined;
@@ -391,7 +395,10 @@ class KanbanServerConnection {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
     this.heartbeatTimer = null;
     this.socket = null;
-    const err = new Error(`Kanban server ${this.endpoint}: ${reason}`);
+    const message = `Kanban server ${this.endpoint}: ${reason}`;
+    const err = this.closedLocally
+      ? new Error(message)
+      : new KanbanConnectionLostError(message, true);
     this.helloReject(err);
     for (const [, pending] of this.pending) {
       clearTimeout(pending.timer);
@@ -422,9 +429,10 @@ class KanbanServerConnection {
     );
   }
 
-  close(reason = 'client closed'): void {
+  close(reason = CLIENT_CLOSED): void {
     if (this.destroyed) return;
     const socket = this.socket;
+    this.closedLocally = reason === CLIENT_CLOSED;
     this.onClose(reason);
     if (socket && !socket.destroyed) socket.destroy();
     this.buffer = '';
@@ -469,21 +477,31 @@ class KanbanServerConnection {
     );
   }
 
+  private closedBeforeSend(): Error {
+    const message = 'Connection closed';
+    return this.closedLocally ? new Error(message) : new KanbanConnectionLostError(message, false);
+  }
+
   private async requestOnce<M extends KanbanServerMethod>(
     method: M,
     params: KanbanServerOperations[M]['args'],
     opts: { timeoutMs?: number },
   ): Promise<KanbanServerOperations[M]['result']> {
-    if (this.destroyed) throw new Error('Connection closed');
+    if (this.destroyed) throw this.closedBeforeSend();
     await this.helloPromise;
-    if (this.destroyed) throw new Error('Connection closed');
+    if (this.destroyed) throw this.closedBeforeSend();
     const id = this.nextId++;
     const frame: KanbanRequest<M> = { id, method, params, authToken: this.currentAuthToken() };
     // Serialization can throw before anything is sent; do not allocate a
     // pending entry or timer until the complete frame exists.
     const encoded = JSON.stringify(frame) + '\n';
     const socket = this.socket;
-    if (this.destroyed || !socket || socket.destroyed) throw new Error('Connection closed');
+    if (this.destroyed || !socket || socket.destroyed) {
+      // The close event may still be on its way: leave the cache now, or the
+      // next attempt gets this dead connection again.
+      this.onClose('disconnected');
+      throw this.closedBeforeSend();
+    }
     const verifies =
       method === 'domainCall' &&
       VERIFYING_OPERATIONS.has((params as { operation?: unknown }).operation);

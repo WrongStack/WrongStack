@@ -91,7 +91,7 @@ describe('Kanban IPC ownership boundary', () => {
 
     expect(index).toContain("from './client-domain.js'");
     expect(index).not.toContain('KANBAN_SQLITE_FILE');
-    expect(clientDomain).toContain("connection.request('domainCall'");
+    expect(clientDomain).toContain("requestWithReconnect(connect, 'domainCall'");
     expect(clientDomain).toContain('stateful clients require IPC');
     expect(projectServer).toContain("'domainCall'");
     expect(projectServer).toContain('KANBAN_DOMAIN_OPERATIONS');

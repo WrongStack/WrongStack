@@ -6,6 +6,7 @@ import { getInstalledKanbanStorageBackend, type KanbanStorageBackend } from '../
 import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types.js';
 import { getKanbanServerConnection } from './client.js';
 import type { KanbanErrorCode, KanbanServerMethod, KanbanServerOperations } from './protocol.js';
+import { requestWithReconnect } from './request-retry.js';
 
 class RemoteKanbanStorage implements KanbanStorageBackend {
   readonly kind = 'remote' as const;
@@ -16,13 +17,16 @@ class RemoteKanbanStorage implements KanbanStorageBackend {
     method: M,
     params: KanbanServerOperations[M]['args'],
   ): Promise<KanbanServerOperations[M]['result']> {
-    const connection = await getKanbanServerConnection(this.projectRoot);
-    if (!connection) {
-      throw new Error(
-        'Kanban project server is disabled; production storage has no direct-file fallback',
-      );
-    }
-    return connection.request(method, params);
+    const connect = async () => {
+      const connection = await getKanbanServerConnection(this.projectRoot);
+      if (!connection) {
+        throw new Error(
+          'Kanban project server is disabled; production storage has no direct-file fallback',
+        );
+      }
+      return connection;
+    };
+    return requestWithReconnect(connect, method, params);
   }
 
   listBoardIds(): Promise<string[]> {

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Kanban: reading a board no longer fails when the Kanban service stops, crashes or is updated at that moment. The read is sent once more. A change that may already be stored is never sent twice.
+- Kanban: an "out of memory" or "disk I/O error" now says how much memory the Kanban service used, how long it ran and how large its database is.
 - Kanban: sessions keep their board connection when the computer wakes from sleep. The Kanban service counted the sleep as silence and dropped every client, and requests that were waiting failed with "timed out".
 - SDD: tasks that finish at the same time are merged one after the other. Only the first was accepted before; the finished work of the others was thrown away and done again by the model, or failed. If someone else commits to the branch meanwhile, only the merge and its check repeat.
 - Windows: `pnpm`, and any other `.cmd` program that looks for files next to itself, starts when it is called by name. MCP servers, hooks, language servers and the dependency audit that use it failed with "The system cannot find the path specified".

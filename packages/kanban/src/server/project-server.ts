@@ -54,6 +54,7 @@ import {
   type KanbanServerEvent,
 } from './protocol.js';
 import { SqliteKanbanStorage } from './sqlite-storage.js';
+import { describeStorageFailure } from './storage-failure.js';
 
 export { kanbanProjectServerEndpoint } from './endpoint.js';
 
@@ -450,7 +451,8 @@ function processRequest(state: ClientState, req: KanbanRequest): void {
     })
     .catch((err) => {
       try {
-        sendFrame(state.socket, { id: req.id, error: errorFromThrown(err) });
+        const described = describeStorageFailure(err, sqliteStorage?.databasePath);
+        sendFrame(state.socket, { id: req.id, error: errorFromThrown(described) });
       } catch {
         state.socket.destroy();
       }

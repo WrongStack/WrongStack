@@ -2,6 +2,7 @@ import { KANBAN_DOMAIN_OPERATIONS, type KanbanDomainOperation } from './domain-o
 import type * as DomainApi from './manager.js';
 import { getKanbanServerConnection } from './server/client.js';
 import { decodeKanbanDomainValue, encodeKanbanDomainValue } from './server/protocol.js';
+import { requestWithReconnect } from './server/request-retry.js';
 import { isInProcessTestMode } from './test-mode.js';
 import { hasInstalledKanbanCriterionJudge } from './verification/plugins/system-one.js';
 
@@ -26,12 +27,15 @@ function bindDomainOperation<K extends KanbanDomainOperation>(operation: K): Dom
       return local[operation]?.(projectRoot, ...args);
     }
 
-    const connection = await getKanbanServerConnection(projectRoot);
-    if (!connection) {
-      throw new Error('Kanban project server is disabled; stateful clients require IPC');
-    }
+    const connect = async () => {
+      const connection = await getKanbanServerConnection(projectRoot);
+      if (!connection) {
+        throw new Error('Kanban project server is disabled; stateful clients require IPC');
+      }
+      return connection;
+    };
     while (args.length > 0 && args.at(-1) === undefined) args.pop();
-    const result = await connection.request('domainCall', {
+    const result = await requestWithReconnect(connect, 'domainCall', {
       operation,
       wireArgs: encodeKanbanDomainValue(args),
       // Verification runs in the daemon, but the System One judge lives in

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T16:22:44.516Z",
+  "generatedAt": "2026-12-25T16:51:24.802Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7071,
-    "testFiles": 7201,
-    "sourceLines": 1461348,
+    "sourceFiles": 7073,
+    "testFiles": 7203,
+    "sourceLines": 1461519,
     "workspaceEdges": 274,
-    "moduleEdges": 21008,
+    "moduleEdges": 21015,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -584,8 +584,8 @@
     {
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
-      "sourceFiles": 114,
-      "testFiles": 145,
+      "sourceFiles": 116,
+      "testFiles": 147,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 145
+          "testFiles": 147
         }
       ]
     },
@@ -21322,6 +21322,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/client-reconnect-retry.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/client-request-lifecycle.test.ts",
         "projects": [
           "root-node"
@@ -21803,6 +21809,12 @@
       },
       {
         "file": "packages/kanban/tests/storage-dir-hardening.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/storage-failure.test.ts",
         "projects": [
           "root-node"
         ]

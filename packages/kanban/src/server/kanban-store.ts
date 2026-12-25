@@ -17,6 +17,7 @@ import {
   type KanbanServerMethod,
   type KanbanServerOperations,
 } from './protocol.js';
+import { requestWithReconnect } from './request-retry.js';
 
 type DomainModule = typeof DomainApi;
 type DomainArgs<K extends KanbanDomainOperation> = DomainModule[K] extends (
@@ -313,14 +314,17 @@ export class ServerKanbanStore {
     method: M,
     params: KanbanServerOperations[M]['args'],
   ): Promise<KanbanServerOperations[M]['result']> {
-    const connection = await getKanbanServerConnection(this.projectRoot);
-    if (!connection) {
-      throw new Error('Kanban server unavailable; clients require the project IPC owner');
-    }
+    const connect = async () => {
+      const connection = await getKanbanServerConnection(this.projectRoot);
+      if (!connection) {
+        throw new Error('Kanban server unavailable; clients require the project IPC owner');
+      }
+      return connection;
+    };
 
     // Once a request reaches a daemon, never replay it against the file store:
     // a lost response may still mean the mutation committed server-side.
-    return connection.request(method, params);
+    return requestWithReconnect(connect, method, params);
   }
 }
 
