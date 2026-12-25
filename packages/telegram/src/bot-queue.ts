@@ -195,6 +195,14 @@ export class TelegramBotOutbound {
     return this.#queue.stats();
   }
 
+  /** Resolves once everything accepted so far was sent, or after `maxMs`. */
+  async flush(maxMs: number): Promise<void> {
+    const deadline = Date.now() + maxMs;
+    while (!this.#stopped && this.#queue.stats().pending > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+
   async stop(): Promise<void> {
     this.#stopped = true;
     this.#stopController.abort();

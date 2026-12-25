@@ -134,7 +134,7 @@ export function makeTelegramApproveTool(opts: {
         : undefined;
       const heading = `⚠️ ${prompt}`;
       const detailsLine = details ? `\n\n${details}` : '';
-      const rawText = `${heading}${detailsLine}\n\n_Reply by tapping a button. Auto-denies in ${Math.round(timeoutMs / 1000)}s._`;
+      const rawText = `${heading}${detailsLine}\n\nReply by tapping a button. Auto-denies in ${Math.round(timeoutMs / 1000)}s.`;
       const text = truncateForTelegram(rawText, maxMessageLength);
 
       opts.log.info(`telegram_approve → chat_id=${chatId} (${prompt.length} prompt chars)`);

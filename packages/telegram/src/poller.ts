@@ -2,6 +2,7 @@ import type { Logger } from '@wrongstack/contracts/types';
 import { type TelegramApiClient, TelegramBotApiError, TelegramNetworkError } from './api-client.js';
 import type { OffsetStore } from './offset-store.js';
 import type { PollLock } from './poll-lock.js';
+import { incomingText } from './text-format.js';
 export class Poller {
   private readonly api: () => TelegramApiClient;
   private pollIntervalMs: number;
@@ -222,13 +223,14 @@ export class Poller {
           continue;
         }
         const raw = upd.message ?? upd.edited_message;
-        if (!raw?.text) continue;
+        const text = raw && incomingText(raw);
+        if (!raw || !text) continue;
         // A failing handler must not wedge the offset: Telegram redelivers
         // every update at/after the requested offset, so failing to advance
         // past a poison update would re-fetch and re-fail it on every poll,
         // permanently blocking all later updates. Log, acknowledge, continue.
         try {
-          this.onMessageUpdate(raw);
+          this.onMessageUpdate({ ...raw, text });
         } catch (err) {
           this.log.debug(
             `Telegram processMessage failed: ${err instanceof Error ? err.message : String(err)}`,

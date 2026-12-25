@@ -182,7 +182,11 @@ export class TelegramInbox {
       timestamp: msg.date * 1000,
     };
 
-    // Push to circular buffer
+    // An edit replaces the unread original, which the user corrected.
+    const original = this.buffer.findIndex(
+      (m) => m.messageId === incoming.messageId && m.chatId === incoming.chatId,
+    );
+    if (original >= 0) this.buffer.splice(original, 1);
     this.buffer.push(incoming);
     while (this.buffer.length > this.deps.bufferMax) this.buffer.shift();
 

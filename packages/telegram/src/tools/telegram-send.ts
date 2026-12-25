@@ -87,6 +87,12 @@ export function makeTelegramSendTool(opts: {
               title: res.result.chat.title,
             }
           : undefined,
+        ...(truncated === scrubbed
+          ? {}
+          : {
+              truncated: true,
+              hint: `The message had ${scrubbed.length} characters and was cut to ${truncated.length}. Send the rest in another message.`,
+            }),
       };
     },
   };

@@ -24,6 +24,18 @@ export interface TelegramApiMessage {
   chat: TelegramApiChat;
   date: number;
   text?: string | undefined;
+  /** The text below a photo, file, video or voice message. */
+  caption?: string | undefined;
+  photo?: unknown;
+  document?: { file_name?: string | undefined } | undefined;
+  voice?: unknown;
+  audio?: unknown;
+  video?: unknown;
+  video_note?: unknown;
+  sticker?: { emoji?: string | undefined } | undefined;
+  location?: { latitude: number; longitude: number } | undefined;
+  contact?: unknown;
+  poll?: unknown;
 }
 
 export interface TelegramApiCallbackQuery {

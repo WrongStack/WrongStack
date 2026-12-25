@@ -8,6 +8,8 @@
  * while this one enforces platform limits.
  */
 
+import type { TelegramApiMessage } from './api-client.js';
+
 /**
  * Maximum permitted output length. Telegram rejects messages longer than
  * 4096 characters; we clamp the requested cap at this value so a
@@ -95,6 +97,35 @@ export function truncateForTelegram(text: string, maxLen = 4000): string {
   const hardResult = `${hardSlice}…[+${text.length - hardSlice.length} chars]`;
   if (hardResult.length <= effectiveMaxLen) return hardResult;
   return `${sliceUtf16Safe(text, effectiveMaxLen - 1)}…`;
+}
+
+/**
+ * The text of an incoming message. The bot does not download attachments, so
+ * one is named instead: the agent can then say that it cannot see it, where an
+ * unanswered photo looks like a broken bot. `undefined` for service messages
+ * such as a member joining.
+ */
+export function incomingText(message: TelegramApiMessage): string | undefined {
+  if (message.text) return message.text;
+  const attachment = attachmentName(message);
+  if (!attachment) return undefined;
+  const note = `[${attachment}: not available, only text messages are read]`;
+  return message.caption ? `${note}\n${message.caption}` : note;
+}
+
+function attachmentName(message: TelegramApiMessage): string | undefined {
+  if (message.photo) return 'Photo';
+  if (message.voice) return 'Voice message';
+  if (message.video || message.video_note) return 'Video';
+  if (message.audio) return 'Audio file';
+  if (message.document) {
+    const name = message.document.file_name;
+    return name ? `File "${name}"` : 'File';
+  }
+  if (message.sticker) return `Sticker ${message.sticker.emoji ?? ''}`.trimEnd();
+  if (message.location) return 'Location';
+  if (message.contact) return 'Contact';
+  return message.poll ? 'Poll' : undefined;
 }
 
 /**

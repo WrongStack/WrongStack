@@ -141,7 +141,8 @@ telegram_send(chat_id: "123456", message: "Deploy complete. Check staging.")
 
 Permission: `confirm` | Category: `Telegram`
 
-Message text supports Telegram HTML: `<b>bold</b>`, `<i>italic</i>`, `<code>mono</code>`, `<a href="...">links</a>`, `<pre>code blocks</pre>`.
+The text is sent as written; markup such as `<b>` is not interpreted. A message longer than
+`maxMessageLength` is cut, and the result says so (`truncated: true`).
 
 ## Slash commands (TUI)
 
@@ -174,7 +175,9 @@ Message text supports Telegram HTML: `<b>bold</b>`, `<i>italic</i>`, `<code>mono
 ```
 
 1. Bot polls Telegram every N seconds via `getUpdates`
-2. Incoming messages go into a circular buffer (50 max)
+2. Incoming messages go into a circular buffer (50 max). An edit replaces the unread original.
+   Photos, files and voice messages are not downloaded: the agent gets a note that names the
+   attachment, and its caption
 3. A system prompt contributor exposes only the bounded unread count
 4. Agent explicitly reads content with `telegram_read`, then responds with `telegram_send`
 5. Custom event `telegram:message_received` fires for TUI panels / other plugins
@@ -184,8 +187,8 @@ Message text supports Telegram HTML: `<b>bold</b>`, `<i>italic</i>`, `<code>mono
 | Event | Payload | When |
 |---|---|---|
 | `telegram:message_received` | `TelegramIncomingMessage` | Incoming message passes allowlist |
-| `session.ended` | session summary → Telegram | If `notifyOnSessionEnd: true` |
-| `tool.executed` | tool result → Telegram | If duration > `longToolThresholdMs` |
+| `session.ended` | session summary → Telegram | If `notifyOnSessionEnd: true`; closing waits up to 5 s for it |
+| `tool.executed` | tool result → Telegram | If duration > `longToolThresholdMs`; not for `telegram_approve` |
 
 ## License
 

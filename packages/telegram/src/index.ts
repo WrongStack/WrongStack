@@ -38,6 +38,9 @@ interface RuntimeState {
   cleanups: Array<() => void>;
 }
 
+/** How long closing a session waits for its Telegram notification. */
+const SESSION_END_FLUSH_MS = 5_000;
+
 let teardownState: RuntimeState | null = null;
 
 function runCleanups(cleanups: Array<() => void>, log: Logger): void {
@@ -329,7 +332,7 @@ const plugin: Plugin = {
             cacheRead: event.usage.cacheRead,
             cacheWrite: event.usage.cacheWrite,
           };
-          notifyChannel
+          const delivery = notifyChannel
             .deliver({
               title: 'Session ended',
               body: formatSessionEnded(payload),
@@ -343,6 +346,8 @@ const plugin: Plugin = {
             .catch((err: unknown) => {
               log.debug(`session.ended notification delivery threw: ${(err as Error).message}`);
             });
+          // The process is closing: without this the queue stops before the send.
+          event.waitUntil?.(delivery.then(() => outbound.flush(SESSION_END_FLUSH_MS)));
         }),
       );
 
@@ -351,6 +356,8 @@ const plugin: Plugin = {
           if (!runtimeCfg.notifyChatId || !notifyChannel || runtimeCfg.longToolThresholdMs <= 0)
             return;
           if (event.durationMs < runtimeCfg.longToolThresholdMs) return;
+          // Its duration is how long the user took to press the button.
+          if (event.name === approveTool.name) return;
           const payload: ToolExecutedLike = {
             name: event.name,
             ok: event.ok,

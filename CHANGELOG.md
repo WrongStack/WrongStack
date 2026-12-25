@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Telegram: the "Session ended" notification arrives when you close WrongStack. The connection was closed before it was sent.
+- Telegram: a photo, file or voice message no longer disappears without a word. The agent gets its caption and a note that it cannot open the attachment.
+- Telegram: when a message is cut because it is too long, the agent is told and can send the rest. Editing an unread message replaces it. An approval you give in Telegram is no longer reported back as a long tool.
 - WebUI: a message written while a run is going, or added to the queue, is no longer lost when the connection was dead. It is sent again once, or goes back to the input. A message that goes back keeps its images.
 - VibeUI notices a connection that went silent, for example after sleep, and reconnects. Before, it could stay on the dead connection for minutes.
 - VibeUI no longer sends the next queued message into a run that is still going after a reconnect, where it was refused and lost. A refused message goes back to the input.
