@@ -21,7 +21,7 @@ const HOSTED = 'https://github.com/acme/app.git';
 const URL = 'https://github.com/acme/app/pull/7';
 afterEach(() => vi.unstubAllEnvs());
 
-async function finishedGoal(title = 'Add a feature') {
+async function finishedGoal(title = 'Add a feature', phases = ['Build it for @someone']) {
   const fixture = await goalGitFixture();
   onTestFinished(() => fixture.dispose());
   const { projectRoot, git } = fixture;
@@ -32,18 +32,16 @@ async function finishedGoal(title = 'Add a feature') {
   await git('push', '-q', 'origin', 'main');
   const graph = await new PhaseGraphBuilder({
     title,
-    phases: [
-      {
-        name: 'Build it for @someone',
-        description: '',
-        priority: 'high',
-        estimateHours: 1,
-        parallelizable: false,
-        taskTemplates: [
-          { title: 'T', description: '', type: 'feature', priority: 'high', estimateHours: 1 },
-        ],
-      },
-    ],
+    phases: phases.map((name) => ({
+      name,
+      description: '',
+      priority: 'high' as const,
+      estimateHours: 1,
+      parallelizable: false,
+      taskTemplates: [
+        { title: 'T', description: '', type: 'feature', priority: 'high', estimateHours: 1 },
+      ],
+    })),
   }).build();
   const dir = await prepareGoalWorkspace(projectRoot, graph);
   await releaseGoalWorkspaceHold(graph.id);
@@ -184,6 +182,19 @@ it('refuses what the person did not see, or what would publish other work', asyn
   expect(goal.created()).toEqual([]);
 }, 120_000);
 
+it('keeps names of a model from redrawing or flooding what a person agrees to', async () => {
+  const phases = [
+    'A\u001b[2J\u001b[1;1Hfake\nremote\u202e',
+    ...Array.from({ length: 30 }, (_, i) => `P${i}`),
+  ];
+  const goal = await finishedGoal('Title\u001b]0;x\u0007 ok', phases);
+  const plan = await goal.preview();
+  expect(plan.title).toBe('Title ok');
+  expect(plan.body).toContain('- `Afake remote`\n');
+  expect(plan.body).toContain('- and 11 more\n');
+  expect(plan.body.split('\n').length).toBeLessThan(30);
+}, 120_000);
+
 it('can be repeated when the pull request fails after the push', async () => {
   const goal = await finishedGoal();
   goal.answer({ code: 1, out: 'GraphQL: something broke' });
@@ -243,7 +254,9 @@ it('gives the login only to a gh outside the project, and never shows it', async
   expect(plan.blockers.join()).toContain('gh auth login --hostname github.com');
   expect(plan.blockers.join()).toContain('bad login ***');
   expect(JSON.stringify(plan)).not.toContain('token-of-the-user');
-  expect((await outsideLog()).replaceAll('"', '')).toBe('auth status --hostname github.com');
+  expect((await outsideLog()).replaceAll('"', '')).toBe(
+    'auth status --hostname github.com --active',
+  );
   expect(await plantedLog()).toBe('');
 }, 120_000);
 

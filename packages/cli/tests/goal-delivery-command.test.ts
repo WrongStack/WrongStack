@@ -60,6 +60,18 @@ it('shows the change in the question and merges only after a yes, which is not t
   expect(goal.merge.mock.calls[0]?.[0]).toMatchObject({ review, allowUnchecked: false });
 });
 
+it('shows no control characters of a commit or file name in the question', async () => {
+  goal.review.mockResolvedValue({
+    ...review,
+    commits: ['abc \u001b[2Jwork'],
+    files: [{ path: 'x\n  fake → main\u202e.ts', insertions: 2, deletions: 1 }],
+  });
+  await run('merge');
+  const question = confirm.mock.calls.at(-1)?.[0] ?? '';
+  expect(question).toContain('    abc work\n');
+  expect(question).toContain('    x fake → main.ts (+2 -1)\n');
+});
+
 it('takes no flag for an answer, and none without a terminal', async () => {
   confirm.mockResolvedValue(false);
   for (const word of ['--yes', '-y', 'yes']) await run('merge', word);

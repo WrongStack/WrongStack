@@ -9,7 +9,12 @@ import { constants } from 'node:fs';
 import { access, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { buildChildEnv, buildWin32CmdShimInvocation, toErrorMessage } from '@wrongstack/core/utils';
+import {
+  buildChildEnv,
+  buildWin32CmdShimInvocation,
+  sanitizeTerminalText,
+  toErrorMessage,
+} from '@wrongstack/core/utils';
 import { openProjectGit, type ProjectGit, reviewGoalDelivery } from './goal-delivery.js';
 import { claimedGoalGraph } from './goal-run-lifecycle.js';
 import type { PhaseStore } from './phase-store.js';
@@ -48,6 +53,7 @@ type GhRunner = (args: string[]) => Promise<{ code: number; out: string; missing
 const NETWORK_MS = 60_000;
 /** A pre-push hook may run the project's tests. */
 const PUSH_MS = 15 * 60_000;
+const MAX_PHASES = 20;
 const QUIET = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
 const PULL_URL_RE = /https?:\/\/[^\s/]+\/[^\s/]+\/[^\s/]+\/pull\/\d+/;
 
@@ -193,11 +199,14 @@ async function remoteBlockers(
 }
 
 function describe(graph: PhaseGraph, unchecked: boolean): { title: string; body: string } {
-  const line = (text: string) => text.replace(/\s+/g, ' ').trim();
+  // The names come from a model: nothing in them may redraw or hide what is agreed to.
+  const line = (text: string) => sanitizeTerminalText(text).replace(/\s+/g, ' ').trim();
   // In code marks, so that a name cannot mention people or close issues.
-  const phases = [...graph.phases.values()].map(
-    (phase) => `- \`${line(phase.name).replaceAll('`', "'")}\``,
-  );
+  const names = [...graph.phases.values()].map((phase) => phase.name);
+  const phases = names
+    .slice(0, MAX_PHASES)
+    .map((name) => `- \`${line(name).replaceAll('`', "'").slice(0, 100)}\``);
+  if (names.length > MAX_PHASES) phases.push(`- and ${names.length - MAX_PHASES} more`);
   const tests = graph.finalVerification?.tests;
   const check = unchecked
     ? 'The final check did not cover this result.'
@@ -239,7 +248,10 @@ export async function previewGoalPullRequest(
   if ('problem' in target) return { ...plan, blockers: [target.problem ?? ''] };
   Object.assign(plan, target);
   const host = target.repository.split('/')[0] ?? '';
-  const login = await gh(['auth', 'status', '--hostname', host]);
+  const status = ['auth', 'status', '--hostname', host];
+  // A second account with a bad login fails the plain form; an old gh lacks the flag.
+  let login = await gh([...status, '--active']);
+  if (login.code !== 0 && login.out.includes('unknown flag')) login = await gh(status);
   if (login.missing) return { ...plan, blockers: ['The GitHub CLI "gh" is not installed.'] };
   if (login.code !== 0)
     return {

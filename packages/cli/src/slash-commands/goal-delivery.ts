@@ -1,3 +1,4 @@
+import { sanitizeTerminalText, toErrorMessage } from '@wrongstack/core/utils';
 import {
   type GoalDeliveryReview,
   type GoalPullRequestPlan,
@@ -8,7 +9,6 @@ import {
   previewGoalPullRequest,
   reviewGoalDelivery,
 } from '@wrongstack/goal';
-import { toErrorMessage } from '@wrongstack/core/utils';
 
 export const DELIVERY_COMMANDS: ReadonlySet<string> = new Set(['review', 'merge', 'pr']);
 
@@ -19,15 +19,18 @@ export const DELIVERY_COMMANDS: ReadonlySet<string> = new Set(['review', 'merge'
  */
 type Confirm = (question: string, defaultYes?: boolean) => Promise<boolean | null>;
 
+/** Names from a model or a commit must not redraw the question around them. */
+const plain = (text: string) => sanitizeTerminalText(text).replace(/\s+/g, ' ');
+
 function formatReview(review: GoalDeliveryReview, commits: number, files: number): string {
   const sum = (key: 'insertions' | 'deletions') =>
     review.files.reduce((total, file) => total + file[key], 0);
   const list = (rows: string[], max: number) => [
-    ...rows.slice(0, max).map((row) => `    ${row}`),
+    ...rows.slice(0, max).map((row) => `    ${plain(row)}`),
     ...(rows.length > max ? [`    … and ${rows.length - max} more`] : []),
   ];
   return [
-    `${review.title} [${review.goalId}]`,
+    `${plain(review.title)} [${review.goalId}]`,
     `  ${review.branch} → ${review.base}`,
     `  Commits: ${review.commits.length}`,
     ...list(review.commits, commits),
