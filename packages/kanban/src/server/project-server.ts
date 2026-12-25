@@ -54,7 +54,7 @@ import {
   type KanbanServerEvent,
 } from './protocol.js';
 import { SqliteKanbanStorage } from './sqlite-storage.js';
-import { describeStorageFailure } from './storage-failure.js';
+import { daemonMemory, describeStorageFailure } from './storage-failure.js';
 
 export { kanbanProjectServerEndpoint } from './endpoint.js';
 
@@ -329,6 +329,7 @@ defineMethod('ping', async () => ({
   ...serverInfo!,
   clients: clients.size,
   pendingRequests: sumActive(),
+  ...daemonMemory(),
 }));
 
 defineMethod('shutdown', async () => {

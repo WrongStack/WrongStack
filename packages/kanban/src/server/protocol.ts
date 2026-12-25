@@ -181,6 +181,9 @@ export interface KanbanProjectServerInfo {
 export interface KanbanProjectServerStatus extends KanbanProjectServerInfo {
   clients: number;
   pendingRequests: number;
+  /** Memory of the daemon in bytes; absent on daemons before 1.8.25. */
+  rss?: number | undefined;
+  heapUsed?: number | undefined;
 }
 
 /**

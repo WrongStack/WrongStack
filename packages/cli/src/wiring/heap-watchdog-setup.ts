@@ -1,4 +1,5 @@
 import { startSharedHeapWatchdog } from '@wrongstack/core/utils';
+import { kanbanDaemonMemoryStats } from '@wrongstack/kanban';
 
 interface SetupCliHeapWatchdogOptions {
   flags: Record<string, unknown>;
@@ -104,6 +105,7 @@ export function setupCliHeapWatchdog({
         kanbanSyncPendingRemoteBoards: kanbanSync?.pendingRemoteBoards ?? 0,
         kanbanSyncPublishRuns: kanbanSync?.localPublishRuns ?? 0,
         kanbanSyncCoalescedRefreshes: kanbanSync?.coalescedLocalRefreshes ?? 0,
+        ...kanbanDaemonMemoryStats(),
       };
     },
   });

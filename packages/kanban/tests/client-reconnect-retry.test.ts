@@ -10,6 +10,7 @@ import {
   encodeKanbanDomainValue,
   KANBAN_PROJECT_SERVER_PROTOCOL_VERSION,
 } from '../src/server/protocol.js';
+import { readKanbanWorkflowState, writeKanbanWorkflowState } from '../src/workflow-state.js';
 
 let root: string;
 let server: net.Server;
@@ -38,8 +39,12 @@ beforeEach(async () => {
       return;
     }
     socket.on('data', (chunk) => {
-      const request = JSON.parse(String(chunk)) as { id: number; params: { operation: string } };
-      received.push(request.params.operation);
+      const request = JSON.parse(String(chunk)) as {
+        id: number;
+        method: string;
+        params: { operation?: string };
+      };
+      received.push(request.params.operation ?? request.method);
       if (diesOn-- > 0) {
         socket.destroy();
         return;
@@ -88,6 +93,17 @@ it('never repeats a change that may have reached the daemon', async () => {
     'Kanban server',
   );
   expect(received).toEqual(['createBoard']);
+});
+
+it('repeats a workflow read, but not a workflow write', async () => {
+  diesOn = 1;
+  await readKanbanWorkflowState(root, 'flow');
+  expect(received).toEqual(['workflowReadState', 'workflowReadState']);
+
+  received = [];
+  diesOn = 1;
+  await expect(writeKanbanWorkflowState(root, 'flow', {})).rejects.toThrow('Kanban server');
+  expect(received).toEqual(['workflowWriteState']);
 });
 
 it('sends a change again when the connection was gone before it was sent', async () => {

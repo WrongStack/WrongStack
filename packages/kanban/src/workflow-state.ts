@@ -1,12 +1,14 @@
 import { getKanbanServerConnection } from './server/client.js';
 import type { KanbanWorkflowState } from './server/protocol.js';
+import { requestWithReconnect } from './server/request-retry.js';
 
 export async function readKanbanWorkflowState(
   projectRoot: string,
   workflowId: string,
 ): Promise<KanbanWorkflowState | null> {
-  const connection = await requireConnection(projectRoot);
-  return connection.request('workflowReadState', { workflowId });
+  return requestWithReconnect(() => requireConnection(projectRoot), 'workflowReadState', {
+    workflowId,
+  });
 }
 
 export async function writeKanbanWorkflowState(
@@ -28,8 +30,7 @@ export async function listKanbanWorkflowStates(
   prefix: string,
   limit?: number,
 ): Promise<KanbanWorkflowState[]> {
-  const connection = await requireConnection(projectRoot);
-  return connection.request('workflowListStates', {
+  return requestWithReconnect(() => requireConnection(projectRoot), 'workflowListStates', {
     prefix,
     ...(limit === undefined ? {} : { limit }),
   });

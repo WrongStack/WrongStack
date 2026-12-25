@@ -1,3 +1,4 @@
+export { normalizeBoard } from './board-normalize.js';
 export * from './boundary.js';
 // Explicit exports override the stateful names from manager.js for package
 // consumers. The project server imports manager.js directly and is therefore
@@ -103,11 +104,10 @@ export {
   getKanbanServerConnection,
   isKanbanServerAvailable,
   KANBAN_PROJECT_SERVER_PROTOCOL_VERSION,
+  kanbanDaemonMemoryStats,
 } from './server/client.js';
 export { kanbanProjectServerEndpoint } from './server/endpoint.js';
 export * from './server/kanban-store.js';
-export { SqliteKanbanStorage } from './server/sqlite-storage.js';
-export { normalizeBoard } from './board-normalize.js';
 export {
   type BridgeOptions,
   bridgeKanbanSupervisor,
@@ -129,6 +129,7 @@ export type {
 // Daemon inventory surfaces need the metadata filename to read the owner's
 // pid without importing the daemon entry, which would start one.
 export { KANBAN_PROJECT_SERVER_METADATA_FILE } from './server/protocol.js';
+export { SqliteKanbanStorage } from './server/sqlite-storage.js';
 export {
   appendKanbanEvent,
   deleteBoard,

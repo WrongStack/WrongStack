@@ -3,6 +3,16 @@ import * as os from 'node:os';
 
 const mb = (bytes: number): string => `${Math.round(bytes / 1_048_576)} MB`;
 
+/** For the ping answer. A ping must not fail because memory could not be read. */
+export function daemonMemory(): { rss?: number; heapUsed?: number } {
+  try {
+    const { rss, heapUsed } = process.memoryUsage();
+    return { rss, heapUsed };
+  } catch {
+    return {};
+  }
+}
+
 function fileSize(file: string): string {
   try {
     return mb(fs.statSync(file).size);

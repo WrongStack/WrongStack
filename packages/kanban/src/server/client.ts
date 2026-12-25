@@ -37,6 +37,7 @@ import {
   KANBAN_PROJECT_SERVER_PROTOCOL_VERSION,
   type KanbanCriterionJudgeFrame,
   type KanbanHelloFrame,
+  type KanbanProjectServerStatus,
   type KanbanRequest,
   type KanbanServerEvent,
   type KanbanServerMethod,
@@ -108,6 +109,8 @@ class KanbanServerConnection {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private connectPromise: Promise<KanbanHelloFrame> | null = null;
   private authToken: string | undefined;
+  /** From the latest heartbeat. */
+  daemonStatus: KanbanProjectServerStatus | undefined;
 
   constructor(
     public readonly projectRoot: string,
@@ -569,9 +572,14 @@ class KanbanServerConnection {
   private startHeartbeat(): void {
     if (this.heartbeatTimer) return;
     this.heartbeatTimer = setInterval(() => {
-      void this.request('ping', {}).catch(() => {
-        this.socket?.destroy();
-      });
+      void this.request('ping', {}).then(
+        (status) => {
+          this.daemonStatus = status;
+        },
+        () => {
+          this.socket?.destroy();
+        },
+      );
     }, HEARTBEAT_MS);
     this.heartbeatTimer.unref?.();
   }
@@ -614,6 +622,25 @@ export async function getKanbanServerConnection(
     trimConnectionCache(conn);
     return conn;
   }
+}
+
+/**
+ * Memory of the largest connected Kanban daemon, for the host's memory log.
+ * Uses the heartbeats that run anyway: it never connects or starts a daemon.
+ */
+export function kanbanDaemonMemoryStats(): Record<string, number> {
+  let largest: { pid: number; rss: number; heapUsed: number } | undefined;
+  for (const { daemonStatus } of connections.values()) {
+    const { pid, rss, heapUsed } = daemonStatus ?? {};
+    if (pid === undefined || rss === undefined || heapUsed === undefined) continue;
+    if (!largest || rss > largest.rss) largest = { pid, rss, heapUsed };
+  }
+  if (!largest) return {};
+  return {
+    kanbanDaemonPid: largest.pid,
+    kanbanDaemonRss: largest.rss,
+    kanbanDaemonHeapUsed: largest.heapUsed,
+  };
 }
 
 /** Disconnect this process from every Kanban server without stopping daemons. */

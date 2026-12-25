@@ -19,6 +19,8 @@ const READ_METHODS: ReadonlySet<KanbanServerMethod> = new Set<KanbanServerMethod
   'storageReadEvents',
   'storageReadBoardHistory',
   'storageReadMetadata',
+  'workflowReadState',
+  'workflowListStates',
 ]);
 
 /** Operations that change nothing. Add one only after reading what it calls. */

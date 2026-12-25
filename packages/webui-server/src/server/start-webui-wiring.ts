@@ -1,5 +1,6 @@
 import { DefaultConfigLoader } from '@wrongstack/core/storage';
 import { startSharedHeapWatchdog } from '@wrongstack/core/utils';
+import { kanbanDaemonMemoryStats } from '@wrongstack/kanban';
 import { fleetSpawnCallbacks } from '@wrongstack/runtime/commands';
 import type { WebSocket } from 'ws';
 import type { createAgentServices } from './backend-services.js';
@@ -177,6 +178,7 @@ export function wireStandaloneWebuiRuntime(
       webClients: clients.size,
       pendingConfirms: pendingConfirms.size,
       runActive: runLockControl.hasAny(),
+      ...kanbanDaemonMemoryStats(),
     }),
   });
 
