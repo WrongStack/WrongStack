@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   asString,
+  durationBucket,
   durationMs,
   eventDay,
   normalizeKey,
@@ -179,6 +180,16 @@ function ingestProvider(stmt: StatementCache, event: ChronicleEvent): void {
       modelId,
     );
   const duration = durationMs(event);
+  if (
+    duration > 0 &&
+    (event.eventType === 'provider.attempt.completed' ||
+      event.eventType === 'provider.attempt.failed')
+  ) {
+    stmt(
+      `INSERT INTO provider_duration_daily (day, bucket, count) VALUES (?, ?, 1)
+       ON CONFLICT (day, bucket) DO UPDATE SET count = count + 1`,
+    ).run(day, durationBucket(duration));
+  }
   switch (event.eventType) {
     case 'provider.attempt.started':
       update('attempts = attempts + 1');

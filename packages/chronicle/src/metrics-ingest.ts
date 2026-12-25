@@ -207,6 +207,7 @@ export class ChronicleMetricsIngester {
   ): void {
     this.db.exec(
       'DELETE FROM ingest_state; DELETE FROM provider_daily; DELETE FROM task_outcomes;' +
+        ' DELETE FROM provider_duration_daily;' +
         ' DELETE FROM file_lineage; DELETE FROM token_cost; DELETE FROM daily_counters;' +
         ' DELETE FROM family_daily; DELETE FROM agent_daily; DELETE FROM logical_request_daily;' +
         ' DELETE FROM file_seen_daily; DELETE FROM tool_daily;',

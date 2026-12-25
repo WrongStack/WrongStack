@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Gives every worker its own ~/.wrongstack, so tests never write to the real one.
+    setupFiles: ['../../vitest.setup.ts'],
     include: ['src/**/__tests__/**/*.test.ts'],
     environment: 'node',
     globals: true,

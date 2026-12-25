@@ -13,6 +13,7 @@ import * as path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { ChronicleMetricsIngester } from './metrics-ingest.js';
 import {
+  bucketDurationMs,
   type ChronicleFileLineageRow,
   type ChronicleMetricsRefreshResult,
   type ChronicleMetricsSummary,
@@ -327,6 +328,23 @@ export class ChronicleMetricsStore {
     };
   }
 
+  /** Falls back to the longest attempt for days that were ingested without buckets. */
+  private providerDurationP95(range: { where: string; params: string[] }, longest: number): number {
+    const buckets = this.db
+      .prepare(
+        `SELECT bucket, SUM(count) n FROM provider_duration_daily${range.where}
+         GROUP BY bucket ORDER BY bucket`,
+      )
+      .all(...range.params) as Array<{ bucket: number; n: number }>;
+    const rank = Math.ceil(buckets.reduce((sum, row) => sum + Number(row.n), 0) * 0.95);
+    let seen = 0;
+    for (const row of buckets) {
+      seen += Number(row.n);
+      if (seen >= rank) return Math.min(longest, bucketDurationMs(Number(row.bucket)));
+    }
+    return longest;
+  }
+
   /**
    * A `ChronicleSummary` for the default/unfiltered dashboard view — only
    * `from`/`to` (day-precision) narrow it.
@@ -438,7 +456,7 @@ export class ChronicleMetricsStore {
         Number(provider.durationCount) > 0
           ? Number(provider.durationTotal) / Number(provider.durationCount)
           : 0,
-      providerP95DurationMs: Number(provider.durationMax),
+      providerP95DurationMs: this.providerDurationP95(providerRange, Number(provider.durationMax)),
       toolCalls: Number(counters.toolCalls),
       completedTools: Number(counters.completedTools),
       failedTools: Number(counters.failedTools),

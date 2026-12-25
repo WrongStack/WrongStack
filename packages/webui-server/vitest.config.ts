@@ -8,6 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   test: {
+    // Gives every worker its own ~/.wrongstack, so tests never write to the real one.
+    setupFiles: ['../../vitest.setup.ts'],
     maxWorkers: getVitestMaxWorkers(),
     globals: false,
     environment: 'node',

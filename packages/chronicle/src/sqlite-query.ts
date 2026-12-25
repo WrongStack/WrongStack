@@ -187,10 +187,6 @@ export class ChronicleSqliteQueryEngine {
     const cursor = decodeCursor(query.cursor);
     const pushed = pushDown(query);
 
-    const direction = order === 'asc' ? 'ASC' : 'DESC';
-    const sql =
-      `SELECT payload FROM events WHERE ${pushed.clause}` +
-      ` ORDER BY day ${direction}, sequence ${direction} LIMIT ? OFFSET ?`;
     const pageOrder = (left: ChronicleEvent, right: ChronicleEvent) =>
       compareEvents(left, right) * (order === 'asc' ? 1 : -1);
 
@@ -200,45 +196,42 @@ export class ChronicleSqliteQueryEngine {
     let remaining = 0;
     let scannedEvents = 0;
     let invalidLines = 0;
-    let offset = 0;
 
     // Every matching event feeds the summary and `total`, which are defined
     // over the whole result set on every page (see `ChronicleSummary`). The page
     // is the top `limit` in `compareEvents` order — the JSONL engine's rule —
-    // not the first rows in storage order. Candidates are streamed in batches
-    // so a wide query does not materialise the table.
-    for (;;) {
-      const rows = this.db.prepare(sql).all(...pushed.params, this.batchSize, offset) as Array<{
-        payload: StoredChroniclePayload;
-      }>;
-      if (rows.length === 0) break;
-      offset += rows.length;
-
-      for (const row of rows) {
-        let event: ChronicleEvent;
-        try {
-          event = JSON.parse(decodeChroniclePayload(row.payload)) as ChronicleEvent;
-          if (!isChronicleEvent(event)) {
-            invalidLines++;
-            continue;
-          }
-        } catch {
-          invalidLines++;
-          continue;
-        }
-        scannedEvents++;
-        if (!matches(event, query)) continue;
-        total++;
-        updateSummary(summary, event);
-        if (cursor && compareEventToKey(event, cursor) * (order === 'asc' ? 1 : -1) <= 0) continue;
-        remaining++;
-        const index = findInsertionIndex(page, event, pageOrder);
-        if (index < limit) {
-          page.splice(index, 0, event);
-          if (page.length > limit) page.pop();
-        }
+    // not the first rows in storage order. So one unordered pass is enough, and rows are
+    // streamed so a wide query does not materialise the table. (Paging it with
+    // ORDER BY and OFFSET sorted every matching payload again for each batch: 17 s for a
+    // day of 40k events, against 1 s.)
+    const rows = this.db
+      .prepare(`SELECT payload FROM events WHERE ${pushed.clause}`)
+      .iterate(...pushed.params) as Iterable<unknown> as Iterable<{
+      payload: StoredChroniclePayload;
+    }>;
+    for (const row of rows) {
+      let event: ChronicleEvent;
+      try {
+        event = JSON.parse(decodeChroniclePayload(row.payload)) as ChronicleEvent;
+      } catch {
+        invalidLines++;
+        continue;
       }
-      if (rows.length < this.batchSize) break;
+      if (!isChronicleEvent(event)) {
+        invalidLines++;
+        continue;
+      }
+      scannedEvents++;
+      if (!matches(event, query)) continue;
+      total++;
+      updateSummary(summary, event);
+      if (cursor && compareEventToKey(event, cursor) * (order === 'asc' ? 1 : -1) <= 0) continue;
+      remaining++;
+      const index = findInsertionIndex(page, event, pageOrder);
+      if (index < limit) {
+        page.splice(index, 0, event);
+        if (page.length > limit) page.pop();
+      }
     }
 
     this.diagnostics.invalidLines = invalidLines;

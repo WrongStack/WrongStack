@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Chronicle shows the real 95th percentile of model call times. Without a filter it showed the longest call, up to eight times as much.
+- A filtered Chronicle view opens much faster: a day of 40,000 events took 17 seconds, now about one.
 - VibeUI shows an approval or question that is still open again after a reconnect. It disappeared, and the run waited for an answer nobody could give.
 - WebUI notices a connection that died without closing, for example after sleep, and reconnects within about 80 seconds. Messages sent into it were lost.
 - WebUI keeps trying to reconnect after a long outage, and does so at once when the computer is online again or the tab is opened. It gave up after ten attempts.

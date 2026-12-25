@@ -3,7 +3,12 @@ import { getVitestMaxWorkers } from '../../vitest.workers.ts';
 
 export default defineConfig({
   test: {
+    // Gives every worker its own ~/.wrongstack, so tests never write to the real one.
+    setupFiles: ['../../vitest.setup.ts'],
     maxWorkers: getVitestMaxWorkers(),
+    // As in the root config: the 5 s default fails restart and lock tests on a busy machine.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     include: ['tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',

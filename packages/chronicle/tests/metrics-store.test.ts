@@ -34,6 +34,37 @@ function input(
 }
 
 describe.skipIf(!isChronicleMetricsAvailable())('ChronicleMetricsStore', { retry: 1 }, () => {
+  it('gives the 95th percentile of provider durations, not the longest one', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, '2026-07-24.events.jsonl') });
+    const runtime = { providerId: 'openai', modelId: 'model-a' };
+    const seconds = [...Array.from({ length: 98 }, (_, index) => index + 1), 500, 600];
+    await Promise.all(
+      seconds.map((value) =>
+        journal.append(
+          input({
+            eventType: 'provider.attempt.completed',
+            runtime,
+            outcome: 'success',
+            durationNs: `${value}000000000`,
+          }),
+        ),
+      ),
+    );
+    const store = ChronicleMetricsStore.open(dir);
+    try {
+      await store.refresh();
+      const p95 = store.defaultSummary().providerP95DurationMs;
+      expect(p95).toBeGreaterThan(94_000);
+      expect(p95).toBeLessThan(96_000);
+      const otherDay = store.defaultSummary({ from: '2026-07-25' });
+      expect(otherDay.providerP95DurationMs).toBe(0);
+    } finally {
+      store.close();
+    }
+  });
+
   it('ingests provider, task, file, and cost aggregates incrementally and idempotently', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
     dirs.push(dir);

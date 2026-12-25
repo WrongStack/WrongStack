@@ -73,6 +73,8 @@ export default defineConfig({
         ssr: sharedSsr,
         test: {
           name: 'server-node',
+          // Gives every worker its own ~/.wrongstack, so tests never write to the real one.
+          setupFiles: ['../../vitest.setup.ts'],
           environment: 'node',
           include: ['tests/server/**/*.test.{ts,tsx}'],
           globals: true,
@@ -90,7 +92,7 @@ export default defineConfig({
           environment: 'jsdom',
           // Await the lazily loaded activity/settings i18n namespaces for every
           // suite that loaded the real i18n (see the file for why).
-          setupFiles: ['tests/setup/i18n-deferred.ts'],
+          setupFiles: ['../../vitest.setup.ts', 'tests/setup/i18n-deferred.ts'],
           include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
           // Keep the two projects disjoint: server suites belong to node.
           exclude: ['tests/server/**', 'tests/pure/**', '**/node_modules/**', '**/dist/**'],

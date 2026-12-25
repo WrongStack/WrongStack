@@ -123,6 +123,7 @@ const ROW_LEVEL_TABLES: ReadonlyArray<{ table: string; dayColumn: string }> = [
 const ALL_TABLES = [
   'ingest_state',
   'provider_daily',
+  'provider_duration_daily',
   'task_outcomes',
   'file_lineage',
   'token_cost',
@@ -192,6 +193,26 @@ function newestRowDay(db: DatabaseSync): string | undefined {
   return newest;
 }
 
+const DURATION_BUCKET_BASE = 1.02;
+
+/**
+ * Bucket of a provider attempt's duration. A percentile cannot be summed from
+ * daily totals, so each day counts its attempts per bucket, each 2 % wider
+ * than the one before: the percentile read back is within 1 % of the real one.
+ *
+ * `provider_duration_daily` came without a schema bump, because a bump drops
+ * the daily totals of days the journal no longer holds. Days ingested before
+ * it have totals and no buckets.
+ */
+export function durationBucket(ms: number): number {
+  return Math.max(0, Math.ceil(Math.log(ms) / Math.log(DURATION_BUCKET_BASE)));
+}
+
+/** The middle of a bucket, in milliseconds. */
+export function bucketDurationMs(bucket: number): number {
+  return DURATION_BUCKET_BASE ** (bucket - 0.5);
+}
+
 export function ensureMetricsSchema(db: DatabaseSync): void {
   const version = (db.prepare('PRAGMA user_version').get() as { user_version: number })
     .user_version;
@@ -232,6 +253,12 @@ export function ensureMetricsSchema(db: DatabaseSync): void {
       duration_ms_max REAL NOT NULL DEFAULT 0,
       duration_count INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (day, provider_id, model_id)
+    );
+    CREATE TABLE IF NOT EXISTS provider_duration_daily (
+      day TEXT NOT NULL,
+      bucket INTEGER NOT NULL,
+      count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (day, bucket)
     );
     CREATE TABLE IF NOT EXISTS task_outcomes (
       task_id TEXT PRIMARY KEY,
