@@ -335,7 +335,9 @@ export class PhaseStore {
         await this.restoreLegacy(legacy);
         await this.removeMigratedLegacyFile(legacyDir, legacyPath);
       } catch {
-        return null;
+        // Another concurrent load()/listGoals() may have migrated this legacy
+        // graph first; re-read the canonical path before reporting missing.
+        return await this.loadFromPath(filePath);
       }
       return legacy;
     }
@@ -440,20 +442,28 @@ export class PhaseStore {
       const entries = await fsp.readdir(legacyDir, { withFileTypes: true }).catch(() => []);
       for (const entry of entries) {
         if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
-        const legacyPath = path.join(legacyDir, entry.name);
-        const currentPath = this.getFilePath(path.basename(entry.name, '.json'));
-        // F5: the legacy copy is the recovery source for an unparseable current
-        // file — load() heals from it. Mere existence is not usability: deleting
-        // the legacy copy while the current one is corrupt destroys the only
-        // valid graph. Treat the legacy as redundant only once current LOADS.
-        if (await this.loadFromPath(currentPath)) {
+        try {
+          const legacyPath = path.join(legacyDir, entry.name);
+          const currentPath = this.getFilePath(path.basename(entry.name, '.json'));
+          // F5: the legacy copy is the recovery source for an unparseable current
+          // file — load() heals from it. Mere existence is not usability: deleting
+          // the legacy copy while the current one is corrupt destroys the only
+          // valid graph. Treat the legacy as redundant only once current LOADS.
+          if (await this.loadFromPath(currentPath)) {
+            await this.removeMigratedLegacyFile(legacyDir, legacyPath);
+            continue;
+          }
+          const graph = await this.loadFromPath(legacyPath);
+          if (!graph) continue;
+          try {
+            await this.restoreLegacy(graph);
+          } catch {
+            if (!(await this.loadFromPath(currentPath))) continue;
+          }
           await this.removeMigratedLegacyFile(legacyDir, legacyPath);
-          continue;
+        } catch {
+          /* Ignore an invalid legacy filename/entry without hiding valid Goals. */
         }
-        const graph = await this.loadFromPath(legacyPath);
-        if (!graph) continue;
-        await this.restoreLegacy(graph);
-        await this.removeMigratedLegacyFile(legacyDir, legacyPath);
       }
     }
   }

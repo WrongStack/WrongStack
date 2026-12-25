@@ -408,6 +408,12 @@ export class PhaseOrchestrator {
           return;
         }
 
+        const incompleteTasks = phase.taskGraph.nodes.size - completedTasks;
+        if (incompleteTasks > 0) {
+          await this.failPhaseAfterTasks(phase, `${incompleteTasks} task(s) did not complete`);
+          return;
+        }
+
         // Verification gate: all tasks succeeded, but the produced code must still
         // pass (typecheck/test/…) before we mark the phase done and merge it back.
         // Skipped entirely when no verifyPhase callback is wired (back-compat).
@@ -489,6 +495,7 @@ export class PhaseOrchestrator {
       },
       emit: (event, payload) => this.emit(event, payload),
       updatePhaseStatus: (phase, status) => this.updatePhaseStatus(phase, status),
+      isStopped: () => this.stopped,
     };
   }
 

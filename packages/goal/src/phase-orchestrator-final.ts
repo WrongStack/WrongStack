@@ -73,6 +73,8 @@ export async function runFinalGate(
   const env = handle ? { cwd: handle.dir, branch: handle.branch } : undefined;
   /** Whether the checkout holds a repair that is worth keeping. */
   let keep = false;
+  /** Once any repair attempt commits edits, keep the branch even if a later attempt makes no edits. */
+  let hasCommitted = false;
   try {
     const first = await verify(int, env);
     if (handle) await dropLeftovers(handle);
@@ -94,7 +96,8 @@ export async function runFinalGate(
             note = `The repair could not be committed: ${saved.error.trim()}`;
             break;
           }
-          keep = saved.committed;
+          if (saved.committed) hasCommitted = true;
+          keep = hasCommitted;
           // Nothing changed, so the same check would fail the same way again.
           if (!saved.committed) break;
         }

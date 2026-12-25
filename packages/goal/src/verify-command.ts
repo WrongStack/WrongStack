@@ -98,7 +98,7 @@ export const DESTRUCTIVE_PATTERNS: readonly RegExp[] = [
   /\bdangerously\s+(?:force|reset|--hard)\b/,
   /\bgit\s+clean\s+-[xdf]{2,}/,
   /\bgit\s+reset\s+--hard\b/,
-  /([;&|]\s*)(?!\s*$)/, // command chaining (; && || |)
+  /[;&|]/, // command chaining / backgrounding (; && || | &)
   /`[^`]+`/, // backtick subshell
   /\$\(/, // $(...) subshell
   /[\r\n]/, // a line break separates commands in a shell, like `;`
@@ -110,7 +110,10 @@ export const DESTRUCTIVE_PATTERNS: readonly RegExp[] = [
  * command line is gated on this, not on the whole string.
  */
 function commandLineExecutable(commandLine: string): string {
-  const m = /^\s*(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(commandLine);
+  // Require whitespace or end-of-line after a quoted executable so adjacent
+  // shells concatenation like `"bun"x` or `"npm"\pwn.cmd` cannot smuggle a
+  // different binary past the allowlist.
+  const m = /^\s*(?:"([^"]*)"(?=\s|$)|'([^']*)'(?=\s|$)|([^"'\s]\S*))/.exec(commandLine);
   return m ? (m[1] ?? m[2] ?? m[3] ?? '') : '';
 }
 

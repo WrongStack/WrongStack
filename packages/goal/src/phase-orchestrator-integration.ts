@@ -38,6 +38,7 @@ export interface IntegrationContext {
   setMergeQueue: (queue: Promise<void>) => void;
   emit: <E extends PhaseEventName>(event: E, payload: PhaseEventMap[E]) => void;
   updatePhaseStatus: (phase: PhaseNode, status: PhaseStatus) => void;
+  isStopped?: (() => boolean) | undefined;
 }
 
 export function worktreeEnv(
@@ -98,6 +99,7 @@ export async function commitAndEnqueueMerge(
   int: IntegrationContext,
   phase: PhaseNode,
 ): Promise<void> {
+  if (int.isStopped?.()) return;
   const handle = int.phaseWorktrees.get(phase.id);
   if (!int.worktrees || !handle) return;
 
@@ -111,6 +113,7 @@ export async function commitAndEnqueueMerge(
   } catch (err) {
     commitError = toErrorMessage(err);
   }
+  if (int.isStopped?.()) return;
 
   const depPromises = phase.dependsOn
     .map((d) => int.phaseMergePromise.get(d))
@@ -118,11 +121,16 @@ export async function commitAndEnqueueMerge(
 
   const merged = (async () => {
     await Promise.allSettled(depPromises); // dependency-ordered
+    if (int.isStopped?.()) return;
     // Chain onto the global queue so only one merge touches base at a time.
     const nextQueue = int
       .getMergeQueue()
-      .then(() => mergeOne(int, phase, handle, commitError))
+      .then(() => {
+        if (int.isStopped?.()) return;
+        return mergeOne(int, phase, handle, commitError);
+      })
       .catch((err) => {
+        if (int.isStopped?.()) return;
         // Defensive backstop: mergeOne handles its own errors, so this only
         // fires if it throws unexpectedly. Keep the queue alive (a failed
         // merge must not poison the chain) and correct the graph state.
@@ -148,12 +156,13 @@ async function mergeOne(
   handle: WorktreeHandle,
   commitError: string | undefined,
 ): Promise<void> {
-  if (!int.worktrees) return;
+  if (!int.worktrees || int.isStopped?.()) return;
   try {
     const resolve = int.ctx.resolveConflict
       ? async (info: { conflictFiles: string[]; cwd: string }) => {
+          if (int.isStopped?.()) return false;
           const shouldResolve = await shouldAttemptConflictResolution(int, phase, info);
-          if (!shouldResolve) return false;
+          if (!shouldResolve || int.isStopped?.()) return false;
           int.emit('phase.conflictResolving', {
             phaseId: phase.id,
             name: phase.name,
@@ -194,7 +203,9 @@ async function mergeOne(
       conflictFiles: result.conflictFiles,
       error: result.ok || result.conflict ? undefined : refusal,
     });
+    if (int.isStopped?.()) return;
     await int.ctx.onIntegration?.();
+    if (int.isStopped?.()) return;
     if (!result.ok && !result.conflict) {
       // An unresolved conflict (ok:false + conflict:true) is a park-and-
       // continue outcome — handle kept needs-review, run continues — not a
@@ -205,6 +216,10 @@ async function mergeOne(
     // Clean (or resolved) merge → remove the worktree; conflict → release(keep).
     await int.worktrees.release(handle, { keep: !result.ok });
   } catch (err) {
+    if (int.isStopped?.()) {
+      await int.worktrees.release(handle, { keep: true }).catch(() => {});
+      return;
+    }
     setIntegrationMetadata(int.graph, phase, 'merge_failed', {
       branch: handle.branch,
       worktreeDir: handle.dir,
