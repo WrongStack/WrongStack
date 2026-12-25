@@ -14,6 +14,7 @@ import {
   withoutAnsi,
 } from './manager-support.js';
 import { BrowserNetworkGuardProxy } from './network-guard-proxy.js';
+import { takeEvents, watchSession } from './page-events.js';
 import { boundBrowserSelection, browserPointExpression } from './pick.js';
 import { launchBrowserRuntime } from './runtime.js';
 import { assertBrowserUrlAllowed, redactBrowserText, safeBrowserUrl } from './security.js';
@@ -28,6 +29,7 @@ import type {
   BrowserSessionSummary,
   BrowserSnapshot,
 } from './types.js';
+import { resolveUploadFiles } from './upload-files.js';
 
 export { browserInstallationDiagnostics } from './manager-support.js';
 
@@ -150,6 +152,7 @@ export class BrowserSessionManager {
     const session: LiveSession = {
       id: ulid(),
       ownerId,
+      agentId: input.agentId ?? ownerId,
       context,
       page,
       createdAt: new Date().toISOString(),
@@ -157,11 +160,16 @@ export class BrowserSessionManager {
       tracing: input.trace ?? true,
       console: [],
       network: [],
+      events: [],
+      openingTabs: 0,
       conversationId: input.conversationId,
       viewers: new Set(),
     };
     this.sessions.set(session.id, session);
-    this.attachEvidenceCollectors(session);
+    const refused = watchSession(session, {
+      maxConsoleEntries: this.maxConsoleEntries,
+      maxNetworkEntries: this.maxNetworkEntries,
+    });
     try {
       await context.route('**/*', async (route) => {
         try {
@@ -172,6 +180,7 @@ export class BrowserSessionManager {
           });
           await route.continue();
         } catch (error) {
+          refused.add(route.request());
           this.pushNetwork(session, {
             method: route.request().method(),
             url: safeBrowserUrl(route.request().url()),
@@ -390,45 +399,7 @@ export class BrowserSessionManager {
     signal: AbortSignal,
   ): Promise<void> {
     const session = this.requireOwned(id, ownerId);
-    const root = path.resolve(projectRoot);
-    const realRoot = await fs.realpath(root);
-    const resolved: string[] = [];
-    for (const file of files) {
-      const absolute = path.resolve(root, file);
-      const relative = path.relative(root, absolute);
-      // Canonical escape test (same predicate as paths.ts escapesRoot /
-      // _util.ts isInsideAny): a legal in-root first segment like `..uploads`
-      // yields a relative path that a bare startsWith('..') misreads as a
-      // parent traversal and wrongly rejects.
-      if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-        throw new Error('browser: upload files must stay inside the project root');
-      }
-      let realFile: string;
-      try {
-        realFile = await fs.realpath(absolute);
-      } catch (error) {
-        // A raw ENOENT here surfaced as an opaque errno; report it in the
-        // tool's own error style like the other upload validations.
-        if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
-          throw new Error(`browser: upload file not found: ${file}`);
-        }
-        throw error;
-      }
-      const realRelative = path.relative(realRoot, realFile);
-      // Same canonical escape test as the lexical check above, applied to the
-      // symlink-resolved real path: an in-root real target under a
-      // ..-prefixed directory is legal, not an escape.
-      if (
-        realRelative === '..' ||
-        realRelative.startsWith(`..${path.sep}`) ||
-        path.isAbsolute(realRelative)
-      ) {
-        throw new Error('browser: upload files must not escape the project root through a symlink');
-      }
-      const stat = await fs.stat(realFile);
-      if (!stat.isFile()) throw new Error(`browser: upload target is not a file: ${file}`);
-      resolved.push(realFile);
-    }
+    const resolved = await resolveUploadFiles(projectRoot, files);
     await this.runPageOperation(session, signal, () =>
       session.page.locator(selector).setInputFiles(resolved, { timeout: this.operationTimeoutMs }),
     );
@@ -473,6 +444,22 @@ export class BrowserSessionManager {
       await this.closeBrowserIfIdle();
     }
     return trace ? { trace } : {};
+  }
+
+  /** Close the tab in use and go back to the one before it. */
+  async closeTab(id: string, ownerId: string, signal: AbortSignal): Promise<BrowserSessionSummary> {
+    const session = this.requireOwned(id, ownerId);
+    if (session.context.pages().length < 2) {
+      throw new Error('browser: this is the only tab; call browser_close without tab to end it');
+    }
+    const page = session.page;
+    await this.runPageOperation(session, signal, () => page.close());
+    return this.summary(session);
+  }
+
+  /** What the page did by itself since the last call: a dialog, a new tab, an error. */
+  async takeEvents(id: string, ownerId: string): Promise<string[]> {
+    return takeEvents(this.requireOwned(id, ownerId));
   }
 
   async closeOwner(ownerId: string): Promise<void> {
@@ -542,7 +529,7 @@ export class BrowserSessionManager {
     return {
       ...selected,
       browserId: id,
-      ownerId: session.ownerId,
+      ownerId: session.agentId,
       text: redactBrowserText(selected.text),
       selector: selected.selector,
       url,
@@ -654,43 +641,13 @@ export class BrowserSessionManager {
   private async summary(session: LiveSession): Promise<BrowserSessionSummary> {
     return {
       id: session.id,
-      ownerId: session.ownerId,
+      ownerId: session.agentId,
       url: safeBrowserUrl(session.page.url()),
       title: redactBrowserText(await session.page.title().catch(() => '')),
       createdAt: session.createdAt,
       lastUsedAt: session.lastUsedAt,
       tracing: session.tracing,
     };
-  }
-
-  private attachEvidenceCollectors(session: LiveSession): void {
-    session.page.on('console', (message) => {
-      pushBounded(
-        session.console,
-        {
-          level: message.type(),
-          text: redactBrowserText(message.text()).slice(0, 4_096),
-          at: new Date().toISOString(),
-        },
-        this.maxConsoleEntries,
-      );
-    });
-    session.page.on('response', (response) => {
-      this.pushNetwork(session, {
-        method: response.request().method(),
-        url: safeBrowserUrl(response.url()),
-        status: response.status(),
-        at: new Date().toISOString(),
-      });
-    });
-    session.page.on('requestfailed', (request) => {
-      this.pushNetwork(session, {
-        method: request.method(),
-        url: safeBrowserUrl(request.url()),
-        failed: true,
-        at: new Date().toISOString(),
-      });
-    });
   }
 
   private pushNetwork(session: LiveSession, entry: BrowserNetworkEntry): void {

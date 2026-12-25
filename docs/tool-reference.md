@@ -325,7 +325,7 @@ Permission: `auto`; mutating: `false`; icon: `web`; color: `#34d399`.
 
 ### Usage
 
-browser_close({ sessionId })
+browser_close({ sessionId, tab? })
 
 ### Input schema
 
@@ -337,6 +337,10 @@ browser_close({ sessionId })
       "type": "string",
       "minLength": 1,
       "description": "Browser session id returned by browser_open."
+    },
+    "tab": {
+      "type": "boolean",
+      "description": "Close only the current tab and go back to the one before it."
     }
   },
   "required": [

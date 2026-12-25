@@ -8,6 +8,24 @@ import { createLiveBrowserAccess } from './live-access.js';
 import { BrowserSessionManager, browserInstallationDiagnostics } from './manager.js';
 import { browserPrivateOrigins } from './policy.js';
 import { promptForPrivateOrigin } from './private-origin-prompt.js';
+import type {
+  BrowserCloseInput,
+  BrowserDragInput,
+  BrowserEvaluateInput,
+  BrowserNavigateInput,
+  BrowserOpenInput,
+  BrowserPressInput,
+  BrowserScreenshotInput,
+  BrowserSelectInput,
+  BrowserSelectorInput,
+  BrowserSnapshotInput,
+  BrowserTypeInput,
+  BrowserUploadInput,
+  BrowserWaitInput,
+} from './tool-inputs.js';
+import { BROWSER_PARAMETER_DESCRIPTIONS } from './tool-inputs.js';
+
+export type * from './tool-inputs.js';
 
 const managers = new Map<string, BrowserSessionManager>();
 const cleanupSignalByContext = new WeakMap<object, AbortSignal>();
@@ -65,8 +83,33 @@ export function managerFor(ctx: Context): BrowserSessionManager {
  */
 export const liveBrowser = createLiveBrowserAccess((root) => managers.get(path.resolve(root)));
 
+/**
+ * Who a browser belongs to: one agent in one conversation. Every conversation
+ * of a project has an agent named `leader` and shares the manager, so the name
+ * alone let stopping one conversation close the browser of another.
+ */
 export function owner(ctx: Context): string {
+  const conversation = ctx.activeRunSessionId ?? ctx.session?.id;
+  return conversation ? `${agentName(ctx)}@${conversation}` : agentName(ctx);
+}
+
+function agentName(ctx: Context): string {
   return ctx.agentId || 'leader';
+}
+
+/** The result of an action on the page, with what the page did in reply. */
+async function acted(ctx: Context, sessionId: string, result = 'ok'): Promise<string> {
+  const events = await managerFor(ctx).takeEvents(sessionId, owner(ctx));
+  return [result, ...events].join('\n');
+}
+
+async function withEvents<T extends object>(
+  ctx: Context,
+  sessionId: string,
+  value: T,
+): Promise<string> {
+  const events = await managerFor(ctx).takeEvents(sessionId, owner(ctx));
+  return json(events.length > 0 ? { ...value, events } : value);
 }
 
 function json(value: unknown): string {
@@ -78,72 +121,6 @@ const sessionIdSchema = {
   minLength: 1,
   description: 'Browser session id returned by browser_open.',
 } as const;
-
-export interface BrowserOpenInput {
-  url?: string | undefined;
-  width?: number | undefined;
-  height?: number | undefined;
-  trace?: boolean | undefined;
-}
-
-export interface BrowserNavigateInput {
-  sessionId: string;
-  url: string;
-}
-
-export interface BrowserSnapshotInput {
-  sessionId: string;
-}
-
-export interface BrowserScreenshotInput {
-  sessionId: string;
-  fullPage?: boolean | undefined;
-  selector?: string | undefined;
-}
-
-export interface BrowserSelectorInput {
-  sessionId: string;
-  selector: string;
-}
-
-export interface BrowserTypeInput extends BrowserSelectorInput {
-  text?: string | undefined;
-  secretEnv?: string | undefined;
-}
-
-export interface BrowserSelectInput extends BrowserSelectorInput {
-  value: string;
-}
-
-export interface BrowserPressInput {
-  sessionId: string;
-  key: string;
-}
-
-export interface BrowserDragInput {
-  sessionId: string;
-  from: string;
-  to: string;
-}
-
-export interface BrowserWaitInput {
-  sessionId: string;
-  selector?: string | undefined;
-  timeoutMs?: number | undefined;
-}
-
-export interface BrowserEvaluateInput {
-  sessionId: string;
-  expression: string;
-}
-
-export interface BrowserUploadInput extends BrowserSelectorInput {
-  files: string[];
-}
-
-export interface BrowserCloseInput {
-  sessionId: string;
-}
 
 export const browserOpenTool: Tool<BrowserOpenInput> = {
   name: 'browser_open',
@@ -180,13 +157,18 @@ export const browserOpenTool: Tool<BrowserOpenInput> = {
         ? { width: input.width ?? 1440, height: input.height ?? 900 }
         : undefined;
     await promptForPrivateOrigin(ctx, input.url, signalFor(ctx, opts));
-    return json(
-      await managerFor(ctx).open(
-        owner(ctx),
-        { url: input.url, viewport, trace: input.trace, conversationId: ctx.session?.id },
-        signalFor(ctx, opts),
-      ),
+    const opened = await managerFor(ctx).open(
+      owner(ctx),
+      {
+        url: input.url,
+        viewport,
+        trace: input.trace,
+        agentId: agentName(ctx),
+        conversationId: ctx.session?.id,
+      },
+      signalFor(ctx, opts),
     );
+    return withEvents(ctx, opened.id, opened);
   },
 };
 
@@ -235,11 +217,14 @@ export const browserNavigateTool: Tool<BrowserNavigateInput> = {
   },
   async execute(input, ctx, opts) {
     const signal = signalFor(ctx, opts);
-    return json(
-      await managerFor(ctx).navigate(input.sessionId, owner(ctx), input.url, signal, () =>
-        promptForPrivateOrigin(ctx, input.url, signal),
-      ),
+    const landed = await managerFor(ctx).navigate(
+      input.sessionId,
+      owner(ctx),
+      input.url,
+      signal,
+      () => promptForPrivateOrigin(ctx, input.url, signal),
     );
+    return withEvents(ctx, input.sessionId, landed);
   },
 };
 
@@ -257,7 +242,8 @@ export const browserSnapshotTool: Tool<BrowserSnapshotInput> = {
     required: ['sessionId'],
   },
   async execute(input, ctx, opts) {
-    return json(await managerFor(ctx).snapshot(input.sessionId, owner(ctx), signalFor(ctx, opts)));
+    const taken = await managerFor(ctx).snapshot(input.sessionId, owner(ctx), signalFor(ctx, opts));
+    return withEvents(ctx, input.sessionId, taken);
   },
 };
 
@@ -349,7 +335,7 @@ function selectorTool(
     },
     async execute(input, ctx, opts) {
       await run(managerFor(ctx), input, owner(ctx), signalFor(ctx, opts));
-      return 'ok';
+      return acted(ctx, input.sessionId);
     },
   };
 }
@@ -411,7 +397,7 @@ export const browserTypeTool: Tool<BrowserTypeInput> = {
       value,
       signalFor(ctx, opts),
     );
-    return 'ok';
+    return acted(ctx, input.sessionId);
   },
 };
 
@@ -443,7 +429,7 @@ export const browserSelectTool: Tool<BrowserSelectInput> = {
       input.value,
       signalFor(ctx, opts),
     );
-    return 'ok';
+    return acted(ctx, input.sessionId);
   },
 };
 
@@ -465,7 +451,7 @@ export const browserPressTool: Tool<BrowserPressInput> = {
   },
   async execute(input, ctx, opts) {
     await managerFor(ctx).press(input.sessionId, owner(ctx), input.key, signalFor(ctx, opts));
-    return 'ok';
+    return acted(ctx, input.sessionId);
   },
 };
 
@@ -497,7 +483,7 @@ export const browserDragTool: Tool<BrowserDragInput> = {
       input.to,
       signalFor(ctx, opts),
     );
-    return 'ok';
+    return acted(ctx, input.sessionId);
   },
 };
 
@@ -525,7 +511,7 @@ export const browserWaitTool: Tool<BrowserWaitInput> = {
       { selector: input.selector, timeoutMs: input.timeoutMs },
       signalFor(ctx, opts),
     );
-    return 'ok';
+    return acted(ctx, input.sessionId);
   },
 };
 
@@ -555,14 +541,13 @@ export const browserEvaluateTool: Tool<BrowserEvaluateInput> = {
     required: ['sessionId', 'expression'],
   },
   async execute(input, ctx, opts) {
-    return json(
-      await managerFor(ctx).evaluate(
-        input.sessionId,
-        owner(ctx),
-        input.expression,
-        signalFor(ctx, opts),
-      ),
+    const value = await managerFor(ctx).evaluate(
+      input.sessionId,
+      owner(ctx),
+      input.expression,
+      signalFor(ctx, opts),
     );
+    return acted(ctx, input.sessionId, value === undefined ? 'undefined' : json(value));
   },
 };
 
@@ -596,7 +581,7 @@ export const browserUploadTool: Tool<BrowserUploadInput> = {
       root,
       signalFor(ctx, opts),
     );
-    return 'ok';
+    return acted(ctx, input.sessionId);
   },
 };
 
@@ -604,17 +589,31 @@ export const browserCloseTool: Tool<BrowserCloseInput> = {
   name: 'browser_close',
   description:
     'Close an owned browser session, reclaim its context, and return sensitive trace metadata.',
-  usageHint: 'browser_close({ sessionId })',
+  usageHint: 'browser_close({ sessionId, tab? })',
   permission: 'auto',
   mutating: false,
   riskTier: 'safe',
   capabilities: [ToolCapabilities.NET_OUTBOUND],
   inputSchema: {
     type: 'object',
-    properties: { sessionId: sessionIdSchema },
+    properties: {
+      sessionId: sessionIdSchema,
+      tab: {
+        type: 'boolean',
+        description: 'Close only the current tab and go back to the one before it.',
+      },
+    },
     required: ['sessionId'],
   },
-  async execute(input, ctx) {
+  async execute(input, ctx, opts) {
+    if (input.tab) {
+      const back = await managerFor(ctx).closeTab(
+        input.sessionId,
+        owner(ctx),
+        signalFor(ctx, opts),
+      );
+      return withEvents(ctx, input.sessionId, back);
+    }
     return json(await managerFor(ctx).close(input.sessionId, owner(ctx)));
   },
 };
@@ -637,23 +636,6 @@ export const browserTools: Tool[] = [
   browserUploadTool,
   browserCloseTool,
 ];
-
-const BROWSER_PARAMETER_DESCRIPTIONS: Readonly<Record<string, string>> = {
-  sessionId: 'Owned browser session id returned by browser_open.',
-  url: 'Absolute HTTP(S) URL. Private and localhost origins require an allowlist.',
-  width: 'Viewport width in CSS pixels; defaults to the browser profile width.',
-  height: 'Viewport height in CSS pixels; defaults to the browser profile height.',
-  selector: 'Stable CSS or supported Playwright selector for the target element.',
-  fullPage: 'Capture the entire scrollable page instead of only the viewport.',
-  text: 'Literal text to enter. Do not use for credentials; use secretEnv instead.',
-  value: 'Option value to select from the target select control.',
-  key: 'Keyboard key or shortcut to send, such as Enter or Control+A.',
-  from: 'Selector for the element to drag.',
-  to: 'Selector for the destination element.',
-  timeoutMs: 'Maximum wait time in milliseconds, capped at 30 seconds.',
-  expression: 'JavaScript expression evaluated in the page; treat page code as arbitrary.',
-  files: 'Project-local file paths to upload through the selected file input.',
-};
 
 function annotateBrowserParameterDescriptions(): void {
   for (const tool of browserTools) {

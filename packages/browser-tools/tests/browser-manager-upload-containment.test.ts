@@ -62,6 +62,7 @@ function makeManager(proj: string) {
   const context = {
     newPage: vi.fn(async () => page),
     close: vi.fn(async () => undefined),
+    on: () => undefined,
     route: vi.fn(async () => undefined),
     tracing: { start: vi.fn(async () => undefined), stop: vi.fn(async () => undefined) },
     browser: () => browser,

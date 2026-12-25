@@ -31,6 +31,7 @@ function makeManager(seen: { waitFor: number[]; sleeps: number[] }) {
   const context = {
     newPage: async () => page,
     close: async () => undefined,
+    on: () => undefined,
     route: async () => undefined,
     tracing: { start: async () => undefined, stop: async () => undefined },
     browser: () => browser,

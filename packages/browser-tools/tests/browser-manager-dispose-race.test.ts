@@ -12,6 +12,7 @@ function makeFakeBrowser(onClose: () => void) {
     },
     newContext: async () => ({
       close: async () => {},
+      on: () => undefined,
       route: async () => {},
       tracing: { start: async () => {}, stop: async () => {} },
       newPage: async () => ({

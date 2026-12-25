@@ -5,7 +5,10 @@ import type { BrowserConsoleEntry, BrowserFrame, BrowserNetworkEntry } from './t
 
 export interface LiveSession {
   id: string;
+  /** Who may use it: one agent in one conversation. */
   ownerId: string;
+  /** The agent's name, as shown to people and the model. */
+  agentId: string;
   context: BrowserContext;
   page: Page;
   createdAt: string;
@@ -13,6 +16,10 @@ export interface LiveSession {
   tracing: boolean;
   console: BrowserConsoleEntry[];
   network: BrowserNetworkEntry[];
+  /** What the page did by itself since the last action's result. */
+  events: string[];
+  /** Tabs whose first request went out and that Playwright has not announced yet. */
+  openingTabs: number;
   conversationId?: string | undefined;
   /** Live viewers of the page, fed by one shared CDP screencast. */
   viewers: Set<(frame: BrowserFrame) => void>;

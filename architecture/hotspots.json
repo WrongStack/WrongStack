@@ -14,14 +14,6 @@
       "lines": 1244,
       "relativeImports": 27
     },
-    "packages/browser-tools/src/manager.ts": {
-      "lines": 723,
-      "relativeImports": 9
-    },
-    "packages/browser-tools/src/tools.ts": {
-      "lines": 713,
-      "relativeImports": 4
-    },
     "packages/builtin-plugins/src/auto-review-plugin.ts": {
       "lines": 781,
       "relativeImports": 9

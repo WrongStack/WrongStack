@@ -397,6 +397,11 @@ export const toolDetailsPart1: Record<string, ToolDetail> = {
         required: true,
         description: 'Browser session id returned by browser_open.',
       },
+      {
+        name: 'tab',
+        type: 'boolean',
+        description: 'Close only the current tab and go back to the one before it.',
+      },
     ],
   },
   e2e_plan: {

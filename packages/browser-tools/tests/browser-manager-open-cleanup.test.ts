@@ -31,6 +31,7 @@ function makeFakes(options: { newPageThrows?: boolean; routeThrows?: boolean } =
       return page;
     }),
     close: vi.fn(async () => undefined),
+    on: () => undefined,
     route: vi.fn(async () => {
       if (options.routeThrows) throw new Error('route registration failed');
     }),

@@ -16,7 +16,8 @@ browser_screenshot -> PNG artifact
 browser_close      -> trace artifact
 ```
 
-Every session belongs to the creating agent. Fleet workers cannot list or operate another agent's
+Every session belongs to the creating agent in its own conversation: stopping one conversation does
+not close the browser of another. Fleet workers cannot list or operate another agent's
 contexts. The manager lazily starts one Chromium process, creates isolated contexts, and closes the
 process when its last context closes. Run disposal and operation cancellation reclaim owned
 contexts as safety nets.
@@ -51,6 +52,15 @@ Screenshots and traces receive ULID artifact identifiers and are stored outside 
 ```text
 ~/.wrongstack/projects/<project-slug>/browser-artifacts/<session-id>/
 ```
+
+An action's result also says what the page did in reply, and `browser_open`, `browser_navigate` and
+`browser_snapshot` list it under `events`:
+
+- **New tab:** the session moves to it. `browser_close({ sessionId, tab: true })` closes it and goes back.
+- **Dialog:** `alert` is closed; `confirm` and `prompt` get Cancel. To accept, first run
+  `browser_evaluate` with `window.confirm = () => true`, then repeat the action.
+- **Uncaught error** in the page, with its message.
+- **Download:** its name. Downloads are off, so no file is saved.
 
 `browser_screenshot` returns PNG metadata. `browser_close` returns the Playwright trace metadata.
 Both are explicitly marked `sensitive` and include an artifact id, MIME type, size, SHA-256,

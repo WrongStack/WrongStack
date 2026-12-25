@@ -22,6 +22,7 @@ function makeFakeBrowser() {
   const context = {
     newPage: async () => page,
     close: async () => {},
+    on: () => undefined,
     route: async () => {},
     tracing: { start: async () => {}, stop: async () => {} },
     browser: () => browser,

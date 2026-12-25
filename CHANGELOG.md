@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Stopping one conversation no longer closes the browser of another conversation in the same project, and neither sees the other's browser.
+- The agent's browser follows a link that opens a new tab, and `browser_close` with `tab: true` goes back. The click answered "ok" and the agent stayed on the old page.
+- Browser actions report the dialogs, uncaught errors and downloads they caused. A "Delete?" question got Cancel without a word.
+- A request that the browser's network policy refused is listed once, and other failed requests say why they failed.
 - Code search finds the methods, docstrings and references in Python files when Python is not installed. It listed top-level names only.
 - Code search has doc comments and complete signatures for Go files when Go is not installed or too slow to answer.
 - `/techstack` names the advisories of a vulnerable package, with their real severity. Every one was reported as "high" without a name.

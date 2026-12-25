@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 583,
-      "typeOnly": 415,
+      "files": 584,
+      "typeOnly": 416,
       "runtimeOrMixed": 199
     },
     "@wrongstack/core/boot": {
@@ -300,6 +300,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/browser-tools/src/tools.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/browser-tools/tests/browser-page-events.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

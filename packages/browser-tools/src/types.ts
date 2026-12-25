@@ -47,6 +47,8 @@ export interface BrowserSnapshot {
 }
 
 export interface BrowserOpenOptions {
+  /** The agent's name for lists and viewers; the owner id when absent. */
+  agentId?: string | undefined;
   url?: string | undefined;
   viewport?: { width: number; height: number } | undefined;
   trace?: boolean | undefined;

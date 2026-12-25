@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T21:26:02.397Z",
+  "generatedAt": "2026-12-25T00:12:13.881Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7045,
-    "testFiles": 7173,
-    "sourceLines": 1456378,
+    "sourceFiles": 7048,
+    "testFiles": 7174,
+    "sourceLines": 1456669,
     "workspaceEdges": 274,
-    "moduleEdges": 20908,
+    "moduleEdges": 20916,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -160,8 +160,8 @@
     {
       "name": "@wrongstack/browser-tools",
       "dir": "packages/browser-tools",
-      "sourceFiles": 14,
-      "testFiles": 31,
+      "sourceFiles": 17,
+      "testFiles": 32,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -176,7 +176,7 @@
         {
           "path": "packages/browser-tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 31
+          "testFiles": 32
         }
       ]
     },
@@ -5483,6 +5483,12 @@
       },
       {
         "file": "packages/browser-tools/tests/browser-network-guard-proxy.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/browser-tools/tests/browser-page-events.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45903,16 +45909,6 @@
       "file": "packages/acp/src/client/acp-session.ts",
       "lines": 1244,
       "relativeImports": 27
-    },
-    {
-      "file": "packages/browser-tools/src/manager.ts",
-      "lines": 723,
-      "relativeImports": 9
-    },
-    {
-      "file": "packages/browser-tools/src/tools.ts",
-      "lines": 713,
-      "relativeImports": 4
     },
     {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",

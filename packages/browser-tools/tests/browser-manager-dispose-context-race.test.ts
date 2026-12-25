@@ -41,6 +41,7 @@ describe('BrowserSessionManager dispose() during context/page setup (F3086)', ()
             close: async () => {
               contextCloses += 1;
             },
+            on: () => undefined,
             route: async () => {
               if (stage === 'route') {
                 entered.resolve();
