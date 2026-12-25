@@ -14,7 +14,7 @@
  */
 
 import type { EventBus, EventMap } from '@wrongstack/contracts/kernel';
-import type { SecretScrubber, TaskGraph } from '@wrongstack/contracts/types';
+import type { SecretScrubber, TaskGraph, TaskProgress } from '@wrongstack/contracts/types';
 import { DefaultSecretScrubber } from '@wrongstack/core/security';
 import type { TaskTracker } from '@wrongstack/core/tasking';
 import { truncate } from '@wrongstack/core/utils';
@@ -24,6 +24,7 @@ import {
   type SddBoardSnapshot,
   type SddBoardStatus,
   type SddDeadlockChain,
+  settledStatus,
   shortIdMap,
 } from './board-types.js';
 import type { SddBoardEvent } from './sdd-board-store.js';
@@ -191,6 +192,18 @@ export class SddBoardProjector {
         taskShortId: sid,
         agentName: agent,
         text: `${sid ?? 'task'}${this.titleOf(e.taskId)} completed${agent ? ` by ${agent}` : ''} · ${(safeDurationMs / 1000).toFixed(1)}s`,
+      });
+      this.markDirty();
+    });
+    this.onRun('sdd.task.review', (e) => {
+      const sid = this.shortId.get(e.taskId);
+      this.pushFeed({
+        ts: this.now(),
+        kind: 'review',
+        taskId: e.taskId,
+        taskShortId: sid,
+        agentName: this.assigneeOf(e.taskId),
+        text: `${sid ?? 'task'}${this.titleOf(e.taskId)} waits for your review — ${e.reason}`,
       });
       this.markDirty();
     });
@@ -462,10 +475,11 @@ export class SddBoardProjector {
     this.unsubs.push(off);
   }
 
-  private resolveStatus(completed: number, total: number): SddBoardStatus {
+  private resolveStatus(progress: TaskProgress): SddBoardStatus {
     if (!this.finished) return this.status;
     if (this.runDeadlocked) return 'deadlocked';
-    if (total > 0 && completed >= total) return 'completed';
+    const settled = settledStatus(progress, 'failed');
+    if (settled !== 'failed') return settled;
     // A user-stopped run is a TERMINAL 'stopped' — distinct from a live 'paused'
     // run (which is still resumable). Surfaces must treat 'stopped' as inactive
     // so the post-run lifecycle controls (clean / rollback / destroy) apply.
@@ -491,7 +505,7 @@ export class SddBoardProjector {
       },
       this.now(),
     );
-    snap.status = this.resolveStatus(snap.progress.completed, snap.progress.total);
+    snap.status = this.resolveStatus(snap.progress);
     snap.feed = this.feed.slice(0, SddBoardProjector.FEED_CAP);
     snap.taskEvents = Object.fromEntries(
       [...this.taskEvents].map(([taskId, entries]) => [taskId, entries.slice()]),

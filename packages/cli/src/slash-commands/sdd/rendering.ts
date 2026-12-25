@@ -38,6 +38,8 @@ export function sddHelp(): string {
     '  │  /sdd next           Show next executable task          │',
     '  │  /sdd done <N>       Complete a task                   │',
     '  │  /sdd skip <N>        Skip a task (back to pending)       │',
+    '  │  /sdd done all        Accept every task in review       │',
+    '  │  /sdd return <N> :: <note>  Send a reviewed task back   │',
     '  │  /sdd fail <N>        Mark task as failed               │',
     '  │  /sdd review <N>      Send task to review              │',
     '  │  /sdd edit <N> <txt>  Edit task title or description   │',

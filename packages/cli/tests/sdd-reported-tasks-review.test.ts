@@ -4,7 +4,11 @@ import {
   describeReportedTasks,
 } from '../src/services/sdd/spec-detection.js';
 import { sddState } from '../src/services/sdd/state.js';
-import { acceptReviewedTasks, advanceToNextTask } from '../src/services/sdd/task-manager.js';
+import {
+  acceptReviewedTasks,
+  advanceToNextTask,
+  reloadTaskGraph,
+} from '../src/services/sdd/task-manager.js';
 import { executeSddTaskMutation } from '../src/slash-commands/sdd-task-mutations.js';
 import { createMockTracker } from './helpers/sdd-test-helpers.js';
 
@@ -70,7 +74,45 @@ describe('a task the agent reports as finished', () => {
     ]);
     executeSddTaskMutation('done', 'all');
     expect(tracker.getNode('b')?.status).toBe('pending');
-    expect(describeReportedTasks(1, tracker.getProgress())).toContain('/sdd skip <N>');
+    expect(describeReportedTasks(1, tracker.getProgress())).toContain('/sdd return <N>');
+  });
+
+  it('goes back with a note for the next attempt, and says what happens to merged code', () => {
+    const tracker = createMockTracker([['a', 'First', 'review']]);
+    tracker.patchMetadata('a', { mergedShas: ['abc'], reviewReason: 'unclear' });
+    const { message } = executeSddTaskMutation('return', '1 :: add tests');
+    expect(message).toContain('already merged and stays');
+    expect(tracker.getNode('a')).toMatchObject({
+      status: 'pending',
+      metadata: { reviewNote: 'add tests' },
+    });
+    expect(executeSddTaskMutation('return', 'First').message).toContain('No task in review');
+    expect(executeSddTaskMutation('return', '').message).toContain('Usage');
+  });
+
+  it('takes over a decision that another surface stored, but never an older file', async () => {
+    const tracker = createMockTracker([['a', 'First', 'review']]);
+    const graph = {
+      id: 'g',
+      specId: 's',
+      title: 'g',
+      nodes: new Map(tracker.getAllNodes().map((n) => [n.id, n])),
+      edges: [],
+      rootNodes: ['a'],
+      createdAt: 1,
+      updatedAt: 5,
+    };
+    tracker.setGraph(graph);
+    sddState.setTaskTracker(tracker, graph);
+    const stored = structuredClone(graph);
+    stored.nodes.get('a')!.status = 'completed';
+    sddState.setTaskStore({ loadGraph: async () => stored, saveGraph: async () => {} } as never);
+    await reloadTaskGraph();
+    expect(tracker.getNode('a')?.status).toBe('review');
+    stored.updatedAt = 6;
+    await reloadTaskGraph();
+    expect(tracker.getNode('a')?.status).toBe('completed');
+    expect(sddState.getTaskGraph()).toBe(graph);
   });
 
   it('sent back for work, it holds its dependents again', () => {

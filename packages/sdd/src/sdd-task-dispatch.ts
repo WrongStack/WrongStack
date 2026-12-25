@@ -29,7 +29,13 @@ export interface SddTaskDispatchHost {
   integrateWorktree: (
     task: import('@wrongstack/contracts/types').TaskNode,
     result?: import('@wrongstack/contracts/types').TaskResult<unknown> | undefined,
-  ) => Promise<{ ok: boolean; conflictFiles?: string[]; reason?: string; fatal?: boolean }>;
+  ) => Promise<{
+    ok: boolean;
+    conflictFiles?: string[];
+    reason?: string;
+    fatal?: boolean;
+    review?: string | undefined;
+  }>;
   applyTaskFailure: (taskId: string, subagentId: string, errMsg: string) => Promise<void>;
   retryMap: Map<string, number>;
   persistRetries: (taskId: string, retries: number) => void;

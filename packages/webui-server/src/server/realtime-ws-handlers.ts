@@ -61,6 +61,7 @@ export function createBackendRealtimeHandlers(opts: {
         projectSddSession: wpaths.projectSddSession,
         projectSddBoards: wpaths.projectSddBoards,
       },
+      publish: (snapshot) => events.emit('sdd.board.snapshot', { runId: snapshot.runId, snapshot }),
     },
     { trustBoundary: input.trustBoundary, logger },
   );

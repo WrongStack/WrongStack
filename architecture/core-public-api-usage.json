@@ -154,9 +154,9 @@
       "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
-      "files": 53,
-      "typeOnly": 21,
-      "runtimeOrMixed": 34
+      "files": 57,
+      "typeOnly": 22,
+      "runtimeOrMixed": 37
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -12455,6 +12455,12 @@
     },
     {
       "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/src/sdd-lifecycle.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/src/sdd-parallel-run-types.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -12498,6 +12504,12 @@
     {
       "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/src/task-graph-store.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/src/task-review.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },
@@ -12641,6 +12653,12 @@
     },
     {
       "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/task-review.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/tests/task-tracker.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -12684,6 +12702,12 @@
     {
       "specifier": "@wrongstack/core/tasking",
       "file": "packages/webui-server/src/server/specs-ws-handler.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/webui-server/tests/sdd-board-ws-handler.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

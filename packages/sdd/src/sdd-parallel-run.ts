@@ -23,6 +23,7 @@ import type { TaskTracker } from '@wrongstack/core/tasking';
 import {
   cancelTask as cancelTaskFromHost,
   cleanupWorktrees as cleanupWorktreesFromHost,
+  decideReview as decideReviewFromHost,
   deleteTask as deleteTaskFromHost,
   reassignTask as reassignTaskFromHost,
   retryTask as retryTaskFromHost,
@@ -54,6 +55,8 @@ export type {
   SddSupervisorVerdict,
   WaveResult,
 } from './sdd-parallel-run-types.js';
+
+import type { SddReviewDecision } from './task-review.js';
 export class SddParallelRun extends SddParallelRunState {
   // -------------------------------------------------------------------
   // Public API
@@ -140,6 +143,11 @@ export class SddParallelRun extends SddParallelRunState {
    * the task's cwd and only lets the task complete on exit 0). Empty/undefined
    * clears it. Applied on the task's next verification — i.e. its next dispatch.
    */
+  /** A person accepts a task that waits for review, or sends it back with a note. */
+  decideReview(taskId: string, decision: SddReviewDecision, note?: string | undefined): boolean {
+    return decideReviewFromHost(this.sddParallelControlsHost(), taskId, decision, note);
+  }
+
   setTaskVerification(taskId: string, verificationCommand: string | undefined): boolean {
     return setTaskVerificationFromHost(this.sddParallelControlsHost(), taskId, verificationCommand);
   }

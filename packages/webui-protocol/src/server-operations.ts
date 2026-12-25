@@ -38,6 +38,7 @@ export const SERVER_SDD_MESSAGE_TYPES = [
   'kanban.task.activity',
   'sdd.board.lifecycle_result',
   'sdd.board.list',
+  'sdd.board.review_result',
   'sdd.board.snapshot',
   'sdd.run.started',
   'sdd.spec.agent_text',

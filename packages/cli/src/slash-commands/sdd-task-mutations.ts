@@ -1,4 +1,5 @@
 import { expectDefined } from '@wrongstack/core/utils';
+import { decideReviewedTask } from '@wrongstack/sdd';
 import { sddState } from '../services/sdd/state.js';
 import {
   acceptReviewedTasks,
@@ -61,6 +62,29 @@ export function executeSddTaskMutation(cmd: string, restJoined: string): { messa
       const progress = skipTracker.getProgress();
       return {
         message: `⏭ Task skipped — moved to pending. (${progress.completed}/${progress.total} — ${progress.percentComplete}%)`,
+      };
+    }
+
+    case 'return': {
+      const tracker = sddState.getTaskTracker();
+      if (!tracker) return { message: 'No tasks to send back.' };
+      const [query = '', ...rest] = restJoined.split('::');
+      if (!query.trim())
+        return { message: 'Usage: /sdd return <task title or number> :: <what to change>' };
+      const match = matchTaskNode(sortTasksForSddDisplay(tracker.getAllNodes()), query);
+      const note = rest.join('::').trim();
+      const merged = match ? tracker.getNode(match.id)?.metadata?.['mergedShas'] : undefined;
+      if (!match || !decideReviewedTask(tracker, match.id, 'send_back', note))
+        return { message: `No task in review matching "${query.trim()}".` };
+      return {
+        message: [
+          `↩ "${match.title}" sent back${note ? ' with your note' : ''}. It is pending again.`,
+          ...(Array.isArray(merged) && merged.length > 0
+            ? [
+                '  Its code is already merged and stays; the next attempt corrects it. /sdd rollback removes the merged code of the whole run.',
+              ]
+            : []),
+        ].join('\n'),
       };
     }
 

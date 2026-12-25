@@ -22,7 +22,13 @@ import { buildWin32CmdShimInvocation } from '@wrongstack/core/utils';
 import { treeKill, WIN32_TREE_KILL_BUDGET_MS } from '@wrongstack/core/utils/tree-kill';
 import type { SddCommandRunner } from './agent-command-runner.js';
 import { tokenizeCommand } from './command-tokens.js';
-import { collectTaskChanges, formatTaskChanges, type TaskBaseline } from './task-changes.js';
+import {
+  collectCommitChanges,
+  collectTaskChanges,
+  formatTaskChanges,
+  type TaskBaseline,
+} from './task-changes.js';
+import { mergedAttempts } from './task-review.js';
 import {
   VERIFICATION_FROM_ACCEPTANCE,
   VERIFICATION_SOURCE_KEY,
@@ -98,6 +104,8 @@ export interface SddVerifyOutcome {
   ok: boolean;
   reason?: string;
   command?: SddCommandReport | undefined;
+  /** Nothing could judge the work: keep it, and let a person decide. */
+  review?: string | undefined;
 }
 
 /** Shape shared by every SDD task verifier (matches SddParallelRunOptions.verifyTask). */
@@ -110,12 +118,14 @@ export type SddVerifyTask = (info: SddVerifyInfo) => Promise<SddVerifyOutcome>;
 export function makeCompositeVerifier(parts: SddVerifyTask[]): SddVerifyTask {
   return async function verifyTask(info) {
     let command = info.command;
+    let review: string | undefined;
     for (const part of parts) {
       const outcome = await part({ ...info, command });
       if (!outcome.ok) return outcome;
       command = outcome.command ?? command;
+      review ??= outcome.review;
     }
-    return { ok: true, ...(command ? { command } : {}) };
+    return { ok: true, ...(command ? { command } : {}), ...(review ? { review } : {}) };
   };
 }
 
@@ -127,13 +137,6 @@ export interface AcceptanceCriteriaVerifierOptions {
   run: (prompt: string, info: { cwd: string }) => Promise<string>;
   /** Cap on the result excerpt included in the prompt. Default 4000 chars. */
   maxResultChars?: number;
-  /**
-   * Task-metadata key that holds the deterministic verification command. Must
-   * match {@link CommandVerifierOptions.metadataKey}: whether a command exists
-   * is what decides if an inconclusive judge may fail open. Default
-   * `'verificationCommand'`.
-   */
-  commandMetadataKey?: string;
 }
 
 /**
@@ -141,29 +144,17 @@ export interface AcceptanceCriteriaVerifierOptions {
  * "**Acceptance Criteria:**" block, ask an isolated judge turn whether the
  * task's real file changes, next to the worker's own report, satisfy them.
  *
- * WS-023: this used to pass on ANY non-explicit-FAIL — a provider error or an
- * unparseable verdict returned `{ok: true}` — justified by "the command
- * verifier remaining the deterministic backstop, so a flaky judge can never
- * wedge a run".
- *
- * That reasoning is sound where the backstop exists, and the backstop is
- * agent-authored task metadata that defaults to absent: `makeCommandVerifier`
- * returns `{ok: true}` when a task carries no verification command. So for a
- * task with acceptance criteria and no command — which the same agent decides
- * — an inconclusive judge meant nothing verified anything, and the work was
- * accepted on the worker's own say-so.
- *
- * The rule is therefore made true rather than reversed: an inconclusive judge
- * fails open ONLY when the deterministic backstop it defers to actually
- * exists. With no command verifier the judge is the only gate, so it fails
- * closed. Transient provider trouble is retried once first, so a single blip
- * still cannot wedge a run.
+ * WS-023: an unclear verdict (provider error, no parseable answer) once passed
+ * the task, later only when a command had passed. A command does not cover the
+ * criteria either: the model writes it, and it can be as weak as `ls`. Failing
+ * the task is wrong as well, because it throws away finished work over an
+ * outage of the judge. So the work is kept and waits for a person. A transient
+ * provider error is retried once first.
  */
 export function makeAcceptanceCriteriaVerifier(
   options: AcceptanceCriteriaVerifierOptions,
 ): SddVerifyTask {
   const maxResultChars = options.maxResultChars ?? 4000;
-  const commandMetadataKey = options.commandMetadataKey ?? 'verificationCommand';
   return async function verifyTask(info) {
     const description = info.task.description ?? '';
     const marker = description.indexOf('**Acceptance Criteria:**');
@@ -172,21 +163,12 @@ export function makeAcceptanceCriteriaVerifier(
     // graphs are built, not here.
     if (marker === -1) return { ok: true };
 
-    // Does the deterministic backstop this verifier may defer to exist? A
-    // command that was refused checked nothing, so it is not one.
-    const rawCommand = info.task.metadata?.[commandMetadataKey];
-    const hasCommandBackstop = info.command
-      ? info.command.passed
-      : typeof rawCommand === 'string' && rawCommand.trim().length > 0;
-    const inconclusive = (detail: string): { ok: boolean; reason?: string } =>
-      hasCommandBackstop
-        ? { ok: true }
-        : {
-            ok: false,
-            reason:
-              `acceptance criteria could not be verified (${detail}) and ` +
-              `${info.command ? `its command did not run: ${info.command.note}` : 'this task declares no verification command'}, so nothing else checked the result`,
-          };
+    const inconclusive = (detail: string): SddVerifyOutcome => ({
+      ok: true,
+      review: `The acceptance criteria could not be judged: ${detail}.${
+        info.command ? ` Command: ${info.command.note}` : ''
+      }`,
+    });
     const criteria = description.slice(marker);
     const reported =
       typeof info.result.result === 'string'
@@ -195,6 +177,18 @@ export function makeAcceptanceCriteriaVerifier(
     const resultText = reported.slice(0, maxResultChars);
     const fence = `CHANGES-${randomUUID()}`;
     const changes = await collectTaskChanges(info.cwd, info.baseline);
+    const earlier: string[] = [];
+    for (const sha of mergedAttempts(info.task).slice(-3)) {
+      earlier.push(
+        'EARLIER ATTEMPT of this task, already merged and part of the work:',
+        formatTaskChanges(await collectCommitChanges(info.cwd, sha), fence),
+        '',
+      );
+    }
+    const note = info.task.metadata?.['reviewNote'];
+    if (typeof note === 'string') {
+      earlier.push('The user sent the earlier attempt back. This must be resolved too:', note, '');
+    }
 
     const prompt = [
       'You are a strict acceptance reviewer for one completed engineering task.',
@@ -208,6 +202,7 @@ export function makeAcceptanceCriteriaVerifier(
       ...(info.command ? [`Verification command: ${info.command.note}`, ''] : []),
       formatTaskChanges(changes, fence),
       '',
+      ...earlier,
       "Worker's reported result:",
       resultText || '(no result text)',
       ...(reported.length > resultText.length

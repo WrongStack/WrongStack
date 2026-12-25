@@ -23,6 +23,12 @@ export interface SddRunControl {
   setTaskFallbacks(taskId: string, fallbackModels: string[] | undefined): boolean;
   /** Set/override a task's completion-gate verification command. Next dispatch. */
   setTaskVerification(taskId: string, verificationCommand: string | undefined): boolean;
+  /** A person's answer to a task in review. */
+  decideReview?(
+    taskId: string,
+    decision: import('./task-review.js').SddReviewDecision,
+    note?: string | undefined,
+  ): boolean;
   /** Cancel a task — abort it if running, else mark it cancelled. */
   cancelTask(taskId: string): Promise<boolean> | boolean;
   /** Delete a not-started task from the graph (refused while running). */

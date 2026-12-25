@@ -33,6 +33,7 @@ export const CLIENT_GOAL_MESSAGE_TYPES = [
 ] as const;
 
 export const CLIENT_SDD_MESSAGE_TYPES = [
+  'sdd.board.accept_task',
   'sdd.board.cancel_task',
   'sdd.board.cleanup_worktrees',
   'sdd.board.delete_task',
@@ -45,6 +46,7 @@ export const CLIENT_SDD_MESSAGE_TYPES = [
   'sdd.board.retry',
   'sdd.board.retry_all_failed',
   'sdd.board.rollback',
+  'sdd.board.send_back_task',
   'sdd.board.set_task_fallbacks',
   'sdd.board.set_task_model',
   'sdd.board.set_task_verification',

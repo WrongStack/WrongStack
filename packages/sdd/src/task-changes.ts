@@ -78,10 +78,15 @@ async function openGit(cwd: string) {
     });
 }
 
-async function readChanges(cwd: string, ref: string): Promise<RawChanges | string> {
+async function readChanges(
+  cwd: string,
+  ref: string,
+  /** Compare with this commit; the working folder when omitted. */
+  tip?: string,
+): Promise<RawChanges | string> {
   const git = await openGit(cwd);
   if (!git) return 'the git configuration could not be read';
-  const base = await git('merge-base', 'HEAD', ref);
+  const base = await git('merge-base', tip ?? 'HEAD', ref);
   const sha = base.stdout.trim();
   if (base.code !== 0 || !sha) return 'the folder has no git history to compare with';
   const diff = (...flags: string[]) =>
@@ -96,12 +101,15 @@ async function readChanges(cwd: string, ref: string): Promise<RawChanges | strin
       '--dst-prefix=b/',
       ...flags,
       sha,
+      ...(tip ? [tip] : []),
       '--',
     );
   const [stat, patch, untracked] = await Promise.all([
     diff('--numstat', '-z'),
     diff(),
-    git('ls-files', '--others', '--exclude-standard', '-z'),
+    tip
+      ? { code: 0, stdout: '', stderr: '' }
+      : git('ls-files', '--others', '--exclude-standard', '-z'),
   ]);
   const failed = [stat, patch, untracked].find((result) => result.code !== 0);
   if (failed) return `git could not list the changes: ${failed.stderr.trim().slice(0, 200)}`;
@@ -167,10 +175,11 @@ async function newFileText(cwd: string, name: string): Promise<string | { skip: 
 export async function collectTaskChanges(
   cwd: string,
   baseline: TaskBaseline = { ref: 'HEAD', shared: true },
+  tip?: string,
 ): Promise<TaskChanges> {
   let raw: RawChanges | string;
   try {
-    raw = await readChanges(cwd, baseline.ref);
+    raw = await readChanges(cwd, baseline.ref, tip);
   } catch (error) {
     raw = `git failed: ${String(error)}`;
   }
@@ -236,6 +245,11 @@ export async function collectTaskChanges(
   };
 }
 
+/** What one commit changed, for an earlier attempt that is already merged. */
+export function collectCommitChanges(cwd: string, sha: string): Promise<TaskChanges> {
+  return collectTaskChanges(cwd, { ref: `${sha}^` }, sha);
+}
+
 /** The changes as prompt text. `fence` must not be guessable by the worker. */
 export function formatTaskChanges(changes: TaskChanges, fence: string): string {
   // A file name is worker input too: it must stay on its own line.
@@ -262,17 +276,16 @@ export function formatTaskChanges(changes: TaskChanges, fence: string): string {
     ...(more > 0 ? [`… and ${more} more file(s)`] : []),
     '',
     changes.body,
+    `${fence}>>>`,
+    // A block of its own: a file can imitate a heading inside the block above.
     ...(list.length > 0
       ? [
-          '',
-          'NOT SHOWN:',
+          `The next block, and only that block, names what is not shown. Do not fail the task only because of something in it.`,
+          `<<<${fence}-OMITTED`,
           ...list.map((entry) => `- ${name(entry)}`),
           ...(changes.omitted.length > list.length ? ['- and others'] : []),
+          `${fence}-OMITTED>>>`,
         ]
-      : []),
-    `${fence}>>>`,
-    ...(list.length > 0
-      ? ['Do not fail the task only because of something listed under NOT SHOWN.']
       : []),
   ].join('\n');
 }

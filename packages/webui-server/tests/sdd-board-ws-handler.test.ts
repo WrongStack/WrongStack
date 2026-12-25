@@ -3,7 +3,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
 import type { TrustBoundary } from '@wrongstack/core/security';
-import type { SddBoardSnapshot } from '@wrongstack/sdd';
+import { TaskTracker } from '@wrongstack/core/tasking';
+import { type SddBoardSnapshot, SddBoardStore, TaskGraphStore } from '@wrongstack/sdd';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SddBoardWebSocketHandler } from '../src/index.js';
 
@@ -385,4 +386,83 @@ describe('SddBoardWebSocketHandler — lifecycle', () => {
       expect(await readControl(boardsDir, 'r1')).toBe('');
     },
   );
+});
+
+describe('SddBoardWebSocketHandler — answering a task in review', () => {
+  async function fixture(status: SddBoardSnapshot['status']) {
+    const root = await tmpDir();
+    const boardsDir = path.join(root, 'sdd-boards');
+    const lifecycle = lifecyclePaths(root, boardsDir);
+    const store = new TaskGraphStore({ baseDir: lifecycle.paths.projectTaskGraphs });
+    const tracker = new TaskTracker({ store });
+    const graph = await tracker.createGraph('spec', 'T');
+    const task = tracker.addNode({
+      title: 'A',
+      description: 'A',
+      type: 'feature',
+      priority: 'medium',
+      status: 'review',
+    });
+    await tracker.flushPersistence();
+    await new SddBoardStore({ baseDir: boardsDir }).saveSnapshot(
+      snapshot({ graphId: graph.id, status }),
+    );
+    const published: SddBoardSnapshot[] = [];
+    const handler = new SddBoardWebSocketHandler(boardsDir, undefined, {
+      ...lifecycle,
+      publish: (s) => published.push(s),
+    });
+    const ws = fakeWs();
+    handler.addClient(ws);
+    const { sent } = ws as unknown as { sent: Array<{ type: string; payload: any }> };
+    const results = () => sent.filter((m) => m.type === 'sdd.board.review_result');
+    const send = (action: string, payload: Record<string, unknown> = {}) =>
+      handler.handleMessage({
+        type: `sdd.board.${action}`,
+        payload: { runId: 'r1', taskId: task.id, ...payload },
+      });
+    const stored = async () => (await store.load(graph.id))?.nodes.get(task.id);
+    return { boardsDir, handler, published, results, send, sent, stored, task };
+  }
+
+  it('changes the stored plan of an ended run and shows the new board', async () => {
+    const f = await fixture('review');
+    // Two windows at once: one decision counts, the other is told.
+    await Promise.all([f.send('accept_task'), f.send('send_back_task', { note: 'x' })]);
+    expect(f.results().map((m) => m.payload.ok)).toEqual([true, false]);
+    expect((await f.stored())?.status).toBe('completed');
+    expect(f.published.map((s) => s.status)).toEqual(['completed']);
+    expect(f.sent.filter((m) => m.type === 'sdd.board.snapshot').at(-1)?.payload.status).toBe(
+      'completed',
+    );
+    f.handler.dispose();
+  });
+
+  it('sends back with the note and says that a new run is needed', async () => {
+    const f = await fixture('review');
+    await f.send('send_back_task', { note: 'add tests' });
+    expect(f.results()[0]?.payload).toMatchObject({ ok: true, needsRun: true });
+    expect(await f.stored()).toMatchObject({
+      status: 'pending',
+      metadata: { reviewNote: 'add tests' },
+    });
+    f.handler.dispose();
+  });
+
+  it('leaves the plan of a live run to the run', async () => {
+    const f = await fixture('running');
+    await f.send('accept_task');
+    expect(await readControl(f.boardsDir, 'r1')).toContain('"accept_task"');
+    expect((await f.stored())?.status).toBe('review');
+    f.handler.dispose();
+  });
+
+  it('refuses an unknown run and a missing task', async () => {
+    const f = await fixture('review');
+    await f.send('accept_task', { runId: 'other' });
+    await f.send('accept_task', { taskId: undefined });
+    expect(f.results().map((m) => m.payload.ok)).toEqual([false, false]);
+    expect((await f.stored())?.status).toBe('review');
+    f.handler.dispose();
+  });
 });

@@ -4,6 +4,7 @@ import {
   type AISpecPhase,
   appendTaskProposal,
   DefaultTaskStore,
+  decideReviewedTask,
   parseTaskProposal,
   renderProgress,
   TaskGenerator,
@@ -34,9 +35,31 @@ function acceptsTaskProposals(phase: AISpecPhase): boolean {
   return phase !== 'executing' && phase !== 'done';
 }
 
+/**
+ * Take over a task list that another surface changed on disk, for example a
+ * review answered in the WebUI. A live run is always ahead of its file, so this
+ * never takes work back.
+ */
+export async function reloadTaskGraph(): Promise<void> {
+  const tracker = sddState.getTaskTracker();
+  const graph = sddState.getTaskGraph();
+  if (!tracker || !graph) return;
+  await tracker.flushPersistence();
+  const stored = await sddState.getTaskStore()?.loadGraph(graph.id);
+  if (!stored || stored.updatedAt <= graph.updatedAt || sddState.getTaskGraph() !== graph) return;
+  // The board projector holds the same object.
+  tracker.setGraph(Object.assign(graph, stored));
+}
+
 export async function trySaveTasksFromAIOutput(aiOutput: string): Promise<boolean> {
   const builder = sddState.getBuilder();
-  if (!builder || !acceptsTaskProposals(builder.getPhase())) return false;
+  if (!builder) return false;
+  if (!acceptsTaskProposals(builder.getPhase())) {
+    // The tasks are running: every surface looks for reported ones next, and
+    // needs the current list for that.
+    await reloadTaskGraph();
+    return false;
+  }
   const tasks = parseTaskProposal(aiOutput);
   return tasks.length > 0 && saveTaskGraph(tasks);
 }
@@ -272,7 +295,8 @@ export function markTaskCompleted(taskTitle: string): boolean {
     !tracker.canStart(match.id)
   )
     return false;
-  tracker.updateNodeStatus(match.id, 'completed');
+  if (!decideReviewedTask(tracker, match.id, 'accept'))
+    tracker.updateNodeStatus(match.id, 'completed');
   sddState.syncExecutionPhase();
   return true;
 }
@@ -281,7 +305,7 @@ export function markTaskCompleted(taskTitle: string): boolean {
 export function acceptReviewedTasks(): number {
   const tracker = sddState.getTaskTracker();
   const waiting = tracker?.getAllNodes({ status: ['review'] }) ?? [];
-  for (const node of waiting) tracker?.updateNodeStatus(node.id, 'completed', 'accepted by user');
+  for (const node of waiting) if (tracker) decideReviewedTask(tracker, node.id, 'accept');
   if (waiting.length > 0) sddState.syncExecutionPhase();
   return waiting.length;
 }

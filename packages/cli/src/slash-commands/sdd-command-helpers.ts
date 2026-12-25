@@ -19,6 +19,7 @@ export const SDD_KNOWN_SUBCOMMANDS = [
   'tasks',
   'done',
   'skip',
+  'return',
   'fail',
   'review',
   'edit',

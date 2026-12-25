@@ -3,10 +3,14 @@ import {
   createKanbanSddSessionPersistence,
   renderProgress,
   SpecStore,
+  syncSddBoard,
   type TaskTracker,
 } from '@wrongstack/sdd';
 import { getSessionState, sddState } from '../services/sdd/state.js';
-import { getTaskTrackerExport as _getTaskTracker } from '../services/sdd/task-manager.js';
+import {
+  getTaskTrackerExport as _getTaskTracker,
+  reloadTaskGraph,
+} from '../services/sdd/task-manager.js';
 import type { SlashCommandContext } from './command-context.js';
 import { parseSubcommand, unknownSubcommand } from './helpers.js';
 import { sddHelp } from './sdd/rendering.js';
@@ -52,6 +56,23 @@ export function getTaskTracker(): TaskTracker | null {
   return _getTaskTracker();
 }
 
+/** Show a change made here on the board of the last run, on every surface. */
+async function publishTaskList(
+  opts: SlashCommandContext,
+  projectRoot: string,
+  legacy: boolean,
+): Promise<void> {
+  const graph = sddState.getTaskGraph();
+  const runId = sddState.getBuilder()?.getLastRunId?.();
+  if (!graph || !runId || !opts.paths) return;
+  await sddState.flushTaskWrites();
+  const snapshot = await syncSddBoard(
+    { projectRoot, paths: opts.paths, runId, stateTransport: legacy ? 'legacy-file' : 'kanban' },
+    graph,
+  ).catch(() => undefined);
+  if (snapshot) opts.events?.emit('sdd.board.snapshot', { runId, snapshot });
+}
+
 /**
  * `/sdd` — AI-driven Specification-Driven Development workflow.
  */
@@ -69,6 +90,7 @@ export function buildSddCommand(opts: SlashCommandContext): SlashCommand {
       const specsDir = opts.paths.projectSpecs;
       const projectRoot = opts.projectRoot || opts.context?.projectRoot || process.cwd();
       const legacySession = opts.sddSessionTransport === 'legacy-file';
+      await reloadTaskGraph();
       const sessionPersistence = legacySession
         ? undefined
         : createKanbanSddSessionPersistence(projectRoot, opts.paths.projectSddSession);
@@ -290,7 +312,11 @@ export function buildSddCommand(opts: SlashCommandContext): SlashCommand {
         case 'review':
         case 'edit':
         case 'undo':
-          return executeSddTaskMutation(cmd, restJoined);
+        case 'return': {
+          const result = executeSddTaskMutation(cmd, restJoined);
+          await publishTaskList(opts, projectRoot, legacySession);
+          return result;
+        }
 
         default:
           return {

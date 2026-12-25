@@ -9,11 +9,13 @@ import {
 } from '@wrongstack/kanban';
 import {
   applySddLifecycle,
+  applySddReviewDecision,
   extractVerificationCommand,
   type SddBoardIndexEntry,
   type SddBoardSnapshot,
   SddBoardStore,
   type SddLifecycleOp,
+  type SddReviewResult,
 } from '@wrongstack/sdd';
 import type { WebSocket } from 'ws';
 import { authorizeWebUIAction } from './privileged-actions.js';
@@ -70,6 +72,8 @@ interface SddBoardLifecycleDeps {
   projectRoot: string;
   /** Explicit compatibility hook for file-codec tests and old integrations. */
   controlTransport?: 'kanban' | 'legacy-file' | undefined;
+  /** Tell the host's other views (Kanban mirror) about a board changed after its run. */
+  publish?: ((snapshot: SddBoardSnapshot) => void) | undefined;
   /** Explicit compatibility hook for legacy snapshot-file readers. */
   stateTransport?: 'kanban' | 'legacy-file' | undefined;
   paths: {
@@ -110,6 +114,7 @@ export class SddBoardWebSocketHandler {
   private pollInFlight = false;
   private unsub: (() => void) | null = null;
   private disposed = false;
+  private reviewChain: Promise<void> = Promise.resolve();
 
   constructor(
     boardsDir: string,
@@ -176,6 +181,14 @@ export class SddBoardWebSocketHandler {
       return;
     }
 
+    if (action === 'accept_task' || action === 'send_back_task') {
+      // One at a time: two windows may answer the same task at once.
+      const answer = this.reviewChain.then(() => this.reviewTask(action, msg.payload ?? {}));
+      this.reviewChain = answer.catch(() => {});
+      await answer;
+      return;
+    }
+
     if (CONTROL_TYPES.has(action)) {
       const verificationCommands: Array<{ command: string; operation: string }> = [];
       if (action === 'set_task_verification') {
@@ -219,21 +232,69 @@ export class SddBoardWebSocketHandler {
         (msg.payload?.runId as string | undefined) ??
         this.latest?.runId ??
         (await this.listBoardEntries())[0]?.runId;
-      if (runId) {
-        if (this.lifecycle && this.lifecycle.controlTransport !== 'legacy-file') {
-          await enqueueKanbanWorkflowCommand(
-            this.lifecycle.projectRoot,
-            kanbanWorkflowId('sdd', runId),
-            { type: action, payload: msg.payload },
-          );
-        } else {
-          await this.store.appendControl(runId, {
-            ts: Date.now(),
-            type: action,
-            payload: msg.payload,
-          });
-        }
+      if (runId) await this.enqueueControl(runId, action, msg.payload);
+    }
+  }
+
+  private async enqueueControl(
+    runId: string,
+    type: string,
+    payload: Record<string, unknown> | undefined,
+  ): Promise<void> {
+    if (this.lifecycle && this.lifecycle.controlTransport !== 'legacy-file') {
+      await enqueueKanbanWorkflowCommand(
+        this.lifecycle.projectRoot,
+        kanbanWorkflowId('sdd', runId),
+        { type, payload },
+      );
+    } else {
+      await this.store.appendControl(runId, { ts: Date.now(), type, payload });
+    }
+  }
+
+  /**
+   * A person accepts a task in review or sends it back. A live run applies it
+   * from its queue; an ended one has nobody to drain the queue, so the stored
+   * graph and board are changed here.
+   */
+  private async reviewTask(
+    action: 'accept_task' | 'send_back_task',
+    payload: Record<string, unknown>,
+  ): Promise<void> {
+    const decision = action === 'accept_task' ? 'accept' : 'send_back';
+    const taskId = typeof payload['taskId'] === 'string' ? payload['taskId'] : '';
+    const note = typeof payload['note'] === 'string' ? payload['note'] : undefined;
+    const answer = (result: Omit<SddReviewResult, 'snapshot'>) =>
+      this.broadcast({ type: 'sdd.board.review_result', payload: result });
+    const refuse = (reason: string) => answer({ ok: false, taskId, decision, reason });
+    if (!taskId) return refuse('taskId is required.');
+    if (!this.lifecycle) return refuse('Reviews are not available in this session.');
+    try {
+      const entries = await this.listBoardEntries();
+      const runId = typeof payload['runId'] === 'string' ? payload['runId'] : entries[0]?.runId;
+      const entry = entries.find((candidate) => candidate.runId === runId);
+      if (!runId || !entry) return refuse('The board of this run was not found.');
+      if (entry.status === 'running' || entry.status === 'paused') {
+        await this.enqueueControl(runId, action, { taskId, note });
+        return answer({ ok: true, taskId, decision });
       }
+      const { snapshot, ...result } = await applySddReviewDecision({
+        projectRoot: this.lifecycle.projectRoot,
+        paths: this.lifecycle.paths,
+        runId,
+        taskId,
+        decision,
+        note,
+        stateTransport: this.lifecycle.stateTransport ?? 'kanban',
+      });
+      if (snapshot) {
+        if (!this.latest || this.latest.runId === runId) this.latest = snapshot;
+        this.broadcast({ type: 'sdd.board.snapshot', payload: snapshot });
+        this.lifecycle.publish?.(snapshot);
+      }
+      answer(result);
+    } catch (error) {
+      refuse(errMessage(error));
     }
   }
 

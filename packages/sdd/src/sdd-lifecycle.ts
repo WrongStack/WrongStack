@@ -11,6 +11,9 @@
 
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
+import type { TaskGraph } from '@wrongstack/contracts/types';
+import { computeTaskProgress } from '@wrongstack/contracts/types/task-graph';
+import { TaskTracker } from '@wrongstack/core/tasking';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
   deleteKanbanWorkflowState,
@@ -22,8 +25,10 @@ import {
   writeKanbanWorkflowState,
 } from '@wrongstack/kanban';
 import { WorktreeManager } from '@wrongstack/worktree';
-import type { SddBoardSnapshot } from './board-types.js';
+import { buildBoardTasks, type SddBoardSnapshot, settledStatus } from './board-types.js';
 import { SddBoardStore } from './sdd-board-store.js';
+import { TaskGraphStore } from './task-graph-store.js';
+import { decideReviewedTask, type SddReviewDecision } from './task-review.js';
 
 type SddStateTransport = 'kanban' | 'legacy-file';
 
@@ -465,4 +470,134 @@ export async function applySddLifecycle(
   } catch (err) {
     return { op, ok: false, reason: toErrorMessage(err) };
   }
+}
+
+export interface SddReviewOptions {
+  projectRoot: string;
+  paths: { projectTaskGraphs: string; projectSddBoards: string };
+  runId?: string | undefined;
+  taskId: string;
+  decision: SddReviewDecision;
+  /** With `send_back`: what the next attempt has to do differently. */
+  note?: string | undefined;
+  stateTransport?: SddStateTransport | undefined;
+}
+
+export interface SddReviewResult {
+  ok: boolean;
+  taskId: string;
+  decision: SddReviewDecision;
+  reason?: string | undefined;
+  /** Nothing works on the task until the graph is started again. */
+  needsRun?: boolean | undefined;
+  /** The board after the decision; already stored. */
+  snapshot?: SddBoardSnapshot | undefined;
+}
+
+/**
+ * A person's answer to a task in review of a run that ENDED. Nothing drains the
+ * run's command queue any more, so the stored graph and board are changed here.
+ * A live run must get the command through its queue instead: it holds the graph
+ * in memory and would overwrite this. Never throws.
+ */
+export async function applySddReviewDecision(opts: SddReviewOptions): Promise<SddReviewResult> {
+  const { taskId, decision } = opts;
+  const refuse = (reason: string): SddReviewResult => ({ ok: false, taskId, decision, reason });
+  try {
+    const boardsDir = opts.paths.projectSddBoards;
+    const board = opts.runId
+      ? await loadSddSnapshot(opts.projectRoot, boardsDir, opts.runId, opts.stateTransport)
+      : (await listSddSnapshots(opts.projectRoot, boardsDir, opts.stateTransport))[0];
+    if (!board) return refuse('The board of this run was not found.');
+    const store = new TaskGraphStore({ baseDir: opts.paths.projectTaskGraphs });
+    let saveError: unknown;
+    const tracker = new TaskTracker({
+      store,
+      onPersistError: (error) => {
+        saveError ??= error;
+      },
+    });
+    const graph = await tracker.loadGraph(board.graphId);
+    if (!graph) return refuse('The task graph of this run was not found.');
+    tracker.setReviewUnblocks(true);
+    if (!decideReviewedTask(tracker, taskId, decision, opts.note)) {
+      return refuse('This task is no longer waiting for a review.');
+    }
+    await tracker.flushPersistence();
+    if (saveError) return refuse(`The decision could not be saved: ${toErrorMessage(saveError)}`);
+    const snapshot = await refreshSddBoard(opts, board, graph, {
+      taskId,
+      text: decision === 'accept' ? 'accepted by you' : 'sent back by you',
+    });
+    return { ok: true, taskId, decision, needsRun: decision === 'send_back', snapshot };
+  } catch (error) {
+    return refuse(toErrorMessage(error));
+  }
+}
+
+/** Store the board of an ended run again from its changed graph. */
+export async function refreshSddBoard(
+  opts: Pick<SddReviewOptions, 'projectRoot' | 'paths' | 'stateTransport'>,
+  board: SddBoardSnapshot,
+  graph: TaskGraph,
+  event?: { taskId: string; text: string } | undefined,
+): Promise<SddBoardSnapshot> {
+  const progress = computeTaskProgress(graph);
+  const { tasks, columns } = buildBoardTasks(graph);
+  const task = tasks.find((candidate) => candidate.id === event?.taskId);
+  const now = Date.now();
+  const snapshot: SddBoardSnapshot = {
+    ...board,
+    tasks,
+    columns,
+    progress,
+    // Open work and no run: "stopped", not the "completed" from before.
+    status: settledStatus(progress, progress.failed > 0 ? 'failed' : 'stopped'),
+    updatedAt: Math.max(now, board.updatedAt + 1),
+    feed: [
+      ...(event
+        ? [
+            {
+              ts: now,
+              kind: 'review' as const,
+              taskId: event.taskId,
+              ...(task ? { taskShortId: task.shortId } : {}),
+              text: `${task ? `${task.shortId} ${task.title}` : 'task'} ${event.text}`,
+            },
+          ]
+        : []),
+      ...(board.feed ?? []),
+    ].slice(0, 60),
+  };
+  if (opts.stateTransport === 'kanban') {
+    await writeKanbanWorkflowState(
+      opts.projectRoot,
+      kanbanWorkflowId('sdd', board.runId),
+      snapshot,
+    );
+  } else {
+    await new SddBoardStore({ baseDir: opts.paths.projectSddBoards }).saveSnapshot(snapshot);
+  }
+  return snapshot;
+}
+
+/**
+ * The terminal changed the graph itself (`/sdd done`, `/sdd return`): bring the
+ * board of its last ended run up to date. A live board belongs to its run.
+ */
+export async function syncSddBoard(
+  opts: Pick<SddReviewOptions, 'projectRoot' | 'paths' | 'stateTransport' | 'runId'>,
+  graph: TaskGraph,
+): Promise<SddBoardSnapshot | undefined> {
+  if (!opts.runId) return undefined;
+  const board = await loadSddSnapshot(
+    opts.projectRoot,
+    opts.paths.projectSddBoards,
+    opts.runId,
+    opts.stateTransport,
+  );
+  if (!board || board.graphId !== graph.id || ['running', 'paused'].includes(board.status)) {
+    return undefined;
+  }
+  return refreshSddBoard(opts, board, graph);
 }

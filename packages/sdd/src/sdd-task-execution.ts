@@ -6,6 +6,7 @@ import { assignNickname, type DefaultMultiAgentCoordinator } from '@wrongstack/c
 import { expectDefined } from '@wrongstack/core/utils';
 import type { SddParallelRunOptions, TaskOutcome } from './sdd-parallel-run-types.js';
 import { captureSharedBaseline, type TaskBaseline } from './task-changes.js';
+import { reworkDirective } from './task-review.js';
 
 export async function executeSddTask(params: {
   task: TaskNode;
@@ -28,7 +29,14 @@ export async function executeSddTask(params: {
   integrateWorktree: (
     task: TaskNode,
     result?: TaskResult,
-  ) => Promise<{ ok: boolean; conflictFiles?: string[]; reason?: string; fatal?: boolean }>;
+  ) => Promise<{
+    ok: boolean;
+    conflictFiles?: string[];
+    reason?: string;
+    fatal?: boolean;
+    /** The merged result could not be judged (see SddVerifyOutcome.review). */
+    review?: string | undefined;
+  }>;
   applyTaskFailure: (taskId: string, subagentId: string, errMsg: string) => Promise<void>;
 }): Promise<TaskOutcome> {
   const { task, opts } = params;
@@ -135,7 +143,11 @@ export async function executeSddTask(params: {
     return { taskId, success: false, result };
   }
 
-  const verificationFailReason = await verifyTaskResult(params, result, baseline);
+  const { failReason: verificationFailReason, review } = await verifyTaskResult(
+    params,
+    result,
+    baseline,
+  );
   if (isCancelled()) {
     await params.resolveWorktrees([task]);
     return { taskId, success: false, result };
@@ -150,14 +162,20 @@ export async function executeSddTask(params: {
     }
     if (merged.ok) {
       success = true;
-      opts.tracker.updateNodeStatus(taskId, 'completed');
+      const reviewReason = review ?? merged.review;
+      opts.tracker.patchMetadata(taskId, { reviewReason });
+      opts.tracker.updateNodeStatus(taskId, reviewReason ? 'review' : 'completed', reviewReason);
       await params.resolveWorktrees([task]);
-      params.emit('sdd.task.completed', {
-        runId: params.runId,
-        taskId,
-        subagentId,
-        durationMs: result.durationMs,
-      });
+      if (reviewReason) {
+        params.emit('sdd.task.review', { runId: params.runId, taskId, reason: reviewReason });
+      } else {
+        params.emit('sdd.task.completed', {
+          runId: params.runId,
+          taskId,
+          subagentId,
+          durationMs: result.durationMs,
+        });
+      }
     } else if (merged.reason) {
       params.emit('sdd.task.verification_failed', {
         runId: params.runId,
@@ -222,6 +240,7 @@ function buildTaskDirective(graphTitle: string, task: TaskNode): string {
     `[${task.priority.toUpperCase()}] ${task.title}`,
     '',
     task.description,
+    ...reworkDirective(task),
   ].join('\n');
 }
 
@@ -243,17 +262,19 @@ async function verifyTaskResult(
   params: Parameters<typeof executeSddTask>[0],
   result: TaskResult,
   baseline: TaskBaseline | undefined,
-): Promise<string | undefined> {
+): Promise<{ failReason?: string | undefined; review?: string | undefined }> {
   const { task, opts, taskCwds } = params;
-  if (result.status !== 'success' || !opts.verifyTask) return undefined;
+  if (result.status !== 'success' || !opts.verifyTask) return {};
 
   const taskId = task.id;
   const cwd = taskCwds.get(taskId) ?? opts.projectRoot;
   let verificationFailReason: string | undefined;
   let command: { passed: boolean; note: string } | undefined;
+  let review: string | undefined;
   try {
     const verdict = await opts.verifyTask({ task, result, cwd, baseline });
     command = verdict.command;
+    review = verdict.review;
     if (!verdict.ok) {
       verificationFailReason = `verification failed: ${verdict.reason ?? 'acceptance criteria not met'}`;
     }
@@ -274,6 +295,13 @@ async function verifyTaskResult(
       taskId,
       reason: verificationFailReason,
     });
+  } else if (review) {
+    // Neither passed nor failed: a person decides.
+    opts.tracker.patchMetadata(taskId, {
+      verificationState: undefined,
+      verificationCommandSkipped: command?.passed === false ? true : undefined,
+      verificationDetail: undefined,
+    });
   } else if (hadVerifiable) {
     opts.tracker.patchMetadata(taskId, {
       verificationState: 'passed',
@@ -282,5 +310,5 @@ async function verifyTaskResult(
       verificationDetail: command?.passed === false ? command.note : undefined,
     });
   }
-  return verificationFailReason;
+  return { failReason: verificationFailReason, review };
 }

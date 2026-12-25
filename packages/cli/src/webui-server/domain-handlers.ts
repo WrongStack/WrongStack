@@ -84,6 +84,8 @@ export function createWebuiDomainHandlers(
             projectSddSession: specsPaths.projectSddSession,
             projectSddBoards: specsPaths.projectSddBoards,
           },
+          publish: (snapshot) =>
+            opts.events.emit('sdd.board.snapshot', { runId: snapshot.runId, snapshot }),
         }
       : undefined,
     { trustBoundary, logger: consoleLogger },

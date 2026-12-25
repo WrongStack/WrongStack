@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SDD: when the acceptance judge gives no clear answer or cannot be reached, the task keeps its work and waits for your review. It failed and lost the work, or passed because a command written by the model had passed. A run in which only reviews are left ends as `review`, not as `failed`.
+- `/sdd return <N> :: <what to change>` sends a reviewed task back; your note goes to the next attempt.
 - Kanban: cards of a session show when they last changed. They were dated 1970, two of five cards in a real project. Existing cards of a session you resume are corrected.
 - SDD: the acceptance check of a parallel run compares the criteria with the files the task really changed. It read only the worker's own report, so a task could pass on a claim. A task that alone covers a requirement now gets its criteria; most planned tasks had none and were not checked at all.
 - SDD: a command marked in an acceptance criterion (`$ npm test`, `run: …`, `verify: …`) now runs as part of the check by default, with the permissions of the worker. `WRONGSTACK_SDD_VERIFY_FROM_ACCEPTANCE=0` turns it off.

@@ -64,6 +64,13 @@ export interface SddEventMap {
     taskId: string;
     reason: string;
   };
+  /** The work is kept, but nothing could judge it: the task waits for a person. */
+  'sdd.task.review': {
+    sessionId?: string | undefined;
+    runId: string;
+    taskId: string;
+    reason: string;
+  };
   /** A completed task's worktree could not be merged back into the base branch. */
   'sdd.task.conflict': {
     sessionId?: string | undefined;

@@ -92,7 +92,9 @@ export function autoDetectTaskCompletion(aiOutput: string): number {
         : undefined;
     if (!match || !['pending', 'in_progress'].includes(match.status) || !tracker.canStart(match.id))
       continue;
-    tracker.updateNodeStatus(match.id, 'review', 'reported finished by the agent, not verified');
+    const reason = 'Reported finished by the agent, not verified.';
+    tracker.patchMetadata(match.id, { reviewReason: reason });
+    tracker.updateNodeStatus(match.id, 'review', reason);
     reported++;
   }
   return reported;
@@ -106,6 +108,6 @@ export function describeReportedTasks(reported: number, progress: TaskProgress):
     `👁 ${reported} task(s) reported finished, not verified yet. ${progress.review} in review · ${summary}`,
     open === 0
       ? '  No open task is left. Check the work, then accept it with /sdd done all (or /sdd done <N>).'
-      : '  Accept with /sdd done <N>, or send back with /sdd skip <N>.',
+      : '  Accept with /sdd done <N>, or send back with /sdd return <N> :: <what to change>.',
   ].join('\n');
 }

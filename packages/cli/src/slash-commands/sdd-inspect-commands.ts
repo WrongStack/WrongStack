@@ -95,7 +95,7 @@ export async function runSddInspectCommand(inputs: {
         }
         if (allDone.review > 0) {
           return {
-            message: `No pending tasks. ${allDone.review} task(s) wait for your review: accept with /sdd done <N> or /sdd done all, or send back with /sdd skip <N>.`,
+            message: `No pending tasks. ${allDone.review} task(s) wait for your review: accept with /sdd done <N> or /sdd done all, or send back with /sdd return <N> :: <what to change>.`,
           };
         }
         return { message: 'No pending tasks.' };

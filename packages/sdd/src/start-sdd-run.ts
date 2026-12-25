@@ -105,12 +105,17 @@ export function applySddControlCommand(run: SddParallelRun, command: SddControlC
     provider?: string;
     fallbackModels?: string[];
     verificationCommand?: string;
+    note?: string;
     subtasks?: import('./sdd-parallel-run.js').SddSubtaskSpec[];
   };
   if (command.type === 'pause') run.pause();
   else if (command.type === 'resume') run.resume();
   else if (command.type === 'stop') run.stop();
   else if (command.type === 'retry' && payload.taskId) run.retryTask(payload.taskId);
+  else if (command.type === 'accept_task' && payload.taskId)
+    run.decideReview(payload.taskId, 'accept');
+  else if (command.type === 'send_back_task' && payload.taskId)
+    run.decideReview(payload.taskId, 'send_back', payload.note);
   else if (command.type === 'retry_all_failed') run.retryAllFailed();
   else if (command.type === 'reassign' && payload.taskId)
     run.reassignTask(payload.taskId, payload.agentName ?? '');
@@ -219,6 +224,7 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
     setTaskModel: (id, model, provider) => run.setTaskModel(id, model, provider),
     setTaskFallbacks: (id, fb) => run.setTaskFallbacks(id, fb),
     setTaskVerification: (id, cmd) => run.setTaskVerification(id, cmd),
+    decideReview: (id, decision, note) => run.decideReview(id, decision, note),
     cancelTask: (id) => run.cancelTask(id),
     deleteTask: (id) => run.deleteTask(id),
     splitTask: (id, subtasks) => run.splitTask(id, subtasks),

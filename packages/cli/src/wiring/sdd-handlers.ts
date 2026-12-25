@@ -213,6 +213,14 @@ export function createSddHandlers(
         `  ${result.totalWaves} waves · ${result.totalCompleted} done · ${result.totalFailed} failed`,
         `  ${(result.totalDurationMs / 1000).toFixed(1)}s total`,
       ];
+      const waiting = result.finalProgress.review;
+      if (waiting > 0) {
+        lines.push(
+          color.yellow(
+            `  👁 ${waiting} task(s) wait for your review. /sdd tasks shows them; accept with /sdd done <N>, send back with /sdd return <N> :: <what to change>.`,
+          ),
+        );
+      }
       if (result.deadlocked) lines.push(color.red('  ⚠ deadlock — tasks blocked by failed tasks.'));
       if (result.stopRequested) lines.push(color.yellow('  ⚡ stopped by user.'));
       return lines.join('\n');

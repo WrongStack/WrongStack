@@ -11,6 +11,7 @@
 
 import type { TaskGraph, TaskNode, TaskProgress } from '@wrongstack/contracts/types';
 import { computeTaskProgress } from '@wrongstack/core/tasking';
+import { mergedAttempts } from './task-review.js';
 
 export type SddBoardStatus =
   | 'idle'
@@ -19,7 +20,9 @@ export type SddBoardStatus =
   | 'stopped'
   | 'completed'
   | 'failed'
-  | 'deadlocked';
+  | 'deadlocked'
+  /** The run ended and everything left waits for a person. */
+  | 'review';
 
 /**
  * FORGE-style display status: `queued` = pending with all blockers done;
@@ -62,6 +65,12 @@ export interface SddBoardTask {
   verificationCommandSkipped?: boolean | undefined;
   /** Failure reason when verificationState is 'failed'. */
   verificationDetail?: string | undefined;
+  /** Why the task waits for a person, while it is in review. */
+  reviewReason?: string | undefined;
+  /** What the person wrote when they sent it back, until it is accepted. */
+  reviewNote?: string | undefined;
+  /** An attempt of this task is already on the base branch. */
+  merged?: boolean | undefined;
 }
 
 /** A topological column: tasks whose deepest dependency chain is `depth`. */
@@ -91,6 +100,7 @@ export interface SddBoardFeedEntry {
     | 'verification_failed'
     | 'conflict'
     | 'split'
+    | 'review'
     | 'supervisor'
     | 'tool'
     | 'file';
@@ -194,7 +204,8 @@ export function buildBoardTasks(graph: TaskGraph): {
 
   const toTask = (n: TaskNode): SddBoardTask => {
     const deps = blockers.get(n.id)!;
-    const allDepsDone = deps.every((b) => statusOf(b) === 'completed');
+    // A task in review lets the ones behind it go on (see startSddRun).
+    const allDepsDone = deps.every((b) => ['completed', 'review'].includes(statusOf(b) ?? ''));
     const meta = (n.metadata ?? {}) as Record<string, unknown>;
     const cancelled = Boolean(meta['cancelled']);
     const displayStatus: SddTaskDisplayStatus = cancelled
@@ -236,6 +247,9 @@ export function buildBoardTasks(graph: TaskGraph): {
         typeof meta['verificationDetail'] === 'string'
           ? (meta['verificationDetail'] as string)
           : undefined,
+      ...(typeof meta['reviewReason'] === 'string' ? { reviewReason: meta['reviewReason'] } : {}),
+      ...(typeof meta['reviewNote'] === 'string' ? { reviewNote: meta['reviewNote'] } : {}),
+      ...(mergedAttempts(n).length > 0 ? { merged: true } : {}),
     };
   };
 
@@ -295,4 +309,11 @@ export function buildBoardSnapshot(
     baseBranch: run.baseBranch,
     mergedCommits: run.mergedCommits?.length ? run.mergedCommits : undefined,
   };
+}
+
+/** Status of a run that ended, from what is left of it. */
+export function settledStatus(progress: TaskProgress, fallback: SddBoardStatus): SddBoardStatus {
+  if (progress.total > 0 && progress.completed >= progress.total) return 'completed';
+  const waiting = progress.review > 0 && progress.completed + progress.review >= progress.total;
+  return waiting ? 'review' : fallback;
 }

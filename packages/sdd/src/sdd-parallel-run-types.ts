@@ -97,7 +97,8 @@ export interface SddParallelRunOptions {
    * stays shell-agnostic — the caller injects a verifier that, e.g., runs the
    * task's `metadata.verificationCommand` (tests / typecheck). A task with no
    * command should return `{ok:true}`. An `{ok:false}` routes the task into the
-   * normal failure path (retry while attempts remain, else terminal-fail).
+   * normal failure path (retry while attempts remain, else terminal-fail). `review`
+   * on an ok result keeps the work and leaves the task for a person.
    */
   verifyTask?:
     | ((info: {
@@ -110,6 +111,7 @@ export interface SddParallelRunOptions {
         ok: boolean;
         reason?: string;
         command?: { passed: boolean; note: string } | undefined;
+        review?: string | undefined;
       }>)
     | undefined;
   /**

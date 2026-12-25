@@ -124,6 +124,7 @@ describe('sdd-worktree-integration', () => {
     const state = makeState();
     state.taskWorktrees.set(task.id, makeHandle(task.id));
     const verifyTask = vi.fn(async () => ({ ok: true }));
+    const patchMetadata = vi.fn();
     const revertBaseTo = vi.fn();
     const worktrees = {
       commitAll: vi.fn().mockResolvedValue({ committed: true }),
@@ -144,6 +145,7 @@ describe('sdd-worktree-integration', () => {
         verifyTask,
         conflictResolver: async () => true,
         projectRoot: '/root',
+        tracker: { patchMetadata },
       } as unknown as SddParallelRunOptions,
       state,
       task,
@@ -152,6 +154,7 @@ describe('sdd-worktree-integration', () => {
       abortRun: vi.fn(),
     });
     expect(result.ok).toBe(true);
+    expect(patchMetadata).toHaveBeenCalledWith(task.id, { mergedShas: ['verified-tip'] });
     expect(verifyTask).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ cwd: '/candidate' }),
     );

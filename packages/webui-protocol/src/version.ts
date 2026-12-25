@@ -17,6 +17,8 @@ export const SURFACE_PROTOCOL_CAPABILITIES = [
   'sdd.interview.continuity',
   /** Launch multi-agent runs from a graph id or resolved spec id. */
   'sdd.run.from_graph',
+  /** `sdd.board.accept_task` / `send_back_task`: a person answers a task in review. */
+  'sdd.board.review',
   /** Host-owned prompt queue per session: queue.add/remove/clear/get, queue.state/drained. */
   'session.prompt-queue',
   /** `queue.add` with `front: true` places the prompt ahead of the queued ones (steer). */

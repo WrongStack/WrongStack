@@ -2,6 +2,7 @@ import type { DefaultMultiAgentCoordinator } from '@wrongstack/coordination';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import { splitGraphNode } from './graph-split.js';
 import type { SddParallelRunOptions, SddSubtaskSpec } from './sdd-parallel-run-types.js';
+import { decideReviewedTask, type SddReviewDecision } from './task-review.js';
 import { VERIFICATION_SOURCE_KEY } from './verification-source.js';
 export interface SddParallelControlsHost {
   isRunning(): boolean;
@@ -70,6 +71,17 @@ export function retryTask(host: SddParallelControlsHost, taskId: string): boolea
   host.cancelledTasks.delete(taskId);
   host.opts.tracker.patchMetadata(taskId, { cancelled: undefined });
   host.opts.tracker.updateNodeStatus(taskId, 'pending', 'manual retry');
+  return true;
+}
+
+export function decideReview(
+  host: SddParallelControlsHost,
+  taskId: string,
+  decision: SddReviewDecision,
+  note?: string | undefined,
+): boolean {
+  if (!decideReviewedTask(host.opts.tracker, taskId, decision, note)) return false;
+  host.retryMap.delete(taskId);
   return true;
 }
 

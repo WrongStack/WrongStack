@@ -99,6 +99,7 @@ export {
 } from './sdd-interview-driver.js';
 export {
   applySddLifecycle,
+  applySddReviewDecision,
   type CleanupStaleSddOptions,
   type CleanupStaleSddResult,
   cleanupSddWorktrees,
@@ -112,7 +113,10 @@ export {
   type SddLifecycleOp,
   type SddLifecycleOptions,
   type SddLifecycleResult,
+  type SddReviewOptions,
+  type SddReviewResult,
   sddRunLiveReason,
+  syncSddBoard,
 } from './sdd-lifecycle.js';
 export {
   type RunResult,
@@ -182,6 +186,7 @@ export {
   type TaskGraphStoreOptions,
 } from './task-graph-store.js';
 export { appendTaskProposal, parseTaskProposal } from './task-proposal.js';
+export { decideReviewedTask, MAX_REVIEW_NOTE, type SddReviewDecision } from './task-review.js';
 // Visualization
 export {
   renderProgress,

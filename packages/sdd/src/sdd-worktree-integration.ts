@@ -3,6 +3,7 @@ import type { TaskNode, TaskResult } from '@wrongstack/contracts/types';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import type { SddParallelRunOptions } from './sdd-parallel-run-types.js';
+import { mergedAttempts } from './task-review.js';
 
 interface SddWorktreeState {
   taskCwds: Map<string, string>;
@@ -91,7 +92,13 @@ export async function integrateTaskWorktree(params: {
   runId: string;
   emit: <K extends keyof EventMap>(event: K, payload: EventMap[K]) => void;
   abortRun: (reason: string) => void;
-}): Promise<{ ok: boolean; conflictFiles?: string[]; reason?: string; fatal?: boolean }> {
+}): Promise<{
+  ok: boolean;
+  conflictFiles?: string[];
+  reason?: string;
+  fatal?: boolean;
+  review?: string | undefined;
+}> {
   const { opts, state, task, result, runId, emit, abortRun } = params;
   const wt = opts.worktrees;
   if (!wt) return { ok: true };
@@ -115,12 +122,21 @@ export async function integrateTaskWorktree(params: {
     const verify = opts.verifyTask;
     // The candidate is a clean checkout: its changes are commits on this base.
     const baseline = baseShaBefore ? { ref: baseShaBefore } : undefined;
+    let review: string | undefined;
     const res = await wt.merge(handle, {
       squash: true,
       ...(verify
         ? {
-            verify: ({ cwd }: { cwd: string }) =>
-              verify({ task, result: result ?? ({} as TaskResult), cwd, baseline }),
+            verify: async ({ cwd }: { cwd: string }) => {
+              const verdict = await verify({
+                task,
+                result: result ?? ({} as TaskResult),
+                cwd,
+                baseline,
+              });
+              review = verdict.review;
+              return verdict;
+            },
           }
         : {}),
       ...(opts.conflictResolver
@@ -171,10 +187,13 @@ export async function integrateTaskWorktree(params: {
       if (baseShaAfter && baseShaAfter !== baseShaBefore) {
         state.mergedCommits.push({ taskId: task.id, sha: baseShaAfter, title: task.title });
         emit('sdd.task.merged', { runId, taskId: task.id, sha: baseShaAfter });
+        opts.tracker.patchMetadata(task.id, {
+          mergedShas: [...mergedAttempts(task), baseShaAfter],
+        });
       }
       await wt.release(handle, { keep: false });
       forgetTaskWorktree(state, task.id);
-      return { ok: true };
+      return { ok: true, ...(review ? { review } : {}) };
     }
     await wt.release(handle, { keep: false }).catch(() => {});
     forgetTaskWorktree(state, task.id, { keepBranchLabel: true });

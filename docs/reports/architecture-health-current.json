@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T14:36:22.522Z",
+  "generatedAt": "2026-12-25T14:44:34.367Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7064,
-    "testFiles": 7195,
-    "sourceLines": 1459473,
+    "sourceFiles": 7065,
+    "testFiles": 7196,
+    "sourceLines": 1459968,
     "workspaceEdges": 274,
-    "moduleEdges": 20980,
+    "moduleEdges": 20990,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -995,8 +995,8 @@
     {
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
-      "sourceFiles": 49,
-      "testFiles": 75,
+      "sourceFiles": 50,
+      "testFiles": 76,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 75
+          "testFiles": 76
         }
       ]
     },
@@ -29645,6 +29645,12 @@
       },
       {
         "file": "packages/sdd/tests/task-proposal-acceptance.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/task-review.test.ts",
         "projects": [
           "root-node"
         ]

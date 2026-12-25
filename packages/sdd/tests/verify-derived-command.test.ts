@@ -78,7 +78,7 @@ describe('a command that came from an acceptance criterion', () => {
     expect(fs.existsSync(marker)).toBe(true);
   });
 
-  it('is told to the judge, and a refused one is no backstop for an unclear verdict', async () => {
+  it('is told to the judge, and does not replace a clear verdict', async () => {
     const gate = (run: SddCommandRunner, judge: (prompt: string) => Promise<string>) =>
       makeCompositeVerifier([
         makeCommandVerifier({ runDerived: run }),
@@ -86,12 +86,10 @@ describe('a command that came from an acceptance criterion', () => {
       ])(info());
     const unclear = vi.fn(async (_prompt: string) => 'hm');
     const refused = await gate(outcome({ kind: 'refused', reason: 'denied by rule' }), unclear);
-    expect(refused.ok).toBe(false);
-    expect(refused.reason).toContain('denied by rule');
+    expect(refused.review).toContain('denied by rule');
     expect(unclear.mock.calls[0]?.[0]).toContain('was NOT run (denied by rule)');
-    expect((await gate(outcome({ kind: 'exit', code: 0, timedOut: false }), unclear)).ok).toBe(
-      true,
-    );
+    const passed = await gate(outcome({ kind: 'exit', code: 0, timedOut: false }), unclear);
+    expect(passed.review).toContain('exited 0');
   });
 });
 

@@ -391,40 +391,24 @@ describe('makeAcceptanceCriteriaVerifier', () => {
   // The rule is now conditional on the backstop actually existing, so both
   // halves are pinned: fails closed without a command, still degrades open
   // with one.
-  it('fails closed on an inconclusive judge when no command verifier exists', async () => {
-    const throwing = makeAcceptanceCriteriaVerifier({
-      run: async () => {
-        throw new Error('judge down');
-      },
-    });
-    const errored = await throwing({ task: criteriaTask(), result: withResult, cwd });
-    expect(errored.ok).toBe(false);
-    expect(errored.reason).toContain('no verification command');
+  it.each([undefined, { verificationCommand: 'node --version' }])(
+    'keeps the work for a person when the judge gives no clear answer (metadata %j)',
+    async (metadata) => {
+      const task = { ...criteriaTask(), metadata } as TaskNode;
+      const throwing = makeAcceptanceCriteriaVerifier({
+        run: async () => {
+          throw new Error('judge down');
+        },
+      });
+      const errored = await throwing({ task, result: withResult, cwd });
+      expect(errored).toMatchObject({ ok: true, review: expect.stringContaining('judge down') });
 
-    const ambiguous = makeAcceptanceCriteriaVerifier({ run: async () => 'maybe fine?' });
-    const unparseable = await ambiguous({ task: criteriaTask(), result: withResult, cwd });
-    expect(unparseable.ok).toBe(false);
-    expect(unparseable.reason).toContain('no parseable verdict');
-  });
-
-  it('still degrades open when the deterministic backstop is present', async () => {
-    const backstopped = () =>
-      ({
-        title: 'T',
-        description: 'Do it.\n\n**Acceptance Criteria:**\n- output is sorted',
-        metadata: { verificationCommand: 'node --version' },
-      }) as unknown as TaskNode;
-
-    const throwing = makeAcceptanceCriteriaVerifier({
-      run: async () => {
-        throw new Error('judge down');
-      },
-    });
-    expect(await throwing({ task: backstopped(), result: withResult, cwd })).toEqual({ ok: true });
-
-    const ambiguous = makeAcceptanceCriteriaVerifier({ run: async () => 'maybe fine?' });
-    expect(await ambiguous({ task: backstopped(), result: withResult, cwd })).toEqual({ ok: true });
-  });
+      const ambiguous = makeAcceptanceCriteriaVerifier({ run: async () => 'maybe fine?' });
+      expect((await ambiguous({ task, result: withResult, cwd })).review).toContain(
+        'no parseable verdict',
+      );
+    },
+  );
 
   it('retries once before declaring the judge unavailable', async () => {
     // A single transient provider blip must not fail a task closed — that
@@ -450,8 +434,7 @@ describe('makeAcceptanceCriteriaVerifier', () => {
       },
     });
     const errored = await throwing({ task: criteriaTask(), result: withResult, cwd });
-    expect(errored.ok).toBe(false);
-    expect(errored.reason).toContain('judge exploded');
+    expect(errored.review).toContain('judge exploded');
   });
 
   it('serializes non-string results and supplies fallback prompt and rejection reason', async () => {

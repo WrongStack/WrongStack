@@ -48,7 +48,8 @@ code blocks. Numbers in a single reply refer to the same task list:
 Such a report is not a check, so the task goes to **review** (👁) instead of
 done. The tasks after it go on; only the plan stays open. Look at the work, then
 accept it with `/sdd done <N>` or `/sdd done all`, or send it back with
-`/sdd skip <N>`.
+`/sdd return <N> :: <what to change>`; the note goes to the next attempt. In the
+WebUI and the Desktop app, open the task on the SDD board.
 
 ## Key subcommands
 
@@ -66,6 +67,7 @@ accept it with `/sdd done <N>` or `/sdd done all`, or send it back with
 | `/sdd done all` | Accept every task that is in review |
 | `/sdd undo` | Undo last task completion |
 | `/sdd skip <N>` | Move a task back to pending |
+| `/sdd return <N> :: <note>` | Send a reviewed task back with a note |
 | `/sdd fail <N>` | Mark a task as failed |
 | `/sdd review <N>` | Send a task to review |
 | `/sdd edit <N> <text>` | Edit task title or description |
@@ -101,7 +103,15 @@ goes bad:
   2. *Acceptance judge.* A separate model turn compares the criteria with the
      files the task really changed (read from git, size-limited, secrets masked)
      and with the worker's report. It is told when nothing changed and when
-     something was left out. An unclear answer passes only if a command passed.
+     something was left out. If it gives no clear answer, or cannot be reached,
+     the work is merged and the task waits in review, also when a command passed:
+     the model writes the command, so it does not cover the criteria.
+
+  A task in review does not hold back the ones after it, but the plan is not
+  finished until you decide. A run in which only such tasks are left ends as
+  `review`. Sending a task back keeps the code that is already merged; the next
+  attempt corrects it. Start the run again to have it done. Rollback removes the
+  merged code of the whole run. Only a person can accept: there is no agent tool.
 
   A task that alone covers a requirement gets that requirement's criteria.
 - **Mergeable worktrees.** A completed task is only marked done after a clean
