@@ -2,9 +2,9 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { Context } from '@wrongstack/core/agent';
-import { loadGoal } from '@wrongstack/goal';
 import { SlashCommandRegistry } from '@wrongstack/core/registry';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
+import { loadGoal } from '@wrongstack/goal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildGoalCommand } from '../src/slash-commands/goal.js';
 import type { SlashCommandContext } from '../src/slash-commands/index.js';
@@ -223,6 +223,25 @@ describe('/goal refine and concurrent engine writes', () => {
       expect(final?.refinedGoal).toBeTruthy();
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('/goal start without git', () => {
+  it('warns that files change directly, unless worktrees were switched off', async () => {
+    const graph = { id: 'g', title: 'T', leaseScope: 'project', phases: new Map() };
+    const start = () =>
+      buildGoalCommand({
+        projectRoot: os.tmpdir(),
+        onGoalStart: async () => ({ ok: true, graph }),
+        paths: { projectAutophase: path.join(os.tmpdir(), 'unused') },
+      } as never).run('start it', {} as never);
+    expect((await start())?.message).toContain('not a git repository');
+    vi.stubEnv('WRONGSTACK_GOAL_WORKTREES', '0');
+    try {
+      expect((await start())?.message).not.toContain('not a git repository');
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 });

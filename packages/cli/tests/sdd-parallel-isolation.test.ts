@@ -2,7 +2,10 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { runApprovedTasks } from '../src/services/sdd/parallel-run.js';
+import { sddState } from '../src/services/sdd/state.js';
 import { createSddHandlers } from '../src/wiring/sdd-handlers.js';
+import { createMockTracker } from './helpers/sdd-test-helpers.js';
 
 const { startSddRun } = vi.hoisted(() => ({ startSddRun: vi.fn() }));
 vi.mock('@wrongstack/sdd', async (original) => ({
@@ -30,13 +33,15 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.unstubAllEnvs();
+  sddState.clearTaskState();
+  sddState.setBuilder(null);
   await fs.rm(root, { recursive: true, force: true });
 });
 
 async function run() {
   const written: string[] = [];
   const handlers = createSddHandlers({
-    wpaths: { projectTaskGraphs: root, projectSddBoards: root },
+    wpaths: { projectTaskGraphs: root, projectSddBoards: root, projectSpecs: root },
     projectRoot: root,
     events: {},
     sessionRef: { current: undefined },
@@ -73,4 +78,21 @@ it('says before and after that a folder without git is changed directly', async 
   expect(startSddRun).toHaveBeenCalledTimes(1);
   expect(written).toContain('not a git repository');
   expect(message).toContain('nothing is committed');
+});
+
+it('leaves the task list in review after a refusal, and starts it once git works', async () => {
+  createMockTracker([['a', 'First']]);
+  const phases = ['task_review'];
+  sddState.setBuilder({
+    getPhase: () => phases.at(-1),
+    approve: () => phases.push('executing'),
+  } as never);
+  await fs.mkdir(path.join(root, '.git'));
+  await runApprovedTasks(async () => (await run()).message);
+  expect(phases).toEqual(['task_review']);
+
+  await fs.rmdir(path.join(root, '.git'));
+  await runApprovedTasks(async () => (await run()).message);
+  expect(startSddRun).toHaveBeenCalledTimes(1);
+  expect(phases).toEqual(['task_review', 'executing']);
 });

@@ -217,7 +217,8 @@ export class SddInterviewDriver {
         this.graph = null;
         this.tracker = null;
         this.builder.setSpec(spec);
-        await this.persistSpec(spec);
+        // The session's copy: it also holds what the person asked for.
+        await this.persistSpec(this.builder.getSession().spec ?? spec);
         result.specDetected = true;
       }
     }

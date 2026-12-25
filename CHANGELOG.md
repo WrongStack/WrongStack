@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SDD: a session is finished once `/sdd parallel` has completed every task. It stayed in "Task Review" at 100% and asked for `/sdd approve`.
 - Goal: after a merge without `node_modules`, the note says that the tests passed and which checks did not run. It said only "verify skipped".
 - HQ: an SDD run no longer writes "Invalid kanban board id" to the log on every change.
+- SDD: every worker and its reviewer now see what the whole work is for: the request with its goal, constraints and scope, its requirement id, and the overview of the specification. A constraint that the planner left out of a task was lost before. The reviewer still judges only the criteria of the task; if a stated constraint seems broken, the task waits for your review.
 
 ## [1.8.24] — 2026-12-24
 

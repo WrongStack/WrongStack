@@ -154,9 +154,9 @@
       "runtimeOrMixed": 219
     },
     "@wrongstack/core/tasking": {
-      "files": 59,
+      "files": 60,
       "typeOnly": 22,
-      "runtimeOrMixed": 39
+      "runtimeOrMixed": 40
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -12678,6 +12678,12 @@
     {
       "specifier": "@wrongstack/core/tasking",
       "file": "packages/sdd/tests/verify-real-worktree.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/work-context.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

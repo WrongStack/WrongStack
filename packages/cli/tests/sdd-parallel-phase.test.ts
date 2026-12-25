@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { runApprovedTasks } from '../src/services/sdd/parallel-run.js';
+import { approveTaskList, runApprovedTasks } from '../src/services/sdd/parallel-run.js';
 import { sddState } from '../src/services/sdd/state.js';
 import { createMockTracker } from './helpers/sdd-test-helpers.js';
 
@@ -23,6 +23,7 @@ describe('phase of an SDD session around a parallel run', () => {
     const tracker = createMockTracker([['a', 'First']]);
     const phases = session('task_review');
     const message = await runApprovedTasks(async () => {
+      approveTaskList();
       expect(phases).toEqual(['task_review', 'executing']);
       tracker.updateNodeStatus('a', 'completed');
       return 'ran';
@@ -34,13 +35,18 @@ describe('phase of an SDD session around a parallel run', () => {
   it('stays open while a task is left, also when the run throws', async () => {
     createMockTracker([['a', 'First']]);
     const phases = session('task_review');
-    await expect(runApprovedTasks(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+    await expect(
+      runApprovedTasks(async () => {
+        approveTaskList();
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
     expect(phases).toEqual(['task_review', 'executing']);
   });
 
   it('approves nothing before there is a task list', async () => {
     const phases = session('task_review');
-    await runApprovedTasks(async () => 'No active SDD session');
+    approveTaskList();
     expect(phases).toEqual(['task_review']);
   });
 });

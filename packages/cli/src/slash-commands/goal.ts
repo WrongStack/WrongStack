@@ -6,8 +6,8 @@ import { buildGoalPreamble } from '@wrongstack/core/execution';
 import type { GoalFile, PhaseGraph, PhaseProgress } from '@wrongstack/goal';
 import { formatGoal, loadGoal, PhaseStore, replaceGoalMission, updateGoal } from '@wrongstack/goal';
 import type { SlashCommandContext } from './command-context.js';
-import { refineGoalWithFallback, resolveRefinerTarget } from './goal-refiner.js';
 import { DELIVERY_COMMANDS, runGoalDelivery } from './goal-delivery.js';
+import { refineGoalWithFallback, resolveRefinerTarget } from './goal-refiner.js';
 import { buildGoalsCommand } from './goals.js';
 import { parseSubcommand, unknownSubcommand } from './helpers.js';
 
@@ -359,8 +359,13 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
               `🚀 Goal started: **${result.graph.title}**`,
               formatPhaseList(result.graph),
               '',
-              ...(result.graph.leaseScope === 'project'
-                ? ['⚠ No git worktree: the tasks change your folder directly.', '']
+              // Who switched worktrees off knows it already.
+              ...(result.graph.leaseScope === 'project' &&
+              process.env['WRONGSTACK_GOAL_WORKTREES'] !== '0'
+                ? [
+                    '⚠ This folder is not a git repository: the tasks change your files directly.',
+                    '',
+                  ]
                 : []),
               'Building autonomously in the background — one subagent per todo.',
               'Use `/goal` for status, `/goal pause` to hold, `/goal stop` to abort.',

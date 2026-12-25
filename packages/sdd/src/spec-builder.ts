@@ -26,6 +26,7 @@ import {
   writeAISpecSessionFile,
 } from './spec-builder-session-file.js';
 import type { SpecStore } from './spec-store.js';
+import { SPEC_REQUEST_KEY } from './work-context.js';
 
 // ─── Session Types ────────────────────────────────────────────────────────────
 
@@ -238,7 +239,9 @@ export class AISpecBuilder {
    */
   setSpec(spec: Specification): void {
     const prevId = this.session.spec?.id;
-    this.session.spec = spec;
+    this.session.spec = this.session.userIntent.trim()
+      ? { ...spec, metadata: { ...spec.metadata, [SPEC_REQUEST_KEY]: this.session.userIntent } }
+      : spec;
     if (prevId !== spec.id) {
       delete this.session.taskGraphId;
       delete this.session.implementation;

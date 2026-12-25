@@ -9,6 +9,7 @@ import {
   cleanupStaleSddWorktrees,
   createKanbanSddSessionPersistence,
   decomposeNonAtomicTasks,
+  describeWorkContext,
   gatherProjectContext,
   makeAcceptanceCriteriaVerifier,
   makeAgentCommandRunner,
@@ -53,6 +54,8 @@ export interface StartSddRunFromGraphDeps {
   subagentFactory: AgentFactory;
   brain?: BrainArbiter | undefined;
   projectSddBoards: string;
+  /** Where the specification of the graph is; workers get its goal and constraints. */
+  projectSpecs?: string | undefined;
   /** Persist task status transitions so a replacement process can resume. */
   taskStore?: TaskStore | undefined;
   registry?: SddRunRegistry | undefined;
@@ -166,6 +169,9 @@ export async function startSddRunFromGraph(
     ),
   });
 
+  const spec = deps.projectSpecs
+    ? await new SpecStore({ baseDir: deps.projectSpecs }).load(graph.specId).catch(() => null)
+    : null;
   return startSddRun({
     tracker: runTracker,
     graph,
@@ -193,6 +199,7 @@ export async function startSddRunFromGraph(
     ...(config.defaultProvider !== undefined ? { defaultProvider: config.defaultProvider } : {}),
     ...(config.fallbackModels !== undefined ? { fallbackModels: config.fallbackModels } : {}),
     ...(worktrees ? { worktrees } : {}),
+    context: describeWorkContext(spec),
   });
 }
 
@@ -306,6 +313,7 @@ export function buildSddWizardDeps(opts: SddWizardWiringOptions): SddWizardDeps 
         projectRoot: opts.projectRoot,
         subagentFactory: opts.subagentFactory,
         projectSddBoards: opts.paths.projectSddBoards,
+        projectSpecs: opts.paths.projectSpecs,
         taskStore: graphStore,
         registry,
         runIsolatedTurn,

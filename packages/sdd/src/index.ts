@@ -207,7 +207,6 @@ export {
   type SddVerifyTask,
   tokenizeCommand,
 } from './verify-task.js';
-
 // VIBE Three-Stage Verification Protocol
 export {
   auditVibeExecution,
@@ -223,3 +222,4 @@ export {
   type VibeVerificationReport,
 } from './vibe-protocol.js';
 export { installVibeProtocol, VIBE_PROTOCOL_META_KEY } from './vibe-protocol-wiring.js';
+export { describeWorkContext } from './work-context.js';

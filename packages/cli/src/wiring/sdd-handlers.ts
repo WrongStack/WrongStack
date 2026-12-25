@@ -16,6 +16,7 @@
  * circular dependency). The call site casts via `as never`.
  */
 import { color } from '@wrongstack/core/utils';
+import { approveTaskList } from '../services/sdd/parallel-run.js';
 
 const NOT_ISOLATED =
   'This folder is not a git repository: tasks change your files directly, and nothing is committed.';
@@ -157,6 +158,9 @@ export function createSddHandlers(
               })
             : undefined;
 
+    const spec = await new sddApi.SpecStore({ baseDir: wpaths.projectSpecs })
+      .load(graph.specId)
+      .catch(() => null);
     const handle = sddApi.startSddRun({
       tracker,
       graph,
@@ -167,6 +171,7 @@ export function createSddHandlers(
       parallelSlots: opts?.parallelSlots,
       subagentFactory: sddSubagentFactory,
       worktrees,
+      context: sddApi.describeWorkContext(spec),
       boardStore,
       registry: sddRunRegistry,
       verifyTask,
@@ -178,6 +183,7 @@ export function createSddHandlers(
         );
       },
     });
+    approveTaskList();
     (globalThis as SddParallelRunGlobal).__sddParallelRun = handle.run;
     await builder.setLastRunId(handle.runId);
     try {

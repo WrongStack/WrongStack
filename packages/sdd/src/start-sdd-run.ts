@@ -69,6 +69,8 @@ export interface StartSddRunOptions {
   fallbackModels?: string[] | undefined;
   /** Per-task git worktree isolation. Omit → tasks share the working tree. */
   worktrees?: WorktreeManager | undefined;
+  /** Goal, constraints and scope of the whole work, for every worker and reviewer. */
+  context?: string | undefined;
   /** Bounded deadlock recovery rounds (default 1). */
   maxRecoveryRounds?: number | undefined;
   /** Progress callback (e.g. CLI renderer line). */
@@ -174,6 +176,7 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
     subagentFactory: opts.subagentFactory,
     events: opts.events,
     worktrees: opts.worktrees,
+    context: opts.context,
     maxRecoveryRounds: opts.maxRecoveryRounds ?? 1,
     onProgress: opts.onProgress,
     defaultModel: opts.defaultModel,

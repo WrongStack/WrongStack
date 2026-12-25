@@ -14,8 +14,10 @@ const record = (overrides: Partial<RequirementIntakeRecord> = {}) =>
   }) as RequirementIntakeRecord;
 
 describe('intakeInterviewIntent', () => {
-  it('is the request alone when nothing else was collected', () => {
-    expect(intakeInterviewIntent(record())).toBe('Add password reset by email.');
+  it('is the request and its id when nothing else was collected', () => {
+    expect(intakeInterviewIntent(record())).toBe(
+      'Add password reset by email.\n\n(requirement reqi_1)',
+    );
   });
 
   it('adds every collected fact after the request', () => {

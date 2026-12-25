@@ -107,6 +107,7 @@ export interface SddParallelRunOptions {
         cwd: string;
         /** Where the task started from, so the gate can read what it changed. */
         baseline?: TaskBaseline | undefined;
+        context?: string | undefined;
       }) => Promise<{
         ok: boolean;
         reason?: string;
@@ -156,6 +157,8 @@ export interface SddParallelRunOptions {
    * branch after success — so parallel agents never collide on the same files.
    */
   worktrees?: WorktreeManager | undefined;
+  /** Goal, constraints and scope of the whole work (`describeWorkContext`). */
+  context?: string | undefined;
   /** Run-level backstops (prevent an autonomous run from looping forever). */
   maxTotalWaves?: number | undefined;
   maxWallClockMs?: number | undefined;

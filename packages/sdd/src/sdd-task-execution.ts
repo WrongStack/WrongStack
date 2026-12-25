@@ -112,7 +112,7 @@ export async function executeSddTask(params: {
 
     await coordinator.assign({
       id: correlationId,
-      description: buildTaskDirective(opts.graph.title, task),
+      description: buildTaskDirective(opts.graph.title, task, opts.context),
       subagentId,
       ...(params.timeoutMs ? { timeoutMs: params.timeoutMs } : {}),
       context: {
@@ -233,7 +233,11 @@ export async function executeSddTask(params: {
   return { taskId, success, result };
 }
 
-function buildTaskDirective(graphTitle: string, task: TaskNode): string {
+function buildTaskDirective(
+  graphTitle: string,
+  task: TaskNode,
+  context?: string | undefined,
+): string {
   const directivePreamble = [
     '═══ SDD PARALLEL EXECUTION ═══',
     '',
@@ -255,6 +259,14 @@ function buildTaskDirective(graphTitle: string, task: TaskNode): string {
     `[${task.priority.toUpperCase()}] ${task.title}`,
     '',
     task.description,
+    ...(context
+      ? [
+          '',
+          '── CONTEXT ──',
+          'What the whole work is for. Do only the TASK above, and keep every constraint named here.',
+          context,
+        ]
+      : []),
     ...reworkDirective(task),
   ].join('\n');
 }
@@ -287,7 +299,13 @@ async function verifyTaskResult(
   let command: { passed: boolean; note: string } | undefined;
   let review: string | undefined;
   try {
-    const verdict = await opts.verifyTask({ task, result, cwd, baseline });
+    const verdict = await opts.verifyTask({
+      task,
+      result,
+      cwd,
+      baseline,
+      context: opts.context,
+    });
     command = verdict.command;
     review = verdict.review;
     if (!verdict.ok) {

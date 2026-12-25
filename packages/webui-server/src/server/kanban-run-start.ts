@@ -146,6 +146,7 @@ export function createKanbanRunStart(
           projectRoot,
           subagentFactory: factory,
           projectSddBoards: paths.projectSddBoards,
+          projectSpecs: paths.projectSpecs,
           taskStore,
           ...(deps.brain ? { brain: deps.brain } : {}),
           ...(runIsolatedTurn ? { runIsolatedTurn } : {}),

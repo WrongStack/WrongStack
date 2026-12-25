@@ -23,6 +23,7 @@ export function intakeFacts(record: RequirementIntakeRecord): string[] {
 export function intakeInterviewIntent(record: RequirementIntakeRecord, request?: string): string {
   const text = request?.trim() || record.originalRequest;
   const facts = intakeFacts(record);
-  if (facts.length === 0) return text;
+  // The id goes along in any case: it is what leads from a task back to the request.
+  if (facts.length === 0) return `${text}\n\n(requirement ${record.id})`;
   return `${text}\n\nAlready collected (requirement ${record.id}):\n${facts.map((fact) => `- ${fact}`).join('\n')}`;
 }
