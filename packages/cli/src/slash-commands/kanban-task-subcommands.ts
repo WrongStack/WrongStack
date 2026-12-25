@@ -69,7 +69,13 @@ export async function handleTaskSubcommand(
   args: string[],
   showHelp: () => { message: string },
 ): Promise<{ message: string }> {
-  const [sub, boardId, ...rest] = args;
+  // The documented order is `metric set <boardId> ...`, every other subcommand has
+  // the board second.
+  const verbFirst =
+    (args[0] === 'metric' || args[0] === 'check') && /^(?:add|set|update)$/.test(args[1] ?? '');
+  const [sub, boardId, ...rest] = verbFirst
+    ? [args[0]!, args[2]!, args[1]!, ...args.slice(3)]
+    : args;
 
   if (!sub) {
     return showHelp();
@@ -79,6 +85,7 @@ export async function handleTaskSubcommand(
   const eventContext: KanbanEventContext = {
     sessionId: requireSessionId(opts.context?.eventSessionId(), 'kanban slash command'),
     actor: 'cli-operator',
+    origin: 'person',
   };
 
   if (sub === 'ready') {

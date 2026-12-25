@@ -139,6 +139,26 @@ describe('kanban.contract.* routes', () => {
     expect(sent[0]?.payload.error).toContain('waiverActor');
   });
 
+  it('lets a person waive a node', async () => {
+    const { boardId, taskId } = await seed();
+    const { ws, sent } = makeWs();
+    const { ctx } = makeCtx();
+
+    await send(ws, ctx, 'kanban.contract.node.upsert', {
+      boardId,
+      taskId,
+      kind: 'guardrail',
+      title: 'Legacy path stays',
+      state: 'waived',
+      waiverActor: 'Lead',
+      waiverReason: 'Removed with the old API',
+    });
+
+    expect(sent[0]?.payload.error).toBeUndefined();
+    const node = (await getBoard(tmpDir, boardId))?.contractGraph?.nodes[0];
+    expect(node).toMatchObject({ state: 'waived', waiver: { actor: 'Lead' } });
+  });
+
   it('passes a domain validation failure through instead of flattening it', async () => {
     const { boardId, taskId } = await seed();
     const { ws, sent } = makeWs();

@@ -37,6 +37,7 @@ import { resolveKindFilter } from './board-kind-filter.js';
 import { listBoards } from './boards.js';
 import { areDependenciesMet } from './dependencies.js';
 import { KanbanLifecycleError, StaleWriteError, validateDefinitionOfDone } from './lifecycle.js';
+import { isDoneByPerson } from './person-decisions.js';
 import { dependencyIncompleteMessage, getDependencyReadinessIssues } from './task-readiness.js';
 
 let lastGlobalClaimBoardId: string | undefined;
@@ -110,7 +111,7 @@ export async function reconcileKanbanBoard(
     // telemetry must never manufacture Review or Done on their behalf.
     if (board.lifecycle?.mode === 'managed') return null;
     for (const task of board.tasks) {
-      if (task.status === 'archived' || task.mergedIntoTaskId) continue;
+      if (task.status === 'archived' || task.mergedIntoTaskId || isDoneByPerson(task)) continue;
       const assignment = task.assignment;
       const beforeStatus = task.status;
       const beforeColumnId = task.columnId;
@@ -214,6 +215,7 @@ export async function assignTask(
     const assignment = buildAssignment(input);
     if (capture?.baseline.treeHash) assignment.verificationBaseline = capture.baseline;
     task.assignment = assignment;
+    delete task.doneByPersonAt;
     task.assignedAgent = assignment.agentId ?? assignment.role ?? assignment.name;
     task.assignee = input.assignee ?? assignment.name ?? assignment.agentId;
     // Sprint 3: mirror policy fields from assignment to durable task level.
@@ -266,8 +268,9 @@ export async function updateTaskAssignment(
       return null;
     }
     // Inactive cards take no worker reports: `assignTask` refuses them and
-    // reconciliation skips them, so a late report must not revive one.
-    if (task.status === 'archived' || task.mergedIntoTaskId) return null;
+    // reconciliation skips them, so a late report must not revive one. The same
+    // goes for a card a person marked done, until it is assigned again.
+    if (task.status === 'archived' || task.mergedIntoTaskId || isDoneByPerson(task)) return null;
     const nextStatus = patch.status ?? task.assignment?.status;
     if (nextStatus === 'running') {
       const dependencyIssues = getDependencyReadinessIssues(board, task);
@@ -414,7 +417,7 @@ export async function heartbeatTaskAssignment(
   let event: KanbanEvent | undefined;
   const updated = await mutateBoard(projectRoot, boardId, (board) => {
     const task = findTask(board, taskId);
-    if (!task?.assignment) return null;
+    if (!task?.assignment || isDoneByPerson(task)) return null;
     // Fencing: if expectedLeaseId is set, only renew when we still own the
     // lease. This check runs inside the board mutation lock so it's atomic —
     // a recovered-and-reassigned task whose leaseId changed cannot be renewed

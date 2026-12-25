@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Kanban metric check fails when a value is not set, is not a number, or the direction is unknown. Such a metric could pass.
 - Kanban queue health no longer counts an accepted card on a managed board as running or queued because of a leftover assignment.
 - Vector memory search uses the new text of a memory after maintenance merges duplicates into it. It kept the old text until the next daily sync.
+- Kanban: a card you mark Done stays done on a plain board, also while its worker is still running. It went back to the queue, and a second worker could take it. The worker is told to stop.
+- Kanban: a metric you set to `waived` no longer fails the metric check. A metric waived by an agent still counts.
+- Kanban: only a person can waive a contract map node. An agent could waive its own obligation.
+- `/kanban task metric add|set` and `/kanban task check add` work as the help describes them. They only answered with their usage line.
 
 ## [1.8.24] — 2026-12-24
 

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isWaivedByPerson } from '../manager/person-decisions.js';
 import type { KanbanBoard, KanbanCheck, KanbanTask } from '../types.js';
 
 /** Executable assertion identity; outcomes and audit timestamps are excluded. */
@@ -34,6 +35,8 @@ export function taskInputFingerprint(task: KanbanTask): string {
                 metric.current ?? null,
                 metric.direction ?? 'at_least',
                 metric.unit ?? null,
+                // Only when present: other fingerprints stay as they are.
+                ...(isWaivedByPerson(metric) ? ['waived'] : []),
               ]),
             ]
           : []),

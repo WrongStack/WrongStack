@@ -480,3 +480,23 @@ describe('Kanban prompt editors ignore leaked pointer reports', () => {
     }
   });
 });
+
+describe('Kanban panel writes', () => {
+  it('marks a Done pressed in the panel as a person’s', async () => {
+    const board = populatedBoard();
+    mockUpdateTask.mockReset().mockResolvedValue(board);
+    const view = renderPanel({ board, terminalWidth: 200 });
+    try {
+      await settle();
+      await act(async () => {
+        view.stdin.write('D');
+      });
+      await settle();
+      expect(mockUpdateTask).toHaveBeenCalledTimes(1);
+      expect(mockUpdateTask.mock.calls[0]?.[3]).toMatchObject({ status: 'completed' });
+      expect(mockUpdateTask.mock.calls[0]?.[4]).toMatchObject({ origin: 'person' });
+    } finally {
+      act(() => view.unmount());
+    }
+  });
+});

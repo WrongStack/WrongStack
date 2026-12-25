@@ -182,7 +182,7 @@ async function handleNodeUpsert(
           ? { createdBy: str(payload, 'createdBy')! }
           : { createdBy: 'webui' }),
       },
-      activityContext(ctx),
+      { ...activityContext(ctx), origin: 'person' },
     );
     if (!result) return fail(ws, type, 'Board or task not found');
     await publishBoard(ctx, result.board);

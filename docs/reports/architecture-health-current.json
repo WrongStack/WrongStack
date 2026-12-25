@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T01:03:00.855Z",
+  "generatedAt": "2026-12-25T01:08:02.023Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7049,
-    "testFiles": 7175,
-    "sourceLines": 1456923,
+    "sourceFiles": 7050,
+    "testFiles": 7178,
+    "sourceLines": 1457117,
     "workspaceEdges": 274,
-    "moduleEdges": 20925,
+    "moduleEdges": 20933,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 696,
-      "testFiles": 813,
+      "testFiles": 814,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 813
+          "testFiles": 814
         }
       ]
     },
@@ -584,8 +584,8 @@
     {
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
-      "sourceFiles": 112,
-      "testFiles": 142,
+      "sourceFiles": 113,
+      "testFiles": 143,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 142
+          "testFiles": 143
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 394,
-      "testFiles": 499,
+      "testFiles": 500,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 499
+          "testFiles": 500
         }
       ]
     },
@@ -8675,6 +8675,12 @@
       },
       {
         "file": "packages/cli/tests/kanban-managed-leaf-audit.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/kanban-person-origin.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21575,6 +21581,12 @@
       },
       {
         "file": "packages/kanban/tests/patch-and-clone.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/person-decisions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38549,6 +38561,12 @@
       },
       {
         "file": "packages/webui-server/tests/kanban-pagination.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/kanban-person-origin.test.ts",
         "projects": [
           "root-node"
         ]

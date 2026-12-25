@@ -1,4 +1,5 @@
 import type { KanbanAgentAssignment, KanbanBoard, KanbanTask } from '../types.js';
+import { isDoneByPerson } from './person-decisions.js';
 
 export const STAMPLESS_ASSIGNMENT_STALE_MS = 10 * 60 * 1000;
 
@@ -35,10 +36,11 @@ export function renewedLeaseExpiry(
  * Whether an expired assignment may put this card back to work. An archived or
  * merged card has left the board, and Done on a managed board is an accepted
  * contract: a leftover `running` assignment there is no work to recover. On
- * other boards an active assignment outranks the status, as in reconciliation.
+ * other boards an active assignment outranks the status, as in reconciliation,
+ * unless a person marked the card done.
  */
 export function isTaskOpenToRecovery(board: KanbanBoard, task: KanbanTask): boolean {
-  if (task.status === 'archived' || task.mergedIntoTaskId) return false;
+  if (task.status === 'archived' || task.mergedIntoTaskId || isDoneByPerson(task)) return false;
   return board.lifecycle?.mode !== 'managed' || task.status !== 'completed';
 }
 

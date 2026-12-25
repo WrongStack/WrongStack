@@ -83,7 +83,7 @@ export function KanbanPanel({
   const terminalWidth = widthOverride ?? size.columns;
   const [showKeys, setShowKeys] = useState(false);
   // Every mutation below stamps its event with the session driving the panel.
-  const eventContext = { sessionId, actor: 'tui-operator' };
+  const eventContext = { sessionId, actor: 'tui-operator', origin: 'person' as const };
   const [boards, setBoards] = useState<KanbanBoardSummary[]>([]);
   const [selectedBoard, setSelectedBoard] = useState(0);
   const [selectedTask, setSelectedTask] = useState(0);

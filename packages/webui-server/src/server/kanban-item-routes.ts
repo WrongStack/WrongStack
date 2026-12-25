@@ -155,11 +155,14 @@ export async function handleKanbanItemRoute(
           ...(payload?.unit ? { unit: payload.unit as string } : {}),
           ...(payload?.notes ? { notes: payload.notes as string } : {}),
         },
-        activityContext(
-          ctx,
-          'webui',
-          (payload?.activityNote as string | undefined) ?? 'Goal metric updated in WebUI.',
-        ),
+        {
+          ...activityContext(
+            ctx,
+            'webui',
+            (payload?.activityNote as string | undefined) ?? 'Goal metric updated in WebUI.',
+          ),
+          origin: 'person',
+        },
       );
       board ? ok(ws, type, board) : fail(ws, type, 'Metric not found');
       return true;

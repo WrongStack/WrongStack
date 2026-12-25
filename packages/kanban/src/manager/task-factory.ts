@@ -19,6 +19,7 @@ import { clearGateRefusals } from '../verification/refusal-budget.js';
 import { checkInputFingerprint, taskInputFingerprint } from '../verification/task-inputs.js';
 import { cloneAssignmentConfiguration } from './assignment-configuration.js';
 import { nowIso, requireNonBlank, statusForColumn, uniqueStrings } from './basic-helpers.js';
+import { withKnownWaivers } from './person-decisions.js';
 import { normalizeChainMetadata, normalizeDependencyIds } from './task-chain-internal.js';
 import {
   applyCompletedAtForStatus,
@@ -74,7 +75,9 @@ export function createTaskObject(board: KanbanBoard, input: CreateKanbanTaskInpu
     ...(input.retryPolicy !== undefined ? { retryPolicy: input.retryPolicy } : {}),
     ...(input.costCeilingUsd !== undefined ? { costCeilingUsd: input.costCeilingUsd } : {}),
     ...(input.successCriteria !== undefined ? { successCriteria: input.successCriteria } : {}),
-    ...(input.goalMetrics !== undefined ? { goalMetrics: input.goalMetrics } : {}),
+    ...(input.goalMetrics !== undefined
+      ? { goalMetrics: withKnownWaivers(input.goalMetrics) }
+      : {}),
     ...(input.links !== undefined ? { links: input.links } : {}),
     ...(input.notes !== undefined ? { notes: input.notes } : {}),
     ...(input.boundary !== undefined
@@ -369,7 +372,9 @@ export function applyTaskPatch(
         : { ...check };
     });
   }
-  if (input.goalMetrics !== undefined) task.goalMetrics = input.goalMetrics;
+  if (input.goalMetrics !== undefined) {
+    task.goalMetrics = withKnownWaivers(input.goalMetrics, task.goalMetrics);
+  }
   if (input.links !== undefined) task.links = input.links;
   if (input.lifecycle !== undefined) {
     if (input.lifecycle === null) delete task.lifecycle;
@@ -474,7 +479,11 @@ export function cloneChecks(checks: readonly KanbanCheck[]): KanbanCheck[] {
 
 export function cloneGoalMetrics(metrics: readonly KanbanGoalMetric[]): KanbanGoalMetric[] {
   const now = nowIso();
-  return metrics.map((metric) => ({ ...metric, id: randomUUID(), updatedAt: now }));
+  return withKnownWaivers(metrics).map((metric) => ({
+    ...metric,
+    id: randomUUID(),
+    updatedAt: now,
+  }));
 }
 
 export function optionalArray<K extends string, T>(

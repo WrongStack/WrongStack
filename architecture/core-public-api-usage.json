@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 584,
-      "typeOnly": 416,
+      "files": 585,
+      "typeOnly": 417,
       "runtimeOrMixed": 199
     },
     "@wrongstack/core/boot": {
@@ -1068,6 +1068,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/intake-slash-command.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/cli/tests/kanban-person-origin.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

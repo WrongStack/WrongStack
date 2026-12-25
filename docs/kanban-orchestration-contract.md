@@ -107,6 +107,37 @@ completed -> archived
 5. Imported graph tasks should preserve origin metadata through updates,
    completion, and archive transitions.
 
+### Decisions a person gives
+
+On boards without a managed lifecycle an active assignment outranks the task
+status: reconciliation returns a card to work when an agent marks it `completed`
+while its assignment is still queued or running. A person's decision outranks
+the assignment.
+
+1. When a person moves a card to `completed`, its queued or running assignment
+   is closed. Routing metadata and `lastResult` stay; the worker identity and
+   the lease go. Reconciliation, stale recovery, the completion gate and late
+   worker reports leave the card alone, and the next heartbeat is refused.
+2. Reopening the card, or assigning it again, ends this. A later `completed`
+   from an agent follows the normal rules.
+3. A goal metric that a person sets to `waived` does not count against a
+   `metric` check. A metric waived by an agent is still compared. The waiver
+   ends when an agent sets the metric's status or changes its name, target,
+   direction or unit.
+4. Only a person can waive a contract map node. An agent gets an error, also when
+   it changes what a waived node covers; it may end the waiver.
+5. Saving a card or metric that already has the status adopts nothing.
+6. Records written before this rule have no mark and behave as before.
+
+A write counts as a person's only when `KanbanEventContext.origin` is `person`.
+The WebUI routes, the TUI panel and the `/kanban` command set it in code. Tools
+and MCP never set it and do not accept it as input. `actor` is free text and
+proves nothing.
+
+This protects against a wrong attribution, not against a hostile process.
+Anything that can use the project's local socket or WebUI connection, type into
+the terminal, or edit the board store can write the mark.
+
 ## Assignment lifecycle
 
 Assignment status tracks the runtime worker relationship. Task status tracks the

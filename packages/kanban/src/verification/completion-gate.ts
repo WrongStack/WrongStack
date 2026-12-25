@@ -30,6 +30,7 @@ import { getBoard } from '../manager/boards.js';
 import { assertAcceptedContractUnchanged } from '../manager/lifecycle/accepted-contract.js';
 import { validateDefinitionOfDone } from '../manager/lifecycle.js';
 import { STALE_WRITE_PREFIX, StaleWriteError } from '../manager/lifecycle-error.js';
+import { isDoneByPerson } from '../manager/person-decisions.js';
 import { mutateBoard } from '../storage.js';
 import type {
   KanbanBoard,
@@ -249,7 +250,7 @@ export async function finalizeTaskCompletion(
         `${STALE_WRITE_PREFIX}: board ${boardId} changed after verification. Re-run the completion gate.`,
       );
     }
-    if (task.status === 'archived') return null;
+    if (task.status === 'archived' || isDoneByPerson(task)) return null;
     const previousColumnId = task.columnId;
     const now = nowIso();
 

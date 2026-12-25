@@ -207,7 +207,10 @@ export async function handleKanbanTaskLifecycleRoute(
               }
             : {}),
         },
-        activityContext(ctx, 'webui', payload?.activityNote as string | undefined),
+        {
+          ...activityContext(ctx, 'webui', payload?.activityNote as string | undefined),
+          origin: 'person',
+        },
         typeof payload?.expectedUpdatedAt === 'string'
           ? { expectedUpdatedAt: payload.expectedUpdatedAt }
           : {},
@@ -264,7 +267,10 @@ export async function handleKanbanTaskLifecycleRoute(
         taskId,
         columnId,
         payload?.order as number | undefined,
-        activityContext(ctx, 'webui', payload?.activityNote as string | undefined),
+        {
+          ...activityContext(ctx, 'webui', payload?.activityNote as string | undefined),
+          origin: 'person',
+        },
       );
       if (!board) {
         fail(ws, type, 'Move failed');

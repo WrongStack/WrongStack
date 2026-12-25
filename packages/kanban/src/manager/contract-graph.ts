@@ -176,6 +176,7 @@ export async function upsertContractNode(
           : {}),
     };
     validateWaiver(node.state, node.waiver);
+    if (eventContext.origin !== 'person') assertWaiverNotWritten(input, node, existing);
 
     const before = existing ? { ...existing } : undefined;
     if (existing) Object.assign(existing, node);
@@ -514,6 +515,29 @@ function validateWaiver(
   if (!waiver?.actor.trim() || !waiver.reason.trim() || !waiver.at.trim()) {
     throw new Error('A waived contract node requires actor, reason, and timestamp.');
   }
+}
+
+/**
+ * A waiver is a person's to give. An agent may describe a waived node or end its
+ * waiver, but not create, extend or carry one over to another obligation.
+ */
+function assertWaiverNotWritten(
+  input: UpsertKanbanContractNodeInput,
+  node: KanbanContractNode,
+  existing: KanbanContractNode | undefined,
+): void {
+  if (node.state !== 'waived') return;
+  const unchanged =
+    existing?.state === 'waived' &&
+    input.state === undefined &&
+    input.waiver === undefined &&
+    (
+      ['kind', 'title', 'enforcement', 'checkId', 'metricId', 'baseline', 'threshold'] as const
+    ).every((key) => existing[key] === node[key]);
+  if (unchanged) return;
+  throw new Error(
+    'Only a person can waive a contract node, or change what a waived node covers. Ask the user to do it in the contract map (WebUI or Desktop).',
+  );
 }
 
 function defaultNodeEnforcement(kind: KanbanContractNodeKind): KanbanContractEnforcement {

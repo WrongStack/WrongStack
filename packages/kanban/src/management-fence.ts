@@ -35,6 +35,7 @@ export function managementTaskVersion(board: KanbanBoard, task: KanbanTask): str
           id: metric.id,
           name: metric.name,
           status: metric.status,
+          waivedBy: metric.waivedBy,
           target: metric.target,
           current: metric.current,
           direction: metric.direction,

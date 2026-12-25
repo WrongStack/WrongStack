@@ -88,19 +88,11 @@ export async function handleKanbanContractAction(
       if (!input.contractNodeKind || !input.contractNodeTitle) {
         throw invalidInput('upsert_contract_node requires contractNodeKind and contractNodeTitle.');
       }
-      // A waiver is an accountable act, so it carries who and why. The domain
-      // layer rejects a waived node without them; supply the actor from the
-      // call rather than making the model repeat it.
-      const waiver =
-        input.contractNodeState === 'waived'
-          ? {
-              actor: actor ?? 'agent',
-              reason: input.contractWaiverReason ?? '',
-              at: new Date().toISOString(),
-            }
-          : undefined;
-      if (waiver && !waiver.reason.trim()) {
-        throw invalidInput('A waived contract node requires contractWaiverReason.');
+      // A waiver is a person's to give; the domain layer refuses an agent's too.
+      if (input.contractNodeState === 'waived') {
+        throw invalidInput(
+          'Only a person can waive a contract node. Ask the user to do it in the contract map (WebUI or Desktop).',
+        );
       }
       const result = await upsertContractNode(
         projectRoot,
@@ -119,7 +111,6 @@ export async function handleKanbanContractAction(
             : {}),
           ...(input.contractCheckId !== undefined ? { checkId: input.contractCheckId } : {}),
           ...(input.contractMetricId !== undefined ? { metricId: input.contractMetricId } : {}),
-          ...(waiver ? { waiver } : {}),
           ...(actor !== undefined ? { createdBy: actor } : {}),
         },
         eventContext,

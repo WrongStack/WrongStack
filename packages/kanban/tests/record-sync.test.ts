@@ -1,8 +1,8 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RecordOp, RecordRequest } from '@wrongstack/persistence';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SqliteKanbanStorage } from '../src/server/sqlite-storage.js';
 import { normalizeBoard } from '../src/storage.js';
 import type { KanbanBoard } from '../src/types.js';
@@ -103,6 +103,37 @@ describe('Kanban record sync (ADR-61e8d248 acceptance)', () => {
     expect((await b.readBoard('board-1'))?.tasks).toHaveLength(1);
   });
 
+  it("drops a person's Done when a peer reopens the card", async () => {
+    await replicate();
+    const at = now();
+    const done = (await b.readBoard('board-1'))!;
+    await b.writeBoard({
+      ...done,
+      tasks: done.tasks.map((task) => ({
+        ...task,
+        status: 'completed' as const,
+        columnId: 'c2',
+        completedAt: at,
+        doneByPersonAt: at,
+      })),
+      revision: (done.revision ?? 0) + 1,
+    });
+    const sent = await b.syncRecords({ ...peer(), incoming: [] });
+    await a.syncRecords({ ...own(), incoming: sent.outgoing });
+    const reopened = (await a.readBoard('board-1'))!;
+    expect(reopened.tasks[0]?.status).toBe('completed');
+    await a.writeBoard({
+      ...reopened,
+      tasks: reopened.tasks.map((task) => ({ ...task, status: 'ready' as const, columnId: 'c1' })),
+      revision: (reopened.revision ?? 0) + 1,
+    });
+    const back = await a.syncRecords({ ...own(), incoming: [] });
+    await b.syncRecords({ ...peer(), incoming: back.outgoing });
+    const task = (await b.readBoard('board-1'))?.tasks[0];
+    expect(task?.status).toBe('ready');
+    expect(task?.doneByPersonAt).toBeUndefined();
+  });
+
   it('merges independent title and priority edits on both devices', async () => {
     await replicate();
     const baseA = (await a.readBoard('board-1'))!;
@@ -183,14 +214,16 @@ describe('Kanban record sync (ADR-61e8d248 acceptance)', () => {
     const outA = await a.syncRecords({ ...own(), incoming: [] });
     const resB = await b.syncRecords({ ...peer(), incoming: outA.outgoing });
     expect(resB.conflicts).toBe(0);
-    expect(
-      (await b.readBoard('board-1'))?.tasks[0]?.notes?.map((note) => note.id).sort(),
-    ).toEqual(['n1', 'n2']);
+    expect((await b.readBoard('board-1'))?.tasks[0]?.notes?.map((note) => note.id).sort()).toEqual([
+      'n1',
+      'n2',
+    ]);
     const resA = await a.syncRecords({ ...own(), incoming: resB.outgoing });
     expect(resA.conflicts).toBe(0);
-    expect(
-      (await a.readBoard('board-1'))?.tasks[0]?.notes?.map((note) => note.id).sort(),
-    ).toEqual(['n1', 'n2']);
+    expect((await a.readBoard('board-1'))?.tasks[0]?.notes?.map((note) => note.id).sort()).toEqual([
+      'n1',
+      'n2',
+    ]);
   });
 
   it('keeps local-only board policy when a peer edits the board scaffolding', async () => {
@@ -306,7 +339,11 @@ describe('Kanban record sync (ADR-61e8d248 acceptance)', () => {
 
   it('rejects a request whose root does not match the owning store', async () => {
     await expect(
-      a.syncRecords({ ...device('a'.repeat(32), 'D:\\other-root'), incoming: [], initialize: true }),
+      a.syncRecords({
+        ...device('a'.repeat(32), 'D:\\other-root'),
+        incoming: [],
+        initialize: true,
+      }),
     ).rejects.toThrow(/Invalid record sync request/);
   });
 });

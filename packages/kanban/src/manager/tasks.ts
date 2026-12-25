@@ -44,6 +44,7 @@ import {
   initializeAndValidateManagedTask,
   KanbanLifecycleError,
 } from './lifecycle.js';
+import { recordPersonDone, settleMetricWaiver } from './person-decisions.js';
 
 function taskEventSnapshot(task: KanbanTask): Record<string, unknown> {
   return {
@@ -284,6 +285,7 @@ export async function updateTask(
   options: { expectedUpdatedAt?: string | undefined } = {},
 ): Promise<KanbanBoard | null> {
   let event: KanbanEvent | undefined;
+  let closedEvent: KanbanEvent | undefined;
   const updated = await mutateBoard(projectRoot, boardId, async (board) => {
     const task = findTask(board, taskId);
     if (!task) return null;
@@ -307,6 +309,16 @@ export async function updateTask(
     assertManagedTaskPatchAllowed(board, task, input);
     const acceptedTask = structuredClone(task);
     applyTaskPatch(board, task, input);
+    const wasDone = acceptedTask.status === 'completed';
+    const closed = recordPersonDone(board, task, wasDone, eventContext);
+    if (closed) {
+      closedEvent = createKanbanEvent(board.id, task, 'task.released', {
+        ...eventContext,
+        before: closed,
+        after: { ...task.assignment },
+        note: 'A person marked the card done.',
+      });
+    }
     assertAcceptedContractUnchanged(board, acceptedTask, task);
     const after = taskEventSnapshot(task);
     const changes = changedTaskState(before, after);
@@ -323,6 +335,7 @@ export async function updateTask(
     return task;
   });
   if (updated?.result && event) await emitKanbanEvent(projectRoot, event);
+  if (updated?.result && closedEvent) await emitKanbanEvent(projectRoot, closedEvent);
   return updated?.result ? updated.board : null;
 }
 
@@ -587,6 +600,7 @@ export async function updateGoalMetricOnTask(
     if (patch.direction !== undefined) metric.direction = patch.direction;
     if (patch.unit !== undefined) metric.unit = patch.unit;
     if (patch.notes !== undefined) metric.notes = patch.notes;
+    settleMetricWaiver(before, metric, patch.status !== undefined, eventContext);
     assertAcceptedContractUnchanged(board, acceptedTask, task);
     const now = nowIso();
     metric.updatedAt = now;

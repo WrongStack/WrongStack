@@ -79,7 +79,18 @@ export async function missingOrFenced(
   expectedLeaseId: string | undefined,
   what: string,
 ): Promise<never> {
-  if (expectedLeaseId !== undefined && (await getTask(projectRoot, boardId, taskId))) {
+  const task = await getTask(projectRoot, boardId, taskId);
+  if (
+    task?.status === 'completed' &&
+    task.doneByPersonAt !== undefined &&
+    task.doneByPersonAt === task.completedAt
+  ) {
+    throw conflict(
+      `${what}: a person marked this task done and closed its assignment. Stop working on it. Nothing was written.`,
+      { retryable: false },
+    );
+  }
+  if (expectedLeaseId !== undefined && task) {
     throw conflict(
       `${what}: the task's current lease no longer matches expectedLeaseId "${expectedLeaseId}" (it was recovered or reassigned). Nothing was written.`,
       { retryable: false },

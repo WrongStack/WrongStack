@@ -6,8 +6,8 @@ import { createBoard, getBoard } from '@wrongstack/kanban';
 import { addCheckToTask, addTask } from '@wrongstack/kanban/test-support';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { kanbanTool } from '../src/kanban.js';
-import { expectKanbanError } from './kanban-test-helpers.js';
 import { newSignal } from './fixtures.js';
+import { expectKanbanError } from './kanban-test-helpers.js';
 
 /** Session that owns the board events these tests write. */
 const TEST_CONTEXT_SESSION_ID = '2026-08-26/sess_01TESTTOOLSCONTEXT0000000';
@@ -149,17 +149,21 @@ describe('kanban tool — contract map', () => {
     await expect(result).rejects.toThrow('binding not found');
   });
 
-  it('requires a reason before waiving a node', async () => {
+  it('refuses to waive a node, with or without a reason', async () => {
     const { boardId, taskId } = await seed();
-    const result = run({
-      action: 'upsert_contract_node',
-      boardId,
-      taskId,
-      contractNodeKind: 'guardrail',
-      contractNodeTitle: 'Deprecated path stays available',
-      contractNodeState: 'waived',
-    });
-    await expectKanbanError(result, 'INVALID_INPUT', 'contractWaiverReason');
+    for (const reason of [{}, { contractWaiverReason: 'Not needed any more' }]) {
+      const result = run({
+        action: 'upsert_contract_node',
+        boardId,
+        taskId,
+        contractNodeKind: 'guardrail',
+        contractNodeTitle: 'Deprecated path stays available',
+        contractNodeState: 'waived',
+        ...reason,
+      });
+      await expectKanbanError(result, 'INVALID_INPUT', 'Only a person can waive');
+    }
+    expect((await graphOf(boardId))?.nodes ?? []).toEqual([]);
   });
 
   it('adds and removes an edge between two nodes', async () => {

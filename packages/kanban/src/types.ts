@@ -262,6 +262,11 @@ export interface KanbanBoardHistoryEntry {
 export interface KanbanEventContext {
   actor?: string | undefined;
   /**
+   * Set by a surface only a person operates (WebUI, TUI panel, `/kanban`), in
+   * code. Never take it from tool, MCP or request input.
+   */
+  origin?: 'person' | undefined;
+  /**
    * Session that owns this mutation. Required: every durable Kanban event is
    * attributed to the session that caused it, so "show this tab's board
    * activity" and "stop this session's work" have a key to filter on. A
@@ -311,6 +316,8 @@ export interface KanbanGoalMetric {
   direction?: KanbanGoalMetricDirection | undefined;
   unit?: string | undefined;
   notes?: string | undefined;
+  /** Set when a person, not an agent, set `status` to `waived`. */
+  waivedBy?: 'person' | undefined;
   updatedAt?: string | undefined;
 }
 
@@ -423,6 +430,8 @@ export interface KanbanTask {
   createdAt: string;
   updatedAt: string;
   completedAt?: string | undefined;
+  /** The `completedAt` a person's Done was given for; see `isDoneByPerson`. */
+  doneByPersonAt?: string | undefined;
   estimatedHours?: number | undefined;
   actualHours?: number | undefined;
   /**

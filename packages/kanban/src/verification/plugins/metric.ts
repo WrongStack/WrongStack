@@ -1,8 +1,11 @@
 /**
  * metric plugin — verifies a task's goal metrics against their targets.
  * This is always deterministic: compares current vs target for each metric.
+ * A metric a person waived does not count against the result; an agent's
+ * `waived` is compared like any other.
  * Produces evidence: { metrics: [{ name, target, current, met }], allMet }.
  */
+import { isWaivedByPerson } from '../../manager/person-decisions.js';
 import type { KanbanCheck, KanbanVerificationCheckResult } from '../../types.js';
 import type { VerificationContext } from '../verification-context.js';
 import type { VerifierPlugin } from '../verifier-plugin.js';
@@ -32,6 +35,9 @@ export class MetricPlugin implements VerifierPlugin {
     }
 
     const results = metrics.map((m) => {
+      if (isWaivedByPerson(m)) {
+        return { ...m, met: false, waived: true, reason: 'Waived by a person.' };
+      }
       // Values and direction come from stored cards. `Number()` reads null, true
       // and [] as numbers, so an unset value passed as 0.
       const isValue = (value: unknown) => typeof value === 'number' || typeof value === 'string';
@@ -73,7 +79,9 @@ export class MetricPlugin implements VerifierPlugin {
       return { ...m, target, current, direction, met };
     });
 
-    const allMet = results.every((r) => r.met);
+    const isMissed = (r: (typeof results)[number]) => !r.met && !('waived' in r);
+    const missed = results.filter(isMissed).length;
+    const allMet = missed === 0;
     return {
       checkId: check.id,
       description: check.description,
@@ -87,14 +95,15 @@ export class MetricPlugin implements VerifierPlugin {
           direction: r.direction,
           unit: r.unit,
           met: r.met,
+          ...('waived' in r ? { waived: true } : {}),
           reason: 'reason' in r ? (r as { reason: string }).reason : undefined,
         })),
         allMet,
         total: results.length,
         met: results.filter((r) => r.met).length,
-        missed: results.filter((r) => !r.met).length,
+        missed,
       },
-      error: allMet ? undefined : `${results.filter((r) => !r.met).length} metric(s) not met.`,
+      error: allMet ? undefined : `${missed} metric(s) not met.`,
     };
   }
 }

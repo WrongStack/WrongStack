@@ -122,6 +122,8 @@ function taskMemory(entityId: string, board: KanbanBoard, value: Portable, exist
     dependsOn,
     notes,
     updatedAt: now,
+    // `completedAt` stays local, so a peer's reopening must end the mark bound to it.
+    ...(source['status'] !== 'completed' ? { doneByPersonAt: undefined } : {}),
     ...(typeof source['description'] === 'string' ? { description: source['description'] } : {}),
     ...(typeof source['type'] === 'string' ? { type: source['type'] as KanbanTask['type'] } : {}),
   };
