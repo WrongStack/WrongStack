@@ -6,8 +6,8 @@ import {
   type ProtocolEnvelope,
 } from '@wrongstack/webui-protocol';
 import { type MutableRefObject, useEffect, useMemo, useRef } from 'react';
+import type { Attachment, DraftRequest } from './draft-request';
 import { record, type SessionState } from './session';
-import type { Attachment, DraftRequest } from './use-session';
 
 export interface UserMessagePayload extends Record<string, unknown> {
   sessionId: string;

@@ -29,7 +29,7 @@ let metricId: string;
 
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'kanban-origin-'));
-  boardId = (await createBoard(root, { title: 'Plain' }, CONTEXT)).id;
+  boardId = (await createBoard(root, { title: 'Plain' })).id;
   taskId = (await addTask(root, boardId, { title: 'Work' }, CONTEXT))!.task.id;
   const metric = { name: 'errors', target: 5, current: 9 };
   const board = await addGoalMetricToTask(root, boardId, taskId, metric, CONTEXT);

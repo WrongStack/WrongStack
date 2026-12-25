@@ -22,7 +22,7 @@ let taskId: string;
 
 beforeEach(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'webui-kanban-origin-'));
-  boardId = (await createBoard(root, { title: 'Plain' }, CONTEXT)).id;
+  boardId = (await createBoard(root, { title: 'Plain' })).id;
   taskId = (await addTask(root, boardId, { title: 'Work' }, CONTEXT))!.task.id;
   await assignTask(root, boardId, taskId, { agentId: 'worker' }, CONTEXT);
   await updateTaskAssignment(root, boardId, taskId, { status: 'running', leaseId: 'l' }, CONTEXT);

@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-25T10:00:07.934Z
+**Generated:** 2026-12-25T10:34:45.485Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,20 +8,20 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7055 |
-| Production source lines | 1457824 |
+| Production source files | 7056 |
+| Production source lines | 1457838 |
 | Test files | 7184 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 20947 |
+| Relative module edges | 20948 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 3 |
+| Type-inclusive module cycles | 1 |
 | Tests without TypeScript test-project coverage | 37 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-- 2 unexcepted module cycle(s)
+PASS — no blocking architecture-health errors.
 
 ## Workspace packages
 
@@ -71,7 +71,7 @@
 | @wrongstack/tools | 336 | 431 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 525 | 534 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 33 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
-| @wrongstack/vibeui | 111 | 73 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
+| @wrongstack/vibeui | 112 | 73 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
 | @wrongstack/webui | 832 | 638 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 36 | 29 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 395 | 501 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
@@ -89,8 +89,6 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
-- packages/vibeui/src/lib/use-message-delivery.ts ↔ packages/vibeui/src/lib/use-session.ts
-- packages/webui/src/lib/message-delivery.ts ↔ packages/webui/src/lib/ws-client-session-methods.ts ↔ packages/webui/src/lib/ws-client.ts
 
 ## Largest production files
 
@@ -136,7 +134,6 @@ None.
 | 785 | `packages/tools/src/design.ts` |
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
-| 772 | `packages/vibeui/src/lib/use-session.ts` |
 | 771 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 770 | `packages/codebase/src/background-indexer.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
@@ -146,6 +143,7 @@ None.
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 | 763 | `packages/tools/src/read.ts` |
 | 763 | `packages/webui-server/src/server/http-server.ts` |
+| 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 
 ## Exports only tests reference
 

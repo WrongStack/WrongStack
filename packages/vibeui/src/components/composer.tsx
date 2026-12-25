@@ -18,12 +18,13 @@ import {
 } from 'lucide-react';
 import { type MutableRefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { canRestoreDraft, readSavedDraft } from '../lib/component-guards';
+import type { Attachment } from '../lib/draft-request';
 import { clientId } from '../lib/ids';
 import { composeMessage, draftKey } from '../lib/session';
 import { useFileMentions } from '../lib/use-file-mentions';
 import { useGitHubPicker } from '../lib/use-github-picker';
 import { usePanelRequests } from '../lib/use-panel-requests';
-import type { Attachment, SessionController } from '../lib/use-session';
+import type { SessionController } from '../lib/use-session';
 import { useSkillPicker } from '../lib/use-skill-picker';
 import { PromptRefiner } from './prompt-refiner';
 

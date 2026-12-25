@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isActiveAgent } from './agent-state';
 import type { Artifact } from './artifacts';
 import { compactionQueueNotice, pendingOpFailureNotice } from './component-guards';
+import type { Attachment, DraftRequest } from './draft-request';
 import { useFailedRunResume } from './failed-run-resume';
 import { holdStopped } from './hold-stopped';
 import { clientId } from './ids';
@@ -23,25 +24,12 @@ import { SessionSwitch } from './session-switch';
 import { type Connection, VibeTransport } from './transport';
 import { useMessageDelivery } from './use-message-delivery';
 
-export interface Attachment {
-  id: string;
-  data: string;
-  mediaType: string;
-  name: string;
-}
 interface QueuedMessage {
   mode: 'queue' | 'steer';
   id: string;
   sessionId: string;
   content: string;
   images: Attachment[];
-}
-export interface DraftRequest {
-  id: string;
-  sessionId: string;
-  text?: string;
-  reference?: string;
-  images?: Attachment[];
 }
 
 export function useSession() {

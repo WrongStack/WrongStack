@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T10:00:07.934Z",
+  "generatedAt": "2026-12-25T10:34:45.485Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,21 +12,19 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7055,
+    "sourceFiles": 7056,
     "testFiles": 7184,
-    "sourceLines": 1457824,
+    "sourceLines": 1457838,
     "workspaceEdges": 274,
-    "moduleEdges": 20947,
+    "moduleEdges": 20948,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 3,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1139
   },
-  "errors": [
-    "2 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1205,7 +1203,7 @@
     {
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
-      "sourceFiles": 111,
+      "sourceFiles": 112,
       "testFiles": 73,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
@@ -1424,43 +1422,12 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/vibeui/src/lib/use-message-delivery.ts",
-          "packages/vibeui/src/lib/use-session.ts"
-        ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/webui/src/lib/message-delivery.ts",
-          "packages/webui/src/lib/ws-client-session-methods.ts",
-          "packages/webui/src/lib/ws-client.ts"
-        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/vibeui/src/lib/use-message-delivery.ts",
-          "packages/vibeui/src/lib/use-session.ts"
-        ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/webui/src/lib/message-delivery.ts",
-          "packages/webui/src/lib/ws-client-session-methods.ts",
-          "packages/webui/src/lib/ws-client.ts"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -46380,8 +46347,8 @@
     },
     {
       "file": "packages/vibeui/src/lib/use-session.ts",
-      "lines": 772,
-      "relativeImports": 10
+      "lines": 760,
+      "relativeImports": 11
     },
     {
       "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
@@ -46781,11 +46748,6 @@
       "relativeImports": 14
     },
     {
-      "file": "packages/vibeui/src/lib/use-session.ts",
-      "lines": 772,
-      "relativeImports": 10
-    },
-    {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
       "lines": 771,
       "relativeImports": 13
@@ -46829,6 +46791,11 @@
       "file": "packages/webui-server/src/server/http-server.ts",
       "lines": 763,
       "relativeImports": 15
+    },
+    {
+      "file": "packages/tui/src/reducers/panel-pickers.ts",
+      "lines": 762,
+      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

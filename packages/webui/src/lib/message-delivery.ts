@@ -10,7 +10,6 @@ import { safeId } from '@/lib/utils';
 import type { WSClientMessage, WSServerMessage } from '@/types';
 import { chatLane, hasLane } from '../stores/chat-lanes';
 import type { ChatMessage } from '../stores/types';
-import type { WrongStackWebSocketClient } from './ws-client';
 
 /**
  * What the user writes in the composer: a message that starts a turn, a prompt
@@ -21,6 +20,15 @@ type MessagePayload = Extract<Tracked, { type: 'user_message' }>['payload'];
 type QueuePayload = Extract<Tracked, { type: 'queue.add' }>['payload'];
 type NotePayload = Extract<Tracked, { type: 'mailbox.send' }>['payload'];
 type Capable = { isConnected: boolean; supportsCapability(capability: string): boolean };
+
+/** What of the connection this module uses; `ws-client` itself imports this module. */
+interface DeliveryConnection {
+  send(message: WSClientMessage): boolean;
+  on<K extends WSServerMessage['type']>(
+    type: K,
+    handler: (message: Extract<WSServerMessage, { type: K }>) => void,
+  ): () => void;
+}
 
 /** One page has one connection, so one outbox. */
 const outbox = new MessageOutbox<Tracked>();
@@ -127,7 +135,7 @@ function giveBack(message: OutboxMessage<Tracked>): void {
 }
 
 /** Resend, confirm or give back messages as the connection reports. */
-export function installMessageDelivery(ws: WrongStackWebSocketClient): () => void {
+export function installMessageDelivery(ws: DeliveryConnection): () => void {
   const receive = (frame: WSServerMessage): void => {
     const { answered, repeated, resend, returned } = outbox.receive(frame);
     if (answered?.payload.type === 'queue.add') {
