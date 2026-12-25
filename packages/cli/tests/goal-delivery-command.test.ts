@@ -3,11 +3,18 @@ import type { PhaseGraph, PhaseStore } from '@wrongstack/goal';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createCommandHostAdapters } from '../src/wiring/command-host-adapters.js';
 
-const goal = vi.hoisted(() => ({ review: vi.fn(), merge: vi.fn() }));
+const goal = vi.hoisted(() => ({
+  review: vi.fn(),
+  merge: vi.fn(),
+  preview: vi.fn(),
+  open: vi.fn(),
+}));
 vi.mock('@wrongstack/goal', async (original) => ({
   ...(await original<object>()),
   reviewGoalDelivery: goal.review,
   mergeGoalDelivery: goal.merge,
+  previewGoalPullRequest: goal.preview,
+  openGoalPullRequest: goal.open,
 }));
 const { runGoalDelivery } = await import('../src/slash-commands/goal-delivery.js');
 
@@ -100,4 +107,39 @@ it('is reached through /goal', async () => {
   } as never);
   expect((await command.run('merge'))?.message).toContain('No finished Goal is waiting');
   expect((await command.run('review zzzzz-1'))?.message).toContain('Goal not found');
+});
+
+it('publishes a pull request only after a yes to the whole text', async () => {
+  const plan = {
+    goalId: 'g-1',
+    remote: 'origin',
+    remoteUrl: 'https://github.com/acme/app.git',
+    repository: 'github.com/acme/app',
+    branch: 'wstack/ap/g',
+    base: 'main',
+    branchSha: 'abcdef1234567',
+    commits: ['abc work'],
+    files: 1,
+    title: 'Feature',
+    body: 'Phases:\n\n- `Build`\n',
+    blockers: [] as string[],
+  };
+  goal.preview.mockResolvedValue(plan);
+  goal.open.mockReset().mockResolvedValue({ ok: true, url: 'https://x/pull/1', updated: false });
+  confirm.mockResolvedValueOnce(false);
+  expect(await run('pr')).toBe('Not published.');
+  expect(await runGoalDelivery(store, '/p', 'pr', ['g-1'], undefined)).toContain(
+    'interactive terminal',
+  );
+  expect(goal.open).not.toHaveBeenCalled();
+  expect(await run('pr')).toBe('✓ Opened https://x/pull/1');
+  const [question, defaultYes] = confirm.mock.calls.at(-1) ?? [];
+  for (const part of [plan.remoteUrl, 'abcdef1234', plan.title, '- `Build`', plan.repository])
+    expect(question).toContain(part);
+  expect(defaultYes).toBe(false);
+  expect(goal.open.mock.calls[0]?.[0]).toMatchObject({ plan });
+  goal.preview.mockResolvedValue({ ...plan, blockers: ['No git remote.'] });
+  expect(await run('pr')).toContain('⛔ No git remote.');
+  expect(goal.open).toHaveBeenCalledTimes(1);
+  expect(await run('pr', 'the', 'parser')).toBeUndefined();
 });

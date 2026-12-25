@@ -233,7 +233,7 @@ describe('/goal', () => {
   });
 
   // Typed text can come from a suggestion of the model: it must never merge.
-  it.each(['review', 'merge', 'merge goal-1'])(
+  it.each(['review', 'merge', 'pr', 'merge goal-1'])(
     'only opens the goals page for /goal %s',
     (words) => {
       const context = contextWith();

@@ -969,6 +969,9 @@
     "packages/fleet/src/skill-companion-outcomes.ts": [
       "skillOutcomesPath"
     ],
+    "packages/goal/src/goal-pull-request.ts": [
+      "hostedRepository"
+    ],
     "packages/goal/src/phase-orchestrator-integration.ts": [
       "markPhaseMergeFailed"
     ],

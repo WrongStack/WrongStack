@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T18:26:16.908Z",
+  "generatedAt": "2026-12-25T18:50:45.761Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7081,
-    "testFiles": 7216,
-    "sourceLines": 1462577,
+    "sourceFiles": 7082,
+    "testFiles": 7217,
+    "sourceLines": 1463012,
     "workspaceEdges": 274,
-    "moduleEdges": 21031,
+    "moduleEdges": 21037,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1139
+    "testOnlyExports": 1140
   },
   "errors": [],
   "packageCycles": [],
@@ -491,8 +491,8 @@
     {
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
-      "sourceFiles": 30,
-      "testFiles": 54,
+      "sourceFiles": 31,
+      "testFiles": 55,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 54
+          "testFiles": 55
         }
       ]
     },
@@ -19283,6 +19283,12 @@
       },
       {
         "file": "packages/goal/tests/goal-planner.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/goal-pull-request.test.ts",
         "projects": [
           "root-node"
         ]
@@ -48739,6 +48745,10 @@
     {
       "file": "packages/fleet/src/skill-companion-outcomes.ts",
       "name": "skillOutcomesPath"
+    },
+    {
+      "file": "packages/goal/src/goal-pull-request.ts",
+      "name": "hostedRepository"
     },
     {
       "file": "packages/goal/src/phase-orchestrator-integration.ts",

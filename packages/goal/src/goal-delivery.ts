@@ -22,6 +22,10 @@ export interface GoalDeliveryReview {
   files: Array<{ path: string; insertions: number; deletions: number }>;
   /** Why it cannot be merged now. */
   blockers: string[];
+  /** Those of `blockers` that lie in the Goal itself, not in the project folder. */
+  goalBlockers: string[];
+  /** The pull request it was published as. */
+  pullRequest?: string | undefined;
   /** Why the result counts as unchecked; a merge then needs its own consent. */
   unchecked?: string | undefined;
 }
@@ -36,13 +40,25 @@ export type GoalMergeResult =
       unchecked?: boolean | undefined;
     };
 
-async function git(cwd: string, args: string[]): Promise<string> {
+export type ProjectGit = (
+  args: string[],
+  opts?: { env?: Record<string, string> | undefined; timeoutMs?: number | undefined },
+) => Promise<string>;
+
+/** Git in the repository at `cwd`; a failing command throws its error output. */
+export async function openProjectGit(cwd: string): Promise<ProjectGit> {
   const env = await gitFilterIsolationEnv('git', cwd, undefined, { checkout: true });
   if (!env) throw new Error('The repository config could not be read.');
-  const result = await runVcs('git', args, cwd, { env, checkout: true });
-  if (result.code !== 0)
-    throw new Error(result.stderr.trim() || `git ${args[0]} exited ${result.code}`);
-  return result.stdout.trim();
+  return async (args, opts = {}) => {
+    const result = await runVcs('git', args, cwd, {
+      env: { ...env, ...opts.env },
+      timeoutMs: opts.timeoutMs,
+      checkout: true,
+    });
+    if (result.code !== 0)
+      throw new Error(result.stderr.trim() || `git ${args[0]} exited ${result.code}`);
+    return result.stdout.trim();
+  };
 }
 
 /**
@@ -66,18 +82,21 @@ export async function reviewGoalDelivery(
       'This Goal worked in the project folder itself, so there is no separate branch to merge.',
     );
   const { branch, baseBranch: base } = workspace;
+  const git = await openProjectGit(projectRoot);
   const [branchSha, baseSha] = await Promise.all([
-    git(projectRoot, ['rev-parse', '--verify', `refs/heads/${branch}`]),
-    git(projectRoot, ['rev-parse', '--verify', `refs/heads/${base}`]),
+    git(['rev-parse', '--verify', `refs/heads/${branch}`]),
+    git(['rev-parse', '--verify', `refs/heads/${base}`]),
   ]);
   const [log, ahead, numstat, head, dirty, left] = await Promise.all([
-    git(projectRoot, ['log', '--format=%h %s', `${baseSha}..${branchSha}`]),
-    git(projectRoot, ['rev-list', '--count', `${branchSha}..${baseSha}`]),
-    git(projectRoot, ['diff', '--numstat', '--no-renames', '-z', `${baseSha}...${branchSha}`]),
-    git(projectRoot, ['rev-parse', '--abbrev-ref', 'HEAD']),
-    git(projectRoot, ['status', '--porcelain', '--untracked-files=no']),
+    git(['log', '--format=%h %s', `${baseSha}..${branchSha}`]),
+    git(['rev-list', '--count', `${branchSha}..${baseSha}`]),
+    git(['diff', '--numstat', '--no-renames', '-z', `${baseSha}...${branchSha}`]),
+    git(['rev-parse', '--abbrev-ref', 'HEAD']),
+    git(['status', '--porcelain', '--untracked-files=no']),
     // A checkout that was removed by hand leaves the branch, which can still be read.
-    git(workspace.dir, ['status', '--porcelain']).catch(() => null),
+    openProjectGit(workspace.dir)
+      .then((inGoal) => inGoal(['status', '--porcelain']))
+      .catch(() => null),
   ]);
   const files = numstat
     .split('\0')
@@ -89,21 +108,23 @@ export async function reviewGoalDelivery(
       deletions: Number(match[2]) || 0,
     }));
   const summary = summarizeGoal(graph, ownerId);
+  const goalBlockers: string[] = [];
   const blockers: string[] = [];
-  if (graph.delivery) blockers.push(describeDelivery(graph.delivery));
+  const { delivery } = graph;
+  if (delivery?.kind === 'merged') goalBlockers.push(describeDelivery(delivery));
   else {
-    if (ownerId) blockers.push('The Goal is still running.');
-    else if (summary.status !== 'completed') blockers.push(`The Goal is ${summary.status}.`);
-    if (files.length === 0) blockers.push('The branch changes no files.');
+    if (ownerId) goalBlockers.push('The Goal is still running.');
+    else if (summary.status !== 'completed') goalBlockers.push(`The Goal is ${summary.status}.`);
+    if (files.length === 0) goalBlockers.push('The branch changes no files.');
     if (head !== base)
       blockers.push(`The project folder is on "${head}". Switch it to "${base}" first.`);
     if (dirty)
       blockers.push(
         `The project folder has uncommitted changes (${changedFiles(dirty)}). Commit or stash them first.`,
       );
-    if (left === null) blockers.push(`The Goal checkout is missing: ${workspace.dir}`);
+    if (left === null) goalBlockers.push(`The Goal checkout is missing: ${workspace.dir}`);
     else if (left)
-      blockers.push(
+      goalBlockers.push(
         `The Goal checkout has files that are not committed (${changedFiles(left)}). Commit or remove them in ${workspace.dir}`,
       );
   }
@@ -122,7 +143,9 @@ export async function reviewGoalDelivery(
     baseAhead: Number(ahead) || 0,
     commits: log ? log.split('\n') : [],
     files,
-    blockers,
+    blockers: [...goalBlockers, ...blockers],
+    goalBlockers,
+    ...(delivery?.kind === 'pr' ? { pullRequest: delivery.url } : {}),
     ...(unchecked ? { unchecked } : {}),
   };
 }
@@ -144,6 +167,7 @@ export async function goalBranchRefusal(
 }
 
 export function describeDelivery(delivery: NonNullable<PhaseGraph['delivery']>): string {
+  if (delivery.kind === 'pr') return `Pull request into "${delivery.base}": ${delivery.url}`;
   const commit = delivery.sha ? ` as ${delivery.sha.slice(0, 10)}` : '';
   return `Already merged into "${delivery.base}"${commit}.`;
 }

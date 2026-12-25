@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1109,
+      "files": 1110,
       "typeOnly": 82,
-      "runtimeOrMixed": 1063
+      "runtimeOrMixed": 1064
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16218,6 +16218,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/goal/src/goal-planner.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/goal/src/goal-pull-request.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

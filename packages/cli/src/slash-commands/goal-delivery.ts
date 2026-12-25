@@ -1,11 +1,16 @@
 import {
   type GoalDeliveryReview,
+  type GoalPullRequestPlan,
   mergeGoalDelivery,
+  openGoalPullRequest,
   type PhaseGraph,
   type PhaseStore,
+  previewGoalPullRequest,
   reviewGoalDelivery,
 } from '@wrongstack/goal';
 import { toErrorMessage } from '@wrongstack/core/utils';
+
+export const DELIVERY_COMMANDS: ReadonlySet<string> = new Set(['review', 'merge', 'pr']);
 
 /**
  * The yes/no question of the terminal. It takes keys only: no command text, no
@@ -35,6 +40,7 @@ function formatReview(review: GoalDeliveryReview, commits: number, files: number
       ? [`  "${review.base}" has ${review.baseAhead} new commit(s) since the Goal started.`]
       : []),
     review.unchecked ? `  ⚠ Not checked: ${review.unchecked}` : '  ✓ The final check passed.',
+    ...(review.pullRequest ? [`  Pull request: ${review.pullRequest}`] : []),
     ...review.blockers.map((blocker) => `  ⛔ ${blocker}`),
   ].join('\n');
 }
@@ -43,7 +49,10 @@ async function findGoal(store: PhaseStore, query: string): Promise<PhaseGraph | 
   const goals = await store.listGoals();
   const found = query
     ? goals.filter((goal) => goal.id === query || goal.id.startsWith(query))
-    : goals.filter((goal) => goal.status === 'completed' && !goal.delivery).slice(0, 1);
+    : goals
+        .filter((goal) => goal.status === 'completed' && goal.delivery?.kind !== 'merged')
+        .sort((a, b) => Number(Boolean(a.delivery)) - Number(Boolean(b.delivery)))
+        .slice(0, 1);
   if (found.length > 1) return 'Goal id is ambiguous; use the full id from `/goals`.';
   const graph = found[0] && (await store.load(found[0].id));
   if (graph) return graph;
@@ -91,8 +100,45 @@ async function merge(
   return `✓ Merged "${graph.title}" into "${result.base}"${result.sha ? ` as ${result.sha.slice(0, 10)}` : ''}.${notes}\nThe Goal checkout is kept; \`/worktree clean\` removes merged ones.`;
 }
 
+function formatPullRequest(plan: GoalPullRequestPlan): string {
+  return [
+    plan.update ? `Update ${plan.update}` : `New pull request on ${plan.repository}`,
+    `  Push ${plan.branchSha.slice(0, 10)} to ${plan.remote} (${plan.remoteUrl})`,
+    `  ${plan.branch} → ${plan.base} · Commits: ${plan.commits.length} · Files: ${plan.files}`,
+    ...(plan.unchecked ? [`  ⚠ Not checked: ${plan.unchecked}`] : []),
+    ...(plan.update
+      ? []
+      : [
+          `  Title: ${plan.title}`,
+          ...plan.body
+            .trimEnd()
+            .split('\n')
+            .map((row) => `  │ ${row}`),
+        ]),
+    ...plan.blockers.map((blocker) => `  ⛔ ${blocker}`),
+  ].join('\n');
+}
+
+async function publish(
+  store: PhaseStore,
+  projectRoot: string,
+  graph: PhaseGraph,
+  confirm: Confirm | undefined,
+): Promise<string> {
+  const plan = await previewGoalPullRequest(projectRoot, graph, await store.goalRunOwner(graph));
+  const text = formatPullRequest(plan);
+  if (plan.blockers.length) return text;
+  if (!confirm) return `${text}\n\nThis needs your answer in an interactive terminal.`;
+  const question = `${text}\n\nEveryone who can read ${plan.repository} will see it. Publish it?`;
+  if ((await confirm(question, false)) !== true) return 'Not published.';
+  const result = await openGoalPullRequest({ projectRoot, store, graph, plan });
+  if (!result.ok) return `⚠ ${result.reason}`;
+  const note = result.note ? `\n⚠ ${result.note}` : '';
+  return `✓ ${result.updated ? 'Updated' : 'Opened'} ${result.url}${note}`;
+}
+
 /**
- * `/goal review [id]` and `/goal merge [id]`. Undefined when the words are a
+ * `/goal review [id]`, `/goal merge [id]` and `/goal pr [id]`. Undefined when the words are a
  * mission text instead, such as `/goal merge the two parsers`.
  */
 export async function runGoalDelivery(
@@ -102,14 +148,16 @@ export async function runGoalDelivery(
   rest: readonly string[],
   confirm: Confirm | undefined,
 ): Promise<string | undefined> {
-  if ((command !== 'review' && command !== 'merge') || rest.length > 1) return undefined;
+  if (!DELIVERY_COMMANDS.has(command) || rest.length > 1) return undefined;
   try {
     const graph = await findGoal(store, rest[0] ?? '');
     if (typeof graph === 'string') return graph;
+    if (command === 'pr') return await publish(store, projectRoot, graph, confirm);
     const review = await reviewGoalDelivery(projectRoot, graph, await store.goalRunOwner(graph));
     const text = formatReview(review, 10, 20);
     if (review.blockers.length) return text;
-    if (command === 'review') return `${text}\n\nTo merge it: /goal merge ${graph.id}`;
+    if (command === 'review')
+      return `${text}\n\nTo merge it: /goal merge ${graph.id}\nTo open a pull request: /goal pr ${graph.id}`;
     if (!confirm) return `${text}\n\nA merge needs your answer in an interactive terminal.`;
     return await merge(store, projectRoot, graph, review, confirm);
   } catch (err) {

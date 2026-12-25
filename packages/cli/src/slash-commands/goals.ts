@@ -11,7 +11,7 @@ function formatGoalSummary(goal: GoalSummary): string {
     ...(goal.verificationNote ? [`  Note: ${goal.verificationNote}`] : []),
     ...(goal.branch
       ? [
-          `Branch: ${goal.branch} · ${goal.delivery ? describeDelivery(goal.delivery) : goal.status === 'completed' ? `review and merge with /goal merge ${goal.id}` : 'not merged'}`,
+          `Branch: ${goal.branch} · ${goal.delivery ? describeDelivery(goal.delivery) : goal.status === 'completed' ? `merge with /goal merge ${goal.id} or publish with /goal pr ${goal.id}` : 'not merged'}`,
         ]
       : []),
     ...goal.phases.map(

@@ -168,5 +168,5 @@ it('needs its own consent for an unchecked Goal, and says what blocks a merge', 
   graph.runState = 'completed';
 
   expect(await mergeGoalDelivery({ ...options, allowUnchecked: true })).toMatchObject({ ok: true });
-  expect((await store.load(graph.id))?.delivery?.unchecked).toBe(true);
+  expect((await store.load(graph.id))?.delivery).toMatchObject({ kind: 'merged', unchecked: true });
 }, 120_000);

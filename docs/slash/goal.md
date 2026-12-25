@@ -28,6 +28,7 @@ owner, branch, blockers and final check separately from the task count.
 | `/goal list` | List saved runs and timestamps. |
 | `/goal review [id]` | Show the commits, files and final check of a finished run. |
 | `/goal merge [id]` | Squash a finished run into its base branch, after your consent. |
+| `/goal pr [id]` | Publish a finished run as a GitHub pull request, after your consent. |
 | `/goal load [--resume] [id or title]` | Display a saved run, or resume it when requested. |
 | `/goal set <mission>` or `/goal <mission text>` | Set the persistent mission. |
 | `/goal refine` | Refine the mission without resetting the journal. |
@@ -152,6 +153,8 @@ refuse a Goal branch.
 
 In the WebUI and Desktop, open the finished Goal and select **Review changes**. The
 **Merge** button there is your consent. A typed `/goal merge` only opens the Goal page.
+The agent's own browser and fetch cannot open these pages. A browser or HTTP tool that
+you add through MCP is not covered by that.
 
 The Goal and its base branch are combined in a separate checkout, and the final
 check runs on that result. Your project folder changes only after the check passes,
@@ -162,6 +165,23 @@ and asked again whether to merge unchecked.
 The base branch must be checked out in the project folder, without uncommitted
 changes. A merged Goal cannot be resumed; start a new one. To undo it, revert its
 commit. The Goal checkout stays until `/worktree clean`.
+
+### `pr [id]`
+
+`/goal pr` publishes the branch of a finished Goal. It needs the GitHub CLI (`gh`),
+signed in with `gh auth login`. You first see the remote, the commit, the title and the
+whole text; nothing is sent until you confirm with a key. Then exactly that commit is
+pushed, without force, and the pull request is opened.
+
+It is refused when the Goal builds on commits of the base branch that the remote does not
+have, because the pull request would publish them too. It is also refused when the remote
+branch has commits of someone else.
+
+After review comments, add the work to the Goal and resume it. Then `/goal pr` pushes the new
+commits to the same pull request. The pull request does not stop a local `/goal merge`.
+
+Only `gh` gets `GH_TOKEN` or `GITHUB_TOKEN` from your environment, and only when it is
+installed outside the project folder.
 
 ### `load [--resume] [title]`
 

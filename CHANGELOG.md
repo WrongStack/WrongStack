@@ -97,6 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: the final check of an isolated Goal runs in a temporary checkout. Files that your tests wrote stayed in the Goal checkout and blocked its merge.
 - Goal and worktrees: starting WrongStack from a git hook or `git rebase --exec` no longer makes work in a separate checkout change your own repository. It could drop your staged changes.
 - Goal: the WebUI and Desktop show what a finished Goal changed, with **Review changes**, and merge it when you select **Merge**.
+- Goal: `/goal pr` publishes a finished Goal as a GitHub pull request. You see the remote, the commit and the whole text first; nothing is sent until you confirm with a key.
 
 ## [1.8.24] — 2026-12-24
 

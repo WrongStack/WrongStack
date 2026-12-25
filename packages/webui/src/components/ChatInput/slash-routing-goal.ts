@@ -135,8 +135,9 @@ export function runGoalSlashCommand(
     });
     return true;
   }
-  // Typed text can be a suggestion of the model: it opens the Goal, and never merges.
-  if ((subcmd === 'review' || subcmd === 'merge') && rest.length <= 1) {
+  // Typed text can be a suggestion of the model: it opens the Goal, and never
+  // merges or publishes.
+  if (['review', 'merge', 'pr'].includes(subcmd) && rest.length <= 1) {
     const goalId = rest[0];
     if (goalId) {
       useGoalCatalogStore.getState().selectGoal(goalId);

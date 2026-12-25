@@ -88,6 +88,12 @@ export {
   mergeGoalDelivery,
   reviewGoalDelivery,
 } from './goal-delivery.js';
+export {
+  type GoalPullRequestPlan,
+  type GoalPullRequestResult,
+  openGoalPullRequest,
+  previewGoalPullRequest,
+} from './goal-pull-request.js';
 export { type GoalSummary, summarizeGoal } from './goal-summary.js';
 export { prepareGoalWorkspace, releaseGoalWorkspaceHold } from './goal-workspace.js';
 export {

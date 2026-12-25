@@ -127,6 +127,15 @@ export interface PhaseGraph {
         /** The person merged a result that no check covered. */
         unchecked?: boolean | undefined;
       }
+    | {
+        /** Published for review elsewhere; the Goal can go on and be published again. */
+        kind: 'pr';
+        at: number;
+        base: string;
+        /** The commit of the Goal branch that was pushed last. */
+        sha: string;
+        url: string;
+      }
     | undefined;
   createdAt: number;
   updatedAt: number;
