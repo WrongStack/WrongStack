@@ -151,7 +151,7 @@ interactive terminal nothing is merged. `/worktree merge` and the Worktrees pane
 refuse a Goal branch.
 
 In the WebUI and Desktop, open the finished Goal and select **Review changes**. The
-merge itself needs the terminal.
+**Merge** button there is your consent. A typed `/goal merge` only opens the Goal page.
 
 The Goal and its base branch are combined in a separate checkout, and the final
 check runs on that result. Your project folder changes only after the check passes,

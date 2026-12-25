@@ -1719,7 +1719,6 @@
   },
   "goalDelivery": {
     "open": "Examiner les changements",
-    "terminal": "Pour le fusionner, exécutez ceci dans le terminal :",
     "reading": "Lecture de la branche…",
     "summary": "Fichiers : {{files}} · Commits : {{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Nouveaux commits sur {{base}} depuis le début du Goal : {{commits}}",

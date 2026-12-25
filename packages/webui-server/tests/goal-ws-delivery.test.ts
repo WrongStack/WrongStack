@@ -11,7 +11,6 @@ const merged = vi.fn(async () => {});
 const host = {
   store: { load: async (id: string) => ({ id }), goalRunOwner: async () => null },
   projectRoot: '/p',
-  allowMerge: true,
   reply,
   merged,
 } as unknown as GoalDeliveryHost;
@@ -29,19 +28,6 @@ beforeEach(() => {
 it('leaves other messages to the run controls', async () => {
   expect(await new GoalDeliveryController().handle(host, { type: 'goal.stop' })).toBe(false);
   expect(reply).not.toHaveBeenCalled();
-});
-
-it('refuses a merge where a click is no consent, and says so in the review', async () => {
-  const controller = new GoalDeliveryController();
-  const closed = { ...host, allowMerge: false };
-  await controller.handle(closed, merge({ allowUnchecked: true }));
-  expect(answer().payload).toMatchObject({
-    ok: false,
-    reason: expect.stringContaining('terminal'),
-  });
-  expect(goal.mergeGoalDelivery).not.toHaveBeenCalled();
-  await controller.handle(closed, { type: 'goal.review', payload: { goalId: 'g' } });
-  expect(answer().payload).toMatchObject({ ok: true, canMerge: false });
 });
 
 it('merges nothing without the tips of a review', async () => {

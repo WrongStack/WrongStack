@@ -47,7 +47,7 @@ afterEach(cleanup);
 it('merges only after a click, and names the tips that were shown', () => {
   click('Review changes');
   expect(send.mock.calls).toEqual([['goal.review', { goalId: 'g1' }]]);
-  answer({ reviewed: { goalId: 'g1', ok: true, canMerge: true, review } });
+  answer({ reviewed: { goalId: 'g1', ok: true, review } });
   expect(screen.getByText('src/a.ts', { exact: false })).toBeTruthy();
   expect(send).toHaveBeenCalledTimes(1);
   click('Merge');
@@ -60,7 +60,7 @@ it('merges only after a click, and names the tips that were shown', () => {
 
 it('asks again before it merges a result that gave no verdict', () => {
   click('Review changes');
-  answer({ reviewed: { goalId: 'g1', ok: true, canMerge: true, review } });
+  answer({ reviewed: { goalId: 'g1', ok: true, review } });
   click('Merge');
   answer({ merged: { goalId: 'g1', ok: false, unchecked: true, reason: 'The tests timed out.' } });
   expect(screen.getByRole('alert').textContent).toContain('The tests timed out.');
@@ -75,7 +75,7 @@ it('offers no merge while something blocks it', () => {
     reviewed: {
       goalId: 'g1',
       ok: true,
-      canMerge: true,
+
       review: { ...review, blockers: ['Dirty.'] },
     },
   });
@@ -85,17 +85,10 @@ it('offers no merge while something blocks it', () => {
 
 it('ignores replies about another Goal and replies from before it opened', () => {
   click('Review changes');
-  answer({ reviewed: { goalId: 'other', ok: true, canMerge: true, review } });
+  answer({ reviewed: { goalId: 'other', ok: true, review } });
   expect(button('Merge')).toBeNull();
-  answer({ reviewed: { goalId: 'g1', ok: true, canMerge: true, review } });
+  answer({ reviewed: { goalId: 'g1', ok: true, review } });
   view.unmount();
   view = render(panel());
-  expect(button('Merge')).toBeNull();
-});
-
-it('names the terminal command when the server takes no merge', () => {
-  click('Review changes');
-  answer({ reviewed: { goalId: 'g1', ok: true, canMerge: false, review } });
-  expect(screen.getByText('/goal merge g1')).toBeTruthy();
   expect(button('Merge')).toBeNull();
 });

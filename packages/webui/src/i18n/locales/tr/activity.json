@@ -1781,7 +1781,6 @@
   },
   "goalDelivery": {
     "open": "Değişiklikleri incele",
-    "terminal": "Birleştirmek için terminalde şunu çalıştır:",
     "reading": "Dal okunuyor…",
     "summary": "Dosya: {{files}} · Commit: {{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Goal başladığından beri {{base}} dalındaki yeni commit sayısı: {{commits}}",

@@ -1719,7 +1719,6 @@
   },
   "goalDelivery": {
     "open": "Änderungen prüfen",
-    "terminal": "Zum Zusammenführen im Terminal ausführen:",
     "reading": "Branch wird gelesen…",
     "summary": "Dateien: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Neue Commits auf {{base}} seit dem Start des Goals: {{commits}}",

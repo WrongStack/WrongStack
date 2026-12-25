@@ -1719,7 +1719,6 @@
   },
   "goalDelivery": {
     "open": "Revisar alterações",
-    "terminal": "Para mesclar, execute isto no terminal:",
     "reading": "Lendo a branch…",
     "summary": "Arquivos: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Novos commits em {{base}} desde o início do Goal: {{commits}}",

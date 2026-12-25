@@ -1786,7 +1786,6 @@
   },
   "goalDelivery": {
     "open": "審查變更",
-    "terminal": "若要合併，請在終端機中執行：",
     "reading": "正在讀取分支…",
     "summary": "檔案：{{files}} · 提交：{{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Goal 開始後 {{base}} 上的新提交：{{commits}}",

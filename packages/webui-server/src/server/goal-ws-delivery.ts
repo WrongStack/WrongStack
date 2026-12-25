@@ -9,14 +9,13 @@ import {
 /**
  * Review and merge of a finished Goal for the WebUI and Desktop. A merge names
  * the two tips that the person saw, so an answer to an older review is refused.
- * Whether a merge is taken at all is the host's choice: an agent
- * that reaches this server could send the same message.
+ * The click is the person's consent: no tool offers these messages to an agent,
+ * and its built-in browser and fetch cannot open this server. An agent with a shell could
+ * run git itself, so the shell permission is what guards against that.
  */
 export interface GoalDeliveryHost {
   store: PhaseStore;
   projectRoot: string | undefined;
-  /** Whether a click is good enough as the consent to merge. */
-  allowMerge: boolean;
   /** To the client that asked. */
   reply: (frame: { type: string; payload: Record<string, unknown> }) => void;
   /** To every client, once a merge changed the project. */
@@ -44,8 +43,6 @@ export class GoalDeliveryController {
       host.reply({ type: answer, payload: { goalId, ok: false, reason } });
     if (!GOAL_ID_RE.test(goalId)) refuse('Invalid Goal id.');
     else if (!host.projectRoot) refuse('This server has no project folder.');
-    else if (msg.type === 'goal.merge' && !host.allowMerge)
-      refuse(`Merge it in the terminal: /goal merge ${goalId}`);
     else if (this.running.has(goalId)) refuse('This Goal is being merged now.');
     else if (msg.type === 'goal.review') await this.review(host, host.projectRoot, goalId, refuse);
     // The check takes as long as the project's tests; other messages must not wait for it.
@@ -71,10 +68,7 @@ export class GoalDeliveryController {
         graph,
         await host.store.goalRunOwner(graph),
       );
-      host.reply({
-        type: 'goal.reviewed',
-        payload: { goalId, ok: true, canMerge: host.allowMerge, review },
-      });
+      host.reply({ type: 'goal.reviewed', payload: { goalId, ok: true, review } });
     } catch (err) {
       refuse(toErrorMessage(err));
     }

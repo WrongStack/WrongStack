@@ -45,6 +45,15 @@ async function git(cwd: string, args: string[]): Promise<string> {
   return result.stdout.trim();
 }
 
+/**
+ * The first names of `git status --porcelain`. WrongStack itself adds rules to
+ * `.gitignore`, so "uncommitted changes" alone would puzzle a person.
+ */
+function changedFiles(status: string): string {
+  const names = status.split('\n').map((line) => line.trim().replace(/^\S+\s+/, ''));
+  return names.length > 3 ? `${names.slice(0, 3).join(', ')}, …` : names.join(', ');
+}
+
 /** Look at a finished Goal's branch. Reads only. */
 export async function reviewGoalDelivery(
   projectRoot: string,
@@ -89,11 +98,13 @@ export async function reviewGoalDelivery(
     if (head !== base)
       blockers.push(`The project folder is on "${head}". Switch it to "${base}" first.`);
     if (dirty)
-      blockers.push('The project folder has uncommitted changes. Commit or stash them first.');
+      blockers.push(
+        `The project folder has uncommitted changes (${changedFiles(dirty)}). Commit or stash them first.`,
+      );
     if (left === null) blockers.push(`The Goal checkout is missing: ${workspace.dir}`);
     else if (left)
       blockers.push(
-        `The Goal checkout has files that are not committed. Commit or remove them in ${workspace.dir}`,
+        `The Goal checkout has files that are not committed (${changedFiles(left)}). Commit or remove them in ${workspace.dir}`,
       );
   }
   const final = graph.finalVerification;
@@ -128,7 +139,7 @@ export async function goalBranchRefusal(
   const wanted = branch.trim().toLowerCase();
   const goal = (await store.listGoals()).find((entry) => entry.branch?.toLowerCase() === wanted);
   return goal
-    ? `This branch belongs to the Goal "${goal.title}". Merge it with /goal merge ${goal.id} in the terminal.`
+    ? `This branch belongs to the Goal "${goal.title}". Merge it on the Goal page, or with /goal merge ${goal.id} in the terminal.`
     : undefined;
 }
 

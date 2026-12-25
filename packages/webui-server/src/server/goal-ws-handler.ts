@@ -206,8 +206,6 @@ export class GoalWebSocketHandler {
         {
           store: this.store,
           projectRoot: this.projectRoot,
-          // Off until the agent's own browser can no longer open this server and click.
-          allowMerge: false,
           reply: (frame) => void sendSerialized(ws, JSON.stringify(frame)),
           merged: () => this.broadcastCatalog(),
         },

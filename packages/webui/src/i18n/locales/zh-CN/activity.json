@@ -1786,7 +1786,6 @@
   },
   "goalDelivery": {
     "open": "审查更改",
-    "terminal": "要合并，请在终端中运行：",
     "reading": "正在读取分支…",
     "summary": "文件：{{files}} · 提交：{{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Goal 开始后 {{base}} 上的新提交：{{commits}}",

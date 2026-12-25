@@ -10,7 +10,7 @@ vi.mock('../src/ProjectMission', () => ({ ProjectMission: () => null }));
 vi.mock('../src/GoalTaskWorkspace', () => ({ GoalTaskWorkspace: () => null }));
 afterEach(() => vi.unstubAllGlobals());
 
-it('reviews a finished Goal that has a branch, and names the terminal for the merge', async () => {
+it('reviews a finished Goal that has a branch, and merges the tips that it showed', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   await surfaceI18n.changeLanguage('en');
   const goals = [
@@ -48,11 +48,13 @@ it('reviews a finished Goal that has a branch, and names the terminal for the me
       files: [{ path: 'a.ts', insertions: 1, deletions: 0 }],
       blockers: [],
     };
-    await show(
-      state({ 'goal.reviewed': { goalId: 'g-branch', ok: true, canMerge: false, review } }),
-    );
-    expect(host.textContent).toContain('/goal merge g-branch');
-    expect(find('Merge')).toBeUndefined();
+    await show(state({ 'goal.reviewed': { goalId: 'g-branch', ok: true, review } }));
+    await act(async () => find('Merge')?.click());
+    expect(send).toHaveBeenLastCalledWith('goal.merge', {
+      goalId: 'g-branch',
+      branchSha: 'b',
+      baseSha: 'a',
+    });
   } finally {
     await act(async () => root.unmount());
     host.remove();

@@ -1719,7 +1719,6 @@
   },
   "goalDelivery": {
     "open": "Rivedi le modifiche",
-    "terminal": "Per unirlo, esegui questo nel terminale:",
     "reading": "Lettura del ramo…",
     "summary": "File: {{files}} · Commit: {{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "Nuovi commit su {{base}} dall’inizio del Goal: {{commits}}",

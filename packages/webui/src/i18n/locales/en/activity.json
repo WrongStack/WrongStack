@@ -1786,7 +1786,6 @@
   },
   "goalDelivery": {
     "open": "Review changes",
-    "terminal": "To merge it, run this in the terminal:",
     "reading": "Reading the branch…",
     "summary": "Files: {{files}} · Commits: {{commits}} · +{{insertions}} −{{deletions}}",
     "ahead": "New commits on {{base}} since the Goal started: {{commits}}",

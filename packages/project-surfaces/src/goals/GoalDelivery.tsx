@@ -8,8 +8,6 @@ export interface GoalReviewedReply {
   goalId: string;
   ok: boolean;
   reason?: string | undefined;
-  /** Whether this server takes the merge; otherwise only the terminal does. */
-  canMerge?: boolean | undefined;
   review?:
     | {
         branch: string;
@@ -83,7 +81,6 @@ export function GoalDelivery({
   const review = shown?.review;
   const done = outcome?.ok === true;
   const mergeable = !done && review?.blockers.length === 0;
-  const canMerge = mergeable && shown?.canMerge === true;
   const unchecked = outcome?.unchecked ? outcome.reason : review?.unchecked;
   const btn =
     'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted disabled:opacity-50';
@@ -171,19 +168,15 @@ export function GoalDelivery({
           {done && (
             <p role="status" className="mt-1 text-success">
               {t('activity:goalDelivery.merged', { base: outcome.base ?? review.base })}{' '}
-              {outcome.sha && <code>{outcome.sha.slice(0, 10)}</code>} {outcome.note}
+              {outcome.sha && <code>{outcome.sha.slice(0, 10)}</code>}
             </p>
           )}
+          {done && outcome.note && <p className="mt-1 text-muted-foreground">{outcome.note}</p>}
           {mergeable && (
             <p className="mt-1 text-muted-foreground">
               {unchecked && !outcome?.unchecked
                 ? `${t('activity:goalDelivery.unchecked')} ${unchecked}`
                 : !unchecked && t('activity:goalDelivery.checkFirst')}
-            </p>
-          )}
-          {mergeable && !canMerge && (
-            <p className="mt-1">
-              {t('activity:goalDelivery.terminal')} <code>/goal merge {goalId}</code>
             </p>
           )}
           {waiting === 'merge' && (
@@ -192,7 +185,7 @@ export function GoalDelivery({
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-2">
-            {canMerge && (
+            {mergeable && (
               <button
                 type="button"
                 className={cn(btn, unchecked ? 'text-warning' : 'text-success')}

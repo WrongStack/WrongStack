@@ -155,13 +155,13 @@ it('needs its own consent for an unchecked Goal, and says what blocks a merge', 
   expect(verify).not.toHaveBeenCalled();
 
   await fs.writeFile(path.join(projectRoot, 'base.txt'), 'edited\n');
-  expect((await goal.review()).blockers.join()).toContain('uncommitted changes');
+  expect((await goal.review()).blockers.join()).toMatch(/uncommitted changes \(\S+\)/);
   await goal.git('checkout', '--', 'base.txt');
   await goal.git('checkout', '-b', 'elsewhere');
   expect((await goal.review()).blockers.join()).toContain('Switch it to "main"');
   await goal.git('checkout', 'main');
   await fs.writeFile(path.join(goal.dir, 'left.txt'), 'x');
-  expect((await goal.review()).blockers.join()).toContain('not committed');
+  expect((await goal.review()).blockers.join()).toMatch(/not committed \(\S+\)/);
   await fs.rm(path.join(goal.dir, 'left.txt'));
   graph.runState = 'failed';
   expect((await goal.review()).blockers.join()).toContain('The Goal is failed');
