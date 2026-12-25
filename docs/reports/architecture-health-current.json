@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T20:29:39.153Z",
+  "generatedAt": "2026-12-25T20:32:41.466Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7087,
-    "testFiles": 7222,
+    "testFiles": 7223,
     "sourceLines": 1463559,
     "workspaceEdges": 274,
     "moduleEdges": 21051,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 698,
-      "testFiles": 820,
+      "testFiles": 821,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 820
+          "testFiles": 821
         }
       ]
     },
@@ -7553,6 +7553,12 @@
       },
       {
         "file": "packages/cli/tests/external-plugins.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/factory-line.test.ts",
         "projects": [
           "root-node"
         ]
