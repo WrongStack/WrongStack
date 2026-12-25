@@ -351,7 +351,7 @@ export abstract class WorktreeManagerCore {
   protected async defaultRun(args: string[], cwd: string, indexFile?: string): Promise<RunResult> {
     let repository: Awaited<ReturnType<typeof checkoutRepository>>;
     try {
-      repository = await checkoutRepository(this.worktreesRoot(), cwd);
+      repository = await checkoutRepository(this.worktreesRoot(), cwd, this.projectRoot);
     } catch (error) {
       return { code: 128, stdout: '', stderr: (error as Error).message };
     }

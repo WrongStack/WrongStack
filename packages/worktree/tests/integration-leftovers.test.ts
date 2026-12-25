@@ -94,3 +94,31 @@ it.each(['an edit', 'a new file', 'a commit'])(
   },
   60_000,
 );
+
+it.each(['a named branch', 'a reset to HEAD~1'])(
+  'keeps a leftover candidate after %s instead of deleting human work (F3401)',
+  async (mode) => {
+    await writeFile(join(root, 'base2.txt'), 'v2');
+    git(root, 'add', 'base2.txt');
+    git(root, 'commit', '-qm', 'base2');
+    const baseSha = git(root, 'rev-parse', 'HEAD');
+    const dir = join(managed(), '.integration-f3401');
+    await mkdir(join(managed(), '.holds'), { recursive: true });
+    git(root, 'worktree', 'add', '--detach', '--', dir, baseSha);
+    await writeFile(
+      join(managed(), '.holds', '.integration-f3401.json'),
+      JSON.stringify({ pid: 99999999, ownerId: `integration:${baseSha}`, at: '' }),
+    );
+    if (mode === 'a named branch') {
+      git(dir, 'checkout', '-qb', 'rescue-work');
+      await writeFile(join(dir, 'rescue.txt'), 'human');
+      git(dir, 'add', 'rescue.txt');
+      git(dir, 'commit', '-qm', 'human commit');
+    } else {
+      git(dir, 'reset', '--hard', 'HEAD~1');
+    }
+    await new WorktreeManager({ projectRoot: root }).cleanupStale();
+    expect(existsSync(dir)).toBe(true);
+  },
+  60_000,
+);

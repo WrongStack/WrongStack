@@ -55,10 +55,18 @@ export async function removeLeftoverCandidate(
   const owner = await managedHoldOwner(ctx.worktreesRoot, dir);
   const base = owner?.startsWith(OWNER) ? owner.slice(OWNER.length) : '';
   if (!/^[a-f0-9]{40,64}$/.test(base)) return false;
-  const status = await ctx.runGit(['status', '--porcelain', '--untracked-files=normal'], dir);
+  // A candidate is always detached; a checked-out branch means a person worked here.
+  const detached = await ctx.runGit(['symbolic-ref', '--quiet', 'HEAD'], dir);
+  if (detached.code !== 1) return false;
+  const status = await ctx.runGit(
+    ['status', '--porcelain', '--untracked-files=normal', '--ignore-submodules=none'],
+    dir,
+  );
   if (status.code !== 0 || status.stdout) return false;
-  const added = await ctx.runGit(['rev-list', '--first-parent', `${base}..HEAD`], dir);
-  if (added.code !== 0 || added.stdout.split('\n').filter(Boolean).length > 1) return false;
+  // HEAD must still be `base` or a single direct commit whose first parent is `base`.
+  const parents = await ctx.runGit(['rev-list', '--parents', '-1', 'HEAD'], dir);
+  const [head, firstParent] = parents.stdout.trim().split(' ');
+  if (parents.code !== 0 || !head || (head !== base && firstParent !== base)) return false;
   for (const folder of await moduleFolders(dir)) await unlinkModules(folder);
   // Without --force: git refuses when something appeared meanwhile.
   const removed = await ctx.runGit(['worktree', 'remove', '--', dir], ctx.projectRoot);

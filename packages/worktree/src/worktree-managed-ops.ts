@@ -105,7 +105,12 @@ export async function cleanupAllManaged(ctx: ManagedOpsContext): Promise<{ remov
 
     for (const rec of records) {
       if (isCandidate(rec.dir) && !(await isManagedWorktreeHeld(root, rec.dir))) {
-        if (await removeLeftoverCandidate(ctx, rec.dir)) removed++;
+        if (await removeLeftoverCandidate(ctx, rec.dir)) {
+          removed++;
+        } else {
+          failedDirs.add(managedPathKey(rec.dir));
+          protectManagedBranches(survivingBranches, rec);
+        }
         continue;
       }
       // A checkout held by a live owner (a running isolated Goal, here or in

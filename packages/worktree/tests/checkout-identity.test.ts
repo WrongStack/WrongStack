@@ -49,6 +49,14 @@ const attacks: Record<string, () => Promise<void>> = {
     await rename(h.dir, `${h.dir}-moved`);
     await symlink(elsewhere, h.dir, process.platform === 'win32' ? 'junction' : 'dir');
   },
+  'forges a circular gitdir targeting another repository (F3400)': async () => {
+    const fakeGit = join(h.dir, '.fake-git');
+    await mkdir(fakeGit, { recursive: true });
+    await writeFile(join(fakeGit, 'gitdir'), `${join(h.dir, '.git')}\n`);
+    await writeFile(join(fakeGit, 'HEAD'), 'ref: refs/heads/main\n');
+    await writeFile(join(fakeGit, 'commondir'), `${join(elsewhere, '.git')}\n`);
+    await writeFile(join(h.dir, '.git'), 'gitdir: .fake-git\n');
+  },
 };
 
 async function dirty() {

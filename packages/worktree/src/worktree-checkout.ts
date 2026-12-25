@@ -1,5 +1,5 @@
 import { promises as fsp } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /**
  * Git looks for its repository from the working directory upwards, and a
@@ -17,6 +17,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 export async function checkoutRepository(
   worktreesRoot: string,
   cwd: string,
+  projectRoot?: string,
 ): Promise<{ GIT_DIR: string; GIT_WORK_TREE: string } | undefined> {
   const parent = await fsp.realpath(worktreesRoot).catch(() => resolve(worktreesRoot));
   // Git prints real paths, callers may use others for the same folder.
@@ -30,17 +31,47 @@ export async function checkoutRepository(
     const real = await fsp.realpath(dir);
     if (!samePath(real, join(parent, name))) throw new Error('the folder is a link');
     const link = join(real, '.git');
+    if (!(await fsp.lstat(link)).isFile()) throw new Error('.git is not a link file');
     const pointer = await fsp.readFile(link, 'utf8');
     const repository = resolve(real, field(pointer, 'gitdir: '));
-    // Git keeps the way back; no other repository has one that leads here.
-    const back = resolve(repository, field(await fsp.readFile(join(repository, 'gitdir'), 'utf8')));
+    const realRepo = await fsp.realpath(repository);
+    // A managed checkout's gitdir must live directly under the project
+    // repository's own `worktrees/` admin directory; a forged `.git` directory
+    // inside the checkout or in another repository can fake the back-pointer.
+    const expectedWorktreesDir = join(
+      await projectCommonDir(projectRoot ?? resolve(parent, '..', '..')),
+      'worktrees',
+    );
+    if (!samePath(dirname(realRepo), expectedWorktreesDir)) {
+      throw new Error('.git leads outside the project repository');
+    }
+    // Git keeps the way back; no other checkout in this repo leads here.
+    const back = resolve(realRepo, field(await fsp.readFile(join(realRepo, 'gitdir'), 'utf8')));
     if (!samePath(await fsp.realpath(back), link)) throw new Error('.git leads elsewhere');
-    return { GIT_DIR: repository, GIT_WORK_TREE: real };
+    return { GIT_DIR: realRepo, GIT_WORK_TREE: real };
   } catch (cause) {
     throw new Error(
       `${dir} is no longer the checkout that git registered; nothing was changed there`,
       { cause },
     );
+  }
+}
+
+async function projectCommonDir(projectRoot: string): Promise<string> {
+  for (let dir = resolve(projectRoot); ; dir = dirname(dir)) {
+    const dotGit = join(dir, '.git');
+    const stat = await fsp.lstat(dotGit).catch(() => undefined);
+    if (stat?.isDirectory()) return fsp.realpath(dotGit);
+    if (stat?.isFile()) {
+      const pointer = await fsp.readFile(dotGit, 'utf8');
+      const gitDir = resolve(dir, field(pointer, 'gitdir: '));
+      const commondir = await fsp
+        .readFile(join(gitDir, 'commondir'), 'utf8')
+        .catch(() => undefined);
+      const common = commondir ? resolve(gitDir, field(commondir)) : gitDir;
+      return fsp.realpath(common);
+    }
+    if (dirname(dir) === dir) throw new Error('project repository not found');
   }
 }
 
