@@ -23,6 +23,11 @@ export const SURFACE_PROTOCOL_CAPABILITIES = [
   'session.prompt-queue-front',
   /** Direct user submissions receive a correlated acknowledgement after claiming their turn. */
   'session.user-ack',
+  /**
+   * A repeated `user_message.requestId` starts no second turn: it is acknowledged again with
+   * `repeated: true`. A client may resend after a reconnect to the same `eventEpoch`.
+   */
+  'session.user-dedupe',
   /** Human instructions consumed at the next tool/model boundary, never peer FYI mail. */
   'session.user-btw',
   /** `prefs.update` accepts `expectedSubagentModelPlan` and refuses when the plan changed. */

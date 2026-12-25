@@ -273,6 +273,14 @@ export {
 export { eligibleLoomTask, recommendLoomWorkflow } from './loom-suggestions.js';
 export type { MCPTaskView } from './mcp-tasks.js';
 export {
+  isMessageConfirmation,
+  MESSAGE_RESEND_WINDOW_MS,
+  MESSAGE_UNCONFIRMED_MS,
+  MessageOutbox,
+  type OutboxChanges,
+  type OutboxMessage,
+} from './message-outbox.js';
+export {
   type ChatProjection,
   type FleetProjection,
   type HqAlertProjection,

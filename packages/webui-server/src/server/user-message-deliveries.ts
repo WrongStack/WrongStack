@@ -1,0 +1,69 @@
+/**
+ * Which user messages this host has already taken, by the id the page gave
+ * them.
+ *
+ * A page whose connection died cannot know whether its last message arrived,
+ * so it sends it again on the new connection. The id makes that safe: a
+ * message that already started its turn is only confirmed again, on whichever
+ * connection or resumed session asks. One that was refused started nothing and
+ * may be sent again. The memory lasts as long as the process; a page that
+ * finds another process behind its address does not resend.
+ */
+const MAX_REMEMBERED = 1_000;
+
+export class UserMessageDeliveries {
+  /** Resolves `true` once the message started its turn, `false` if it was refused. */
+  private readonly taken = new Map<string, Promise<boolean>>();
+
+  /**
+   * Run `start` for a message seen for the first time. `start` reports through
+   * `settle` whether the turn began. Answers `repeated` when an earlier copy
+   * already began one; `start` is then not called.
+   */
+  async once(
+    sessionId: string,
+    messageId: string,
+    start: (settle: (started: boolean) => void) => Promise<void>,
+  ): Promise<'handled' | 'repeated'> {
+    const key = `${sessionId}\n${messageId}`;
+    for (let earlier = this.taken.get(key); earlier; earlier = this.taken.get(key)) {
+      if (await earlier) return 'repeated';
+    }
+    let resolve!: (started: boolean) => void;
+    const outcome = new Promise<boolean>((done) => {
+      resolve = done;
+    });
+    let settled = false;
+    const settle = (started: boolean): void => {
+      if (settled) return;
+      settled = true;
+      // Forgotten before the waiters go on, so one of them can take its place.
+      if (!started) this.taken.delete(key);
+      resolve(started);
+    };
+    this.taken.set(key, outcome);
+    if (this.taken.size > MAX_REMEMBERED) {
+      const oldest = this.taken.keys().next().value;
+      if (oldest !== undefined && oldest !== key) this.taken.delete(oldest);
+    }
+    try {
+      await start(settle);
+    } finally {
+      settle(false);
+    }
+    return 'handled';
+  }
+}
+
+export function messageAccepted(requestId: string, repeated = false) {
+  return {
+    type: 'key.operation_result',
+    payload: {
+      success: true,
+      phase: 'user_message',
+      requestId,
+      message: 'Message accepted by the engine.',
+      ...(repeated ? { repeated } : {}),
+    },
+  };
+}

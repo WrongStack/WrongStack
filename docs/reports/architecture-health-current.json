@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T01:08:02.023Z",
+  "generatedAt": "2026-12-25T01:23:29.157Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7050,
-    "testFiles": 7178,
-    "sourceLines": 1457117,
+    "sourceFiles": 7052,
+    "testFiles": 7180,
+    "sourceLines": 1457299,
     "workspaceEdges": 274,
-    "moduleEdges": 20933,
+    "moduleEdges": 20935,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1259,8 +1259,8 @@
     {
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
-      "sourceFiles": 35,
-      "testFiles": 28,
+      "sourceFiles": 36,
+      "testFiles": 29,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1275,15 +1275,15 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 28
+          "testFiles": 29
         }
       ]
     },
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 394,
-      "testFiles": 500,
+      "sourceFiles": 395,
+      "testFiles": 501,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 500
+          "testFiles": 501
         }
       ]
     },
@@ -37336,6 +37336,12 @@
         ]
       },
       {
+        "file": "packages/webui-protocol/tests/message-outbox.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-protocol/tests/negotiate-non-array-capabilities.test.ts",
         "projects": [
           "root-node"
@@ -40205,6 +40211,12 @@
       },
       {
         "file": "packages/webui-server/tests/user-instructions-handlers.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/user-message-deliveries.test.ts",
         "projects": [
           "root-node"
         ]

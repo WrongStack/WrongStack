@@ -23,7 +23,8 @@ import {
 import { STANDALONE_JOURNAL_ORIGIN } from './standalone-prompt-journal.js';
 import type { WSClientMessage } from './types.js';
 import { handleUserBtw } from './user-btw-handler.js';
-import { errMessage } from './ws-utils.js';
+import { messageAccepted, UserMessageDeliveries } from './user-message-deliveries.js';
+import { errMessage, withRequestId } from './ws-utils.js';
 
 type OutboundMessage = { type: string; payload: unknown };
 
@@ -187,6 +188,7 @@ export function createConversationOperations(
     return false;
   };
 
+  const deliveries = new UserMessageDeliveries();
   /** Sessions whose turn holds the run lock right now (turns started here). */
   const activeTurns = new Set<string>();
 
@@ -607,45 +609,37 @@ export function createConversationOperations(
       });
     },
     userMessage: async (ws, msg) => {
-      const requestId =
-        typeof (msg.payload as Record<string, unknown> | undefined)?.['requestId'] === 'string'
-          ? String((msg.payload as Record<string, unknown>)['requestId'])
-          : undefined;
+      const requestId = withRequestId(msg.payload, {}).requestId;
       if (requestId)
         ws = correlatedReply(ws, msg.payload, ['error', 'key.operation_result']).socket;
       if (!ensureCurrentSession(ws, msg, 'user_message')) return;
-      const payload = (msg.payload ?? {}) as TurnPayload & { sessionId?: unknown };
-      const requested =
-        typeof payload.sessionId === 'string' && payload.sessionId ? payload.sessionId : undefined;
-      const originSessionId = requested ?? ctx.getSessionId();
-      // Counted as pending user input until the turn claimed (or was refused)
-      // its run lock, so an auto-wake cannot slip in between a submit and its
-      // run while setup waits on the transition gate.
-      let release: (() => void) | undefined;
-      try {
-        release = ctx.onUserMessage?.(originSessionId);
-      } catch {
-        release = undefined;
-      }
-      await runTurn({
-        ws,
-        originSessionId,
-        payload,
-        origin: 'user',
-        onSettled: (started) => {
-          release?.();
-          if (started && requestId)
-            ctx.send(ws, {
-              type: 'key.operation_result',
-              payload: {
-                success: true,
-                phase: 'user_message',
-                requestId,
-                message: 'Message accepted by the engine.',
-              },
-            });
-        },
-      });
+      const payload = (msg.payload ?? {}) as TurnPayload;
+      const originSessionId = requestedSessionId(msg) ?? ctx.getSessionId();
+      const start = async (settle?: (started: boolean) => void): Promise<void> => {
+        // Counted as pending user input until the turn claimed (or was refused)
+        // its run lock, so an auto-wake cannot slip in between a submit and its
+        // run while setup waits on the transition gate.
+        let release: (() => void) | undefined;
+        try {
+          release = ctx.onUserMessage?.(originSessionId);
+        } catch {
+          release = undefined;
+        }
+        await runTurn({
+          ws,
+          originSessionId,
+          payload,
+          origin: 'user',
+          onSettled: (started) => {
+            release?.();
+            settle?.(started);
+            if (started && requestId) ctx.send(ws, messageAccepted(requestId));
+          },
+        });
+      };
+      if (!requestId) return start();
+      if ((await deliveries.once(originSessionId, requestId, start)) === 'repeated')
+        ctx.send(ws, messageAccepted(requestId, true));
     },
     abort: (ws, msg) => {
       if (!ensureCurrentSession(ws, msg, 'abort')) return;
