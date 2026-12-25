@@ -56,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kanban: a metric you set to `waived` no longer fails the metric check. A metric waived by an agent still counts.
 - Kanban: only a person can waive a contract map node. An agent could waive its own obligation.
 - `/kanban task metric add|set` and `/kanban task check add` work as the help describes them. They only answered with their usage line.
+- Kanban: an agent cannot assign a card again that you marked Done, and a worker the Director started for it is stopped.
 
 ## [1.8.24] — 2026-12-24
 

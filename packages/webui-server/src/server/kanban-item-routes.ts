@@ -121,11 +121,14 @@ export async function handleKanbanItemRoute(
           ...(payload?.unit ? { unit: payload.unit as string } : {}),
           ...(payload?.notes ? { notes: payload.notes as string } : {}),
         },
-        activityContext(
-          ctx,
-          'webui',
-          (payload?.activityNote as string | undefined) ?? `Goal metric added: ${name}.`,
-        ),
+        {
+          ...activityContext(
+            ctx,
+            'webui',
+            (payload?.activityNote as string | undefined) ?? `Goal metric added: ${name}.`,
+          ),
+          origin: 'person',
+        },
       );
       board ? ok(ws, type, board) : fail(ws, type, 'Board or task not found');
       return true;
@@ -209,7 +212,10 @@ export async function handleKanbanItemRoute(
             ? { retryPolicy: payload.retryPolicy as NonNullable<KanbanTask['retryPolicy']> }
             : {}),
         },
-        activityContext(ctx, undefined, payload?.activityNote as string | undefined),
+        {
+          ...activityContext(ctx, undefined, payload?.activityNote as string | undefined),
+          origin: 'person',
+        },
       );
       board
         ? ok(ws, type, findTask(board.tasks, taskId))

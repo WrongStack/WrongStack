@@ -473,16 +473,7 @@ export function makeKanbanQueueTool(
             try {
               const board = await kanbanDispatch().getBoard(projectRoot, dispatch.boardId);
               const liveTask = board?.tasks.find((t) => t.id === dispatch.taskId);
-              // Defensive guard: no assignment means the task was
-              // released or recovered (e.g. mode='release') — the
-              // subagent no longer owns it. Terminate immediately.
-              // Capture the lease id explicitly so we don't mis-fire
-              // when the task exists but has no assignment yet
-              // (transient race during assignment removal): a literal
-              // `undefined !== dispatch.leaseId` would terminate a legitimate
-              // worker because undefined is not equal to any UUID.
-              const liveLeaseId = liveTask?.assignment?.leaseId;
-              if (liveLeaseId !== undefined && liveLeaseId !== dispatch.leaseId) {
+              if (isLeaseOver(liveTask, dispatch.leaseId)) {
                 await director.terminate(dispatch.subagentId).catch(() => {});
                 runTaskIds.delete(dispatch.runTaskId);
                 continue;
@@ -647,16 +638,7 @@ async function renewAndRevokeLease(opts: {
   try {
     const board = await kanbanDispatch().getBoard(projectRoot, boardId);
     const liveTask = board?.tasks.find((t) => t.id === taskId);
-    // Defensive guard: no assignment means the task was
-    // released or recovered (e.g. mode='release') — the
-    // subagent no longer owns it. Terminate immediately.
-    // Capture the lease id explicitly so we don't mis-fire
-    // when the task exists but has no assignment yet
-    // (transient race during assignment removal): a literal
-    // `undefined !== ourLeaseId` would terminate a legitimate
-    // worker because undefined is not equal to any UUID.
-    const liveLeaseId = liveTask?.assignment?.leaseId;
-    if (liveLeaseId !== undefined && liveLeaseId !== ourLeaseId) {
+    if (isLeaseOver(liveTask, ourLeaseId)) {
       await director.terminate(subagentId).catch(() => {});
       disposers.get(runTaskId)?.();
       disposers.delete(runTaskId);
@@ -678,4 +660,19 @@ async function renewAndRevokeLease(opts: {
       )
       .catch(() => {});
   }
+}
+
+/**
+ * Whether the worker holding `leaseId` lost its card. Another lease means the
+ * card was reassigned; a done card without a lease means a person closed it. A
+ * missing lease alone may be a write in progress, so it stops nobody.
+ */
+function isLeaseOver(
+  task: { status: string; assignment?: { leaseId?: string | undefined } | undefined } | undefined,
+  leaseId: string,
+): boolean {
+  const live = task?.assignment?.leaseId;
+  return live === undefined
+    ? task?.status === 'completed' && task.assignment !== undefined
+    : live !== leaseId;
 }

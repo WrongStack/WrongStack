@@ -14,8 +14,8 @@ import type {
 
 /**
  * Whether a person marked this card done. The mark names the completion it was
- * given for: `completedAt` is dropped or renewed on every reopening, so a mark
- * left behind never speaks for a later Done.
+ * given for, and a board drops a mark that no longer matches when it is read
+ * (`withoutStaleMark`), so it never speaks for a later Done.
  */
 export function isDoneByPerson(task: KanbanTask): boolean {
   return (
@@ -23,6 +23,12 @@ export function isDoneByPerson(task: KanbanTask): boolean {
     task.completedAt !== undefined &&
     task.doneByPersonAt === task.completedAt
   );
+}
+
+export function withoutStaleMark(task: KanbanTask): KanbanTask {
+  if (task.doneByPersonAt === undefined || isDoneByPerson(task)) return task;
+  const { doneByPersonAt: _stale, ...rest } = task;
+  return rest;
 }
 
 /**

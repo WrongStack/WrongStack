@@ -561,6 +561,9 @@ export async function addGoalMetricToTask(
       ...(metric.direction !== undefined ? { direction: metric.direction } : {}),
       ...(metric.unit !== undefined ? { unit: metric.unit } : {}),
       ...(metric.notes !== undefined ? { notes: metric.notes } : {}),
+      ...(metric.status === 'waived' && eventContext.origin === 'person'
+        ? { waivedBy: 'person' }
+        : {}),
     };
     task.goalMetrics = [...(task.goalMetrics ?? []), nextMetric];
     assertAcceptedContractUnchanged(board, acceptedTask, task);

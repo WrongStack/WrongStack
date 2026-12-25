@@ -203,6 +203,11 @@ export async function assignTask(
     if (task.status === 'archived' || task.mergedIntoTaskId) {
       throw new Error(`Cannot assign inactive task ${task.id}.`);
     }
+    if (isDoneByPerson(task) && eventContext.origin !== 'person') {
+      throw new Error(
+        'A person marked this task done. Reopen it before assigning it, and only if the user asked for that.',
+      );
+    }
     const before = task.assignment ? { ...task.assignment } : undefined;
     if (
       input.protectActiveAssignment === true &&

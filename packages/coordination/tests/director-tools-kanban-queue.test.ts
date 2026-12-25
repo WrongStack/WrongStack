@@ -532,4 +532,35 @@ describe('kanban_queue dispatch service', () => {
     );
     expect(result.resultFailures ?? []).toHaveLength(1);
   });
+
+  it.each([false, true])(
+    'stops the worker when its card is done and the lease was closed (awaitCompletion=%s)',
+    async (awaitCompletion) => {
+      vi.useFakeTimers();
+      claimReadyTaskMock.mockResolvedValueOnce(makeClaim());
+      updateTaskAssignmentMock.mockResolvedValue({ id: 'board-1', tasks: [{ id: 'task-1' }] });
+      // A person marked the card done: routing stays, the lease is gone.
+      getBoardMock.mockResolvedValue({
+        id: 'board-1',
+        tasks: [{ id: 'task-1', status: 'completed', assignment: { status: 'assigned' } }],
+      });
+      let settleAwait: (value: unknown[]) => void = () => {};
+      director.awaitTasks = vi.fn(
+        () => new Promise<unknown[]>((resolve) => (settleAwait = resolve)),
+      );
+      const run = makeKanbanQueueTool(asDir()).execute(
+        { taskId: 'task-1', awaitCompletion, leaseTtlMs: 60_000, heartbeatIntervalMs: 10_000 },
+        ctx,
+        {} as never,
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(10_050);
+      expect(director.terminate).toHaveBeenCalledWith('sub-1');
+      expect(heartbeatTaskAssignmentMock).not.toHaveBeenCalled();
+      const taskId = (director.assign.mock.calls[0]?.[0] as { id?: string })?.id ?? '';
+      settleAwait([{ taskId, subagentId: 'sub-1', status: 'stopped', error: 'terminated' }]);
+      await vi.advanceTimersByTimeAsync(0);
+      await run;
+    },
+  );
 });

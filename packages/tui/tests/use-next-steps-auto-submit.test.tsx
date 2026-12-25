@@ -106,6 +106,33 @@ describe('useNextStepsAutoSubmit', () => {
     },
   );
 
+  it('sends a suggested slash command to the model, never to the command itself', async () => {
+    // `/kanban` counts as typed by a person, so a model must not reach it.
+    const command = '/kanban task done board card';
+    const runBlocks = vi.fn(async (_blocks: Array<{ text?: string }>, _options?: unknown) => {});
+    renderHook(() =>
+      useNextStepsAutoSubmit({
+        state: createTestState({ status: 'idle' }),
+        autonomyLive: 'auto',
+        agent: { ctx: { todos: [] } } as never,
+        getAutonomy: () => 'auto',
+        getSettings: () => ({ delayMs: 0, autoProceedMaxIterations: 0 }) as never,
+        getSuggestions: () => [command],
+        getAutoSuggestions: () => [command],
+        getYolo: () => true,
+        setSuggestions: vi.fn(),
+        autonomyNextPrompt: undefined,
+        dispatch: vi.fn(),
+        clearDraft: vi.fn(),
+        runBlocksRef: { current: runBlocks as never },
+      }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(runBlocks.mock.calls[0]?.[0]).toEqual([{ type: 'text', text: command }]);
+  });
+
   it('stays parked while a resumed session holds auto-proceed', async () => {
     // The bug this pins: `/resume` restores the session's todo board, and an
     // open todo is grounded work as far as `selectAutoProceedCandidate` is

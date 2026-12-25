@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { normalizeKanbanBoundaryPolicy } from './boundary.js';
+import { withoutStaleMark } from './manager/person-decisions.js';
 import type { KanbanBoard, KanbanBoardKind, KanbanBoardMeta, KanbanBoardSummary } from './types.js';
 import { CURRENT_KANBAN_VERSION, DEFAULT_COLUMNS } from './types-operations.js';
 
@@ -117,7 +118,7 @@ export function normalizeBoard(board: KanbanBoard): KanbanBoard {
   const fallbackColumnId = columns[0]?.id ?? 'backlog';
   const tasks = normalizeTaskOrders(
     (board.tasks ?? []).map((task, index) => ({
-      ...task,
+      ...withoutStaleMark(task),
       columnId: columnIds.has(task.columnId) ? task.columnId : fallbackColumnId,
       order: typeof task.order === 'number' && Number.isFinite(task.order) ? task.order : index,
       priority: task.priority ?? 'medium',

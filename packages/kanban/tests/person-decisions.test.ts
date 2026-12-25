@@ -25,6 +25,7 @@ import {
   verifyTaskCompletion,
 } from '../src/manager.js';
 import type { KanbanAgentRunStatus, KanbanEventContext } from '../src/types.js';
+import { taskInputFingerprint } from '../src/verification/task-inputs.js';
 
 const AGENT: KanbanEventContext = { sessionId: 's', actor: 'webui' };
 const PERSON: KanbanEventContext = { sessionId: 's', actor: 'webui', origin: 'person' };
@@ -152,10 +153,28 @@ describe('a card a person marked done', () => {
     expect((await read(ids)).status).toBe('in_progress');
   });
 
-  it('goes back to work when it is assigned again', async () => {
+  it('is not assigned again by an agent', async () => {
     const ids = await runningCard();
     await done(ids, PERSON);
-    await assignTask(root, ids.boardId, ids.taskId, { agentId: 'next', status: 'queued' }, AGENT);
+    const again = { agentId: 'next', status: 'queued' as const };
+    await expect(assignTask(root, ids.boardId, ids.taskId, again, AGENT)).rejects.toThrow(
+      'A person marked this task done',
+    );
+    expect((await read(ids)).status).toBe('completed');
+  });
+
+  it('loses the mark when it is reopened, so an old completion time cannot revive it', async () => {
+    const ids = await runningCard();
+    await done(ids, PERSON);
+    expect((await read(ids)).doneByPersonAt).toBeDefined();
+    await updateTask(root, ids.boardId, ids.taskId, { status: 'ready' }, PERSON);
+    expect((await read(ids)).doneByPersonAt).toBeUndefined();
+  });
+
+  it('goes back to work when a person assigns it again', async () => {
+    const ids = await runningCard();
+    await done(ids, PERSON);
+    await assignTask(root, ids.boardId, ids.taskId, { agentId: 'next', status: 'queued' }, PERSON);
     await reconcileKanbanBoard(root, ids.boardId, AGENT);
     expect((await read(ids)).status).toBe('ready');
   });
@@ -242,6 +261,25 @@ describe('a waived metric', () => {
     await patch(ids, { status: 'waived' }, PERSON);
     await patch(ids, { current: 8 }, AGENT);
     expect((await verify(ids)).verdict).toBe('passed');
+  });
+
+  it('withdraws a passed report together with the waiver', async () => {
+    const ids = await metricCard();
+    await patch(ids, { status: 'waived' }, PERSON);
+    await verify(ids);
+    const passed = taskInputFingerprint(await read(ids));
+    await patch(ids, { status: 'pending' }, AGENT);
+    expect(taskInputFingerprint(await read(ids))).not.toBe(passed);
+  });
+
+  it('counts when a person adds the metric waived', async () => {
+    const ids = await metricCard();
+    await patch(ids, { status: 'waived' }, PERSON);
+    const metric = { name: 'latency', status: 'waived' as const, target: 10, current: 9 };
+    await addGoalMetricToTask(root, ids.boardId, ids.taskId, metric, PERSON);
+    expect((await verify(ids)).verdict).toBe('passed');
+    await addGoalMetricToTask(root, ids.boardId, ids.taskId, metric, AGENT);
+    expect((await verify(ids)).verdict).toBe('failed');
   });
 
   it('is not adopted when a person only records a value', async () => {
