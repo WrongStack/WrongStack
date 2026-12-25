@@ -1,7 +1,8 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { _filePermOps } from '@wrongstack/persistence';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   boardMeta,
   createBoardObject,
@@ -549,6 +550,14 @@ describe('appendKanbanEvent', () => {
   // and nothing removes them — it evicted nothing and the map grew without
   // limit, while `stat`ing every entry on every append under the file lock.
   it('keeps the event-log cache bounded when every cached board still exists', async () => {
+    // Windows starts one icacls process per new file, and this test needs more
+    // files than the cache holds. Permissions are not what it checks.
+    const execFileAsync = _filePermOps.execFileAsync;
+    onTestFinished(() => {
+      _filePermOps.execFileAsync = execFileAsync;
+    });
+    _filePermOps.execFileAsync = async () => ({ stdout: '', stderr: '' });
+
     const { appendKanbanEvent, eventLogCacheSizeForTests, EVENT_LOG_MAX_CACHE_ENTRIES } =
       await import('../src/storage.js');
 
