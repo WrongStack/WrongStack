@@ -1,5 +1,5 @@
 import type { SlashCommand } from '@wrongstack/contracts/types';
-import { type GoalSummary, PhaseStore } from '@wrongstack/goal';
+import { describeDelivery, type GoalSummary, PhaseStore } from '@wrongstack/goal';
 import type { SlashCommandContext } from './command-context.js';
 
 function formatGoalSummary(goal: GoalSummary): string {
@@ -9,7 +9,11 @@ function formatGoalSummary(goal: GoalSummary): string {
     `Session: ${goal.sessionId ?? '—'} · Owner: ${goal.ownerId ?? '—'}`,
     `Reachability: ${goal.reachability} · Verification: ${goal.verification}`,
     ...(goal.verificationNote ? [`  Note: ${goal.verificationNote}`] : []),
-    ...(goal.branch ? [`Branch: ${goal.branch} (integrate when reviewed)`] : []),
+    ...(goal.branch
+      ? [
+          `Branch: ${goal.branch} · ${goal.delivery ? describeDelivery(goal.delivery) : goal.status === 'completed' ? `review and merge with /goal merge ${goal.id}` : 'not merged'}`,
+        ]
+      : []),
     ...goal.phases.map(
       (phase) =>
         `  ${phase.name}: ${phase.status} · ${phase.completedTasks}/${phase.totalTasks} tasks`,

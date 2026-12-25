@@ -26,6 +26,8 @@ owner, branch, blockers and final check separately from the task count.
 | `/goal stop` | Cancel active execution and retain progress. |
 | `/goal save` | Save the current graph. |
 | `/goal list` | List saved runs and timestamps. |
+| `/goal review [id]` | Show the commits, files and final check of a finished run. |
+| `/goal merge [id]` | Squash a finished run into its base branch, after your consent. |
 | `/goal load [--resume] [id or title]` | Display a saved run, or resume it when requested. |
 | `/goal set <mission>` or `/goal <mission text>` | Set the persistent mission. |
 | `/goal refine` | Refine the mission without resetting the journal. |
@@ -45,7 +47,7 @@ owner, branch, blockers and final check separately from the task count.
    the Goal branch, not directly into the project's main branch.
 4. The final check evaluates the combined result and also runs the project's
    tests. A skipped check is not a pass, even with all tasks complete. Review the
-   retained branch before project integration.
+   retained branch with `/goal review`, then use `/goal merge`.
 
 ## What is checked
 
@@ -132,6 +134,26 @@ record rather than overwriting it.
 ### `list`
 
 List saved runs. Use `/goals <id>` for the owning session and verification evidence.
+
+### `review [id]` and `merge [id]`
+
+A finished Goal keeps its work on its own branch. `/goal review` shows what it
+changed and what would stop a merge. Without an ID, both commands take the latest
+finished Goal that is not merged.
+
+`/goal merge` shows the same and prints a code. Type `/goal merge <code>` to merge.
+The code is new each time, works once and lasts 15 minutes. It shows that a person
+decided: an agent cannot merge by suggesting a command.
+
+The Goal and its base branch are combined in a separate checkout, and the final
+check runs on that result. Your project folder changes only after the check passes,
+as one commit. It stays as it was when the check fails, the changes conflict or a
+branch moved in the meantime. When no test result is possible, you are told why
+and get a second code to merge unchecked.
+
+The base branch must be checked out in the project folder, without uncommitted
+changes. A merged Goal cannot be resumed; start a new one. To undo it, revert its
+commit. The Goal checkout stays until `/worktree clean`.
 
 ### `load [--resume] [title]`
 

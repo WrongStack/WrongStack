@@ -269,6 +269,10 @@ export async function handleRevert(host: GoalWsRunControlsHost): Promise<void> {
       : await host.store.acquireRunLease(owner);
     await host.persistence.drain();
     const current = await claimedGoalGraph(host.store, graph);
+    if (current.delivery)
+      throw new Error(
+        `This Goal was merged into "${current.delivery.base}". Revert ${current.delivery.sha ?? 'its commit'} there.`,
+      );
     if (
       current.runBase?.sha !== baseline.sha ||
       current.runBase.branch !== baseline.branch ||

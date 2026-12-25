@@ -54,6 +54,10 @@ export async function prepareGoalGraphForResume(
   graph: PhaseGraph,
   worktrees?: WorktreeManager | undefined,
 ): Promise<void> {
+  if (graph.delivery) {
+    // Its squash commit is on the base; more work on this branch would conflict with it.
+    throw new Error(`This Goal was merged into "${graph.delivery.base}". Start a new Goal.`);
+  }
   if (
     graph.failedPhaseIds.length > 0 ||
     Array.from(graph.phases.values()).some((phase) => phase.status === 'failed')

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T15:00:36.439Z",
+  "generatedAt": "2026-12-25T15:06:58.320Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7066,
-    "testFiles": 7196,
-    "sourceLines": 1460445,
+    "sourceFiles": 7068,
+    "testFiles": 7198,
+    "sourceLines": 1460856,
     "workspaceEdges": 274,
-    "moduleEdges": 20995,
+    "moduleEdges": 21002,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -231,8 +231,8 @@
     {
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
-      "sourceFiles": 696,
-      "testFiles": 817,
+      "sourceFiles": 697,
+      "testFiles": 818,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 817
+          "testFiles": 818
         }
       ]
     },
@@ -491,8 +491,8 @@
     {
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
-      "sourceFiles": 29,
-      "testFiles": 52,
+      "sourceFiles": 30,
+      "testFiles": 53,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 52
+          "testFiles": 53
         }
       ]
     },
@@ -7859,6 +7859,12 @@
       },
       {
         "file": "packages/cli/tests/goal-commands-runcmd.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/goal-delivery-command.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19229,6 +19235,12 @@
       },
       {
         "file": "packages/goal/tests/goal-catalog.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/goal-delivery.test.ts",
         "projects": [
           "root-node"
         ]

@@ -7,6 +7,7 @@ import type { GoalFile, PhaseGraph, PhaseProgress } from '@wrongstack/goal';
 import { formatGoal, loadGoal, PhaseStore, replaceGoalMission, updateGoal } from '@wrongstack/goal';
 import type { SlashCommandContext } from './command-context.js';
 import { refineGoalWithFallback, resolveRefinerTarget } from './goal-refiner.js';
+import { runGoalDelivery } from './goal-delivery.js';
 import { buildGoalsCommand } from './goals.js';
 import { parseSubcommand, unknownSubcommand } from './helpers.js';
 
@@ -289,6 +290,8 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
       '  /goal save            Persist current graph to disk',
       '  /goal load [title]    Load a persisted graph (display only)',
       '  /goal list            List saved projects',
+      '  /goal review [id]     Show what a finished run changed',
+      '  /goal merge [id]      Squash a finished run into its base branch, after a check',
       '  /goal clear           Clear the persistent mission',
       '  /goal journal [N]     Show persistent mission activity',
       '',
@@ -300,6 +303,10 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
       if (first === 'status' && tail.length > 0) return buildGoalsCommand(opts).run(tail.join(' '));
       if (first === 'mission') return runMissionCommand(opts, tail.join(' '));
       if (MISSION_COMMANDS.has(first)) return runMissionCommand(opts, raw);
+      if (first === 'review' || first === 'merge') {
+        const message = await runGoalDelivery(getStore(opts), opts.projectRoot, first, tail);
+        if (message !== undefined) return { message };
+      }
       const phaseCommands = new Set([
         'start',
         'pause',

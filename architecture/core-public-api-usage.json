@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1105,
+      "files": 1107,
       "typeOnly": 82,
-      "runtimeOrMixed": 1059
+      "runtimeOrMixed": 1061
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -214,9 +214,9 @@
       "runtimeOrMixed": 35
     },
     "@wrongstack/core/vcs": {
-      "files": 4,
+      "files": 5,
       "typeOnly": 0,
-      "runtimeOrMixed": 4
+      "runtimeOrMixed": 5
     },
     "@wrongstack/core/wiring/proxy-rewrite": {
       "files": 21,
@@ -14237,6 +14237,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/slash-commands/goal-delivery.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/slash-commands/health.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -16182,6 +16188,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/goal/src/goal-assessor.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/goal/src/goal-delivery.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -20196,6 +20208,12 @@
     {
       "specifier": "@wrongstack/core/vcs",
       "file": "packages/coordination/src/dep-watcher.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/vcs",
+      "file": "packages/goal/src/goal-delivery.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

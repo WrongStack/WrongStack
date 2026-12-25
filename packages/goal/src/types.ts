@@ -116,6 +116,18 @@ export interface PhaseGraph {
         note?: string | undefined;
       }
     | undefined;
+  /** Where the finished work went once a person merged it. */
+  delivery?:
+    | {
+        kind: 'merged';
+        at: number;
+        base: string;
+        /** Absent when the base already held the same content. */
+        sha?: string | undefined;
+        /** The person merged a result that no check covered. */
+        unchecked?: boolean | undefined;
+      }
+    | undefined;
   createdAt: number;
   updatedAt: number;
   startedAt?: number | undefined;

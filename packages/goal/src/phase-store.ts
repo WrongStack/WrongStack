@@ -64,6 +64,7 @@ interface SerializedPhaseGraph {
   budget?: PhaseGraph['budget'];
   budgetUsage?: PhaseGraph['budgetUsage'];
   finalVerification?: PhaseGraph['finalVerification'];
+  delivery?: PhaseGraph['delivery'];
   createdAt: number;
   updatedAt: number;
   startedAt?: number | undefined;
@@ -527,6 +528,7 @@ export class PhaseStore {
       budget: graph.budget,
       budgetUsage: graph.budgetUsage,
       finalVerification: graph.finalVerification,
+      delivery: graph.delivery,
       createdAt: graph.createdAt,
       updatedAt: graph.updatedAt,
       startedAt: graph.startedAt,
@@ -616,6 +618,7 @@ export class PhaseStore {
       budget: serialized.budget,
       budgetUsage: serialized.budgetUsage,
       finalVerification: serialized.finalVerification,
+      delivery: serialized.delivery,
       createdAt: serialized.createdAt,
       updatedAt: serialized.updatedAt,
       startedAt: serialized.startedAt,

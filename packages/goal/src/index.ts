@@ -80,6 +80,13 @@ export {
   GoalRunner,
   type GoalRunnerOptions,
 } from './goal-runner.js';
+export {
+  describeDelivery,
+  type GoalDeliveryReview,
+  type GoalMergeResult,
+  mergeGoalDelivery,
+  reviewGoalDelivery,
+} from './goal-delivery.js';
 export { type GoalSummary, summarizeGoal } from './goal-summary.js';
 export { prepareGoalWorkspace, releaseGoalWorkspaceHold } from './goal-workspace.js';
 export {

@@ -27,6 +27,8 @@ export interface GoalSummary {
   /** What the final check did not cover, such as tests that did not run. */
   verificationNote?: string | undefined;
   branch: string | null;
+  /** Set once a person merged the finished work. */
+  delivery?: PhaseGraph['delivery'];
   ownerId: string | null;
 }
 
@@ -120,6 +122,7 @@ export function summarizeGoal(graph: PhaseGraph, ownerId: string | null = null):
     ...(graph.finalVerification?.tests ? { tests: graph.finalVerification.tests } : {}),
     ...(graph.finalVerification?.note ? { verificationNote: graph.finalVerification.note } : {}),
     branch: graph.workspace?.branch ?? null,
+    ...(graph.delivery ? { delivery: graph.delivery } : {}),
     ownerId,
   };
 }
