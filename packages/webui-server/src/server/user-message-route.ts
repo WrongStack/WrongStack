@@ -65,7 +65,9 @@ export function createUserMessageRoute(deps: {
     if (!deps.accepts(ws, msg, 'user_message')) return;
     const payload = (msg.payload ?? {}) as TurnPayload;
     const sessionId = deps.sessionOf(msg);
-    const start = async (settle?: (started: boolean) => void): Promise<void> => {
+    const start = async (
+      settle?: (started: boolean | 'started' | 'queued') => void,
+    ): Promise<void> => {
       // Counted as pending user input until the turn claimed (or was refused)
       // its run lock, so an auto-wake cannot slip in between a submit and its
       // run while setup waits on the transition gate.
@@ -90,7 +92,7 @@ export function createUserMessageRoute(deps: {
           ? {
               onBusy: async () => {
                 if (!(await keep(sessionId, payload, requestId))) return false;
-                settle?.(true);
+                settle?.('queued');
                 ctx.send(ws, messageAccepted(requestId, { queued: true }));
                 return true;
               },
@@ -99,7 +101,11 @@ export function createUserMessageRoute(deps: {
       });
     };
     if (!requestId) return start();
-    if ((await deliveries.once(sessionId, requestId, start)) === 'repeated')
+    const delivery = await deliveries.once(sessionId, requestId, start);
+    if (delivery === 'repeated') {
       ctx.send(ws, messageAccepted(requestId, { repeated: true }));
+    } else if (delivery === 'repeated_queued') {
+      ctx.send(ws, messageAccepted(requestId, { repeated: true, queued: true }));
+    }
   };
 }

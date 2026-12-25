@@ -13,35 +13,43 @@ import type { WSSessionUserMessage } from '@wrongstack/webui-protocol';
  */
 const MAX_REMEMBERED = 1_000;
 
+export type DeliveryOutcome = 'started' | 'queued' | false;
+
 export class UserMessageDeliveries {
-  /** Resolves `true` once the message started its turn, `false` if it was refused. */
-  private readonly taken = new Map<string, Promise<boolean>>();
+  /** Resolves `'started'`/`'queued'` once accepted, or `false` if refused. */
+  private readonly taken = new Map<string, Promise<DeliveryOutcome>>();
 
   /**
    * Run `start` for a message seen for the first time. `start` reports through
-   * `settle` whether the turn began. Answers `repeated` when an earlier copy
-   * already began one; `start` is then not called.
+   * `settle` whether the turn began (`true`/`'started'`) or was queued while
+   * busy (`'queued'`). Answers `'repeated'` / `'repeated_queued'` when an
+   * earlier copy was already accepted; `start` is then not called.
    */
   async once(
     sessionId: string,
     messageId: string,
-    start: (settle: (started: boolean) => void) => Promise<void>,
-  ): Promise<'handled' | 'repeated'> {
+    start: (settle: (started: boolean | 'started' | 'queued') => void) => Promise<void>,
+  ): Promise<'handled' | 'repeated' | 'repeated_queued'> {
     const key = `${sessionId}\n${messageId}`;
     for (let earlier = this.taken.get(key); earlier; earlier = this.taken.get(key)) {
-      if (await earlier) return 'repeated';
+      const prior = await earlier;
+      if (prior === 'queued') return 'repeated_queued';
+      if (prior) return 'repeated';
     }
-    let resolve!: (started: boolean) => void;
-    const outcome = new Promise<boolean>((done) => {
+    let resolve!: (outcome: DeliveryOutcome) => void;
+    const outcome = new Promise<DeliveryOutcome>((done) => {
       resolve = done;
     });
     let settled = false;
-    const settle = (started: boolean): void => {
+    const settle = (started: boolean | 'started' | 'queued'): void => {
       if (settled) return;
       settled = true;
-      // Forgotten before the waiters go on, so one of them can take its place.
-      if (!started) this.taken.delete(key);
-      resolve(started);
+      const normalized: DeliveryOutcome =
+        started === true ? 'started' : started === false ? false : started;
+      // Forgotten before the waiters go on, so one of them can take its place;
+      // guard identity so an evicted stale attempt cannot remove a newer entry.
+      if (!normalized && this.taken.get(key) === outcome) this.taken.delete(key);
+      resolve(normalized);
     };
     this.taken.set(key, outcome);
     if (this.taken.size > MAX_REMEMBERED) {

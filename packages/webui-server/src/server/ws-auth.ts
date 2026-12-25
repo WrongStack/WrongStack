@@ -59,41 +59,74 @@ function effectivePort(url: URL): string {
  * aliases are deliberately distinct (`localhost` is not `127.0.0.1`), and
  * non-http(s) schemes (file://, data://) are rejected outright.
  */
-function isTrustedLoopbackOrigin(origin: string, hostHeader: string | undefined): boolean {
+function parseHostAuthority(hostHeader: string | undefined, protocol = 'http:'): URL | null {
+  const host = (hostHeader ?? '').trim();
+  if (!host || /[\s/\\@?#]/.test(host)) return null;
   try {
-    const url = new URL(origin);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-    if (!isLoopbackHostname(url.hostname)) return false;
-
-    const host = (hostHeader ?? '').trim();
-    if (!host) return false;
-    const hostUrl = new URL(`${url.protocol}//${host}`);
-    if (!isLoopbackHostname(hostUrl.hostname)) return false;
-
-    return (
-      normalizeHostname(url.hostname) === normalizeHostname(hostUrl.hostname) &&
-      effectivePort(url) === effectivePort(hostUrl)
-    );
+    const parsed = new URL(`${protocol}//${host}`);
+    if (
+      parsed.username !== '' ||
+      parsed.password !== '' ||
+      parsed.pathname !== '/' ||
+      parsed.search !== '' ||
+      parsed.hash !== ''
+    ) {
+      return null;
+    }
+    return parsed;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function parseHttpOrigin(origin: string): URL | null {
+  const raw = origin.trim();
+  if (!raw || /[\s\\@?#]/.test(raw)) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (
+      parsed.username !== '' ||
+      parsed.password !== '' ||
+      parsed.pathname !== '/' ||
+      parsed.search !== '' ||
+      parsed.hash !== ''
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function isLoopbackHostHeader(hostHeader: string | undefined): boolean {
+  const parsed = parseHostAuthority(hostHeader);
+  return parsed !== null && isLoopbackHostname(parsed.hostname);
+}
+
+function isTrustedLoopbackOrigin(origin: string, hostHeader: string | undefined): boolean {
+  const url = parseHttpOrigin(origin);
+  if (!url || !isLoopbackHostname(url.hostname)) return false;
+  const hostUrl = parseHostAuthority(hostHeader, url.protocol);
+  if (!hostUrl || !isLoopbackHostname(hostUrl.hostname)) return false;
+
+  return (
+    normalizeHostname(url.hostname) === normalizeHostname(hostUrl.hostname) &&
+    effectivePort(url) === effectivePort(hostUrl)
+  );
 }
 
 /** True only when a browser Origin names the exact request authority. */
 function originMatchesHost(origin: string, hostHeader: string | undefined): boolean {
-  try {
-    const originUrl = new URL(origin);
-    if (originUrl.protocol !== 'http:' && originUrl.protocol !== 'https:') return false;
-    const host = (hostHeader ?? '').trim();
-    if (!host) return false;
-    const requestUrl = new URL(`${originUrl.protocol}//${host}`);
-    return (
-      normalizeHostname(originUrl.hostname) === normalizeHostname(requestUrl.hostname) &&
-      effectivePort(originUrl) === effectivePort(requestUrl)
-    );
-  } catch {
-    return false;
-  }
+  const originUrl = parseHttpOrigin(origin);
+  if (!originUrl) return false;
+  const requestUrl = parseHostAuthority(hostHeader, originUrl.protocol);
+  if (!requestUrl) return false;
+  return (
+    normalizeHostname(originUrl.hostname) === normalizeHostname(requestUrl.hostname) &&
+    effectivePort(originUrl) === effectivePort(requestUrl)
+  );
 }
 
 /** True when the server is bound to a loopback interface (vs. LAN/0.0.0.0). */
@@ -209,16 +242,11 @@ export function hostHeaderOk(input: {
   allowedHostnames?: readonly string[] | undefined;
 }): boolean {
   if (!isLoopbackBind(input.wsHost)) return true; // operator opted into wider exposure
-  const hostHeader = (input.hostHeader ?? '').trim();
-  if (!hostHeader) return false;
-  // Strip the port (handle bare host, host:port, and [::1]:port).
-  let hostname: string;
-  try {
-    hostname = new URL(`http://${hostHeader}`).hostname;
-  } catch {
-    return false;
-  }
-  return isLoopbackHostname(hostname) || allowedHostname(hostname, input.allowedHostnames);
+  const parsed = parseHostAuthority(input.hostHeader);
+  if (!parsed) return false;
+  return (
+    isLoopbackHostname(parsed.hostname) || allowedHostname(parsed.hostname, input.allowedHostnames)
+  );
 }
 
 /**
@@ -251,18 +279,13 @@ export function httpRequestOriginOk(input: {
   // Firefox sends the literal string "null" for opaque origins (sandboxed
   // iframes, data: documents). Never trust it.
   if (origin === 'null') return false;
-  try {
-    const parsed = new URL(origin);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-    const rawHost = (hostHeader ?? '').trim();
-    if (!rawHost) return false;
-    const requestHost = new URL(`${parsed.protocol}//${rawHost}`).host.toLowerCase();
-    if (parsed.host.toLowerCase() === requestHost) return true;
-    // An operator-registered tunnel hostname is an explicit trust decision.
-    return allowedHostname(parsed.hostname, allowedHostnames);
-  } catch {
-    return false;
-  }
+  const parsed = parseHttpOrigin(origin);
+  if (!parsed) return false;
+  const requestHost = parseHostAuthority(hostHeader, parsed.protocol)?.host.toLowerCase();
+  if (!requestHost) return false;
+  if (parsed.host.toLowerCase() === requestHost) return true;
+  // An operator-registered tunnel hostname is an explicit trust decision.
+  return allowedHostname(parsed.hostname, allowedHostnames);
 }
 
 export interface VerifyClientInput {
@@ -363,8 +386,8 @@ export function verifyClient(input: VerifyClientInput): boolean {
     return urlTokenOk || cookieTokenOk;
   }
   try {
-    const parsedOrigin = new URL(origin);
-    if (parsedOrigin.protocol !== 'http:' && parsedOrigin.protocol !== 'https:') return false;
+    const parsedOrigin = parseHttpOrigin(origin);
+    if (!parsedOrigin) return false;
     const { hostname: originHostname } = parsedOrigin;
     // Loopback browser origins: allow without token only if the origin is
     // explicitly http://localhost or http://127.0.0.1 (defense-in-depth).
@@ -406,11 +429,14 @@ export function verifyClient(input: VerifyClientInput): boolean {
       if (requireToken || !isLoopbackBind(wsHost)) {
         return (
           cookieTokenOk &&
-          (originMatchesHost(origin, hostHeader) || Boolean(allowCrossPortLoopbackCookie))
+          (originMatchesHost(origin, hostHeader) ||
+            (Boolean(allowCrossPortLoopbackCookie) && isLoopbackHostHeader(hostHeader)))
         );
       }
       if (!isTrustedLoopbackOrigin(origin, hostHeader)) {
-        return Boolean(allowCrossPortLoopbackCookie) && cookieTokenOk;
+        return (
+          Boolean(allowCrossPortLoopbackCookie) && cookieTokenOk && isLoopbackHostHeader(hostHeader)
+        );
       }
       return true;
     }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T23:57:11.858Z",
+  "generatedAt": "2026-12-25T23:58:57.453Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7231,
-    "sourceLines": 1463824,
+    "testFiles": 7232,
+    "sourceLines": 1463866,
     "workspaceEdges": 274,
     "moduleEdges": 21052,
     "nonCommandSlashImports": 0,
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 397,
-      "testFiles": 504,
+      "testFiles": 505,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 504
+          "testFiles": 505
         }
       ]
     },
@@ -37769,6 +37769,12 @@
       },
       {
         "file": "packages/webui-server/tests/artifact-file-correlation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/audit-f3408-f3410.test.ts",
         "projects": [
           "root-node"
         ]

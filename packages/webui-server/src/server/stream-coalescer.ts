@@ -106,6 +106,7 @@ export function createStreamCoalescer(deps: StreamCoalescerDeps): StreamCoalesce
 
   const queueTextDelta = (text: string, sessionId?: string | undefined): void => {
     if (!text) return;
+    flushThinkingDelta();
     if (textDeltaBuffer && textDeltaSessionId !== sessionId) {
       flushTextDelta();
     }
@@ -123,6 +124,7 @@ export function createStreamCoalescer(deps: StreamCoalescerDeps): StreamCoalesce
 
   const queueThinkingDelta = (text: string, sessionId?: string | undefined): void => {
     if (!text) return;
+    flushTextDelta();
     if (thinkingDeltaBuffer && thinkingDeltaSessionId !== sessionId) {
       flushThinkingDelta();
     }
