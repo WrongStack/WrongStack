@@ -1093,6 +1093,7 @@
       "disableTitle": "Bu hedefin süresi gerçekçi değil — geçersiz kılmak için \"Yine de başlat\" kullanın"
     },
     "multiBoardLabel": "Birden çok kanban panosuna böl",
+    "testsNotRun": "testler koşmadı",
     "verifyTasksLabel": "Her aşamayı ve son sonucu doğrula",
     "chimeraReviewLabel": "Chimera otomatik incelemesini etkinleştir"
   },

@@ -22,6 +22,10 @@ export interface GoalSummary {
   blockers: string[];
   reachability: 'unknown' | 'blocked' | 'verified';
   verification: 'passed' | 'failed' | 'not_run';
+  /** What the project's own tests said in the final check. */
+  tests?: 'passed' | 'failed' | 'not_run' | undefined;
+  /** What the final check did not cover, such as tests that did not run. */
+  verificationNote?: string | undefined;
   branch: string | null;
   ownerId: string | null;
 }
@@ -113,6 +117,8 @@ export function summarizeGoal(graph: PhaseGraph, ownerId: string | null = null):
           ? 'verified'
           : 'unknown',
     verification,
+    ...(graph.finalVerification?.tests ? { tests: graph.finalVerification.tests } : {}),
+    ...(graph.finalVerification?.note ? { verificationNote: graph.finalVerification.note } : {}),
     branch: graph.workspace?.branch ?? null,
     ownerId,
   };

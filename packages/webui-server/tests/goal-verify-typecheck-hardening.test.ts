@@ -7,11 +7,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const VERIFIER_SOURCE = readFileSync(resolve(here, '../../goal/src/project-verifier.ts'), 'utf8');
 const HANDLER_SOURCE = readFileSync(resolve(here, '../src/server/goal-ws-handler.ts'), 'utf8');
 const RUN_SOURCE = readFileSync(resolve(here, '../src/server/goal-run.ts'), 'utf8');
+const BOOT_SOURCE = readFileSync(resolve(here, '../src/server/pre-context-services.ts'), 'utf8');
 
 describe('Goal project verifier — shared host hardening', () => {
   it('is the single verifier used by the WebUI Goal host', () => {
     expect(HANDLER_SOURCE).toContain('startGoalRun(this.goalRunHost(), payload, resumeGraph)');
-    expect(RUN_SOURCE).toContain('verifyGoalProject({');
+    expect(RUN_SOURCE).toContain('verifyGoalCheckout({');
     expect(HANDLER_SOURCE).not.toContain("import('node:child_process')");
     expect(RUN_SOURCE).not.toContain("import('node:child_process')");
   });
@@ -25,6 +26,8 @@ describe('Goal project verifier — shared host hardening', () => {
     // reached cmd.exe, leaving the hung script running behind the shim.
     expect(VERIFIER_SOURCE).toContain('treeKill(child)');
     expect(VERIFIER_SOURCE).toContain('}, timeoutMs);');
+    // The WebUI host obeys the same tools.exec policy as the CLI host.
+    expect(BOOT_SOURCE).toContain('configureGoalPolicy(config.tools?.exec ?? {})');
   });
 
   it('runs only discovered package scripts through a structured package-manager invocation', () => {

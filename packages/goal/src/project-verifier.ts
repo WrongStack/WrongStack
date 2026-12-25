@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { type ChildProcess, execFile } from 'node:child_process';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { buildChildEnv, buildWin32CmdShimInvocation, toErrorMessage } from '@wrongstack/core/utils';
@@ -9,6 +9,8 @@ export interface GoalProjectVerifierOptions {
   projectRoot?: string | undefined;
   steps?: readonly string[] | undefined;
   timeoutMs?: number | undefined;
+  /** Ends a running step when the run is stopped. */
+  signal?: AbortSignal | undefined;
 }
 
 export interface GoalProjectVerificationResult {
@@ -25,7 +27,7 @@ const PACKAGE_MANAGERS = [
   ['package-lock.json', 'npm'],
 ] as const;
 
-async function exists(filePath: string): Promise<boolean> {
+export async function exists(filePath: string): Promise<boolean> {
   try {
     await fsp.access(filePath);
     return true;
@@ -34,7 +36,7 @@ async function exists(filePath: string): Promise<boolean> {
   }
 }
 
-async function detectPackageManager(targetDir: string, root: string): Promise<string> {
+export async function detectPackageManager(targetDir: string, root: string): Promise<string> {
   // A verification checkout can have a different lockfile from the host project.
   for (const dir of new Set([targetDir, root])) {
     for (const [lockfile, manager] of PACKAGE_MANAGERS) {
@@ -50,7 +52,7 @@ async function detectPackageManager(targetDir: string, root: string): Promise<st
  * from it either, and treating it as "no scripts" returned skipped, which the
  * Goal hosts count as a pass.
  */
-async function readScripts(cwd: string): Promise<Record<string, string>> {
+export async function readScripts(cwd: string): Promise<Record<string, string>> {
   let raw: string;
   try {
     raw = await fsp.readFile(path.join(cwd, 'package.json'), 'utf8');
@@ -75,11 +77,38 @@ async function readScripts(cwd: string): Promise<Record<string, string>> {
   );
 }
 
+/**
+ * execFile's own `timeout` kills only the direct child — through the cmd.exe
+ * shim that is cmd.exe, and the hung script kept running. Kill the tree, and
+ * stop waiting on pipes a surviving descendant may still hold.
+ */
+function limitChild(
+  child: ChildProcess,
+  timeoutMs: number,
+  signal: AbortSignal | undefined,
+): () => void {
+  const kill = (): void => {
+    treeKill(child);
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+  };
+  const timer = setTimeout(() => {
+    kill();
+  }, timeoutMs);
+  signal?.addEventListener('abort', kill, { once: true });
+  if (signal?.aborted) kill();
+  return () => {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', kill);
+  };
+}
+
 async function runStep(
   manager: string,
   step: string,
   cwd: string,
   timeoutMs: number,
+  signal: AbortSignal | undefined,
 ): Promise<{ ok: boolean; output: string }> {
   const args = ['run', step];
   const invocation =
@@ -88,7 +117,7 @@ async function runStep(
       : { command: manager, args, windowsVerbatimArguments: false };
   return new Promise((resolve) => {
     let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let release: (() => void) | undefined;
     const child = execFile(
       invocation.command,
       invocation.args,
@@ -101,7 +130,7 @@ async function runStep(
       },
       (err, stdout, stderr) => {
         settled = true;
-        clearTimeout(timer);
+        release?.();
         const output = `${stdout}${stderr}`.trim();
         if (!err) {
           resolve({ ok: true, output });
@@ -113,15 +142,8 @@ async function runStep(
         });
       },
     );
-    // execFile's own `timeout` kills only the direct child — through the
-    // cmd.exe shim that is cmd.exe, and the hung script kept running. Kill the
-    // tree, and stop waiting on pipes a surviving descendant may still hold.
     if (settled) return;
-    timer = setTimeout(() => {
-      treeKill(child);
-      child.stdout?.destroy();
-      child.stderr?.destroy();
-    }, timeoutMs);
+    release = limitChild(child, timeoutMs, signal);
   });
 }
 
@@ -130,7 +152,7 @@ async function runStep(
  * shim always exists, so a missing toolchain never surfaces as ENOENT — it
  * exits 1 with "is not recognized", indistinguishable from a failed check.
  */
-async function win32CommandExists(command: string): Promise<boolean> {
+export async function win32CommandExists(command: string): Promise<boolean> {
   const exts = (process.env['PATHEXT'] ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean);
   for (const rawDir of (process.env['PATH'] ?? '').split(path.delimiter)) {
     // cmd.exe accepts a quoted entry (`"C:\Program Files\Go\bin"`); joined
@@ -150,6 +172,7 @@ async function runBinary(
   args: readonly string[],
   cwd: string,
   timeoutMs: number,
+  signal: AbortSignal | undefined,
   label: string,
 ): Promise<{ ok: boolean; output: string; missingBinary?: boolean }> {
   if (process.platform === 'win32' && !(await win32CommandExists(command))) {
@@ -161,7 +184,7 @@ async function runBinary(
       : { command, args: [...args], windowsVerbatimArguments: false };
   return new Promise((resolve) => {
     let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let release: (() => void) | undefined;
     const child = execFile(
       invocation.command,
       invocation.args,
@@ -174,7 +197,7 @@ async function runBinary(
       },
       (err, stdout, stderr) => {
         settled = true;
-        clearTimeout(timer);
+        release?.();
         const output = `${stdout}${stderr}`.trim();
         if (!err) {
           resolve({ ok: true, output });
@@ -196,21 +219,18 @@ async function runBinary(
       },
     );
     if (settled) return;
-    timer = setTimeout(() => {
-      treeKill(child);
-      child.stdout?.destroy();
-      child.stderr?.destroy();
-    }, timeoutMs);
+    release = limitChild(child, timeoutMs, signal);
   });
 }
 
-/** Run the same narrow package-script or native toolchain verification contract for every Goal host. */
-export async function verifyGoalProject(
-  options: GoalProjectVerifierOptions,
-): Promise<GoalProjectVerificationResult> {
+/** The checkout directory whose manifest decides what is verified. */
+export async function resolveVerificationRoot(
+  cwd: string,
+  projectRoot?: string | undefined,
+): Promise<{ root: string; parent: string }> {
   // Parent checkout tooling must never substitute its source for this checkout.
-  let root = path.resolve(options.cwd);
-  const parent = path.resolve(options.projectRoot ?? root);
+  let root = path.resolve(cwd);
+  const parent = path.resolve(projectRoot ?? root);
   // Allow a subdirectory only within this checkout, never across a .git boundary.
   const rel = path.relative(parent, root);
   if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
@@ -232,6 +252,15 @@ export async function verifyGoalProject(
       root = path.dirname(root);
     }
   }
+  return { root, parent };
+}
+
+/** Run the same narrow package-script or native toolchain verification contract for every Goal host. */
+export async function verifyGoalProject(
+  options: GoalProjectVerifierOptions,
+): Promise<GoalProjectVerificationResult> {
+  const { root, parent } = await resolveVerificationRoot(options.cwd, options.projectRoot);
+  const { signal } = options;
   const timeoutMs = options.timeoutMs ?? 120_000;
   const hasPackageJson = await exists(path.join(root, 'package.json'));
 
@@ -243,6 +272,7 @@ export async function verifyGoalProject(
         ['check', '--quiet'],
         targetDir,
         timeoutMs,
+        signal,
         'cargo check',
       );
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
@@ -250,7 +280,7 @@ export async function verifyGoalProject(
     }
     if (await exists(path.join(root, 'go.mod'))) {
       const targetDir = root;
-      const res = await runBinary('go', ['vet', './...'], targetDir, timeoutMs, 'go vet');
+      const res = await runBinary('go', ['vet', './...'], targetDir, timeoutMs, signal, 'go vet');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[go vet] ${res.output}` };
     }
@@ -261,6 +291,7 @@ export async function verifyGoalProject(
         ['check', '--quiet', '.'],
         targetDir,
         timeoutMs,
+        signal,
         'ruff check',
       );
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
@@ -268,19 +299,26 @@ export async function verifyGoalProject(
     }
     if (await exists(path.join(root, 'Package.swift'))) {
       const targetDir = root;
-      const res = await runBinary('swift', ['build'], targetDir, timeoutMs, 'swift build');
+      const res = await runBinary('swift', ['build'], targetDir, timeoutMs, signal, 'swift build');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[swift build] ${res.output}` };
     }
     if (await exists(path.join(root, 'pubspec.yaml'))) {
       const targetDir = root;
-      const res = await runBinary('dart', ['analyze'], targetDir, timeoutMs, 'dart analyze');
+      const res = await runBinary(
+        'dart',
+        ['analyze'],
+        targetDir,
+        timeoutMs,
+        signal,
+        'dart analyze',
+      );
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[dart analyze] ${res.output}` };
     }
     if (await exists(path.join(root, 'mix.exs'))) {
       const targetDir = root;
-      const res = await runBinary('mix', ['compile'], targetDir, timeoutMs, 'mix compile');
+      const res = await runBinary('mix', ['compile'], targetDir, timeoutMs, signal, 'mix compile');
       if (res.missingBinary) return { ok: true, skipped: true, output: res.output };
       return res.ok ? { ok: true } : { ok: false, output: `[mix compile] ${res.output}` };
     }
@@ -314,7 +352,8 @@ export async function verifyGoalProject(
 
   const manager = await detectPackageManager(jsTargetDir, parent);
   for (const step of steps) {
-    const result = await runStep(manager, step, jsTargetDir, options.timeoutMs ?? 120_000);
+    if (signal?.aborted) break;
+    const result = await runStep(manager, step, jsTargetDir, timeoutMs, signal);
     if (!result.ok) return { ok: false, output: `[${step}] ${result.output}` };
   }
   return { ok: true };

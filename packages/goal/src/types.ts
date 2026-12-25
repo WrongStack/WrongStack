@@ -108,7 +108,12 @@ export interface PhaseGraph {
         cwd?: string | undefined;
         revision?: number | undefined;
         error?: string | undefined;
+        /** Something that should have been checked gave no verdict; see `note`. */
         skipped?: boolean | undefined;
+        /** What the project's own tests said; absent when a custom command decided. */
+        tests?: 'passed' | 'failed' | 'not_run' | undefined;
+        /** What the verdict does not cover, for a person to read. */
+        note?: string | undefined;
       }
     | undefined;
   createdAt: number;
@@ -331,9 +336,7 @@ export interface PhaseExecutionContext {
   onTaskUpdate?: ((phase: PhaseNode, task: TaskNode) => void) | undefined;
   /** Verify the fully merged base tree before graph completion is announced. */
   verifyGoal?:
-    | ((
-        graph: PhaseGraph,
-      ) => Promise<{ ok: boolean; output?: string | undefined; skipped?: boolean | undefined }>)
+    | ((graph: PhaseGraph) => Promise<import('./checkout-verifier.js').GoalCheckoutVerification>)
     | undefined;
   /** Called on every tick in autonomous mode. */
   onTick?: ((ctx: { activePhases: PhaseNode[]; readyPhases: PhaseNode[] }) => void) | undefined;

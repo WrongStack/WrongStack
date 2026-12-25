@@ -1093,6 +1093,7 @@
       "disableTitle": "Questo obiettivo ha una durata irrealistica — usa \"Avvia comunque\" per sovrascrivere"
     },
     "multiBoardLabel": "Dividi in più board kanban",
+    "testsNotRun": "nessun test eseguito",
     "verifyTasksLabel": "Verifica ogni fase e il risultato finale",
     "chimeraReviewLabel": "Abilita revisione automatica chimera"
   },

@@ -37,6 +37,11 @@ export {
   updateGoal,
 } from '@wrongstack/core/storage';
 export {
+  type GoalCheckoutVerification,
+  type GoalCheckoutVerifierOptions,
+  verifyGoalCheckout,
+} from './checkout-verifier.js';
+export {
   type Checkpoint,
   CheckpointManager,
   type CheckpointManagerOptions,
@@ -53,13 +58,13 @@ export {
   goalUsageTokens,
   parseGoalBudget,
 } from './goal-budget.js';
+export { GoalExecution, type GoalPricer, type GoalUsageReporter } from './goal-execution.js';
 export {
   extractJSONArray as extractGoalJSONArray,
   GoalPlanner,
   type GoalPlannerOptions,
   type GoalPlanResult,
 } from './goal-planner.js';
-export { GoalExecution, type GoalUsageReporter, type GoalPricer } from './goal-execution.js';
 export {
   claimedGoalGraph,
   GoalRunPersistence,
@@ -113,3 +118,10 @@ export type {
   PhaseTemplate,
 } from './types.js';
 export { PHASE_EVENT_NAMES } from './types.js';
+export {
+  configureGoalPolicy,
+  createTailBuffer,
+  isGoalCommandAllowed,
+  resetGoalPolicy,
+  runCmd,
+} from './verify-command.js';

@@ -43,6 +43,8 @@ interface GoalRunState {
     checkedAt: number;
     error?: string | undefined;
     skipped?: boolean | undefined;
+    tests?: 'passed' | 'failed' | 'not_run' | undefined;
+    note?: string | undefined;
   } | null;
 
   setState: (s: {

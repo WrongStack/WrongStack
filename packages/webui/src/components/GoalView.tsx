@@ -252,7 +252,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
                   ? 'border-success/40 bg-success/10 text-success'
                   : 'border-destructive/40 bg-destructive/10 text-destructive',
               )}
-              title={finalVerification.error}
+              title={finalVerification.error ?? finalVerification.note}
             >
               {t('activity:goalRun.verifyTasksLabel')}:{' '}
               {finalVerification.skipped
@@ -262,6 +262,7 @@ export function GoalView({ onClose }: { onClose: () => void }): React.ReactEleme
                       ? 'activity:goal.statusDone'
                       : 'activity:goal.statusFailed',
                   )}
+              {finalVerification.tests === 'not_run' && ` · ${t('activity:goalRun.testsNotRun')}`}
             </span>
           )}
         </div>

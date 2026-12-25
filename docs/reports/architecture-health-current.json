@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T13:47:28.437Z",
+  "generatedAt": "2026-12-25T13:55:32.305Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7057,
-    "testFiles": 7187,
-    "sourceLines": 1458090,
+    "sourceFiles": 7060,
+    "testFiles": 7189,
+    "sourceLines": 1458556,
     "workspaceEdges": 274,
-    "moduleEdges": 20952,
+    "moduleEdges": 20962,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1139
+    "testOnlyExports": 1138
   },
   "errors": [],
   "packageCycles": [],
@@ -491,8 +491,8 @@
     {
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
-      "sourceFiles": 25,
-      "testFiles": 50,
+      "sourceFiles": 28,
+      "testFiles": 51,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 50
+          "testFiles": 51
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 395,
-      "testFiles": 501,
+      "testFiles": 502,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 501
+          "testFiles": 502
         }
       ]
     },
@@ -19157,6 +19157,12 @@
       },
       {
         "file": "packages/goal/tests/brain-verify-regression-fold.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/checkout-verifier.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38344,6 +38350,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/goal-run-final-check.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/goal-run-stop-elapsed.test.ts",
         "projects": [
           "root-node"
@@ -46140,8 +46152,8 @@
     },
     {
       "file": "packages/goal/src/phase-orchestrator.ts",
-      "lines": 757,
-      "relativeImports": 10
+      "lines": 750,
+      "relativeImports": 11
     },
     {
       "file": "packages/hq/src/commands.ts",
@@ -46445,7 +46457,7 @@
     },
     {
       "file": "packages/webui-server/src/server/pre-context-services.ts",
-      "lines": 727,
+      "lines": 729,
       "relativeImports": 13
     },
     {
@@ -46510,7 +46522,7 @@
     },
     {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 771,
+      "lines": 774,
       "relativeImports": 13
     },
     {
@@ -46761,6 +46773,11 @@
       "relativeImports": 9
     },
     {
+      "file": "apps/desktop-v2/src/ProjectGoals.tsx",
+      "lines": 774,
+      "relativeImports": 13
+    },
+    {
       "file": "apps/desktop-v2/src/ProjectSdd.tsx",
       "lines": 773,
       "relativeImports": 15
@@ -46769,11 +46786,6 @@
       "file": "packages/coordination/src/sqlite-mailbox.ts",
       "lines": 772,
       "relativeImports": 14
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 771,
-      "relativeImports": 13
     },
     {
       "file": "packages/codebase/src/background-indexer.ts",
@@ -47664,10 +47676,6 @@
     {
       "file": "packages/cli/src/fleet/wrongforge-gateway.ts",
       "name": "WORKER_WITHHELD_TOOLS"
-    },
-    {
-      "file": "packages/cli/src/goal-commands.ts",
-      "name": "createTailBuffer"
     },
     {
       "file": "packages/cli/src/governance-hq-telemetry.ts",

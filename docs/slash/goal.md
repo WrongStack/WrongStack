@@ -43,8 +43,38 @@ owner, branch, blockers and final check separately from the task count.
 3. When enabled, verification runs in the relevant checkout. A failed phase check
    can trigger bounded repair and another check. Phase worktrees integrate into
    the Goal branch, not directly into the project's main branch.
-4. The final check evaluates the combined result. A skipped check is not a pass,
-   even with all tasks complete. Review the retained branch before project integration.
+4. The final check evaluates the combined result and also runs the project's
+   tests. A skipped check is not a pass, even with all tasks complete. Review the
+   retained branch before project integration.
+
+## What is checked
+
+| Project | Each phase | Final check adds |
+|---|---|---|
+| `package.json` | `typecheck` and `lint` scripts | `test` script |
+| `Cargo.toml` | `cargo check` | `cargo test` |
+| `go.mod` | `go vet ./...` | `go test ./...` |
+| `pyproject.toml` | `ruff check` | `pytest` |
+| `Package.swift` | `swift build` | `swift test` |
+| `pubspec.yaml` | `dart analyze` | `dart test`, or `flutter test` |
+| `mix.exs` | `mix compile` | `mix test` |
+
+- **Failing tests fail the Goal**, also when they failed before it started. The
+  error names the command and the lines that say what went wrong. The work stays
+  on the Goal branch.
+- **No tests:** a project without tests, or with npm's "no test specified"
+  placeholder, keeps the result of its other checks. `/goals` and the WebUI say
+  that no tests ran.
+- **Tests that give no result** do not block the run, and the check reads
+  `not_run` with the reason. This happens when they need more than 10 minutes,
+  the tool or the dependencies are missing, or `tools.exec.deny` refuses the tool.
+- Stopping the Goal also stops a check that is running.
+
+| Environment variable | Effect |
+|---|---|
+| `WRONGSTACK_GOAL_TEST_TIMEOUT_MS` | Time limit for the tests or your own command. Default `600000`. |
+| `WRONGSTACK_GOAL_VERIFY_CMD` | One command that replaces all checks above, for phases and at the end, for example `pnpm test:quick`. Works in the terminal and the WebUI. See [allowed commands](../configuration-environment.md). |
+| `WRONGSTACK_GOAL_VERIFY=0` | Turns the checks off for new runs. |
 
 ## State ownership
 

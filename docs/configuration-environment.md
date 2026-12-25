@@ -145,7 +145,7 @@ Explicit deny rules still win. Executable/tool-wide grants still prompt for
 calls classified as destructive. These choices do not bypass the `exec` command
 allowlist or its hard argument/process guards. Existing trust rules remain valid.
 
-**Autonomous goal.** The autonomous Goal verifier runs its verify command *without* per-call confirmation, so it keeps a narrower base allowlist (`pnpm`/`npm`/`yarn`/`bun`). It additionally honors your **explicit** `tools.exec.allow` opt-ins (not the broadened `exec` defaults), so a Go/Rust project can run e.g. `go test ./...` autonomously once you add `go` to `tools.exec.allow` and point `WRONGSTACK_GOAL_VERIFY_CMD` at it. Because `tools.exec.allow` is trusted-config-only, a repo still cannot widen what runs autonomously.
+**Autonomous goal.** The Goal verifier runs without per-call confirmation. Its built-in checks run the project's own scripts and test command (see [`/goal`](slash/goal.md)); a test command named in `tools.exec.deny` is not run. A command of your own in `WRONGSTACK_GOAL_VERIFY_CMD` runs in the CLI and the WebUI; it keeps a narrower base allowlist (`pnpm`/`npm`/`yarn`/`bun`). It additionally honors your **explicit** `tools.exec.allow` opt-ins (not the broadened `exec` defaults), so a Go/Rust project can run e.g. `go test ./...` autonomously once you add `go` to `tools.exec.allow` and point `WRONGSTACK_GOAL_VERIFY_CMD` at it. Because `tools.exec.allow` is trusted-config-only, a repo still cannot widen what runs autonomously.
 
 ### `exec` tool heuristic danger detection (`tools.exec.danger`)
 

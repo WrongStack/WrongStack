@@ -80,7 +80,11 @@ export function MyGoals({
             <p>
               {t('activity:myGoals.reachability')}: {t(`activity:myGoals.${goal.reachability}`)} ·{' '}
               {t('activity:myGoals.verification')}: {goal.verification}
+              {goal.tests === 'not_run' && ` · ${t('activity:goalRun.testsNotRun')}`}
             </p>
+            {goal.verificationNote && (
+              <p className="break-words text-muted-foreground">{goal.verificationNote}</p>
+            )}
             {goal.branch && <p className="break-all text-muted-foreground">{goal.branch}</p>}
             {goal.blockers.map((blocker, index) => (
               <p key={`${index}:${blocker}`} className="break-words text-destructive">

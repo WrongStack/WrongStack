@@ -72,6 +72,7 @@ import {
   type WstackPaths,
   wrongstackPackageJsonPath,
 } from '@wrongstack/core/utils';
+import { configureGoalPolicy } from '@wrongstack/goal';
 import {
   createVaultBackedMcpAuthorizationProviderFactory,
   elicitViaUserInput,
@@ -382,6 +383,7 @@ export async function createPreContextServices(
   }
   configureExecPolicy(config.tools?.exec ?? {});
   configureDangerBypass(config.tools?.exec?.danger ?? {});
+  configureGoalPolicy(config.tools?.exec ?? {});
   // Off unless the user opted in; the registry itself starts with it disabled.
   getProcessRegistry().setBreakerConfig({
     enabled: config.circuitBreaker?.enabled === true,

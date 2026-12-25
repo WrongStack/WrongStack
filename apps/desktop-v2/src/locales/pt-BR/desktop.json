@@ -3121,6 +3121,7 @@
     "reading": "Lendo o catálogo de metas do projeto…",
     "untitled": "Meta sem título",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "nenhum teste executado",
     "verification": "Verificação: {{status}}",
     "noMatch": "Nenhuma meta correspondente",
     "none": "Nenhuma meta ainda",

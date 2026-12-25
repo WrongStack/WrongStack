@@ -8,6 +8,7 @@ function formatGoalSummary(goal: GoalSummary): string {
     `Status: ${goal.status} · Progress: ${goal.percentComplete === null ? '—' : `${goal.percentComplete}%`} · Tasks: ${goal.completedTasks}/${goal.totalTasks} · Phases: ${goal.completedPhases}/${goal.totalPhases}`,
     `Session: ${goal.sessionId ?? '—'} · Owner: ${goal.ownerId ?? '—'}`,
     `Reachability: ${goal.reachability} · Verification: ${goal.verification}`,
+    ...(goal.verificationNote ? [`  Note: ${goal.verificationNote}`] : []),
     ...(goal.branch ? [`Branch: ${goal.branch} (integrate when reviewed)`] : []),
     ...goal.phases.map(
       (phase) =>

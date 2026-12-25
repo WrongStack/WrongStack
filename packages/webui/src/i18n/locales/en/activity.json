@@ -1106,6 +1106,7 @@
       "disableTitle": "This goal has an unrealistic duration assessment — use \"Start anyway\" to override"
     },
     "multiBoardLabel": "Split into multiple kanban boards",
+    "testsNotRun": "no tests ran",
     "verifyTasksLabel": "Verify each phase and final result",
     "chimeraReviewLabel": "Enable chimera auto-review"
   },

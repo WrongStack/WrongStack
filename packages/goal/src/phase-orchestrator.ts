@@ -5,6 +5,7 @@ import { noOpLogger } from '@wrongstack/core/infrastructure';
 import { DefaultTaskStore, TaskTracker } from '@wrongstack/core/tasking';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WorktreeHandle, WorktreeManager } from '@wrongstack/worktree';
+import type { GoalCheckoutVerification } from './checkout-verifier.js';
 import {
   addPhaseTask,
   changePhaseTaskStatus,
@@ -21,6 +22,7 @@ import {
   keepWorktreeForReview,
 } from './phase-orchestrator-integration.js';
 import {
+  finalVerificationRecord,
   getActivePhases,
   getCompletedTaskCount,
   getExecutableTasks,
@@ -287,7 +289,7 @@ export class PhaseOrchestrator {
   private async runFinalVerification(): Promise<boolean> {
     if (!this.ctx.verifyGoal) return true;
     this.emit('graph.verifying', { graphId: this.graph.id });
-    let verdict: { ok: boolean; output?: string | undefined; skipped?: boolean | undefined };
+    let verdict: GoalCheckoutVerification;
     try {
       verdict = await this.ctx.verifyGoal(this.graph);
     } catch (err) {
@@ -296,18 +298,9 @@ export class PhaseOrchestrator {
     if (this.stopped) return false;
     const checkedAt = Date.now();
     this.graph.updatedAt = checkedAt;
-    if (verdict.ok) {
-      this.graph.finalVerification = {
-        status: 'passed',
-        ...(this.graph.workspace ? { cwd: this.graph.workspace.dir } : {}),
-        ...(this.graph.revision !== undefined ? { revision: this.graph.revision } : {}),
-        checkedAt,
-        ...(verdict.skipped ? { skipped: true } : {}),
-      };
-      return true;
-    }
-    const error = verdict.output ?? 'final merged-tree verification failed';
-    this.graph.finalVerification = { status: 'failed', checkedAt, error };
+    this.graph.finalVerification = finalVerificationRecord(this.graph, verdict, checkedAt);
+    if (verdict.ok) return true;
+    const error = this.graph.finalVerification?.error ?? '';
     this.emit('graph.verifyFailed', { graphId: this.graph.id, error: this.truncate(error) });
     this.onGraphFailed(undefined, `Final verification failed: ${this.truncate(error)}`);
     return false;

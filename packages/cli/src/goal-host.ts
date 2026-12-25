@@ -1,4 +1,4 @@
-import { isGitRepo, runCmd } from './goal-commands.js';
+import { isGitRepo } from './goal-commands.js';
 
 export { configureGoalPolicy, isGoalCommandAllowed, resetGoalPolicy } from './goal-commands.js';
 
@@ -22,12 +22,12 @@ export { configureGoalPolicy, isGoalCommandAllowed, resetGoalPolicy } from './go
 
 import { assignNickname } from '@wrongstack/coordination';
 import {
-  GoalPlanner,
   claimedGoalGraph,
   GoalExecution,
-  type GoalUsageReporter,
+  GoalPlanner,
   GoalRunLeaseBusyError,
   GoalRunPersistence,
+  type GoalUsageReporter,
   type PhaseGraph,
   PhaseGraphBuilder,
   PhaseOrchestrator,
@@ -36,7 +36,7 @@ import {
   prepareGoalWorkspace,
   releaseGoalWorkspaceHold,
   transitionGoalRun,
-  verifyGoalProject,
+  verifyGoalCheckout,
 } from '@wrongstack/goal';
 
 import { WorktreeManager } from '@wrongstack/worktree';
@@ -154,26 +154,6 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
     }
   }
 
-  /**
-   * Verify a phase's working tree. Runs the project's `typecheck` + `lint` scripts
-   * (or a custom `WRONGSTACK_GOAL_VERIFY_CMD`) in `cwd`. Returns ok:true when
-   * all pass, or when verification cannot meaningfully run (no deps / no scripts) —
-   * the gate never blocks on things it can't actually check.
-   */
-  async function runVerify(
-    cwd: string,
-  ): Promise<{ ok: boolean; output?: string | undefined; skipped?: boolean | undefined }> {
-    const custom = process.env['WRONGSTACK_GOAL_VERIFY_CMD']?.trim();
-    if (custom) {
-      const res = await runCmd(custom, [], cwd, true);
-      return res.code === 0
-        ? { ok: true }
-        : { ok: false, output: `[verify] exited ${res.code}\n${res.out}` };
-    }
-
-    return verifyGoalProject({ cwd, projectRoot: deps.projectRoot });
-  }
-
   async function persist(graph: PhaseGraph): Promise<void> {
     try {
       await persistence.save(graph);
@@ -218,9 +198,26 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
           );
         },
         verifyPhase: verifyEnabled
-          ? async (_phase, env) => runVerify(env?.cwd ?? runRoot)
+          ? async (_phase, env) =>
+              verifyGoalCheckout({
+                cwd: env?.cwd ?? runRoot,
+                projectRoot: deps.projectRoot,
+                signal: abort.signal,
+              })
           : undefined,
-        verifyGoal: verifyEnabled ? async () => runVerify(runRoot) : undefined,
+        verifyGoal: verifyEnabled
+          ? async () => {
+              log('🧪 Final check of the combined result…');
+              const verdict = await verifyGoalCheckout({
+                cwd: runRoot,
+                projectRoot: deps.projectRoot,
+                final: true,
+                signal: abort.signal,
+              });
+              if (verdict.note) log(`⚠ ${verdict.note}`);
+              return verdict;
+            }
+          : undefined,
         repairPhase: verifyEnabled
           ? async (phase, failure, attempt, env) => {
               log(`🔧 Repairing "${phase.name}" (attempt ${attempt}) after verify failure…`);

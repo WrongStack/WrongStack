@@ -3121,6 +3121,7 @@
     "reading": "Lettura del catalogo degli obiettivi del progetto…",
     "untitled": "Obiettivo senza titolo",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "nessun test eseguito",
     "verification": "Verifica: {{status}}",
     "noMatch": "Nessun obiettivo corrispondente",
     "none": "Ancora nessun obiettivo",

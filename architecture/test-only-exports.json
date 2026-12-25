@@ -497,9 +497,6 @@
     "packages/cli/src/fleet/wrongforge-gateway.ts": [
       "WORKER_WITHHELD_TOOLS"
     ],
-    "packages/cli/src/goal-commands.ts": [
-      "createTailBuffer"
-    ],
     "packages/cli/src/governance-hq-telemetry.ts": [
       "projectGovernanceHqSnapshot"
     ],

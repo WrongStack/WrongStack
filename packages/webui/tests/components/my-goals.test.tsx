@@ -97,3 +97,20 @@ it('rejects events from another goal and preserves pause/terminal state during p
     expect(useGoalRunStore.getState().status).toBe(status);
   }
 });
+
+it('says that no tests ran, and why, next to the verdict', () => {
+  const note = 'Tests did not run: package.json has no "test" script';
+  useGoalCatalogStore
+    .getState()
+    .setGoals([
+      {
+        ...goal('untested', 's'),
+        verification: 'passed',
+        tests: 'not_run',
+        verificationNote: note,
+      },
+    ]);
+  render(<MyGoals onSelect={() => {}} onNew={() => {}} />);
+  expect(screen.getByText(/passed · no tests ran/)).toBeTruthy();
+  expect(screen.getByText(note)).toBeTruthy();
+});

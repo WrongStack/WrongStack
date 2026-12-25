@@ -3121,6 +3121,7 @@
     "reading": "Reading the project goal catalog…",
     "untitled": "Untitled goal",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "no tests ran",
     "verification": "Verification: {{status}}",
     "noMatch": "No matching goals",
     "none": "No goals yet",

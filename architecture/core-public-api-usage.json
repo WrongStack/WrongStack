@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1103,
+      "files": 1105,
       "typeOnly": 82,
-      "runtimeOrMixed": 1057
+      "runtimeOrMixed": 1059
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -209,9 +209,9 @@
       "runtimeOrMixed": 4
     },
     "@wrongstack/core/utils/tree-kill": {
-      "files": 36,
+      "files": 37,
       "typeOnly": 2,
-      "runtimeOrMixed": 34
+      "runtimeOrMixed": 35
     },
     "@wrongstack/core/vcs": {
       "files": 3,
@@ -16163,7 +16163,19 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/goal/src/project-tests.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/goal/src/project-verifier.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/goal/src/verify-command.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -19986,6 +19998,12 @@
     {
       "specifier": "@wrongstack/core/utils/tree-kill",
       "file": "packages/goal/src/project-verifier.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/tree-kill",
+      "file": "packages/goal/src/verify-command.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

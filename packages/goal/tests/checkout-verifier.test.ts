@@ -1,0 +1,301 @@
+/**
+ * The final check of a Goal runs the project's own tests. It used to stop at
+ * typecheck and lint, so a Goal that broke the tests ended "completed".
+ */
+import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-server-harness.js';
+import { verifyGoalCheckout } from '../src/checkout-verifier.js';
+import { failureExcerpt } from '../src/project-tests.js';
+import { configureGoalPolicy, resetGoalPolicy } from '../src/verify-command.js';
+
+const TIMEOUT = 60_000;
+let dir: string;
+
+beforeEach(async () => {
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-checkout-'));
+  vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', '');
+  vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '');
+});
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  resetGoalPolicy();
+  await removeProjectFixtureDirectory(dir, { maxRetries: 10, retryDelay: 100 });
+});
+
+/** A package whose `test` script runs `source` with node. */
+async function jsProject(source: string, scripts: Record<string, string> = {}): Promise<void> {
+  await fs.writeFile(path.join(dir, 'check.cjs'), source);
+  await fs.writeFile(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'demo', scripts: { test: 'node check.cjs', ...scripts } }),
+  );
+}
+
+/** A tool on PATH that prints `output` and exits with `code`. */
+async function stubTool(name: string, output: string, code: number): Promise<void> {
+  const bin = path.join(dir, '.bin');
+  await fs.mkdir(bin, { recursive: true });
+  const script = path.join(bin, `${name}.cjs`);
+  await fs.writeFile(
+    script,
+    `process.stdout.write(${JSON.stringify(output)}); process.exitCode = ${code};`,
+  );
+  if (process.platform === 'win32')
+    await fs.writeFile(path.join(bin, `${name}.cmd`), `@"${process.execPath}" "${script}"\r\n`);
+  else
+    await fs.writeFile(
+      path.join(bin, name),
+      `#!/bin/sh\nexec "${process.execPath}" "${script}"\n`,
+      { mode: 0o755 },
+    );
+  // Only the stubs (and cmd.exe): an installed toolchain must not answer.
+  vi.stubEnv('PATH', bin);
+}
+
+const final = () => verifyGoalCheckout({ cwd: dir, projectRoot: dir, final: true });
+
+describe('verifyGoalCheckout — final check with tests', () => {
+  it(
+    'passes when the tests pass, and leaves them out of a phase check',
+    async () => {
+      await jsProject("require('node:fs').appendFileSync('runs', 'x');");
+      expect(await verifyGoalCheckout({ cwd: dir, projectRoot: dir })).toMatchObject({
+        ok: true,
+        skipped: true,
+      });
+      await expect(fs.readFile(path.join(dir, 'runs'), 'utf8')).rejects.toThrow();
+      expect(await final()).toMatchObject({ ok: true, tests: 'passed' });
+      expect(await fs.readFile(path.join(dir, 'runs'), 'utf8')).toBe('x');
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'fails with a short text that names the command and the failing test',
+    async () => {
+      await jsProject(
+        "for (let i = 0; i < 3000; i++) console.log('ok case ' + i);\n" +
+          "console.log('not ok 7 - adds numbers');\n" +
+          "for (let i = 0; i < 300; i++) console.log('teardown ' + i);\nprocess.exitCode = 3;",
+      );
+      const verdict = await final();
+      expect(verdict).toMatchObject({ ok: false, tests: 'failed' });
+      expect(verdict.output).toMatch(/^Tests failed \(npm run test\): exit code \d+\n/);
+      // The saved failure text keeps only the first 500 characters.
+      expect(verdict.output?.slice(0, 500)).toContain('not ok 7 - adds numbers');
+      expect(verdict.output?.length).toBeLessThan(2_200);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'reports tests that did not finish as not run, and stops them',
+    async () => {
+      vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '4000');
+      await jsProject(
+        "const fs = require('node:fs'); setInterval(() => fs.appendFileSync('beat', '.'), 50);",
+      );
+      const verdict = await final();
+      expect(verdict).toMatchObject({ ok: true, skipped: true, tests: 'not_run' });
+      expect(verdict.note).toContain('did not finish within 4 s');
+      const size = async () => (await fs.stat(path.join(dir, 'beat'))).size;
+      const before = await size();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(await size()).toBe(before);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'ends running tests when the run is stopped',
+    async () => {
+      await jsProject("require('node:fs').writeFileSync('up', ''); setInterval(() => {}, 1000);");
+      const stop = new AbortController();
+      const running = verifyGoalCheckout({
+        cwd: dir,
+        projectRoot: dir,
+        final: true,
+        signal: stop.signal,
+      });
+      await vi.waitFor(() => fs.access(path.join(dir, 'up')), { timeout: 30_000, interval: 50 });
+      stop.abort();
+      expect(await running).toEqual({ ok: false, output: 'Verification was stopped.' });
+    },
+    TIMEOUT,
+  );
+
+  it.each([
+    ['no test script', {}, 'no "test" script'],
+    [
+      'the npm placeholder',
+      { test: 'echo "Error: no test specified" && exit 1' },
+      'npm placeholder',
+    ],
+  ])(
+    'keeps the verdict of the other checks with %s, and says so',
+    async (_name, scripts, why) => {
+      await fs.mkdir(path.join(dir, 'node_modules'));
+      await fs.writeFile(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ scripts: { ...scripts, typecheck: 'node -e "0"' } }),
+      );
+      const verdict = await final();
+      expect(verdict).toMatchObject({ ok: true, tests: 'not_run' });
+      expect(verdict.skipped).toBeUndefined();
+      expect(verdict.note).toContain(why);
+    },
+    60_000,
+  );
+
+  it(
+    'reads "no test files" of a runner that prints it in colour',
+    async () => {
+      const bin = path.join(dir, 'node_modules', '.bin');
+      await fs.mkdir(bin, { recursive: true });
+      await fs.writeFile(
+        path.join(bin, 'vitest.cjs'),
+        "console.log('\\u001b[31mNo test files found, exiting with code 1\\u001b[39m'); process.exitCode = 1;",
+      );
+      await fs.writeFile(path.join(bin, 'vitest.cmd'), '@node "%~dp0vitest.cjs"\r\n');
+      await fs.writeFile(
+        path.join(bin, 'vitest'),
+        '#!/bin/sh\nexec node "$(dirname "$0")/vitest.cjs"\n',
+        {
+          mode: 0o755,
+        },
+      );
+      await fs.writeFile(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ scripts: { test: 'vitest run', typecheck: 'node -e "0"' } }),
+      );
+      const verdict = await final();
+      expect(verdict).toMatchObject({ ok: true, tests: 'not_run' });
+      expect(verdict.note).toContain('no tests were found');
+    },
+    TIMEOUT,
+  );
+
+  it('does not run tests of a project whose dependencies are not installed', async () => {
+    await fs.writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ scripts: { test: 'vitest run' }, devDependencies: { vitest: '*' } }),
+    );
+    const verdict = await final();
+    expect(verdict).toMatchObject({ ok: true, skipped: true, tests: 'not_run' });
+    expect(verdict.note).toContain('dependencies are not installed');
+  });
+
+  it.each([
+    // manifest, tool, output, exit code, expected state, skipped
+    ['Cargo.toml', 'cargo', 'running 2 tests\n..\n', 0, 'passed', undefined],
+    ['Cargo.toml', 'cargo', 'running 0 tests\n', 0, 'not_run', undefined],
+    ['go.mod', 'go', 'ok  \texample.com/a\t0.1s\n', 0, 'passed', undefined],
+    ['go.mod', 'go', '?   \texample.com/a\t[no test files]\n', 0, 'not_run', undefined],
+  ] as const)(
+    '%s: reads "%s" output %j',
+    async (manifest, tool, output, code, tests, skipped) => {
+      await fs.writeFile(path.join(dir, manifest), '');
+      await stubTool(tool, output, code);
+      const verdict = await final();
+      expect(verdict).toMatchObject({ ok: true, tests });
+      expect(verdict.skipped).toBe(skipped);
+    },
+    60_000,
+  );
+
+  it(
+    'runs pytest without ruff, and separates "no tests" from "failed"',
+    async () => {
+      await fs.writeFile(path.join(dir, 'pyproject.toml'), '');
+      await stubTool('pytest', 'FAILED test_a.py::test_x - assert 1 == 2\n', 1);
+      expect(await final()).toMatchObject({
+        ok: false,
+        tests: 'failed',
+        output: expect.stringContaining('test_a.py::test_x'),
+      });
+      await stubTool('pytest', 'no tests ran in 0.01s\n', 5);
+      expect(await final()).toMatchObject({ ok: true, tests: 'not_run' });
+      await stubTool('pytest', '1 passed\n', 0);
+      expect(await final()).toMatchObject({
+        ok: true,
+        tests: 'passed',
+        note: expect.stringContaining('ruff'),
+      });
+    },
+    TIMEOUT,
+  );
+
+  it('honours tools.exec.deny and a missing tool, and says which', async () => {
+    await fs.writeFile(path.join(dir, 'go.mod'), '');
+    await stubTool('go', 'ok  \tx\t0.1s\n', 0);
+    configureGoalPolicy({ deny: ['go'] });
+    expect(await final()).toMatchObject({
+      ok: true,
+      skipped: true,
+      tests: 'not_run',
+      note: expect.stringContaining('tools.exec.deny'),
+    });
+    await fs.rm(path.join(dir, 'go.mod'));
+    await fs.writeFile(path.join(dir, 'pyproject.toml'), '');
+    expect(await final()).toMatchObject({
+      ok: true,
+      skipped: true,
+      note: expect.stringContaining('pytest was not found'),
+    });
+  }, 60_000);
+});
+
+describe('verifyGoalCheckout — WRONGSTACK_GOAL_VERIFY_CMD', () => {
+  const node = process.versions.bun ? 'bun' : 'node';
+
+  it(
+    'replaces the checks, behind the command gate',
+    async () => {
+      await jsProject('process.exitCode = 1;');
+      await fs.writeFile(path.join(dir, 'pass.cjs'), '');
+      vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', `${node} pass.cjs`);
+      configureGoalPolicy({ allow: [node] });
+      expect(await final()).toEqual({ ok: true });
+      vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', 'curl example.invalid');
+      expect(await final()).toMatchObject({
+        ok: false,
+        output: expect.stringContaining('safe-commands allowlist'),
+      });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    'is not run, not failed, when it takes too long',
+    async () => {
+      await fs.writeFile(path.join(dir, 'hang.cjs'), 'setInterval(() => {}, 1000);');
+      vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', `${node} hang.cjs`);
+      vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '1500');
+      configureGoalPolicy({ allow: [node] });
+      expect(await final()).toMatchObject({
+        ok: true,
+        skipped: true,
+        note: expect.stringContaining('did not finish within 1.5 s'),
+      });
+    },
+    TIMEOUT,
+  );
+});
+
+describe('failureExcerpt', () => {
+  it('drops colours and package-manager noise, and keeps the end when nothing is marked', () => {
+    expect(
+      failureExcerpt(
+        '> demo@1.0.0 test\n> node t.cjs\n\u001b[31m3 of 9 wrong\u001b[0m\n\nnpm error code 1\nELIFECYCLE Test failed.\n',
+      ),
+    ).toBe('3 of 9 wrong');
+  });
+
+  it('never ends on half of a surrogate pair', () => {
+    expect(failureExcerpt(`x${'🚀'.repeat(3_000)}`)).toMatch(/🚀…$/u);
+  });
+});

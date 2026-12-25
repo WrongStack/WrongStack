@@ -1093,6 +1093,7 @@
       "disableTitle": "Cet objectif a une durée irréaliste — utilisez \"Démarrer quand même\" pour passer outre"
     },
     "multiBoardLabel": "Diviser en plusieurs tableaux kanban",
+    "testsNotRun": "aucun test exécuté",
     "verifyTasksLabel": "Vérifier chaque phase et le résultat final",
     "chimeraReviewLabel": "Activer la révision automatique chimera"
   },

@@ -1093,6 +1093,7 @@
       "disableTitle": "Dieses Ziel hat eine unrealistische Dauer — mit \"Trotzdem starten\" überschreiben"
     },
     "multiBoardLabel": "In mehrere Kanban-Boards aufteilen",
+    "testsNotRun": "keine Tests ausgeführt",
     "verifyTasksLabel": "Jede Phase und das Endergebnis prüfen",
     "chimeraReviewLabel": "Chimera-Auto-Review aktivieren"
   },

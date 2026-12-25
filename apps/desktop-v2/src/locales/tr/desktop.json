@@ -3121,6 +3121,7 @@
     "reading": "Proje hedef kataloğu okunuyor…",
     "untitled": "Adsız hedef",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "testler koşmadı",
     "verification": "Doğrulama: {{status}}",
     "noMatch": "Eşleşen hedef yok",
     "none": "Henüz hedef yok",

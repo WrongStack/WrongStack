@@ -3,8 +3,8 @@ import type { Logger } from '@wrongstack/contracts/types';
 import type { Context } from '@wrongstack/core/agent';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
-  type GoalRunPersistence,
   GoalExecution,
+  type GoalRunPersistence,
   type PhaseExecutionContext,
   type PhaseGraph,
   PhaseGraphBuilder,
@@ -13,7 +13,7 @@ import {
   type PhaseTemplate,
   parseGoalBudget,
   prepareGoalWorkspace,
-  verifyGoalProject,
+  verifyGoalCheckout,
 } from '@wrongstack/goal';
 import { WorktreeManager } from '@wrongstack/worktree';
 import { isGitWorkTree } from './git-process.js';
@@ -278,9 +278,10 @@ export async function startGoalRun(
   } = {};
   if (verifyTasks && runRoot) {
     maybeVerify.verifyPhase = async (_phase, env) =>
-      verifyGoalProject({
+      verifyGoalCheckout({
         cwd: env?.cwd ?? runRoot,
         projectRoot: host.projectRoot,
+        signal: runAbort.signal,
       });
     maybeVerify.repairPhase = (phase, failure, attempt, env) =>
       host.runRepairPhase(phase, failure, attempt, env);
@@ -326,7 +327,12 @@ export async function startGoalRun(
                 if (graph.phases.size === 0) {
                   return { ok: false, output: 'Goal graph has no phase to verify.' };
                 }
-                return verifyGoalProject({ cwd: runRoot, projectRoot: host.projectRoot });
+                return verifyGoalCheckout({
+                  cwd: runRoot,
+                  projectRoot: host.projectRoot,
+                  final: true,
+                  signal: runAbort.signal,
+                });
               }
             : undefined,
         onTaskUpdate: () => {

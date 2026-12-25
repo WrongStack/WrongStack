@@ -3121,6 +3121,7 @@
     "reading": "正在读取项目目标目录…",
     "untitled": "无标题目标",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "未运行测试",
     "verification": "验证：{{status}}",
     "noMatch": "没有匹配的目标",
     "none": "暂无目标",

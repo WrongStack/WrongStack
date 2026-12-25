@@ -3121,6 +3121,7 @@
     "reading": "Zielkatalog des Projekts wird gelesen…",
     "untitled": "Unbenanntes Ziel",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "keine Tests ausgeführt",
     "verification": "Prüfung: {{status}}",
     "noMatch": "Keine passenden Ziele",
     "none": "Noch keine Ziele",

@@ -747,7 +747,10 @@ export function ProjectGoals({
                       ? `${Math.round(item['percentComplete'])}%`
                       : '—'}
                   </span>
-                  <small>{t('goals.verification', { status: named(item['verification']) })}</small>
+                  <small>
+                    {t('goals.verification', { status: named(item['verification']) })}
+                    {item['tests'] === 'not_run' && ` · ${t('goals.testsNotRun')}`}
+                  </small>
                 </button>
               ))}
             </div>

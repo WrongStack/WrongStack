@@ -3121,6 +3121,7 @@
     "reading": "正在讀取專案目標目錄…",
     "untitled": "未命名目標",
     "catalogLine": "{{doneTasks}} / {{tasks}} · {{donePhases}} / {{phases}}",
+    "testsNotRun": "未執行測試",
     "verification": "驗證：{{status}}",
     "noMatch": "沒有符合的目標",
     "none": "尚無目標",

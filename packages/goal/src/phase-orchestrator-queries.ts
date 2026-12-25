@@ -11,6 +11,7 @@
 
 import { completionPercent, type TaskNode } from '@wrongstack/contracts/types/task-graph';
 import type { TaskTracker } from '@wrongstack/core/tasking';
+import type { GoalCheckoutVerification } from './checkout-verifier.js';
 import type { PhaseGraph, PhaseNode, PhaseProgress } from './types.js';
 
 /** Resolves (and memoizes) the TaskTracker backing a phase's task graph. */
@@ -220,4 +221,26 @@ export function truncate(text: string, max = 500): string {
   // surrogate is ill-formed UTF-16 that strict JSON parsers reject.
   const kept = cutHead(t, max);
   return `${kept}… (+${t.length - kept.length} chars)`;
+}
+
+/** The saved evidence of the final check. */
+export function finalVerificationRecord(
+  graph: PhaseGraph,
+  verdict: GoalCheckoutVerification,
+  checkedAt: number,
+): PhaseGraph['finalVerification'] {
+  const tests = verdict.tests ? { tests: verdict.tests } : {};
+  if (!verdict.ok) {
+    const error = verdict.output ?? 'final merged-tree verification failed';
+    return { status: 'failed', checkedAt, error, ...tests };
+  }
+  return {
+    status: 'passed',
+    ...(graph.workspace ? { cwd: graph.workspace.dir } : {}),
+    ...(graph.revision !== undefined ? { revision: graph.revision } : {}),
+    checkedAt,
+    ...(verdict.skipped ? { skipped: true } : {}),
+    ...tests,
+    ...(verdict.note ? { note: verdict.note } : {}),
+  };
 }

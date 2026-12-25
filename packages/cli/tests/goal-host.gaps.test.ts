@@ -475,6 +475,26 @@ describe('createGoalHost — verify gate', () => {
     expect(phase?.status).toBe('failed');
   }, 90_000);
 
+  // The final check stopped at typecheck and lint: a Goal that broke the
+  // project's tests ended "completed".
+  it('fails the Goal when the project tests fail, though every phase passed', async () => {
+    await fs.writeFile(path.join(projectRoot, 'check.cjs'), 'process.exitCode = 1;');
+    await writePackageJson({ test: 'node check.cjs' });
+    const events = new EventBus();
+    const ended = new Promise<string>((resolve) => {
+      const bus = events as unknown as { on(e: string, h: () => void): void };
+      bus.on('graph.failed', () => resolve('failed'));
+      bus.on('graph.completed', () => resolve('completed'));
+    });
+    const host = makeHost(fakeHost({ plan: ONE_PHASE_PLAN }), events);
+    const result = await host.onGoalStart({ goal: 'breaks the tests' });
+    expect(result.ok).toBe(true);
+    expect(await ended).toBe('failed');
+    const graph = result.ok ? result.graph : undefined;
+    expect(Array.from(graph?.phases.values() ?? [])[0]?.status).toBe('completed');
+    expect(graph?.finalVerification).toMatchObject({ status: 'failed', tests: 'failed' });
+  }, 90_000);
+
   it('runs a custom allowed verify command', async () => {
     await writePackageJson({});
     process.env['WRONGSTACK_GOAL_VERIFY_CMD'] = PASS_CMD;

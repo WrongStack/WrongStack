@@ -1106,6 +1106,7 @@
       "disableTitle": "該目標的持續時間評估不切實際——使用「仍然開始」來覆蓋"
     },
     "multiBoardLabel": "分成多個看板",
+    "testsNotRun": "未執行測試",
     "verifyTasksLabel": "驗證每個階段和最終結果",
     "chimeraReviewLabel": "啟用Chimera自動審核"
   },

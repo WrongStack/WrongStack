@@ -1093,6 +1093,7 @@
       "disableTitle": "Esta meta tem uma duração irrealista — use \"Iniciar mesmo assim\" para sobrescrever"
     },
     "multiBoardLabel": "Dividir em múltiplos quadros kanban",
+    "testsNotRun": "nenhum teste executado",
     "verifyTasksLabel": "Verificar cada fase e o resultado final",
     "chimeraReviewLabel": "Habilitar revisão automática chimera"
   },
