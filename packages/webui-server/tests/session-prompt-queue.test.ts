@@ -676,6 +676,18 @@ function hostHarness() {
 }
 
 describe('conversation operations with the prompt queue', () => {
+  it('runs a queued prompt as what the person said, so a reload shows it as theirs', async () => {
+    const h = hostHarness();
+    const added = await h.ops.promptQueue.add('sess_live', { text: 'next' });
+    expect(added.ok).toBe(true);
+    await vi.waitFor(() => expect(h.run).toHaveBeenCalledTimes(1));
+    expect(h.run.mock.calls[0]).toEqual([
+      expect.anything(),
+      expect.objectContaining({ inputOrigin: 'user' }),
+    ]);
+    await h.finishRun(0);
+  });
+
   it('acknowledges a direct human submission after claiming the turn without changing it to a queued runtime input', async () => {
     const h = hostHarness();
     const pending = h.ops.userMessage(h.ws, {

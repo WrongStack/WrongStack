@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- WebUI, VibeUI and Desktop: a queued message stays yours after a reload. The chat showed "Runtime context updated" in its place.
 - VibeUI: after a reconnect it no longer says "Session is already active" in place of a notice you may still need.
 - WebUI, VibeUI and Desktop: a message written in one window of a chat now appears in its other windows, also after a lost connection. They showed only the answer before.
 - Worktrees: a test or a command of the model that removes or rewrites the `.git` file of its worktree no longer makes WrongStack commit, switch or discard your unsaved work in the project itself. Git runs in a worktree only while it is still the one that was made for the task. A merge is also checked again when a commit hook rewrote the files after they were checked.

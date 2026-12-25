@@ -367,7 +367,7 @@ export function createConversationOperations(
       }
       const runResult = await agent.run(input, {
         signal: prepared.signal,
-        inputOrigin: origin === 'user' ? 'user' : 'runtime',
+        inputOrigin: origin === 'runtime' ? 'runtime' : 'user',
         ...(maxIterations !== undefined ? { maxIterations } : {}),
         ...(turn.runOptions?.autonomousContinue ? { autonomousContinue: true } : {}),
       });
