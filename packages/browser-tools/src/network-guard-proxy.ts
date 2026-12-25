@@ -147,7 +147,7 @@ export class BrowserNetworkGuardProxy {
       if (browserGone) return;
       if (target.url.protocol !== 'http:') throw new Error('browser: HTTPS must use CONNECT');
       // A read may ask again, since the port can belong to another server now.
-      if (request.method !== 'GET' && request.method !== 'HEAD') this.assertNotOwn(target.url);
+      if (request.method !== 'GET' && request.method !== 'HEAD') this.assertNotOwn(target);
       const headers = sanitizeHeaders(request.headers);
       headers.host = target.url.host;
       const upstream = http.request({
@@ -167,7 +167,7 @@ export class BrowserNetworkGuardProxy {
         // The timeout above bounds the wait for the response head; a body may
         // legitimately stay idle for longer (SSE, long polls).
         upstream.setTimeout(0);
-        if (this.isOwnAnswer(target.url, upstreamResponse)) {
+        if (this.isOwnAnswer(target, upstreamResponse)) {
           upstreamResponse.destroy();
           writeProxyError(response, 403, policyBlockMessage(ownInterfaceError(target.url)));
           return;
@@ -199,7 +199,7 @@ export class BrowserNetworkGuardProxy {
     try {
       const authority = request.url ?? '';
       const target = await this.resolve(`https://${authority}`);
-      this.assertNotOwn(target.url);
+      this.assertNotOwn(target);
       // The browser may have dropped the socket while DNS and the candidate
       // probe ran. Its `close` has already fired, so the listener below would
       // never tear down a tunnel dialled now.
@@ -247,7 +247,7 @@ export class BrowserNetworkGuardProxy {
       }
       websocketUrl.protocol = 'http:';
       const target = await this.resolve(websocketUrl.toString());
-      this.assertNotOwn(target.url);
+      this.assertNotOwn(target);
       // Same as CONNECT: a browser socket closed during resolution never fires
       // the `close` listener registered below.
       if (client.destroyed) return;
@@ -267,6 +267,11 @@ export class BrowserNetworkGuardProxy {
       });
       upstream.once('upgrade', (response, upstreamSocket, upstreamHead) => {
         upstream?.setTimeout(0);
+        if (this.isOwnAnswer(target, response)) {
+          upstreamSocket.destroy();
+          client.end(rawForbiddenResponse(policyBlockMessage(ownInterfaceError(target.url))));
+          return;
+        }
         writeRawResponseHead(client, response);
         if (head.length > 0) upstreamSocket.write(head);
         if (upstreamHead.length > 0) client.write(upstreamHead);
@@ -275,7 +280,7 @@ export class BrowserNetworkGuardProxy {
       });
       upstream.once('response', (response) => {
         upstream?.setTimeout(0);
-        if (this.isOwnAnswer(target.url, response)) {
+        if (this.isOwnAnswer(target, response)) {
           response.destroy();
           client.end(rawForbiddenResponse(policyBlockMessage(ownInterfaceError(target.url))));
           return;
@@ -295,15 +300,16 @@ export class BrowserNetworkGuardProxy {
     }
   }
 
-  private isOwnAnswer(url: URL, response: http.IncomingMessage): boolean {
+  private isOwnAnswer(target: BrowserResolvedTarget, response: http.IncomingMessage): boolean {
     const own = response.headers[WRONGSTACK_SERVER_HEADER] !== undefined;
-    if (own) this.ownInterfaces.add(authorityOf(url));
-    else this.ownInterfaces.delete(authorityOf(url));
+    const key = endpointOf(target);
+    if (own) this.ownInterfaces.add(key);
+    else this.ownInterfaces.delete(key);
     return own;
   }
 
-  private assertNotOwn(url: URL): void {
-    if (this.ownInterfaces.has(authorityOf(url))) throw ownInterfaceError(url);
+  private assertNotOwn(target: BrowserResolvedTarget): void {
+    if (this.ownInterfaces.has(endpointOf(target))) throw ownInterfaceError(target.url);
   }
 
   private async resolve(rawUrl: string): Promise<BrowserResolvedTarget> {
@@ -363,9 +369,16 @@ export class BrowserNetworkGuardProxy {
   }
 }
 
-/** Host and port; a tunnel to port 80 names it, a plain URL does not. */
-function authorityOf(url: URL): string {
-  return `${url.hostname}:${url.port || (url.protocol === 'https:' ? '443' : '80')}`;
+function canonicalAddress(address: string): string {
+  const lower = address.trim().toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
+  return mapped ? mapped[1]! : lower;
+}
+
+/** Resolved IP and effective port; hostname aliases to the same server share one key. */
+function endpointOf(target: BrowserResolvedTarget): string {
+  const port = target.url.port || (target.url.protocol === 'https:' ? '443' : '80');
+  return `${canonicalAddress(target.address)}:${port}`;
 }
 
 function ownInterfaceError(url: URL): Error {

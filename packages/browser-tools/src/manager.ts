@@ -135,19 +135,26 @@ export class BrowserSessionManager {
       },
       () => undefined,
     );
-    const page = await context.newPage().catch(async (error) => {
+    const page = await abortable(
+      signal,
+      () => context.newPage(),
+      async () => {
+        await context.close().catch(() => undefined);
+      },
+    ).catch(async (error) => {
       // newPage() runs outside the session-facing try/catch below (it is
-      // part of the session literal). A failure here would otherwise leak
-      // the freshly created BrowserContext — a full renderer process — until
-      // dispose(). Close it and reclaim the idle browser before propagating.
+      // part of the session literal). A failure or abort here would otherwise
+      // leak the freshly created BrowserContext — a full renderer process —
+      // until dispose(). Close it and reclaim the idle browser before propagating.
       await context.close().catch(() => undefined);
       await this.closeBrowserIfIdle();
       throw error;
     });
-    if (this.disposed) {
+    if (this.disposed || signal.aborted) {
       await context.close().catch(() => undefined);
       await this.closeBrowserIfIdle();
-      throw new Error('browser: session manager is disposed');
+      if (this.disposed) throw new Error('browser: session manager is disposed');
+      signal.throwIfAborted();
     }
     const session: LiveSession = {
       id: ulid(),
@@ -171,32 +178,49 @@ export class BrowserSessionManager {
       maxNetworkEntries: this.maxNetworkEntries,
     });
     try {
-      await context.route('**/*', async (route) => {
-        try {
-          await assertBrowserUrlAllowed(route.request().url(), {
-            allowPrivateHosts: this.allowPrivateHosts,
-            allowedPrivateOrigins: this.allowedPrivateOrigins,
-            navigation: false,
-          });
-          await route.continue();
-        } catch (error) {
-          refused.add(route.request());
-          this.pushNetwork(session, {
-            method: route.request().method(),
-            url: safeBrowserUrl(route.request().url()),
-            failed: true,
-            error: redactBrowserText(error instanceof Error ? error.message : String(error)),
-            at: new Date().toISOString(),
-          });
-          await route.abort('blockedbyclient');
-        }
-      });
+      await abortable(
+        signal,
+        () =>
+          context.route('**/*', async (route) => {
+            try {
+              await assertBrowserUrlAllowed(route.request().url(), {
+                allowPrivateHosts: this.allowPrivateHosts,
+                allowedPrivateOrigins: this.allowedPrivateOrigins,
+                navigation: false,
+              });
+              await route.continue();
+            } catch (error) {
+              refused.add(route.request());
+              this.pushNetwork(session, {
+                method: route.request().method(),
+                url: safeBrowserUrl(route.request().url()),
+                failed: true,
+                error: redactBrowserText(error instanceof Error ? error.message : String(error)),
+                at: new Date().toISOString(),
+              });
+              await route.abort('blockedbyclient');
+            }
+          }),
+        () => undefined,
+      );
       if (session.tracing) {
-        await context.tracing.start({ screenshots: true, snapshots: true, sources: false });
+        await abortable(
+          signal,
+          () => context.tracing.start({ screenshots: true, snapshots: true, sources: false }),
+          () => undefined,
+        );
       }
       if (input.url) await this.navigate(session.id, ownerId, input.url, signal);
       if (this.disposed) throw new Error('browser: session manager is disposed');
-      return await this.summary(session);
+      signal.throwIfAborted();
+      const summary = await abortable(
+        signal,
+        () => this.summary(session),
+        () => undefined,
+      );
+      if (this.disposed) throw new Error('browser: session manager is disposed');
+      signal.throwIfAborted();
+      return summary;
     } catch (err) {
       await context.close().catch(() => undefined);
       this.sessions.delete(session.id);

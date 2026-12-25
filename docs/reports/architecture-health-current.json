@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T23:41:37.091Z",
+  "generatedAt": "2026-12-25T23:46:48.703Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7228,
-    "sourceLines": 1463639,
+    "testFiles": 7229,
+    "sourceLines": 1463681,
     "workspaceEdges": 274,
     "moduleEdges": 21052,
     "nonCommandSlashImports": 0,
@@ -161,7 +161,7 @@
       "name": "@wrongstack/browser-tools",
       "dir": "packages/browser-tools",
       "sourceFiles": 17,
-      "testFiles": 33,
+      "testFiles": 34,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -176,7 +176,7 @@
         {
           "path": "packages/browser-tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 33
+          "testFiles": 34
         }
       ]
     },
@@ -5387,6 +5387,12 @@
       },
       {
         "file": "packages/bench/tests/transcript-mine.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/browser-tools/tests/audit-f3411-f3413.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46238,6 +46244,11 @@
       "file": "packages/acp/src/client/acp-session.ts",
       "lines": 1244,
       "relativeImports": 27
+    },
+    {
+      "file": "packages/browser-tools/src/manager.ts",
+      "lines": 704,
+      "relativeImports": 11
     },
     {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",

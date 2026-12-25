@@ -16,7 +16,7 @@ const liveOrigins = new Map<string, { origins: string[]; stamp: string }>();
  * itself started). Kept apart from the stored set so a policy refresh during
  * the call cannot drop them and nothing is ever written to the policy file.
  */
-const transientOrigins = new Map<string, Map<string, number>>();
+const transientOrigins = new Map<string, Map<string, { count: number; added: boolean }>>();
 function policyPath(root: string): string {
   return join(resolveWstackPaths({ projectRoot: resolve(root) }).projectDir, 'browser-policy.json');
 }
@@ -123,17 +123,22 @@ export async function withTransientPrivateOrigin<T>(
   }
   const canonicalOrigin = parsed[0];
   const live = browserPrivateOrigins(key);
-  const counts = transientOrigins.get(key) ?? new Map<string, number>();
+  const counts = transientOrigins.get(key) ?? new Map<string, { count: number; added: boolean }>();
   transientOrigins.set(key, counts);
-  counts.set(canonicalOrigin, (counts.get(canonicalOrigin) ?? 0) + 1);
-  const added = !live.includes(canonicalOrigin);
-  if (added) live.push(canonicalOrigin);
+  const entry = counts.get(canonicalOrigin);
+  if (entry) {
+    entry.count += 1;
+  } else {
+    const added = !live.includes(canonicalOrigin);
+    counts.set(canonicalOrigin, { count: 1, added });
+    if (added) live.push(canonicalOrigin);
+  }
   try {
     return await fn();
   } finally {
-    const remaining = (counts.get(canonicalOrigin) ?? 0) - 1;
-    if (remaining > 0) {
-      counts.set(canonicalOrigin, remaining);
+    const current = counts.get(canonicalOrigin);
+    if (current && current.count > 1) {
+      current.count -= 1;
     } else {
       counts.delete(canonicalOrigin);
       if (counts.size === 0) transientOrigins.delete(key);
@@ -143,8 +148,8 @@ export async function withTransientPrivateOrigin<T>(
         replaceOrigins(live, readStoredOrigins(policyPath(key)), key);
       } catch {
         // If the policy file became unreadable mid-cleanup, fall back to a
-        // targeted splice of exactly what this call added.
-        if (added) {
+        // targeted splice of the transient origin originally added for this key.
+        if (current?.added) {
           const index = live.indexOf(canonicalOrigin);
           if (index >= 0) live.splice(index, 1);
         }

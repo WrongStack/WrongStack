@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1111,
+      "files": 1112,
       "typeOnly": 82,
-      "runtimeOrMixed": 1065
+      "runtimeOrMixed": 1066
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -13176,6 +13176,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/browser-tools/src/tools.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/browser-tools/tests/audit-f3411-f3413.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
