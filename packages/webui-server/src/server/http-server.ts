@@ -23,8 +23,10 @@
  * with a tiny fake `distDir` and asserted on path-traversal, MIME
  * matching, and CSP header presence.
  */
+
 import * as http from 'node:http';
 import * as path from 'node:path';
+import { WRONGSTACK_SERVER_HEADER } from '@wrongstack/primitives';
 import { handleApiRoutes } from './http-server/api-router.js';
 import {
   handleIntegrationStatus,
@@ -290,6 +292,8 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
   };
 
   const server = http.createServer(async (req, res) => {
+    // Before any route: a refusal must say whose server this is as well.
+    res.setHeader(WRONGSTACK_SERVER_HEADER, 'webui');
     try {
       const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
 

@@ -7,6 +7,7 @@ import {
 } from '@wrongstack/browser-tools/security';
 import { FetchError, ToolValidationError } from '@wrongstack/contracts/types';
 import { isPrivateIPv4, isPrivateIPv6 } from '@wrongstack/core/utils';
+import { WRONGSTACK_SERVER_HEADER } from '@wrongstack/primitives';
 import type { Agent } from 'undici';
 
 /**
@@ -300,6 +301,13 @@ export async function guardedFetch(
       ),
     };
     const res = await (await dispatcherFetch())(currentUrl, init as never as RequestInit);
+    if (res.headers.has(WRONGSTACK_SERVER_HEADER)) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new ToolValidationError({
+        message: `fetch: ${target}${parsed.origin} is WrongStack's own interface, which is for the person and not for an agent`,
+        field: 'url',
+      });
+    }
     if (res.status < 300 || res.status > 399) {
       return res;
     }

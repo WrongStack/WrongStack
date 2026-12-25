@@ -8,6 +8,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type * as http from 'node:http';
 import { isIP } from 'node:net';
 import { hqTokenVerifier, isLoopbackHost, isTokenExpired } from '@wrongstack/hq';
+import { WRONGSTACK_SERVER_HEADER } from '@wrongstack/primitives';
 import type { HqRouterMutableAuth, HqSessionEntry } from './types.js';
 
 // ── Cookie / session constants ─────────────────────────────────────────────
@@ -72,6 +73,7 @@ export type HqBrowserAuthResult = HqBrowserAuthContext | HqCookieAuthContext | u
  * inline style is not script execution.
  */
 export function setHqSecurityHeaders(res: http.ServerResponse): void {
+  res.setHeader(WRONGSTACK_SERVER_HEADER, 'hq');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');

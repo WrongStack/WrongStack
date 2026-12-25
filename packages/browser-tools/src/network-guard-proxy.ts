@@ -1,6 +1,7 @@
 import * as http from 'node:http';
 import * as net from 'node:net';
 import type { Duplex } from 'node:stream';
+import { WRONGSTACK_SERVER_HEADER } from '@wrongstack/primitives';
 import type { BrowserDnsLookup, BrowserResolvedTarget } from './security.js';
 import { resolvePinnedBrowserTarget } from './security.js';
 
@@ -22,6 +23,12 @@ export class BrowserNetworkGuardProxy {
     string,
     { address: string; family: 4 | 6; expiresAt: number }
   >();
+  /**
+   * Authorities that answered as WrongStack's own interface. A tunnel cannot be
+   * read, but the interface takes a socket only from a page of its own origin,
+   * and the answer to that page was seen here first.
+   */
+  private readonly ownInterfaces = new Set<string>();
   private startPromise?: Promise<string> | undefined;
   private cancelStart?: (() => void) | undefined;
   private closeOnLateListen?: (() => void) | undefined;
@@ -112,6 +119,7 @@ export class BrowserNetworkGuardProxy {
     this.cancelStart?.();
     this.url = undefined;
     this.reachable.clear();
+    this.ownInterfaces.clear();
     for (const socket of this.sockets) socket.destroy();
     this.sockets.clear();
     if (!this.server.listening) return;
@@ -138,6 +146,8 @@ export class BrowserNetworkGuardProxy {
       const target = await this.resolve(request.url ?? '');
       if (browserGone) return;
       if (target.url.protocol !== 'http:') throw new Error('browser: HTTPS must use CONNECT');
+      // A read may ask again, since the port can belong to another server now.
+      if (request.method !== 'GET' && request.method !== 'HEAD') this.assertNotOwn(target.url);
       const headers = sanitizeHeaders(request.headers);
       headers.host = target.url.host;
       const upstream = http.request({
@@ -157,6 +167,11 @@ export class BrowserNetworkGuardProxy {
         // The timeout above bounds the wait for the response head; a body may
         // legitimately stay idle for longer (SSE, long polls).
         upstream.setTimeout(0);
+        if (this.isOwnAnswer(target.url, upstreamResponse)) {
+          upstreamResponse.destroy();
+          writeProxyError(response, 403, policyBlockMessage(ownInterfaceError(target.url)));
+          return;
+        }
         response.writeHead(
           upstreamResponse.statusCode ?? 502,
           sanitizeHeaders(upstreamResponse.headers),
@@ -184,6 +199,7 @@ export class BrowserNetworkGuardProxy {
     try {
       const authority = request.url ?? '';
       const target = await this.resolve(`https://${authority}`);
+      this.assertNotOwn(target.url);
       // The browser may have dropped the socket while DNS and the candidate
       // probe ran. Its `close` has already fired, so the listener below would
       // never tear down a tunnel dialled now.
@@ -231,6 +247,7 @@ export class BrowserNetworkGuardProxy {
       }
       websocketUrl.protocol = 'http:';
       const target = await this.resolve(websocketUrl.toString());
+      this.assertNotOwn(target.url);
       // Same as CONNECT: a browser socket closed during resolution never fires
       // the `close` listener registered below.
       if (client.destroyed) return;
@@ -258,6 +275,11 @@ export class BrowserNetworkGuardProxy {
       });
       upstream.once('response', (response) => {
         upstream?.setTimeout(0);
+        if (this.isOwnAnswer(target.url, response)) {
+          response.destroy();
+          client.end(rawForbiddenResponse(policyBlockMessage(ownInterfaceError(target.url))));
+          return;
+        }
         writeRawResponseHead(client, response);
         response.once('error', () => client.destroy());
         response.pipe(client);
@@ -271,6 +293,17 @@ export class BrowserNetworkGuardProxy {
       upstream?.destroy();
       client.end(rawForbiddenResponse(policyBlockMessage(error)));
     }
+  }
+
+  private isOwnAnswer(url: URL, response: http.IncomingMessage): boolean {
+    const own = response.headers[WRONGSTACK_SERVER_HEADER] !== undefined;
+    if (own) this.ownInterfaces.add(authorityOf(url));
+    else this.ownInterfaces.delete(authorityOf(url));
+    return own;
+  }
+
+  private assertNotOwn(url: URL): void {
+    if (this.ownInterfaces.has(authorityOf(url))) throw ownInterfaceError(url);
   }
 
   private async resolve(rawUrl: string): Promise<BrowserResolvedTarget> {
@@ -328,6 +361,17 @@ export class BrowserNetworkGuardProxy {
     this.reachable.set(key, { ...winner, expiresAt: Date.now() + REACHABLE_ADDRESS_TTL_MS });
     return winner;
   }
+}
+
+/** Host and port; a tunnel to port 80 names it, a plain URL does not. */
+function authorityOf(url: URL): string {
+  return `${url.hostname}:${url.port || (url.protocol === 'https:' ? '443' : '80')}`;
+}
+
+function ownInterfaceError(url: URL): Error {
+  return new Error(
+    `browser: ${url.host} is WrongStack's own interface, which is for the person and not for an agent`,
+  );
 }
 
 /**

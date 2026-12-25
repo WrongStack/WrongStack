@@ -27,7 +27,7 @@ describe('guarded fetch transport', () => {
   beforeEach(() => {
     undiciMocks.agentOptions.length = 0;
     undiciMocks.fetch.mockReset();
-    undiciMocks.fetch.mockResolvedValue({ status: 200 });
+    undiciMocks.fetch.mockResolvedValue({ status: 200, headers: new Headers() });
   });
 
   it('pins and reuses the Undici dispatcher on HTTP/1.1', async () => {

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Security: with a local address allowed, the browser of an agent could open your WebUI and press its buttons, also the ones that approve the agent's work. The browser, `fetch` and `read_url_content` now refuse WebUI, VibeUI and HQ (over HTTP), whatever is allowed. Your own local servers stay reachable.
 - Worktrees: cleanup also collects the temporary merge folder that a killed run left behind, unless someone worked in it.
 - SDD: in an npm, yarn or bun workspace, tasks are checked with their own packages. The check used the packages of the main checkout, so it passed when the task had broken a shared library.
 - SDD: a verification command no longer receives your API keys and other credentials.

@@ -697,6 +697,14 @@ describe('createHttpServer', () => {
     }
   });
 
+  // The browser and fetch of an agent recognize the interface by this header.
+  it('names itself in every answer, also when it refuses', async () => {
+    const refused = await fetch(baseUrl, { headers: { origin: 'http://localhost:1' } });
+    expect(refused.status).toBe(403);
+    for (const res of [refused, await fetch(baseUrl), await fetch(`${baseUrl}/api/none`)])
+      expect(res.headers.get('x-wrongstack-server')).toBe('webui');
+  });
+
   it('always sets X-Content-Type-Options=nosniff and X-Frame-Options=DENY', async () => {
     const res = await authFetch(`${baseUrl}/app.js`);
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');

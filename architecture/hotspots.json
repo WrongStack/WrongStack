@@ -363,7 +363,7 @@
       "relativeImports": 16
     },
     "packages/webui-server/src/server/http-server.ts": {
-      "lines": 763,
+      "lines": 767,
       "relativeImports": 15
     },
     "packages/webui-server/src/server/kanban-supervisor.ts": {

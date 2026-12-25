@@ -77,6 +77,7 @@ export {
   sanitizeJsonString,
   stripCodeFences,
 } from './safe-json.js';
+export { WRONGSTACK_SERVER_HEADER } from './server-marker.js';
 export {
   isSystemSessionId,
   requireSessionId,

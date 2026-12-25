@@ -35,6 +35,9 @@ contexts as safety nets.
   An exact comma-separated environment allowlist such as
   `WRONGSTACK_BROWSER_PRIVATE_ORIGINS=http://127.0.0.1:4173` is also supported;
   other ports and origins remain blocked.
+  No allowance opens WrongStack's own interface (WebUI, VibeUI or HQ over HTTP) to an agent: it is
+  where you approve the agent's work. `fetch` and `read_url_content` refuse it as well. A command that
+  you let the agent run in a shell is not covered.
   The former broad `WRONGSTACK_BROWSER_ALLOW_PRIVATE=1` switch is no longer consumed by the
   first-party browser tools; replace it with explicit origins.
 - Downloads are disabled. Uploads are restricted to existing files inside `projectRoot`.

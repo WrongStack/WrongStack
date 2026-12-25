@@ -82,6 +82,7 @@ describe('HQ CSP surrounding directives (WS-061)', () => {
     setHqSecurityHeaders(res);
     expect(headers.get('x-content-type-options')).toBe('nosniff');
     expect(headers.get('x-frame-options')).toBe('DENY');
+    expect(headers.get('x-wrongstack-server')).toBe('hq');
     expect(headers.get('referrer-policy')).toBe('no-referrer');
   });
 });
