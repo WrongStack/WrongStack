@@ -16,6 +16,7 @@ import {
   promptQueueDirFor,
   type QueuedPrompt,
 } from '../src/server/session-prompt-queue.js';
+import { UserMessageDeliveries } from '../src/server/user-message-deliveries.js';
 
 const commitFailure = vi.hoisted(() => ({ target: undefined as string | undefined }));
 const statFailure = vi.hoisted(() => ({ on: false }));
@@ -553,6 +554,31 @@ describe('handlePromptQueueMessage', () => {
       type: 'queue.state',
       payload: { sessionId: 's1', items: [] },
     });
+  });
+  it('queues a prompt once when its page sends it again after a reconnect', async () => {
+    const h = queueHarness({ busy: true });
+    const deliveries = new UserMessageDeliveries();
+    const add = async (requestId: string | undefined, text = 'next') => {
+      const replies: Outbound[] = [];
+      await handlePromptQueueMessage(h.queue, {
+        sessionId: 's1',
+        type: 'queue.add',
+        payload: { text, ...(requestId ? { requestId } : {}) },
+        reply: (message) => replies.push(message),
+        deliveries,
+      });
+      return replies;
+    };
+    // Refused: nothing was queued, so the same id may be used again.
+    expect(await add('p1', '')).toMatchObject([{ type: 'error', payload: { requestId: 'p1' } }]);
+    await add('p1');
+    expect(await add('p1')).toMatchObject([
+      { type: 'queue.state', payload: { requestId: 'p1', items: [{ text: 'next' }] } },
+    ]);
+    expect(await h.queue.list('s1')).toHaveLength(1);
+    await add(undefined);
+    await add(undefined);
+    expect(await h.queue.list('s1')).toHaveLength(3);
   });
   it('correlates refusals so a rejected prompt stays in its originating composer', async () => {
     const h = queueHarness({ busy: true });

@@ -300,6 +300,8 @@ export type ClientMessageRuntime =
         body: string;
         priority: 'low' | 'normal' | 'high';
         replyTo?: string | undefined;
+        /** The mailbox keeps one message per key, so a repeat is safe. */
+        idempotencyKey?: string | undefined;
       } & SessionScopedPayload;
     }
   | {

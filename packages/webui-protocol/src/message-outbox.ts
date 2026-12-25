@@ -3,7 +3,8 @@
  *
  * A socket can accept a message and never deliver it: the machine slept, the
  * network changed, the server died. Against a host that advertises
- * `session.user-dedupe` the page sends each message with a `requestId`, keeps
+ * `session.user-dedupe` (`session.prompt-queue-dedupe` for a queued prompt) the
+ * page sends each message with a `requestId`, keeps
  * it here until the host answers, and after a reconnect sends it again. The
  * host starts a turn once per id, so a message that had arrived is only
  * confirmed again.
@@ -86,6 +87,9 @@ export class MessageOutbox<Payload> {
     const answers =
       frame.type === 'error' ||
       frame.type === 'run.result' ||
+      // The list after a `queue.add` that carried this id.
+      frame.type === 'queue.state' ||
+      frame.type === 'mailbox.sent' ||
       (frame.type === 'key.operation_result' && p['phase'] === 'user_message');
     const id = p['requestId'];
     if (!answers || typeof id !== 'string') return changes;

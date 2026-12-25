@@ -247,6 +247,7 @@ export function wireStandaloneWebuiRuntime(
   });
 
   const handleConnection = createConnectionHandler({
+    isRunActive: (id) => state.isRunActive(id),
     getSessionId: () => state.getSession().id,
     sessionStartPayload,
     tokenCounter,

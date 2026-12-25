@@ -12,6 +12,10 @@ export function resolveCancelInput(prev: string, original: string): string {
   return prev.trim() ? prev : original;
 }
 
+function joinText(first: string, second: string): string {
+  return [first, second].filter((part) => part.trim()).join('\n\n');
+}
+
 export interface SessionDraftRecord {
   input: string;
   images: ImageAttachment[];
@@ -89,16 +93,20 @@ export function useSessionDraft({
   // after whatever the user has typed there since.
   useEffect(
     () =>
-      onTextReturned((owner, text) => {
-        const join = (typed: string) => [typed, text].filter((part) => part.trim()).join('\n\n');
+      onTextReturned((owner, text, images) => {
         if (owner === prevSessionIdRef.current) {
-          setInput(join);
+          setInput((typed) => joinText(typed, text));
+          if (images.length) setPendingImages([...useUIStore.getState().draftImages, ...images]);
           return;
         }
         const saved = sessionDraftMap.get(owner) ?? { input: '', images: [], refs: [] };
-        sessionDraftMap.set(owner, { ...saved, input: join(saved.input) });
+        sessionDraftMap.set(owner, {
+          ...saved,
+          input: joinText(saved.input, text),
+          images: [...saved.images, ...images],
+        });
       }),
-    [setInput],
+    [setInput, setPendingImages],
   );
 
   useEffect(() => {
@@ -130,17 +138,22 @@ export function useSessionDraft({
       }
     }
 
-    if (sessionId && sessionDraftMap.has(sessionId)) {
-      const saved = sessionDraftMap.get(sessionId)!;
-      const projectedDraft = useUIStore.getState().draftInput;
-      setInput(saved.input.trim() ? saved.input : projectedDraft);
-      setPendingImages(saved.images);
+    // Without a previous conversation, what is in the composer was written
+    // while this one was still loading: it belongs here.
+    const early = oldId ? null : { input, images: pendingImages, refs: fileRefs };
+    if (sessionId) {
+      const saved = sessionDraftMap.get(sessionId);
+      const own = saved?.input.trim() ? saved.input : useUIStore.getState().draftInput;
+      setInput(early && early.input !== own ? joinText(own, early.input) : own);
+      const images = [...(saved?.images ?? []), ...(early?.images ?? [])];
+      if (images.length) setPendingImages(images);
+      else clearPendingImages();
       clearRefs();
-      for (const r of saved.refs) {
+      for (const r of [...(saved?.refs ?? []), ...(early?.refs ?? [])]) {
         useFileReferenceStore.getState().addRef(r);
       }
     } else {
-      setInput(sessionId ? useUIStore.getState().draftInput : '');
+      setInput('');
       clearPendingImages();
       clearRefs();
     }

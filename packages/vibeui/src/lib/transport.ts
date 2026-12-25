@@ -110,6 +110,13 @@ export class VibeTransport {
       const previous = this.socket;
       this.socket = socket;
       previous?.close();
+      const lost = () => {
+        if (this.socket !== socket || this.stopped) return;
+        this.socket = null;
+        clearInterval(this.heartbeat);
+        clearTimeout(this.stable);
+        this.scheduleReconnect();
+      };
       socket.onopen = () => {
         if (this.socket !== socket || this.stopped) return;
         clearTimeout(this.stable);
@@ -119,8 +126,13 @@ export class VibeTransport {
         this.lastMessageAt = Date.now();
         clearInterval(this.heartbeat);
         this.heartbeat = setInterval(() => {
-          if (Date.now() - this.lastMessageAt > 60_000) socket.close();
-          else this.send('ping');
+          if (Date.now() - this.lastMessageAt <= 60_000) {
+            this.send('ping');
+            return;
+          }
+          // Do not wait for its close event: without a peer that takes minutes.
+          socket.close();
+          lost();
         }, 20_000);
         this.options.onState('open');
       };
@@ -130,13 +142,7 @@ export class VibeTransport {
         const frame = decodeProtocolFrame(String(event.data), 'server');
         if (frame.ok) this.options.onMessage(frame.message);
       };
-      socket.onclose = () => {
-        if (this.socket !== socket || this.stopped) return;
-        this.socket = null;
-        clearInterval(this.heartbeat);
-        clearTimeout(this.stable);
-        this.scheduleReconnect();
-      };
+      socket.onclose = lost;
       socket.onerror = () => socket.close();
     } catch {
       if (!this.stopped && generation === this.generation) this.scheduleReconnect();

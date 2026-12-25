@@ -461,6 +461,29 @@ describe('VibeTransport reconnect and stored credential', () => {
     client.close();
   });
 
+  it('leaves a silent connection without waiting for its close event', async () => {
+    const states: string[] = [];
+    const client = new VibeTransport({
+      onState: (state) => states.push(state),
+      onMessage: () => {},
+    });
+    await client.connect();
+    const dead = FakeSocket.instances[0]!;
+    // Nobody answers the closing handshake either.
+    dead.close = () => {
+      dead.readyState = 2;
+    };
+    dead.open();
+    await vi.advanceTimersByTimeAsync(81_000);
+    expect(FakeSocket.instances).toHaveLength(2);
+    FakeSocket.instances[1]?.open();
+    dead.onclose?.();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(FakeSocket.instances).toHaveLength(2);
+    expect(states.at(-1)).toBe('open');
+    client.close();
+  });
+
   it('clears a stored token that /ws-auth rejects and does not resend it', async () => {
     storage.set(TOKEN_KEY, 'stale-token');
     vi.stubGlobal(

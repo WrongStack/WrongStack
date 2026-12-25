@@ -21,6 +21,8 @@ export const SURFACE_PROTOCOL_CAPABILITIES = [
   'session.prompt-queue',
   /** `queue.add` with `front: true` places the prompt ahead of the queued ones (steer). */
   'session.prompt-queue-front',
+  /** A repeated `queue.add.requestId` queues nothing more and is answered with the current list. */
+  'session.prompt-queue-dedupe',
   /** Direct user submissions receive a correlated acknowledgement after claiming their turn. */
   'session.user-ack',
   /**

@@ -74,6 +74,8 @@ export interface ConnectionLifecycleOptions<Client, Request, Message> {
   send: (ws: WebSocket, message: OutboundMessage) => void;
   sessionPayload: (payload: Record<string, unknown>) => Record<string, unknown>;
   buildInitialPayload: () => Promise<Record<string, unknown>>;
+  /** Whether the greeted session has a run going, which a reconnecting page cannot know. */
+  isRunActive?: ((sessionId: string) => boolean) | undefined;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
   confirmDrainGraceMs?: number;
@@ -450,9 +452,16 @@ export function createConnectionLifecycle<Client, Request, Message>(
       // (session-frame-log) still mean anything on this server process.
       const payload = await options.buildInitialPayload();
       if (closedAfterRegistration || isSocketClosed()) return;
+      const sessionId = payload['sessionId'];
       options.send(ws, {
         type: 'session.start',
-        payload: { ...payload, eventEpoch: webuiSessionFrameLog().epoch },
+        payload: {
+          ...payload,
+          ...(options.isRunActive && typeof sessionId === 'string'
+            ? { isRunning: options.isRunActive(sessionId) }
+            : {}),
+          eventEpoch: webuiSessionFrameLog().epoch,
+        },
       });
     } catch (error) {
       log('warn', 'webui.session_start_payload_failed', error);

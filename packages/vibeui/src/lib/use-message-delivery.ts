@@ -41,6 +41,8 @@ export function useMessageDelivery(options: {
   const supported = useRef(false);
   /** Messages to send again once their session has been resumed. */
   const due = useRef<Pending[]>([]);
+  /** The session is resumed after the text went back, and its own notices would hide ours. */
+  const saysReturned = useRef(false);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => {
     const pending = timers.current;
@@ -58,9 +60,9 @@ export function useMessageDelivery(options: {
       }, ms);
       timers.current.add(timer);
     };
-    const giveBack = (messages: Pending[]) => {
+    const returnText = (messages: Pending[]): boolean => {
       const last = messages.at(-1);
-      if (!last) return;
+      if (!last) return false;
       const own = messages.filter((message) => message.sessionId === last.sessionId);
       for (const message of messages) outbox.current.forget(message.id);
       setDraftRequest({
@@ -73,7 +75,13 @@ export function useMessageDelivery(options: {
           ),
         ),
       });
-      update((state) => ({ ...state, notice: RETURNED }));
+      return true;
+    };
+    const sayReturned = () => update((state) => ({ ...state, notice: RETURNED }));
+    const giveBack = (messages: Pending[]) => {
+      if (!returnText(messages)) return;
+      saysReturned.current = true;
+      sayReturned();
     };
     const resendDue = () => {
       const messages = due.current;
@@ -107,7 +115,14 @@ export function useMessageDelivery(options: {
         if (frame.type === 'session.start' && Array.isArray(p.protocolCapabilities))
           supported.current = p.protocolCapabilities.includes('session.user-dedupe');
         const { answered, repeated, resend, returned } = outbox.current.receive(frame);
-        if (answered) {
+        if (answered && frame.type === 'error' && p.phase === 'user_message') {
+          // Refused before it started, and the frame says why.
+          returnText([answered]);
+          update((state) => ({
+            ...state,
+            messages: state.messages.filter((message) => message.id !== answered.id),
+          }));
+        } else if (answered) {
           update((state) => ({
             ...state,
             notice: [UNCONFIRMED, RESENDING].includes(state.notice) ? '' : state.notice,
@@ -133,6 +148,13 @@ export function useMessageDelivery(options: {
           }));
         }
         giveBack(returned);
+        if (
+          saysReturned.current &&
+          (frame.type === 'session.start' || frame.type === 'key.operation_result')
+        ) {
+          if (frame.type === 'key.operation_result') saysReturned.current = false;
+          later(sayReturned, 0);
+        }
         if (resend.length) {
           due.current = resend;
           later(() => {

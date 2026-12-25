@@ -189,6 +189,7 @@ export function createConversationOperations(
   };
 
   const deliveries = new UserMessageDeliveries();
+  const queueDeliveries = new UserMessageDeliveries();
   /** Sessions whose turn holds the run lock right now (turns started here). */
   const activeTurns = new Set<string>();
 
@@ -552,6 +553,7 @@ export function createConversationOperations(
         type: msg.type,
         payload: msg.payload,
         reply: (message) => ctx.send(ws, message),
+        deliveries: queueDeliveries,
       });
     },
     warmProvider: (_ws, msg) => {

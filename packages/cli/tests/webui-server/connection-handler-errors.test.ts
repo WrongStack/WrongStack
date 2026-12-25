@@ -32,6 +32,7 @@ function createDeps(handleMessage: ConnectionHandlerDeps['handleMessage']): Conn
     publicHostnames: [],
     publicWsUrl: undefined,
     clients: new Map(),
+    isRunActive: () => false,
     currentSessionId: () => 'session-1',
     goalHandler: clientHandler as never,
     specsHandler: clientHandler as never,

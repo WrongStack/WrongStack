@@ -9,6 +9,7 @@
  * the local drain on `run.result` never touches it.
  */
 import { toWireImages } from '@/components/ChatInput/image-attachments';
+import { trackQueuedPrompt } from '@/lib/message-delivery';
 import { getWSClient } from '@/lib/ws-client';
 import { chatFor } from '@/lib/ws-client-utils';
 import { useConfigStore } from '@/stores';
@@ -32,9 +33,10 @@ function queuePromptOnServer(
 ): boolean {
   const ws = client();
   if (!ws.isConnected || !ws.supportsCapability(CAPABILITY)) return false;
-  return ws.send({
-    type: 'queue.add',
-    payload: { sessionId, text, ...(images?.length ? { images: toWireImages(images) } : {}) },
+  return trackQueuedPrompt(ws, {
+    sessionId,
+    text,
+    ...(images?.length ? { images: toWireImages(images) } : {}),
   });
 }
 

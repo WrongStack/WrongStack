@@ -113,6 +113,32 @@ describe('a VibeUI message whose connection dies', () => {
     expect(messages()).toEqual([]);
     expect(api.draftRequest).toMatchObject({ sessionId: 's1', text: 'do it' });
     expect(api.state.running).toBe(false);
+    await run(() =>
+      transport.onMessage({
+        type: 'key.operation_result',
+        payload: { success: true, message: 'Resumed session s1' },
+      }),
+    );
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    expect(api.state.notice).toMatch(/back in the input/);
+  });
+
+  it('goes back to the input when the server refuses it', async () => {
+    const id = messages()[0]!.requestId;
+    await run(() =>
+      transport.onMessage({
+        type: 'error',
+        payload: {
+          sessionId: 's1',
+          phase: 'user_message',
+          message: 'Agent is already processing a request.',
+          requestId: id,
+        },
+      }),
+    );
+    expect(api.draftRequest).toMatchObject({ sessionId: 's1', text: 'do it' });
+    expect(api.state.messages.filter((m) => m.id === id)).toEqual([]);
+    expect(api.state.notice).toMatch(/already processing/);
   });
 
   it('says so when the confirmation takes long, and not when it came', async () => {

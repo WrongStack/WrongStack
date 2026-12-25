@@ -53,6 +53,7 @@ export interface ConnectionHandlerDeps {
   sessionPayload: <T extends Record<string, unknown>>(payload: T) => T & { sessionId: string };
   handleMessage: (ws: WebSocket, client: ConnectedClient, msg: WSClientMessage) => Promise<void>;
   pendingConfirms: Map<string, PendingConfirm>;
+  isRunActive: (sessionId: string) => boolean;
   buildSessionStartPayload: (
     overrides?: Record<string, unknown>,
     needsSetup?: boolean,
@@ -183,6 +184,7 @@ export function createConnectionHandler(
     // `connection-lifecycle.ts`, which lets a wedged run finish and release.
     //
     // So there is deliberately NO `onClose` here.
+    isRunActive: deps.isRunActive,
     buildInitialPayload: async () => {
       const payload = { ...(await deps.buildSessionStartPayload({}, deps.needsSetup)) };
       // Declared BEFORE the replay so a client that gets nothing else still

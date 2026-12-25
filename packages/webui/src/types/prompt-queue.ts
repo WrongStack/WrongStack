@@ -17,7 +17,12 @@ export interface WSQueuedPromptView {
 export type WSPromptQueueClientMessage =
   | {
       type: 'queue.add';
-      payload: SessionScopedPayload & { text: string; images?: WSUserMessageImage[] | undefined };
+      payload: SessionScopedPayload & {
+        text: string;
+        images?: WSUserMessageImage[] | undefined;
+        /** Against `session.prompt-queue-dedupe`: a repeat with this id queues nothing more. */
+        requestId?: string | undefined;
+      };
     }
   | { type: 'queue.remove'; payload: SessionScopedPayload & { id: string } }
   | { type: 'queue.clear'; payload?: SessionScopedPayload }

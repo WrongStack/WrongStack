@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  parseLoomChatCommand,
   type LoomChatDraft,
+  parseLoomChatCommand,
 } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import {
   ArrowDown,
@@ -16,7 +16,7 @@ import {
   WandSparkles,
   X,
 } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type MutableRefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { canRestoreDraft, readSavedDraft } from '../lib/component-guards';
 import { clientId } from '../lib/ids';
 import { composeMessage, draftKey } from '../lib/session';
@@ -35,11 +35,19 @@ function fitDraft(element: HTMLTextAreaElement) {
   element.style.overflowY = height > maximum ? 'auto' : 'hidden';
 }
 
+/** Written before any conversation was there. */
+export interface EarlyDraft {
+  text: string;
+  references: string[];
+  images: Attachment[];
+}
+
 export function Composer({
   controller,
   onDraftChange,
   onStopRequest,
   onLoomDraft,
+  early,
 }: {
   controller: SessionController;
   onDraftChange?: (hasDraft: boolean) => void;
@@ -51,6 +59,8 @@ export function Composer({
    * omitting the route — errors locally and keeps the text.
    */
   onLoomDraft?: (draft: LoomChatDraft) => boolean;
+  /** Outlives this composer, which is replaced when the first conversation arrives. */
+  early?: MutableRefObject<EarlyDraft | null>;
 }) {
   const { state, connection, ready, modelPending, submit, queue, removeQueued, notice } =
     controller;
@@ -134,13 +144,20 @@ export function Composer({
       /* Storage unavailable: start empty. */
     }
     const saved = readSavedDraft(raw);
-    setDraft(saved.text);
-    setReferences(saved.references);
+    // What was written while no conversation was there yet belongs to this one.
+    const written = state.id ? early?.current : null;
+    if (written && early) early.current = null;
+    setDraft([saved.text, written?.text ?? ''].filter((part) => part.trim()).join('\n\n'));
+    setReferences([...new Set([...saved.references, ...(written?.references ?? [])])]);
+    if (written?.images.length) setImages(written.images);
     setLoaded(true);
     return () => {
       mounted.current = false;
     };
-  }, [state.id]);
+  }, [state.id, early]);
+  useEffect(() => {
+    if (loaded && !state.id && early) early.current = { text: draft, references, images };
+  }, [draft, references, images, loaded, state.id, early]);
   useEffect(() => {
     if (!loaded || !state.id) return;
     try {

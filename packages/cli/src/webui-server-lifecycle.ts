@@ -141,6 +141,7 @@ export function runWebuiServerLifecycle({
     wss.on(
       'connection',
       createConnectionHandler({
+        isRunActive: (id) => abortControllers.has(id),
         host,
         wsToken,
         requireToken,

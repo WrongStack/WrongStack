@@ -57,7 +57,7 @@ async function loadPage() {
 describe('a WebUI message whose connection dies', () => {
   let page: Awaited<ReturnType<typeof loadPage>>;
   let unmount: () => void;
-  let returned: [string, string][];
+  let returned: [string, string, string[]][];
   const socket = () => FakeSocket.all[FakeSocket.all.length - 1]!;
   const settle = (ms: number) => page.act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
   const receive = (type: string, payload: Record<string, unknown>) =>
@@ -105,7 +105,9 @@ describe('a WebUI message whose connection dies', () => {
     vi.useFakeTimers();
     FakeSocket.all.length = 0;
     returned = [];
-    page.onTextReturned((sessionId, text) => returned.push([sessionId, text]));
+    page.onTextReturned((sessionId, text, images) =>
+      returned.push([sessionId, text, images.map((image) => image.dataUrl)]),
+    );
     page.useConfigStore.setState({ autoConnect: true, wsUrl: 'ws://127.0.0.1:41000' } as never);
     page.ensureLane('s1');
     unmount = page.renderHook(() => page.useWebSocketBootstrap()).unmount;
@@ -145,7 +147,7 @@ describe('a WebUI message whose connection dies', () => {
     await dieSilently();
     await open('b');
     expect(socket().messages()).toEqual([]);
-    expect(returned).toEqual([['s1', 'do it']]);
+    expect(returned).toEqual([['s1', 'do it', []]]);
     expect(bubble(id)?.status).toBe('failed');
     expect(page.chatLane('s1').isLoading).toBe(false);
   });
@@ -167,5 +169,129 @@ describe('a WebUI message whose connection dies', () => {
     await open('b');
     expect(socket().messages()).toEqual([]);
     expect(returned).toEqual([]);
+  });
+
+  it('is marked when the server refuses it', async () => {
+    await open('a');
+    const id = write('do it');
+    receive('error', {
+      sessionId: 's1',
+      phase: 'user_message',
+      message: 'Agent is already processing a request.',
+      requestId: id,
+    });
+    expect(bubble(id)?.status).toBe('failed');
+  });
+
+  it('goes back with its images', async () => {
+    await open('a');
+    page
+      .getWSClient()
+      .sendMessage('look', [{ data: 'aGk=', mediaType: 'image/png', name: 'a.png' }], false, 's1');
+    await dieSilently();
+    await open('b');
+    expect(returned).toEqual([['s1', 'look', ['data:image/png;base64,aGk=']]]);
+  });
+
+  describe('written while a run is going', () => {
+    const CAPABILITIES = ['session.user-dedupe'];
+    const notes = () => socket().sent.filter((m) => m.type === 'mailbox.send');
+    const say = (text: string) => {
+      page
+        .getWSClient()
+        .sendMailboxMessage({ type: 'btw', to: 'leader', subject: 'btw', body: text }, 's1');
+      page.chatLane('s1').addMessage({ role: 'user', content: text });
+    };
+
+    it('is sent again with the same key and stays on screen', async () => {
+      await open('a', CAPABILITIES);
+      say('also this');
+      const [first] = notes();
+      expect(first?.payload?.idempotencyKey).toBe(first?.payload?.requestId);
+      await settle(6_000);
+      expect(page.chatLane('s1').messages.at(-1)?.status).toBe('unconfirmed');
+      await dieSilently();
+      await open('a', CAPABILITIES);
+      expect(notes()).toEqual([first]);
+      // The transcript that came with the reconnect does not have it.
+      page.chatLane('s1').patch({ messages: [] });
+      receive('mailbox.sent', { requestId: first?.payload?.requestId, success: true });
+      expect(page.chatLane('s1').messages.map((m) => m.content)).toEqual(['also this']);
+      expect(returned).toEqual([]);
+    });
+
+    it('goes back to the input when the server was restarted or refuses it', async () => {
+      await open('a', CAPABILITIES);
+      say('one');
+      await dieSilently();
+      await open('b', CAPABILITIES);
+      expect(notes()).toEqual([]);
+      say('two');
+      receive('mailbox.sent', {
+        requestId: notes()[0]?.payload?.requestId,
+        success: false,
+        error: 'No project root available',
+      });
+      expect(returned.map(([, text]) => text)).toEqual(['one', 'two']);
+    });
+  });
+
+  describe('queued for later', () => {
+    const QUEUE = ['session.prompt-queue', 'session.prompt-queue-dedupe'];
+    const image = {
+      id: 'i',
+      dataUrl: 'data:image/png;base64,aGk=',
+      mediaType: 'image/png',
+      bytes: 2,
+    };
+    const added = () =>
+      socket()
+        .sent.filter((m) => m.type === 'queue.add')
+        .map((m) => m.payload!);
+
+    it('is sent again with the same id until the server lists it', async () => {
+      await open('a', QUEUE);
+      page.chatLane('s1').enqueue('next', 'queue');
+      const [first] = added();
+      expect(first?.requestId).toEqual(expect.any(String));
+      await dieSilently();
+      await open('a', QUEUE);
+      expect(added()).toEqual([first]);
+      receive('queue.state', { sessionId: 's1', items: [], requestId: first?.requestId });
+      await dieSilently();
+      await open('b', QUEUE);
+      expect(added()).toEqual([]);
+      expect(returned).toEqual([]);
+    });
+
+    it('goes back to the input with its images when the server was restarted', async () => {
+      await open('a', QUEUE);
+      page.chatLane('s1').enqueue('next', 'queue', [image]);
+      await dieSilently();
+      await open('b', QUEUE);
+      expect(added()).toEqual([]);
+      expect(returned).toEqual([['s1', 'next', [image.dataUrl]]]);
+    });
+
+    it('goes back to the input when the server refuses it', async () => {
+      await open('a', QUEUE);
+      page.chatLane('s1').enqueue('next', 'queue');
+      receive('error', {
+        sessionId: 's1',
+        phase: 'queue.add',
+        message: 'The queue is full.',
+        requestId: added()[0]?.requestId,
+      });
+      expect(returned).toEqual([['s1', 'next', []]]);
+    });
+
+    it('is sent as before to a server that cannot tell a repeat', async () => {
+      await open('a', ['session.prompt-queue']);
+      page.chatLane('s1').enqueue('next', 'queue');
+      expect(added()).toEqual([{ sessionId: 's1', text: 'next' }]);
+      await dieSilently();
+      await open('b', ['session.prompt-queue']);
+      expect(returned).toEqual([]);
+    });
   });
 });

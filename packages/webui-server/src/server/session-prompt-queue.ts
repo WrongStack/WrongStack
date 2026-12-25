@@ -32,6 +32,7 @@ import {
   toErrorMessage,
 } from '@wrongstack/core/utils';
 import { pdfPromptBlocks } from './incoming-documents.js';
+import type { UserMessageDeliveries } from './user-message-deliveries.js';
 
 /** A queued prompt: what the user sees (`text`) and what the model gets (`blocks`). */
 export interface QueuedPrompt {
@@ -507,7 +508,14 @@ type QueueReply = (message: OutboundMessage) => void;
  */
 export async function handlePromptQueueMessage(
   queue: SessionPromptQueue,
-  request: { sessionId: string; type: string; payload: unknown; reply: QueueReply },
+  request: {
+    sessionId: string;
+    type: string;
+    payload: unknown;
+    reply: QueueReply;
+    /** Which `queue.add` ids this host has taken, so a repeat queues nothing more. */
+    deliveries?: UserMessageDeliveries | undefined;
+  },
 ): Promise<void> {
   const { sessionId, reply } = request;
   const payload = (
@@ -525,6 +533,41 @@ export async function handlePromptQueueMessage(
     reply({ type: 'queue.state', payload: { sessionId, ...stamp, items: items.map(promptView) } });
   };
 
+  /** Queue the prompt; false when it was refused. */
+  const add = async (): Promise<boolean> => {
+    const text = typeof payload['text'] === 'string' ? payload['text'] : '';
+    const raw = Array.isArray(payload['images'])
+      ? (payload['images'] as IncomingImagePayload[])
+      : undefined;
+    let images: IncomingImagePayload[] | undefined;
+    try {
+      // Validated now, so a bad image is refused while the user is here —
+      // not when the prompt drains and nobody is watching.
+      if (raw) {
+        const attached = parseIncomingAttachments(raw);
+        if (attached.images.length > 0 || attached.pdfs.length > 0) images = raw;
+      }
+    } catch (err) {
+      refuse(toErrorMessage(err));
+      return false;
+    }
+    let result: AddPromptResult;
+    try {
+      result = await queue.add(sessionId, {
+        text,
+        ...(images ? { images } : {}),
+        ...(typeof payload['journalRaw'] === 'string' ? { journalRaw: payload['journalRaw'] } : {}),
+        ...(payload['front'] === true ? { front: true } : {}),
+      });
+    } catch (err) {
+      refuse(toErrorMessage(err));
+      return false;
+    }
+    if (!result.ok) refuse(result.reason);
+    else if (requestId) await acknowledge();
+    return result.ok;
+  };
+
   switch (request.type) {
     case 'queue.get': {
       await acknowledge();
@@ -534,38 +577,14 @@ export async function handlePromptQueueMessage(
       return;
     }
     case 'queue.add': {
-      const text = typeof payload['text'] === 'string' ? payload['text'] : '';
-      const raw = Array.isArray(payload['images'])
-        ? (payload['images'] as IncomingImagePayload[])
-        : undefined;
-      let images: IncomingImagePayload[] | undefined;
-      try {
-        // Validated now, so a bad image is refused while the user is here —
-        // not when the prompt drains and nobody is watching.
-        if (raw) {
-          const attached = parseIncomingAttachments(raw);
-          if (attached.images.length > 0 || attached.pdfs.length > 0) images = raw;
-        }
-      } catch (err) {
-        refuse(toErrorMessage(err));
+      if (!requestId || !request.deliveries) {
+        await add();
         return;
       }
-      let result: AddPromptResult;
-      try {
-        result = await queue.add(sessionId, {
-          text,
-          ...(images ? { images } : {}),
-          ...(typeof payload['journalRaw'] === 'string'
-            ? { journalRaw: payload['journalRaw'] }
-            : {}),
-          ...(payload['front'] === true ? { front: true } : {}),
-        });
-      } catch (err) {
-        refuse(toErrorMessage(err));
-        return;
-      }
-      if (!result.ok) refuse(result.reason);
-      else if (requestId) await acknowledge();
+      const outcome = await request.deliveries.once(sessionId, requestId, async (settle) =>
+        settle(await add()),
+      );
+      if (outcome === 'repeated') await acknowledge();
       return;
     }
     case 'queue.remove': {

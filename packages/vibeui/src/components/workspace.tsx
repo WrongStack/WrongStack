@@ -18,7 +18,7 @@ import {
 import { useWorkspaceShortcuts } from '../lib/workspace-shortcuts';
 import { AgentWatchStrip } from './agent-watches';
 import { ArtifactNavigation } from './artifact-navigation';
-import { Composer } from './composer';
+import { Composer, type EarlyDraft } from './composer';
 import { Modal } from './dialogs';
 import { FileBrowser } from './file-browser';
 import { ChatLoom } from './loom-chat';
@@ -97,6 +97,7 @@ export function Workspace() {
     'close-panels': closePanels,
   });
   // A typed `/loom run` command routes to THIS conversation's Loom review.
+  const earlyDraft = useRef<EarlyDraft | null>(null);
   const loomDraftRoute = useLoomDraftRoute(state.id, state.project);
   const locked = workspaceLocked({
     ready,
@@ -381,6 +382,7 @@ export function Workspace() {
             onDraftChange={setHasDraft}
             onStopRequest={requestStop}
             onLoomDraft={loomDraftRoute.accept}
+            early={earlyDraft}
           />
         </div>
         {panel && (

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T09:53:33.136Z",
+  "generatedAt": "2026-12-25T09:57:12.963Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,16 +13,16 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7055,
-    "testFiles": 7182,
-    "sourceLines": 1457646,
+    "testFiles": 7184,
+    "sourceLines": 1457824,
     "workspaceEdges": 274,
-    "moduleEdges": 20946,
+    "moduleEdges": 20947,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 3,
     "testsWithoutTypecheck": 37,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1139
   },
   "errors": [
     "2 unexcepted module cycle(s)"
@@ -1206,7 +1206,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 111,
-      "testFiles": 72,
+      "testFiles": 73,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1220,7 +1220,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 72
+          "testFiles": 73
         }
       ]
     },
@@ -1228,7 +1228,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 832,
-      "testFiles": 637,
+      "testFiles": 638,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1254,7 +1254,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 637
+          "testFiles": 638
         }
       ]
     },
@@ -36889,6 +36889,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/early-draft.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/error-text.test.ts",
         "projects": [
           "root-node"
@@ -41948,6 +41954,12 @@
       },
       {
         "file": "packages/webui/tests/components/restore-tabs-modal.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/returned-message-draft.test.tsx",
         "projects": [
           "webui-jsdom"
         ]
@@ -50803,6 +50815,10 @@
     {
       "file": "packages/webui/src/components/ChatInput/image-attachments.ts",
       "name": "MAX_PROCESSED_IMAGE_BYTES"
+    },
+    {
+      "file": "packages/webui/src/components/ChatInput/session-draft.ts",
+      "name": "sessionDraftMap"
     },
     {
       "file": "packages/webui/src/components/ConfirmModal.tsx",

@@ -6,7 +6,7 @@ import type {
   WSServerMessage,
   WSUserMessageImage,
 } from '../types';
-import { trackDelivery } from './message-delivery';
+import { trackDelivery, trackNote } from './message-delivery';
 import type { WSSendOptions } from './ws-client-contracts';
 import type { EventHandler, PendingConfirm } from './ws-client-utils';
 
@@ -176,21 +176,19 @@ export const sessionMethods: WsClientSessionMethods = {
     sessionId?: string | undefined,
   ): string {
     const requestId = `mbox_${Date.now()}_${safeId().slice(0, 8)}`;
-    this.send({
-      type: 'mailbox.send',
-      payload: this.withSession(
-        {
-          requestId,
-          to: opts.to,
-          type: opts.type,
-          audience: opts.audience ?? 'all',
-          subject: opts.subject,
-          body: opts.body,
-          priority: opts.priority ?? 'normal',
-        },
-        sessionId,
-      ),
-    });
+    const payload = this.withSession(
+      {
+        requestId,
+        to: opts.to,
+        type: opts.type,
+        audience: opts.audience ?? 'all',
+        subject: opts.subject,
+        body: opts.body,
+        priority: opts.priority ?? 'normal',
+      },
+      sessionId,
+    );
+    this.send({ type: 'mailbox.send', payload: trackNote(this, payload) });
     return requestId;
   },
 

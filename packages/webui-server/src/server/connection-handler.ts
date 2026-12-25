@@ -22,6 +22,7 @@ import { send } from './ws-utils.js';
 interface ConnectionHandlerOptions {
   getSessionId(): string;
   sessionStartPayload(): Promise<Record<string, unknown>>;
+  isRunActive(sessionId: string): boolean;
   tokenCounter: TokenCounter;
   context: Context;
   loadReplay?:
@@ -147,6 +148,7 @@ export function createConnectionHandler(
     },
     rateLimitMax: RATE_LIMIT_MESSAGES,
     rateLimitMessage: 'Too many messages. Please wait before sending more.',
+    isRunActive: options.isRunActive,
     buildInitialPayload: async () => {
       const payload = { ...(await options.sessionStartPayload()) };
       const advertisement = protocolAdvertisement();

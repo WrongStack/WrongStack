@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- WebUI: a message written while a run is going, or added to the queue, is no longer lost when the connection was dead. It is sent again once, or goes back to the input. A message that goes back keeps its images.
+- VibeUI notices a connection that went silent, for example after sleep, and reconnects. Before, it could stay on the dead connection for minutes.
+- VibeUI no longer sends the next queued message into a run that is still going after a reconnect, where it was refused and lost. A refused message goes back to the input.
+- WebUI and VibeUI keep text written before the conversation has loaded.
 - A message written in WebUI or VibeUI while the connection was dead is sent again after the reconnect, and runs once. If the server was restarted, or more than two minutes passed, the text goes back to the input with a notice.
 - Chronicle totals include the model calls, tokens and tool calls of subagents. They counted the leader only, which left out half of the calls in a project that works with agents. Without a filter, days recorded before this version keep their old totals.
 - Chronicle shows the real 95th percentile of model call times. Without a filter it showed the longest call, up to eight times as much.

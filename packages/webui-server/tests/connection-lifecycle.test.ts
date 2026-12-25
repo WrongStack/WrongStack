@@ -133,6 +133,7 @@ describe('createConnectionLifecycle', () => {
       send,
       sessionPayload: (payload) => payload,
       buildInitialPayload: async () => ({ sessionId: 'session-1' }),
+      isRunActive: (sessionId) => sessionId === 'session-1',
     });
 
     await lifecycle(socket as never, undefined);
@@ -144,7 +145,12 @@ describe('createConnectionLifecycle', () => {
     // `eventEpoch` names this process's frame numbering for reconnect catch-up.
     expect(send).toHaveBeenCalledWith(socket, {
       type: 'session.start',
-      payload: { sessionId: 'session-1', eventEpoch: expect.stringMatching(/^[0-9a-f]{16}$/) },
+      payload: {
+        sessionId: 'session-1',
+        // Without it a page takes the session for idle and starts its next prompt.
+        isRunning: true,
+        eventEpoch: expect.stringMatching(/^[0-9a-f]{16}$/),
+      },
     });
     // VibeUI clears its confirmations on the session.start of another session.
     expect(send.mock.calls.map(([, message]) => message.type)).toEqual([
