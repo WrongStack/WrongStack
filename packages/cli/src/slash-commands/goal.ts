@@ -304,7 +304,13 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
       if (first === 'mission') return runMissionCommand(opts, tail.join(' '));
       if (MISSION_COMMANDS.has(first)) return runMissionCommand(opts, raw);
       if (first === 'review' || first === 'merge') {
-        const message = await runGoalDelivery(getStore(opts), opts.projectRoot, first, tail);
+        const message = await runGoalDelivery(
+          getStore(opts),
+          opts.projectRoot,
+          first,
+          tail,
+          opts.confirm,
+        );
         if (message !== undefined) return { message };
       }
       const phaseCommands = new Set([

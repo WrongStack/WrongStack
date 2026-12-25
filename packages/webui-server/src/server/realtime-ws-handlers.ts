@@ -1,3 +1,4 @@
+import { goalBranchRefusal, PhaseStore } from '@wrongstack/goal';
 import type { SecretScrubber } from '@wrongstack/contracts/types/secret-scrubber';
 import type { CollaborationBus } from '@wrongstack/coordination';
 import type { Agent } from '@wrongstack/core/agent';
@@ -83,9 +84,11 @@ export function createBackendRealtimeHandlers(opts: {
     loadIntake: (id) =>
       new RequirementIntakeStore({ baseDir: wpaths.projectRequirementIntakes }).load(id),
   });
+  const goalStore = new PhaseStore({ baseDir: wpaths.projectAutophase });
   const worktreeHandler = new WorktreeWebSocketHandler(events, logger, {
     projectRoot,
     boardsDir: wpaths.projectSddBoards,
+    goalBranchRefusal: (branch) => goalBranchRefusal(goalStore, branch),
   });
   const terminalHandler = new TerminalWebSocketHandler(
     () => workingDir,

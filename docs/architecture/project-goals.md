@@ -11,7 +11,7 @@ New git-backed goals receive a dedicated managed checkout and branch. Phase
 worktrees fork from, and integrate into, that goal's checkout. A second terminal
 can execute another goal without changing the first goal's checkout or the
 project's primary branch. The goal checkout is retained for operator review and
-integration. This intentionally changes the automatic integration destination
+integration with `/goal review` and `/goal merge`. This intentionally changes the automatic integration destination
 for new goals: the goal branch, rather than the project branch.
 
 ```mermaid

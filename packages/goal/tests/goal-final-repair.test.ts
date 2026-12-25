@@ -67,7 +67,7 @@ async function run(
   return graph;
 }
 
-const branches = async () => (await fixture.git('branch', '--list', '*final-repair*')).trim();
+const branches = async () => (await fixture.git('branch', '--list', '*final-check*')).trim();
 
 it('merges a repair that passes, as a commit of the Goal', async () => {
   const seen: string[] = [];
@@ -88,6 +88,50 @@ it('merges a repair that passes, as a commit of the Goal', async () => {
   expect(graph.integrationCommits?.[1]).toBe(await fixture.git('rev-parse', 'HEAD'));
   expect(await fixture.git('status', '--porcelain')).toBe('');
   expect(await branches()).toBe('');
+}, 120_000);
+
+// Tests that write files left the Goal checkout dirty, and every merge of the
+// repair or of the Goal was then refused.
+it('keeps files that the check writes out of the Goal branch', async () => {
+  const graph = await run(
+    async (_failure, _attempt, env) => {
+      await fs.writeFile(path.join(env?.cwd ?? '', 'value.txt'), 'good\n');
+      return 'done';
+    },
+    async (_graph, env) => {
+      const cwd = env?.cwd ?? fixture.projectRoot;
+      const verdict = await check(cwd);
+      await fs.writeFile(path.join(cwd, 'report.txt'), 'x');
+      await fs.appendFile(path.join(cwd, 'base.txt'), 'rewritten by a test\n');
+      return verdict;
+    },
+  );
+  expect(graph.finalVerification).toMatchObject({ status: 'passed' });
+  expect(await fixture.git('status', '--porcelain')).toBe('');
+  expect(await fixture.git('show', '--stat', '--format=', 'HEAD')).not.toContain('report.txt');
+  expect(await fixture.git('show', 'HEAD:base.txt')).toBe('unchanged');
+  expect(await fixture.git('show', 'HEAD:value.txt')).toBe('good');
+  expect(await branches()).toBe('');
+}, 120_000);
+
+it('resets nothing above its checkout when a test removes the .git file there', async () => {
+  let checkout = '';
+  const graph = await run(
+    async () => 'unused',
+    async (_graph, env) => {
+      checkout = env?.cwd ?? '';
+      await fs.rm(path.join(env?.cwd ?? '/nowhere', '.git'));
+      // The user's own edit, made while the check runs.
+      await fs.writeFile(path.join(fixture.projectRoot, 'base.txt'), 'precious\n');
+      await fs.writeFile(path.join(fixture.projectRoot, 'untracked.txt'), 'precious\n');
+      return { ok: true, tests: 'passed' };
+    },
+  );
+  expect(graph.finalVerification?.status).toBe('passed');
+  expect(await fs.readFile(path.join(fixture.projectRoot, 'base.txt'), 'utf8')).toBe('precious\n');
+  await fs.access(path.join(fixture.projectRoot, 'untracked.txt'));
+  // Git no longer knows this folder, so the fixture could not remove it.
+  await fs.rm(checkout, { recursive: true });
 }, 120_000);
 
 it('stops at the limit, keeps the attempts on a branch and the Goal branch as it was', async () => {

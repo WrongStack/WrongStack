@@ -64,8 +64,10 @@ owner, branch, blockers and final check separately from the task count.
 - **Failing tests fail the Goal**, also when they failed before it started. The
   error names the command and the lines that say what went wrong. The work stays
   on the Goal branch.
+- **Separate checkout:** the final check of an isolated run uses a temporary copy
+  of the combined result. Files that your tests write do not reach the Goal branch.
 - **Repair:** when the final check fails, an agent gets up to two turns to fix it
-  in a separate checkout. A repair is merged into the Goal branch only after the
+  in that checkout. A repair is merged into the Goal branch only after the
   same check passes, and failing tests must then pass, not disappear. A repair
   counts against the Goal's budget. The agent is
   told to change nothing when the failure is older than the Goal; its answer is
@@ -141,15 +143,16 @@ A finished Goal keeps its work on its own branch. `/goal review` shows what it
 changed and what would stop a merge. Without an ID, both commands take the latest
 finished Goal that is not merged.
 
-`/goal merge` shows the same and prints a code. Type `/goal merge <code>` to merge.
-The code is new each time, works once and lasts 15 minutes. It shows that a person
-decided: an agent cannot merge by suggesting a command.
+`/goal merge` shows the same and asks you to confirm with a key. Only your keyboard
+can answer: a command that the agent suggests cannot merge, and without an
+interactive terminal nothing is merged. `/worktree merge` and the Worktrees panel
+refuse a Goal branch.
 
 The Goal and its base branch are combined in a separate checkout, and the final
 check runs on that result. Your project folder changes only after the check passes,
 as one commit. It stays as it was when the check fails, the changes conflict or a
 branch moved in the meantime. When no test result is possible, you are told why
-and get a second code to merge unchecked.
+and asked again whether to merge unchecked.
 
 The base branch must be checked out in the project folder, without uncommitted
 changes. A merged Goal cannot be resumed; start a new one. To undo it, revert its

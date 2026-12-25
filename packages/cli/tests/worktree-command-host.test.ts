@@ -42,6 +42,8 @@ describe('createWorktreeCommandHost', () => {
       events,
       isGoalRunActive: () => over.goalActive ?? false,
       acquireGoalRunLease,
+      goalBranchRefusal: async (branch) =>
+        branch === 'wstack/ap/goal-1' ? 'Merge it with /goal merge 1.' : undefined,
     });
     return { host, events, acquireGoalRunLease, releaseLease };
   }
@@ -81,6 +83,14 @@ describe('createWorktreeCommandHost', () => {
     expect(await busy.host.onWorktree('clean')).toContain('Another Goal run already owns');
     expect((await wm.listManaged()).worktrees).toHaveLength(1);
   }, 180_000);
+
+  it('leaves a branch that holds a Goal to /goal merge', async () => {
+    const { host } = makeHost();
+    expect(await host.onWorktree('merge', 'wstack/ap/goal-1')).toBe(
+      '⚠ Merge it with /goal merge 1.',
+    );
+    host.dispose();
+  });
 
   it('merges a finished branch through WorktreeManager', async () => {
     const { host } = makeHost();

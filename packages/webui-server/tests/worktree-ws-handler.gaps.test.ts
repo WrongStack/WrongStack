@@ -113,6 +113,30 @@ describe('WorktreeWebSocketHandler — client lifecycle and dispatch', () => {
     handler.dispose();
   });
 
+  it('leaves a branch that holds a Goal to /goal merge', async () => {
+    const mergeBranch = vi.fn(async () => ({ ok: true }));
+    managerWith({ listManaged: async () => ({ worktrees: [], branches: [] }), mergeBranch });
+    const handler = new WorktreeWebSocketHandler(events, logger(), {
+      projectRoot: '/proj',
+      boardsDir: '/boards',
+      goalBranchRefusal: async (branch) =>
+        branch === 'wstack/ap/goal-1' ? 'use /goal merge' : undefined,
+    });
+    const ws = new FakeWs();
+    handler.addClient(ws as unknown as WebSocket);
+    const merge = (branch: string) =>
+      handler.handleMessage({ type: 'worktree.merge', payload: { branch } });
+    await merge('wstack/ap/goal-1');
+    expect(ws.sent.find((m) => m.type === 'worktree.merge_result')?.payload).toMatchObject({
+      ok: false,
+      reason: 'use /goal merge',
+    });
+    expect(mergeBranch).not.toHaveBeenCalled();
+    await merge('wstack/ap/phase-1');
+    expect(mergeBranch).toHaveBeenCalledOnce();
+    handler.dispose();
+  });
+
   it('drops clients that close or error', async () => {
     managerWith({ listManaged: async () => ({ worktrees: [], branches: [] }) });
     const handler = new WorktreeWebSocketHandler(events, logger(), {

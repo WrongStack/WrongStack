@@ -25,6 +25,8 @@ export interface WorktreeCommandHostDeps {
   isGoalRunActive: () => boolean;
   /** Acquire the project's Goal run lease; throws when another run holds it. */
   acquireGoalRunLease: (ownerId: string) => Promise<() => Promise<void>>;
+  /** Why `/worktree merge` must leave this branch to `/goal merge`. */
+  goalBranchRefusal?: ((branch: string) => Promise<string | undefined>) | undefined;
   /** SDD board snapshot dir — enables the cross-process SDD liveness guard. */
   sddBoardsDir?: string | undefined;
 }
@@ -73,6 +75,8 @@ export function createWorktreeCommandHost(deps: WorktreeCommandHostDeps): Worktr
     if (isLiveBranch(target)) {
       return `⚠ "${target}" belongs to a running task — let it finish (or stop the run) before merging.`;
     }
+    const refusal = await deps.goalBranchRefusal?.(target);
+    if (refusal) return `⚠ ${refusal}`;
     const base = (await gitText(['rev-parse', '--abbrev-ref', 'HEAD'], root)).out || 'HEAD';
     const res = await new WorktreeManager({ projectRoot: root }).mergeBranch(target, requestedBase);
     if (res.ok) return `✓ Merged "${target}" into ${base} (squash).`;

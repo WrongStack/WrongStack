@@ -82,7 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goal: `WRONGSTACK_GOAL_TEST_CMD` sets a shorter test command for the final check, for repositories whose full test run takes too long.
 - Goal: in a repository with workspace packages, the final check no longer passes on the packages of your main checkout when the Goal broke its own. It does not run those tests and says why.
 - Goal: checks of pnpm projects start on Windows. They failed with "cannot find the path" on every phase, whatever the code.
-- Goal: `/goal review` shows what a finished Goal changed, and `/goal merge` squashes it into its base branch. The combined result is checked in a separate checkout first, so your folder changes only when it passes. A merge needs a one-time code from your screen, so an agent cannot start it.
+- Goal: `/goal review` shows what a finished Goal changed, and `/goal merge` squashes it into its base branch. The combined result is checked in a separate checkout first, so your folder changes only when it passes. A merge asks for a key press at the terminal, so a command that the agent suggests cannot start it. `/worktree merge` and the Worktrees panel refuse a Goal branch.
+- Goal: the final check of an isolated Goal runs in a temporary checkout. Files that your tests wrote stayed in the Goal checkout and blocked its merge.
 
 ## [1.8.24] — 2026-12-24
 

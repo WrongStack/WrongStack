@@ -1,9 +1,11 @@
-/** `/goal merge` acts only on a code that a person read on the screen. */
+/** `/goal merge` acts only on a key press at the terminal's yes/no question. */
 import type { PhaseGraph, PhaseStore } from '@wrongstack/goal';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { createCommandHostAdapters } from '../src/wiring/command-host-adapters.js';
 
 const goal = vi.hoisted(() => ({ review: vi.fn(), merge: vi.fn() }));
-vi.mock('@wrongstack/goal', () => ({
+vi.mock('@wrongstack/goal', async (original) => ({
+  ...(await original<object>()),
   reviewGoalDelivery: goal.review,
   mergeGoalDelivery: goal.merge,
 }));
@@ -15,8 +17,9 @@ const store = {
   load: async () => graph,
   goalRunOwner: async () => null,
 } as unknown as PhaseStore;
-const run = (command: string, ...rest: string[]) => runGoalDelivery(store, '/p', command, rest);
-const codeIn = (text: string | undefined) => /\/goal merge (\w{5})$/m.exec(text ?? '')?.[1] ?? '';
+const confirm = vi.fn(async (_question: string, _defaultYes?: boolean) => true as boolean | null);
+const run = (command: string, ...rest: string[]) =>
+  runGoalDelivery(store, '/p', command, rest, confirm);
 
 const review = {
   goalId: 'g-1',
@@ -32,47 +35,69 @@ const review = {
 };
 
 beforeEach(() => {
-  vi.useRealTimers();
+  confirm.mockReset().mockResolvedValue(true);
   goal.review.mockReset().mockResolvedValue(review);
   goal.merge.mockReset().mockResolvedValue({ ok: true, sha: null, base: 'main', check: {} });
 });
 
-it('merges with the printed code, once, and never without it', async () => {
-  const shown = await run('merge');
-  expect(shown).toContain('x.ts (+2 -1)');
+it('shows the change in the question and merges only after a yes, which is not the default', async () => {
+  expect(await run('review')).toContain('x.ts (+2 -1)');
+  expect(confirm).not.toHaveBeenCalled();
+  for (const answer of [false, null]) {
+    confirm.mockResolvedValueOnce(answer);
+    expect(await run('merge')).toBe('Not merged.');
+  }
   expect(goal.merge).not.toHaveBeenCalled();
-  expect(await run('review')).not.toMatch(/\/goal merge \w{5}$/m);
-  for (const word of ['g-1', 'yes', '--yes']) await run('merge', word);
-  expect(goal.merge).not.toHaveBeenCalled();
-
-  const code = codeIn(await run('merge', 'g-1'));
-  expect(await run('merge', codeIn(shown))).toContain('Goal not found');
-  expect(await run('merge', code)).toContain('Merged "Feature" into "main"');
-  expect(goal.merge).toHaveBeenCalledOnce();
+  expect(await run('merge', 'g-1')).toContain('Merged "Feature" into "main"');
+  expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('x.ts (+2 -1)'), false);
   expect(goal.merge.mock.calls[0]?.[0]).toMatchObject({ review, allowUnchecked: false });
-  await run('merge', code);
-  expect(goal.merge).toHaveBeenCalledOnce();
 });
 
-it('lets a code expire', async () => {
-  vi.useFakeTimers();
-  const code = codeIn(await run('merge'));
-  vi.advanceTimersByTime(16 * 60_000);
-  await run('merge', code);
+it('takes no flag for an answer, and none without a terminal', async () => {
+  confirm.mockResolvedValue(false);
+  for (const word of ['--yes', '-y', 'yes']) await run('merge', word);
+  const text = await runGoalDelivery(store, '/p', 'merge', ['g-1'], undefined);
+  expect(text).toContain('interactive terminal');
+  // The real adapter: with no TUI and no TTY it answers no, whatever the default.
+  const tty = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
+  Object.defineProperty(process.stdin, 'isTTY', { value: false, configurable: true });
+  try {
+    const host = createCommandHostAdapters({ interruptController: {}, reader: {} } as never);
+    await runGoalDelivery(store, '/p', 'merge', ['g-1'], host.confirm);
+  } finally {
+    if (tty) Object.defineProperty(process.stdin, 'isTTY', tty);
+    else delete (process.stdin as { isTTY?: boolean }).isTTY;
+  }
   expect(goal.merge).not.toHaveBeenCalled();
 });
 
-it('asks again before an unchecked merge', async () => {
+it('asks again before an unchecked merge, without running the check twice', async () => {
   goal.merge.mockResolvedValueOnce({ ok: false, unchecked: true, reason: 'took too long' });
-  const refused = await run('merge', codeIn(await run('merge')));
-  expect(refused).toContain('your folder is unchanged. took too long');
-  await run('merge', codeIn(refused));
-  expect(goal.merge.mock.calls[1]?.[0]).toMatchObject({ allowUnchecked: true });
+  confirm.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  expect(await run('merge')).toBe('Not merged; your folder is unchanged. took too long');
+  expect(goal.merge).toHaveBeenCalledOnce();
+
+  goal.merge.mockResolvedValueOnce({ ok: false, unchecked: true, reason: 'took too long' });
+  await run('merge');
+  const last = goal.merge.mock.lastCall?.[0];
+  expect(last).toMatchObject({ allowUnchecked: true });
+  expect(await last.verify()).toMatchObject({ ok: true, skipped: true, note: 'took too long' });
 });
 
-it('offers no code while something blocks the merge, and leaves mission texts alone', async () => {
+it('asks nothing while something blocks the merge, and leaves mission texts alone', async () => {
   goal.review.mockResolvedValue({ ...review, blockers: ['The Goal is failed.'] });
-  expect(codeIn(await run('merge'))).toBe('');
+  expect(await run('merge')).toContain('The Goal is failed.');
+  expect(confirm).not.toHaveBeenCalled();
   expect(await run('merge', 'the', 'two', 'parsers')).toBeUndefined();
   expect(await run('review', 'the', 'code')).toBeUndefined();
+});
+
+it('is reached through /goal', async () => {
+  const { buildGoalCommand } = await import('../src/slash-commands/goal.js');
+  const command = buildGoalCommand({
+    projectRoot: '/p',
+    paths: { projectAutophase: '/nowhere/runs', projectGoal: '/nowhere/goal.json' },
+  } as never);
+  expect((await command.run('merge'))?.message).toContain('No finished Goal is waiting');
+  expect((await command.run('review zzzzz-1'))?.message).toContain('Goal not found');
 });

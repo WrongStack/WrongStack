@@ -84,6 +84,7 @@ export {
   describeDelivery,
   type GoalDeliveryReview,
   type GoalMergeResult,
+  goalBranchRefusal,
   mergeGoalDelivery,
   reviewGoalDelivery,
 } from './goal-delivery.js';

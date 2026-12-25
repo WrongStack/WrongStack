@@ -2,7 +2,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { mergeGoalDelivery, reviewGoalDelivery } from '../src/goal-delivery.js';
+import { goalBranchRefusal, mergeGoalDelivery, reviewGoalDelivery } from '../src/goal-delivery.js';
 import { prepareGoalGraphForResume } from '../src/goal-run-lifecycle.js';
 import { prepareGoalWorkspace, releaseGoalWorkspaceHold } from '../src/goal-workspace.js';
 import { PhaseGraphBuilder } from '../src/phase-graph-builder.js';
@@ -63,6 +63,11 @@ it('shows the change, squashes it after the check, and records it once', async (
   const review = await goal.review();
   expect(review).toMatchObject({ base: 'main', baseAhead: 0, blockers: [] });
   expect(review.commits).toHaveLength(1);
+  // The plain worktree tools leave a Goal branch alone, in any spelling.
+  expect(await goalBranchRefusal(store, review.branch.toUpperCase())).toContain(
+    `/goal merge ${graph.id}`,
+  );
+  expect(await goalBranchRefusal(store, 'wstack/ap/other')).toBeUndefined();
   expect(review.files).toEqual([{ path: 'feature.txt', insertions: 1, deletions: 0 }]);
 
   // Work that landed on main meanwhile is part of what gets checked.
@@ -73,6 +78,7 @@ it('shows the change, squashes it after the check, and records it once', async (
   expect(stale).toMatchObject({ ok: false, reason: expect.stringContaining('Review it again') });
 
   const seen: string[] = [];
+  const save = vi.spyOn(store, 'save').mockRejectedValueOnce(new Error('disk full'));
   const merged = await mergeGoalDelivery({
     projectRoot,
     store,
@@ -90,9 +96,23 @@ it('shows the change, squashes it after the check, and records it once', async (
   expect(await goal.git('status', '--porcelain')).toBe('');
   expect(await goal.git('log', '-1', '--format=%s%n%b')).toBe('Add a feature\n- Build it');
 
+  // The record was lost; doing it again adds no commit and writes it.
+  expect(merged).toMatchObject({ check: { note: expect.stringContaining('not recorded') } });
+  const head = await goal.git('rev-parse', 'HEAD');
+  save.mockRestore();
+  const review2 = await goal.review();
+  const repeat = await mergeGoalDelivery({
+    projectRoot,
+    store,
+    graph,
+    review: review2,
+    verify: passes,
+  });
+  expect(repeat).toMatchObject({ ok: true, sha: null });
+  expect(await goal.git('rev-parse', 'HEAD')).toBe(head);
+
   const saved = (await store.load(graph.id)) as PhaseGraph;
   expect(saved.delivery).toMatchObject({ kind: 'merged', base: 'main' });
-  expect(saved.delivery?.sha).toBe(await goal.git('rev-parse', 'HEAD'));
   const again = await reviewGoalDelivery(projectRoot, saved);
   expect(again.blockers[0]).toContain('Already merged');
   await expect(prepareGoalGraphForResume(saved)).rejects.toThrow('was merged into "main"');

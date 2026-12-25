@@ -29,6 +29,7 @@ import {
   GoalRunLeaseBusyError,
   GoalRunPersistence,
   type GoalUsageReporter,
+  goalBranchRefusal,
   type PhaseGraph,
   PhaseGraphBuilder,
   PhaseOrchestrator,
@@ -94,6 +95,7 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
     events: deps.events,
     isGoalRunActive: () => starting || Boolean(active?.orchestrator.isRunning()),
     acquireGoalRunLease: (ownerId) => store.acquireRunLease(ownerId),
+    goalBranchRefusal: (branch) => goalBranchRefusal(store, branch),
     sddBoardsDir: deps.sddBoardsDir,
   });
 

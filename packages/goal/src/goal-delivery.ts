@@ -116,6 +116,22 @@ export async function reviewGoalDelivery(
   };
 }
 
+/**
+ * Why a branch must not be merged by the plain worktree tools: it holds a
+ * Goal, whose merge is checked, agreed to by a person and recorded.
+ */
+export async function goalBranchRefusal(
+  store: Pick<PhaseStore, 'listGoals'>,
+  branch: string,
+): Promise<string | undefined> {
+  // Windows and macOS open the same ref under another spelling.
+  const wanted = branch.trim().toLowerCase();
+  const goal = (await store.listGoals()).find((entry) => entry.branch?.toLowerCase() === wanted);
+  return goal
+    ? `This branch belongs to the Goal "${goal.title}". Merge it with /goal merge ${goal.id} in the terminal.`
+    : undefined;
+}
+
 export function describeDelivery(delivery: NonNullable<PhaseGraph['delivery']>): string {
   const commit = delivery.sha ? ` as ${delivery.sha.slice(0, 10)}` : '';
   return `Already merged into "${delivery.base}"${commit}.`;

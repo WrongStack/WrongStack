@@ -43,6 +43,8 @@ interface WorktreeManagementDeps {
   projectRoot: string;
   /** Board snapshot dir — powers the cross-process liveness guard on cleanup. */
   boardsDir: string;
+  /** Why the panel must not merge this branch: it holds a Goal. */
+  goalBranchRefusal?: ((branch: string) => Promise<string | undefined>) | undefined;
 }
 
 /**
@@ -459,6 +461,15 @@ export class WorktreeWebSocketHandler {
       this.broadcast({
         type: 'worktree.merge_result',
         payload: { ok: false, branch, reason: 'a run is live on this worktree — stop it first' },
+      });
+      return;
+    }
+    const refusal = await this.management.goalBranchRefusal?.(branch);
+    if (this.disposed) return;
+    if (refusal) {
+      this.broadcast({
+        type: 'worktree.merge_result',
+        payload: { ok: false, branch, reason: refusal },
       });
       return;
     }

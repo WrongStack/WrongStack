@@ -5,7 +5,10 @@
  *
  * @module goal/phase-orchestrator-final
  */
-import { toErrorMessage } from '@wrongstack/core/utils';
+import { realpath } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { buildChildEnv, toErrorMessage } from '@wrongstack/core/utils';
+import { runVcs } from '@wrongstack/core/vcs';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import type { GoalCheckoutVerification } from './checkout-verifier.js';
 import { repairAttempts } from './phase-orchestrator-gates.js';
@@ -56,81 +59,103 @@ function proves(first: GoalCheckoutVerification, now: GoalCheckoutVerification):
   return now.ok && !now.skipped && (first.tests !== 'failed' || now.tests === 'passed');
 }
 
-/** Verify the combined result, with up to `maxVerifyAttempts` repairs. */
+/**
+ * Verify the combined result, with up to `maxVerifyAttempts` repairs. Both use
+ * a checkout of their own: tests may write files, and in the Goal checkout
+ * those would block the merge of a repair and later of the whole Goal.
+ */
 export async function runFinalGate(
   int: IntegrationContext,
   maxVerifyAttempts: number,
   isStopped: () => boolean,
 ): Promise<GoalCheckoutVerification> {
-  const first = await verify(int, undefined);
-  const attempts = repairAttempts(maxVerifyAttempts);
-  if (first.ok || first.blocked || !int.ctx.repairGoal || attempts === 0 || isStopped())
-    return first;
-
-  let handle: WorktreeHandle | undefined;
-  if (int.worktrees) {
-    try {
-      handle = await int.worktrees.allocate(`final-repair:${int.graph.id}`, {
-        slugHint: 'final-repair',
-        ownerLabel: 'Final repair',
-      });
-    } catch (err) {
-      return withNote(first, `No repair was tried: ${toErrorMessage(err)}`);
-    }
-    if (handle.status !== 'active')
-      return withNote(first, `No repair was tried: ${handle.lastError ?? 'no checkout'}`);
-  }
+  const handle = await allocateCheckout(int);
   const env = handle ? { cwd: handle.dir, branch: handle.branch } : undefined;
-  let last = first;
-  let note = '';
-  let integrated = false;
+  /** Whether the checkout holds a repair that is worth keeping. */
+  let keep = false;
   try {
-    for (let attempt = 1; attempt <= attempts && !isStopped(); attempt++) {
-      let said: string;
-      try {
-        said =
-          (await int.ctx.repairGoal(last.output ?? 'the final check failed', attempt, env)) || '';
-      } catch (err) {
-        note = `Repair attempt ${attempt} ended early: ${toErrorMessage(err)}`;
-        break;
-      }
-      note = said ? `Repair attempt ${attempt} reported: ${truncate(said, 600)}` : '';
-      if (isStopped()) break;
-      if (handle && int.worktrees) {
-        const saved = await int.worktrees.commitAll(handle, `goal final repair ${attempt}`);
-        if (saved.error) {
-          note = `The repair could not be committed: ${saved.error.trim()}`;
+    const first = await verify(int, env);
+    if (handle) await dropLeftovers(handle);
+    const attempts = repairAttempts(maxVerifyAttempts);
+    if (first.ok || first.blocked || !int.ctx.repairGoal || attempts === 0 || isStopped())
+      return first;
+    let last = first;
+    let note = '';
+    try {
+      for (let attempt = 1; attempt <= attempts && !isStopped(); attempt++) {
+        const failure = last.output ?? 'the final check failed';
+        keep = true; // An agent that ends early leaves its edits behind.
+        const said = (await int.ctx.repairGoal(failure, attempt, env)) || '';
+        note = said ? `Repair attempt ${attempt} reported: ${truncate(said, 600)}` : '';
+        if (isStopped()) break;
+        if (handle && int.worktrees) {
+          const saved = await int.worktrees.commitAll(handle, `goal final repair ${attempt}`);
+          if (saved.error) {
+            note = `The repair could not be committed: ${saved.error.trim()}`;
+            break;
+          }
+          keep = saved.committed;
+          // Nothing changed, so the same check would fail the same way again.
+          if (!saved.committed) break;
+        }
+        const now = await verify(int, env);
+        if (handle) await dropLeftovers(handle);
+        if (isStopped()) break;
+        if (proves(first, now)) {
+          const refused = handle ? await integrate(int, handle) : undefined;
+          if (refused === undefined) {
+            keep = false;
+            return now;
+          }
+          note = `The repair passed but was not merged: ${refused}`;
           break;
         }
-        // Nothing changed, so the same check would fail the same way again.
-        if (!saved.committed) break;
+        last = now.ok
+          ? {
+              ...first,
+              output: `${first.output}\nAfter the repair the check gave no verdict: ${now.note ?? 'the tests no longer run'}`,
+            }
+          : now;
+        if (now.blocked) break;
       }
-      const now = await verify(int, env);
-      if (isStopped()) break;
-      if (proves(first, now)) {
-        const refused = handle ? await integrate(int, handle) : undefined;
-        if (refused === undefined) {
-          integrated = true;
-          return now;
-        }
-        note = `The repair passed but was not merged: ${refused}`;
-        break;
-      }
-      last = now.ok
-        ? {
-            ...first,
-            output: `${first.output}\nAfter the repair the check gave no verdict: ${now.note ?? 'the tests no longer run'}`,
-          }
-        : now;
-      if (now.blocked) break;
+    } catch (err) {
+      note = `The repair stopped: ${toErrorMessage(err)}`;
     }
-    const kept = handle && !isStopped() ? `The attempt is kept on branch ${handle.branch}.` : '';
+    const kept =
+      handle && keep && !isStopped() ? `The attempt is kept on branch ${handle.branch}.` : '';
     return withNote(last, [note, kept].filter(Boolean).join(' '));
-  } catch (err) {
-    return withNote(last, `The repair stopped: ${toErrorMessage(err)}`);
   } finally {
-    if (handle) await int.worktrees?.release(handle, { keep: !integrated }).catch(() => {});
+    if (handle) await int.worktrees?.release(handle, { keep }).catch(() => {});
   }
+}
+
+/** Without a checkout of its own the gate works in the combined tree itself. */
+async function allocateCheckout(int: IntegrationContext): Promise<WorktreeHandle | undefined> {
+  try {
+    const handle = await int.worktrees?.allocate(`final-check:${int.graph.id}`, {
+      slugHint: 'final-check',
+      ownerLabel: 'Final check',
+    });
+    return handle?.status === 'active' ? handle : undefined;
+  } catch (err) {
+    int.logger.warn(`No checkout for the final check: ${toErrorMessage(err)}`);
+    return undefined;
+  }
+}
+
+/**
+ * Put the gate's own checkout back to its commit; ignored files may stay. Git
+ * looks for a repository in the folders above when this one lost its `.git`,
+ * and a reset there would destroy the user's work: the ceiling stops that.
+ */
+async function dropLeftovers(handle: WorktreeHandle): Promise<void> {
+  const env = { ...buildChildEnv(), GIT_CEILING_DIRECTORIES: dirname(handle.dir) };
+  const git = (...args: string[]) => runVcs('git', args, handle.dir, { env });
+  const top = await git('rev-parse', '--show-toplevel');
+  if (top.code !== 0 || (await realpath(top.stdout.trim())) !== (await realpath(handle.dir)))
+    return;
+  await git('reset', '--hard', '--quiet');
+  await git('clean', '-ffdq');
 }
 
 function withNote(verdict: GoalCheckoutVerification, note: string): GoalCheckoutVerification {
@@ -144,9 +169,6 @@ async function integrate(
 ): Promise<string | undefined> {
   const { worktrees, graph } = int;
   if (!worktrees) return undefined;
-  // The check may have written files of its own, as it may in a phase.
-  const saved = await worktrees.commitAll(handle, 'goal final repair');
-  if (saved.error) return saved.error.trim();
   const subject = 'Goal integration ' + crypto.randomUUID();
   const result = await worktrees.merge(handle, { squash: true, message: subject });
   if (!result.ok) return result.stderr?.trim() || 'merge failed';

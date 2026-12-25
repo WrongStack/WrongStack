@@ -16,6 +16,9 @@ Each row includes title/id, run status, completed/total tasks and phases,
 session/owner, reachability, verification, branch when available and blockers.
 No-task progress is `—`; task progress is distinct from final verification.
 
+A finished run that waits on its branch names the command to merge it, and a
+merged one its commit. See [`/goal merge`](goal.md).
+
 Use `/goal status <id>` for related inspection and the owning terminal for
 mutations. WebUI **My Goals** projects the same catalog; observing another
 terminal's live run does not transfer control or ownership.
