@@ -227,7 +227,39 @@ export interface BuildChildEnvOptions {
   sessionId?: string | undefined;
   /** Additional env vars to merge (takes priority over filtered parent env). */
   extra?: NodeJS.ProcessEnv | undefined;
+  /**
+   * Drop the variables that select a repository, so git uses the one at the
+   * child's working directory. Set it when that directory names the repository.
+   */
+  checkout?: boolean | undefined;
+  /** The child's working directory; one of our worktrees implies `checkout`. */
+  cwd?: string | undefined;
 }
+
+/**
+ * What `git rev-parse --local-env-vars` lists, plus GIT_NAMESPACE. A git hook
+ * and `git rebase --exec` set some of these, and git obeys them before the
+ * working directory. GIT_CONFIG_COUNT and GIT_CONFIG_PARAMETERS stay: they
+ * carry settings of the user (such as proxies) and select no repository.
+ */
+const GIT_REPOSITORY_KEYS: ReadonlySet<string> = new Set([
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_COMMON_DIR',
+  'GIT_CONFIG',
+  'GIT_DIR',
+  'GIT_GRAFT_FILE',
+  'GIT_IMPLICIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_NAMESPACE',
+  'GIT_NO_REPLACE_OBJECTS',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_PREFIX',
+  'GIT_REPLACE_REF_BASE',
+  'GIT_SHALLOW_FILE',
+  'GIT_WORK_TREE',
+]);
+
+const MANAGED_WORKTREE_RE = /[\\/]\.wrongstack[\\/]worktrees[\\/]/;
 
 /**
  * Commit identity applied to every git-touching child process via the
@@ -357,6 +389,12 @@ export function buildChildEnv(optsOrSessionId?: BuildChildEnvOptions | string): 
       upper === 'PAGER'
     ) {
       out[k] = v;
+    }
+  }
+
+  if (opts.checkout || MANAGED_WORKTREE_RE.test(opts.cwd ?? '')) {
+    for (const key of Object.keys(out)) {
+      if (GIT_REPOSITORY_KEYS.has(key.toUpperCase())) delete out[key];
     }
   }
 

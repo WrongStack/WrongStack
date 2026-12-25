@@ -460,7 +460,7 @@ function runCommand(
       // stdio pipes open. registry.kill() tree-kills via taskkill instead.
       child = spawn(spawnCmd, spawnArgs, {
         cwd,
-        env: jobEnvironment(buildChildEnv(sessionId)),
+        env: jobEnvironment(buildChildEnv({ sessionId, cwd })),
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
         ...(isWin ? {} : { signal }),

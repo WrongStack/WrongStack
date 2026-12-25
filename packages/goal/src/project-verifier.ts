@@ -124,7 +124,7 @@ async function runStep(
         cwd,
         windowsHide: true,
         windowsVerbatimArguments: invocation.windowsVerbatimArguments,
-        env: buildChildEnv(),
+        env: buildChildEnv({ cwd }),
         maxBuffer: 8 * 1024 * 1024,
       },
       (err, stdout, stderr) => {
@@ -211,7 +211,7 @@ async function runBinary(
         cwd,
         windowsHide: true,
         windowsVerbatimArguments: invocation.windowsVerbatimArguments,
-        env: buildChildEnv(),
+        env: buildChildEnv({ cwd }),
         maxBuffer: 8 * 1024 * 1024,
       },
       (err, stdout, stderr) => {

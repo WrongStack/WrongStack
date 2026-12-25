@@ -189,7 +189,7 @@ export async function runProjectTests(options: ProjectTestOptions): Promise<Proj
   };
   const invocation = await commandInvocation(tests.command, tests.args);
   if (!invocation) return missing;
-  const env = buildChildEnv();
+  const env = buildChildEnv({ cwd: root });
   const result = await runCaptured(invocation.command, invocation.args, {
     cwd: root,
     windowsVerbatimArguments: invocation.windowsVerbatimArguments,

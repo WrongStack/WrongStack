@@ -1257,14 +1257,14 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16636
+      "sourceLines": 16674
     },
     {
       "directory": "vcs",
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused VCS implementation",
       "sourceFiles": 3,
-      "sourceLines": 411
+      "sourceLines": 416
     },
     {
       "directory": "wiring",

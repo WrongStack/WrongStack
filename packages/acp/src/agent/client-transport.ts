@@ -225,7 +225,7 @@ export class ClientTransport implements ACPClientTransport {
         const childArgs = this.opts.args ?? [];
         const invocation = spawnInvocation(this.opts.command, childArgs, process.platform);
         this.child = spawn(invocation.command, invocation.args, {
-          env: { ...buildChildEnv(), ...this.opts.env },
+          env: { ...buildChildEnv({ cwd: this.opts.cwd }), ...this.opts.env },
           cwd: spawnCwd,
           stdio: ['pipe', 'pipe', 'pipe'],
           windowsHide: true,

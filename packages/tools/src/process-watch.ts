@@ -463,7 +463,7 @@ async function startWatch(input: ProcessWatchInput, ctx: unknown): Promise<Proce
   try {
     child = spawn(plan.bin, buildShellSpawnArgs(plan), {
       cwd,
-      env: applyShellPlanEnv(buildChildEnv(c.session?.id), plan),
+      env: applyShellPlanEnv(buildChildEnv({ sessionId: c.session?.id, cwd }), plan),
       stdio: ['ignore', 'pipe', 'pipe'],
       // Own process group on POSIX so a stop kills the whole tree.
       detached: !isWin,

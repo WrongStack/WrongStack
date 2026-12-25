@@ -3,6 +3,7 @@
  * Covers secret-name filter, value-side credential detection,
  * NODE_OPTIONS sanitization, and passthrough mode.
  */
+import { execFileSync } from 'node:child_process';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildChildEnv,
@@ -12,6 +13,13 @@ import {
 } from '../../src/utils/child-env.js';
 
 const ORIGINAL_ENV = { ...process.env };
+/** Read before any test replaces the environment. */
+const GIT_LISTED = execFileSync('git', ['rev-parse', '--local-env-vars'], {
+  encoding: 'utf8',
+  windowsHide: true,
+})
+  .split(/\r?\n/)
+  .filter((name) => name && !/^GIT_CONFIG_(COUNT|PARAMETERS)$/.test(name));
 
 beforeEach(() => {
   vi.unstubAllEnvs();
@@ -388,4 +396,31 @@ it('keeps the restricted Agora opener and launcher search order for tools and MC
   };
   Object.assign(process.env, opener);
   expect(buildChildEnv()).toMatchObject(opener);
+});
+
+describe('repository variables inherited from a git hook', () => {
+  it('drops everything that git lists, and keeps the settings of the user', () => {
+    const names = [...GIT_LISTED, 'GIT_NAMESPACE'];
+    for (const name of names) vi.stubEnv(name, 'x');
+    vi.stubEnv('GIT_CONFIG_COUNT', '0');
+    vi.stubEnv('GIT_SSL_NO_VERIFY', '0');
+    const env = buildChildEnv({ checkout: true });
+    expect(names.filter((name) => name in env)).toEqual([]);
+    expect(env['GIT_CONFIG_COUNT']).toBe('0');
+    expect(env['GIT_SSL_NO_VERIFY']).toBe('0');
+  });
+
+  it('treats our worktrees as checkouts and leaves other folders alone', () => {
+    vi.stubEnv('GIT_DIR', '/user/.git');
+    for (const cwd of ['/p/.wrongstack/worktrees/a', 'C:\\p\\.wrongstack\\worktrees\\a\\src'])
+      expect(buildChildEnv({ cwd })['GIT_DIR']).toBeUndefined();
+    for (const cwd of ['/p', '/p/.wrongstack/worktrees-old/a', undefined])
+      expect(buildChildEnv({ cwd })['GIT_DIR']).toBe('/user/.git');
+  });
+
+  it('lets a caller choose the index itself', () => {
+    vi.stubEnv('GIT_INDEX_FILE', '/user/index');
+    const env = buildChildEnv({ checkout: true, extra: { GIT_INDEX_FILE: '/own/index' } });
+    expect(env['GIT_INDEX_FILE']).toBe('/own/index');
+  });
 });

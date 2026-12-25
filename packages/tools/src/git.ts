@@ -527,7 +527,7 @@ async function runGit(
   }
   let isolation: Record<string, string> = {};
   if (opts.isolate) {
-    const env = await gitIsolationEnv(cwd, { baseEnv: buildChildEnv() });
+    const env = await gitIsolationEnv(cwd, { baseEnv: buildChildEnv({ cwd }) });
     if (!env)
       throw new Error('git: isolation unavailable, the repository config could not be read');
     isolation = env;
@@ -555,7 +555,7 @@ async function runGit(
     const child = spawn('git', args, {
       cwd,
       signal,
-      env: { ...buildChildEnv(), ...isolation },
+      env: { ...buildChildEnv({ cwd }), ...isolation },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });

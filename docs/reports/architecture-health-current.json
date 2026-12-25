@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T16:59:24.008Z",
+  "generatedAt": "2026-12-25T17:14:19.915Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7073,
-    "testFiles": 7203,
-    "sourceLines": 1461540,
+    "testFiles": 7206,
+    "sourceLines": 1461584,
     "workspaceEdges": 274,
     "moduleEdges": 21015,
     "nonCommandSlashImports": 0,
@@ -492,7 +492,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 30,
-      "testFiles": 53,
+      "testFiles": 54,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 53
+          "testFiles": 54
         }
       ]
     },
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 431,
+      "testFiles": 432,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 431
+          "testFiles": 432
         }
       ]
     },
@@ -1327,7 +1327,7 @@
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
       "sourceFiles": 14,
-      "testFiles": 24,
+      "testFiles": 25,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1341,7 +1341,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 24
+          "testFiles": 25
         }
       ]
     },
@@ -19258,6 +19258,12 @@
         ]
       },
       {
+        "file": "packages/goal/tests/goal-inherited-git-env.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/goal/tests/goal-lease-admission.test.ts",
         "projects": [
           "root-node"
@@ -33442,6 +33448,12 @@
         ]
       },
       {
+        "file": "packages/tools/tests/worktree-git-env.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tools/tests/write.test.ts",
         "projects": [
           "root-node"
@@ -44423,6 +44435,12 @@
       },
       {
         "file": "packages/worktree/tests/worktree-hold.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/worktree/tests/worktree-inherited-git-env.test.ts",
         "projects": [
           "root-node"
         ]

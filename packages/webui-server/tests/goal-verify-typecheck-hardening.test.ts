@@ -20,7 +20,7 @@ describe('Goal project verifier — shared host hardening', () => {
   it('uses the hardened cross-platform subprocess contract', () => {
     expect(VERIFIER_SOURCE).toContain('buildWin32CmdShimInvocation');
     expect(VERIFIER_SOURCE).toContain('windowsHide: true');
-    expect(VERIFIER_SOURCE).toContain('buildChildEnv()');
+    expect(VERIFIER_SOURCE).toContain('env: buildChildEnv({ cwd })');
     expect(VERIFIER_SOURCE).toContain('maxBuffer: 8 * 1024 * 1024');
     // The step timeout kills the whole tree: execFile's own `timeout` only
     // reached cmd.exe, leaving the hung script running behind the shim.

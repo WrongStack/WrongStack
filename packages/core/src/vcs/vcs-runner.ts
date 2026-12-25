@@ -30,6 +30,8 @@ export interface VcsRunOptions {
   timeoutMs?: number | undefined;
   /** Extra environment on top of the scrubbed child environment. */
   env?: Record<string, string> | undefined;
+  /** `cwd` names the repository: ignore an inherited GIT_DIR and its relatives. */
+  checkout?: boolean | undefined;
 }
 
 const DEFAULT_MAX_OUTPUT = 16 * 1024 * 1024;
@@ -51,7 +53,7 @@ export function runVcs(
     let stderrTruncated = false;
     const child = spawn(binary, [...args], {
       cwd,
-      env: { ...buildChildEnv(), ...opts.env },
+      env: { ...buildChildEnv({ checkout: opts.checkout, cwd }), ...opts.env },
       stdio: ['ignore', 'pipe', 'pipe'],
       signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
       windowsHide: true,

@@ -81,14 +81,17 @@ export const GIT_ISOLATION_ARGS: readonly string[] = Object.freeze(['-c', 'core.
  * The git isolation environment for `cwd`, over core's scrubbed child
  * environment: fsmonitor off and the repository's own filter commands
  * blanked (see `gitIsolationEnv` in @wrongstack/primitives). Undefined when
- * the config could not be listed: the caller must not run git then.
+ * the config could not be listed: the caller must not run git then. Pass the
+ * same `checkout` as to `runVcs`, or the listing reads another repository.
  */
 export function gitFilterIsolationEnv(
   binary: string,
   cwd: string,
   timeoutMs?: number,
+  opts: { checkout?: boolean | undefined } = {},
 ): Promise<Record<string, string> | undefined> {
-  return gitIsolationEnv(cwd, { binary, timeoutMs, baseEnv: buildChildEnv() });
+  const baseEnv = buildChildEnv({ checkout: opts.checkout, cwd });
+  return gitIsolationEnv(cwd, { binary, timeoutMs, baseEnv });
 }
 
 /** Nearest repository first; at the same level git, then jj, then hg. */

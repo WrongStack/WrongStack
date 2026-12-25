@@ -366,7 +366,7 @@ async function runGit(
   }
   // The repository's config names programs `diff` runs (fsmonitor,
   // `.gitattributes` filters); when they cannot be switched off, git does not run.
-  const isolation = await gitIsolationEnv(cwd, { baseEnv: buildChildEnv() });
+  const isolation = await gitIsolationEnv(cwd, { baseEnv: buildChildEnv({ cwd }) });
   if (!isolation) {
     return {
       stdout: '',
@@ -386,7 +386,7 @@ async function runGit(
     const child = spawn('git', args, {
       cwd,
       signal,
-      env: { ...buildChildEnv(), ...isolation },
+      env: { ...buildChildEnv({ cwd }), ...isolation },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });

@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 586,
-      "typeOnly": 417,
+      "files": 587,
+      "typeOnly": 418,
       "runtimeOrMixed": 200
     },
     "@wrongstack/core/boot": {
@@ -2712,6 +2712,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/tools/tests/tool-working-directory.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tools/tests/worktree-git-env.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

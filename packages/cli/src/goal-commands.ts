@@ -35,7 +35,7 @@ export function gitText(args: string[], cwd: string): Promise<{ code: number; ou
     try {
       child = spawn('git', args, {
         cwd,
-        env: buildChildEnv(),
+        env: buildChildEnv({ checkout: true }),
         stdio: ['ignore', 'pipe', 'pipe'],
         signal: AbortSignal.timeout(10_000),
         windowsHide: true,

@@ -183,7 +183,7 @@ export class TerminalServer {
     const shim = batch ? buildWin32CmdShimInvocation(batch, params.args ?? []) : undefined;
     const proc = spawn(shim?.command ?? params.command, shim?.args ?? params.args ?? [], {
       cwd,
-      env: this.buildEnv(params.env),
+      env: this.buildEnv(cwd, params.env),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       ...(shim ? { windowsVerbatimArguments: shim.windowsVerbatimArguments } : {}),
@@ -437,13 +437,13 @@ export class TerminalServer {
     }
   }
 
-  private buildEnv(agentEnv?: { name: string; value: string }[]): NodeJS.ProcessEnv {
+  private buildEnv(cwd: string, agentEnv?: { name: string; value: string }[]): NodeJS.ProcessEnv {
     // Use the sanitized child env from @wrongstack/core instead of raw
     // process.env. This strips API keys, tokens, and other credentials from
     // the host environment so a compromised ACP agent cannot exfiltrate them
     // via `terminal/create`. buildChildEnv preserves system/tooling variables
     // (PATH, HOME, LANG, ...) and handles the Windows Path/PATH aliasing.
-    const env: NodeJS.ProcessEnv = buildChildEnv();
+    const env: NodeJS.ProcessEnv = buildChildEnv({ cwd });
     if (agentEnv) {
       for (const { name, value } of agentEnv) {
         // Deny agent overrides of environment variables that could re-introduce

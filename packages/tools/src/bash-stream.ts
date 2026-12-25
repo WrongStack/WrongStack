@@ -114,7 +114,8 @@ export async function* executeBashStream(
   const shell = plan.bin;
   const args = buildShellSpawnArgs(plan);
 
-  const env = buildChildEnv(ctx.session?.id);
+  const spawnCwd = ctx.workingDir ?? ctx.projectRoot;
+  const env = buildChildEnv({ sessionId: ctx.session?.id, cwd: spawnCwd });
   if (hermetic) {
     const filtered = hermeticEnv(env);
     for (const k of Object.keys(env)) delete env[k];
@@ -127,7 +128,6 @@ export async function* executeBashStream(
   // against projectRoot is enforced by Context.setWorkingDir), falling back
   // to the project root. Historically this was hard-wired to projectRoot,
   // which made `set_working_dir` silently ineffective for shell tools.
-  const spawnCwd = ctx.workingDir ?? ctx.projectRoot;
 
   // On POSIX we put the shell in its own process group so that timeout /
   // abort can kill the entire group with `process.kill(-pid)`. Otherwise

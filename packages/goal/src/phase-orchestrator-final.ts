@@ -7,7 +7,7 @@
  */
 import { realpath } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { buildChildEnv, toErrorMessage } from '@wrongstack/core/utils';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import { runVcs } from '@wrongstack/core/vcs';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import type { GoalCheckoutVerification } from './checkout-verifier.js';
@@ -149,8 +149,8 @@ async function allocateCheckout(int: IntegrationContext): Promise<WorktreeHandle
  * and a reset there would destroy the user's work: the ceiling stops that.
  */
 async function dropLeftovers(handle: WorktreeHandle): Promise<void> {
-  const env = { ...buildChildEnv(), GIT_CEILING_DIRECTORIES: dirname(handle.dir) };
-  const git = (...args: string[]) => runVcs('git', args, handle.dir, { env });
+  const env = { GIT_CEILING_DIRECTORIES: dirname(handle.dir) };
+  const git = (...args: string[]) => runVcs('git', args, handle.dir, { env, checkout: true });
   const top = await git('rev-parse', '--show-toplevel');
   if (top.code !== 0 || (await realpath(top.stdout.trim())) !== (await realpath(handle.dir)))
     return;

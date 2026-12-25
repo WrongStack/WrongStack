@@ -686,7 +686,7 @@ function runPatchProcess(
     // "patching file" prefix) doesn't silently miss-count on systems with
     // localized GNU patch output (fr/de/es etc.). Use buildChildEnv to
     // strip API keys and other secrets from the parent environment.
-    const env = { ...buildChildEnv(), LANG: 'C', LC_ALL: 'C' };
+    const env = { ...buildChildEnv({ cwd }), LANG: 'C', LC_ALL: 'C' };
     const child = spawn(command, args, {
       cwd,
       signal,

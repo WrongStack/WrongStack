@@ -37,9 +37,9 @@ export type GoalMergeResult =
     };
 
 async function git(cwd: string, args: string[]): Promise<string> {
-  const env = await gitFilterIsolationEnv('git', cwd);
+  const env = await gitFilterIsolationEnv('git', cwd, undefined, { checkout: true });
   if (!env) throw new Error('The repository config could not be read.');
-  const result = await runVcs('git', args, cwd, { env });
+  const result = await runVcs('git', args, cwd, { env, checkout: true });
   if (result.code !== 0)
     throw new Error(result.stderr.trim() || `git ${args[0]} exited ${result.code}`);
   return result.stdout.trim();

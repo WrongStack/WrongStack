@@ -338,7 +338,7 @@ export async function runShellHookDetailed(
       }
       child = spawn(cmd, args, {
         cwd: input.cwd,
-        env: buildChildEnv(),
+        env: buildChildEnv({ cwd: input.cwd }),
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
         detached: process.platform !== 'win32',

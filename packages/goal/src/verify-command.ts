@@ -155,7 +155,7 @@ export function runCaptured(
     try {
       child = spawn(command, [...args], {
         cwd: opts.cwd,
-        env: opts.env ?? buildChildEnv(),
+        env: opts.env ?? buildChildEnv({ cwd: opts.cwd }),
         stdio: ['ignore', 'pipe', 'pipe'],
         shell,
         windowsHide: true,

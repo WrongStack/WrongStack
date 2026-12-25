@@ -14,7 +14,7 @@ export function gitStdout(cwd: string, args: readonly string[]): Promise<string 
         cwd,
         // H-8 convention (spawn-convention test): read-only git query —
         // PATH and git config are enough; strip credentials.
-        env: buildChildEnv(),
+        env: buildChildEnv({ checkout: true }),
         encoding: 'utf8',
         windowsHide: true,
         timeout: GIT_TIMEOUT_MS,

@@ -92,7 +92,7 @@ export async function* spawnStream(
   // tree-kills via taskkill /T instead — same rationale as bash.ts/exec.ts.
   const child = spawn(cmd, args, {
     cwd: opts.cwd,
-    env: buildChildEnv(),
+    env: buildChildEnv({ cwd: opts.cwd }),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
     ...(isWin || !signal ? {} : { signal }),

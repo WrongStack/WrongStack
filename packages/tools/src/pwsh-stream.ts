@@ -127,7 +127,7 @@ export async function* executePwshStream(
     );
   }
 
-  const env = buildChildEnv(ctx.session?.id);
+  const env = buildChildEnv({ sessionId: ctx.session?.id, cwd: targetCwd });
   jobEnvironment(env);
   const startedAt = Date.now();
   const detached = !isWin;

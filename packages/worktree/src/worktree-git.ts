@@ -88,7 +88,7 @@ export async function defaultRun(
 ): Promise<RunResult> {
   let env: Record<string, string> | undefined;
   if (READ_SUBCOMMANDS.has(args[0] ?? '')) {
-    env = await gitFilterIsolationEnv(gitBin, cwd);
+    env = await gitFilterIsolationEnv(gitBin, cwd, undefined, { checkout: true });
     if (!env) {
       return {
         code: 1,
@@ -101,6 +101,7 @@ export async function defaultRun(
   // can emit MBs that nothing reads in full (parseConflictPaths only
   // scans for CONFLICT lines). 1 MB matches grep.ts's buffer cap.
   const { code, stdout, stderr } = await runVcs(gitBin, args, cwd, {
+    checkout: true,
     maxOutputBytes: 1_000_000,
     env: indexFile ? { ...env, GIT_INDEX_FILE: indexFile } : env,
   });
