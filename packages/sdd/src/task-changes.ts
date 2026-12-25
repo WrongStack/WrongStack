@@ -68,11 +68,12 @@ interface RawChanges {
 
 /** Runs read-only git with the repository's own helper programs switched off. */
 async function openGit(cwd: string) {
-  const env = await gitFilterIsolationEnv('git', cwd, GIT_TIMEOUT_MS);
+  const env = await gitFilterIsolationEnv('git', cwd, GIT_TIMEOUT_MS, { checkout: true });
   if (!env) return undefined;
   return (...args: string[]) =>
     runVcs('git', [...GIT_ISOLATION_ARGS, '-c', 'core.quotepath=false', ...args], cwd, {
       env,
+      checkout: true,
       maxOutputBytes: MAX_DIFF_BYTES,
       timeoutMs: GIT_TIMEOUT_MS,
     });

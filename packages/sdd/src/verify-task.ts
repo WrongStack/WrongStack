@@ -18,7 +18,7 @@ import { randomUUID } from 'node:crypto';
 import { accessSync } from 'node:fs';
 import * as path from 'node:path';
 import type { TaskNode, TaskResult } from '@wrongstack/contracts/types';
-import { buildWin32CmdShimInvocation } from '@wrongstack/core/utils';
+import { buildChildEnv, buildWin32CmdShimInvocation } from '@wrongstack/core/utils';
 import { treeKill, WIN32_TREE_KILL_BUDGET_MS } from '@wrongstack/core/utils/tree-kill';
 import type { SddCommandRunner } from './agent-command-runner.js';
 import { tokenizeCommand } from './command-tokens.js';
@@ -332,6 +332,7 @@ export function makeCommandVerifier(options: CommandVerifierOptions = {}): SddVe
     return await new Promise((resolve) => {
       const child = spawn(shim?.command ?? executable!, shim?.args ?? args, {
         cwd: info.cwd,
+        env: buildChildEnv({ cwd: info.cwd }),
         shell: false,
         windowsHide: true,
         stdio: 'ignore',

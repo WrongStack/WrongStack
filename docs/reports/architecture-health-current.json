@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T17:22:39.706Z",
+  "generatedAt": "2026-12-25T17:25:16.956Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7073,
-    "testFiles": 7206,
-    "sourceLines": 1461645,
+    "testFiles": 7207,
+    "sourceLines": 1461647,
     "workspaceEdges": 274,
     "moduleEdges": 21015,
     "nonCommandSlashImports": 0,
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 51,
-      "testFiles": 77,
+      "testFiles": 78,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 77
+          "testFiles": 78
         }
       ]
     },
@@ -29729,6 +29729,12 @@
       },
       {
         "file": "packages/sdd/tests/verifier-cleanup-order.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/verify-command-env.test.ts",
         "projects": [
           "root-node"
         ]
