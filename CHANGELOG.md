@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Loom: `issue-to-pr` starts only when the working tree has no uncommitted changes, and names the files otherwise. It committed all of them, also unfinished work and files such as `.env.local`, and they could reach the pull request.
 - Telegram: the "Session ended" notification arrives when you close WrongStack. The connection was closed before it was sent.
 - Telegram: a photo, file or voice message no longer disappears without a word. The agent gets its caption and a note that it cannot open the attachment.
 - Telegram: when a message is cut because it is too long, the agent is told and can send the rest. Editing an unread message replaces it. An approval you give in Telegram is no longer reported back as a long tool.

@@ -658,7 +658,8 @@ packages/cli/src/subcommands/handlers/loom.ts, slash-commands/loom.ts
 `pr-description`, `kanban-worker`, `daily-digest` and `flaky-test-hunt`, and
 three building blocks other pipelines map over (`review-one`, `kanban-card`,
 `repeat-check`). They live in `packages/loom/src/library/bundled/*.ts`,
-aggregated by `bundled.ts`. `issue-to-pr` makes a `loom/<run-id>` branch,
+aggregated by `bundled.ts`. `issue-to-pr` stops before any model runs when
+`git status --porcelain` lists anything, since `git add -A` would commit it. It makes a `loom/<run-id>` branch,
 stages and commits with fixed `check` commands (the planner's title is the
 message only when it matches a shell-safe pattern), shows `git log -1 --stat`
 in the approval, then pushes and opens the pull request, so no issue text

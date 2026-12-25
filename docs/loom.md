@@ -338,7 +338,7 @@ one, with every input it takes.
 | `review-gate` | Several reviewers, each with a focus (correctness, security, tests by default), then one pass or block verdict; the run fails on block | `base` |
 | `security-review` | Reports exploitable problems with severity; a high or critical one waits for a person to accept the risk or block | `scope` |
 | `pr-description` | Writes a pull request title and description from the commits and diff | `base` |
-| `issue-to-pr` | Plans from an issue and builds it, commits it on a new `loom/<run-id>` branch with fixed git commands, and after you approve what was committed, pushes it and opens a pull request with `gh` | `issue`, `checks` |
+| `issue-to-pr` | Needs a working tree without uncommitted changes, because it commits everything in it. Plans from an issue and builds it, commits it on a new `loom/<run-id>` branch with fixed git commands, and after you approve what was committed, pushes it and opens a pull request with `gh` | `issue`, `checks` |
 | `release-notes` | Drafts release notes from a commit range and, after your approval, adds them to the changelog | `version`, `range` |
 | `docs-refresh` | Updates the documentation for what changed since a base, runs a docs check, and asks whether to keep the result | `base`, `check` |
 | `triage-inbox` | Reads a public GitHub repository's newest open issues, classifies them and adds a Kanban card per issue | `repo`, `board` |

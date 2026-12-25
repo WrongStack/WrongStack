@@ -8,8 +8,9 @@ const ISSUE_TO_PR = `loom: 1
 id: issue-to-pr
 title: Issue to pull request
 description: >-
-  A planner turns an issue into a task and implement-review builds it. Fixed
-  git commands put the change on a new branch named after the run and commit
+  Needs a working tree without uncommitted changes, so that only the run's own
+  work is committed. A planner turns an issue into a task and implement-review
+  builds it. Fixed git commands put the change on a new branch named after the run and commit
   it; after you approve what was committed, the branch is pushed and a pull
   request opened with gh. The issue text reaches agents only, never a shell
   command.
@@ -27,6 +28,21 @@ inputs:
   maxFix: { type: integer, default: 3 }
 
 nodes:
+  # "git add -A" below commits everything in the tree. Work that was there
+  # before the run must not end up in the pull request.
+  before:
+    type: check
+    title: Uncommitted changes
+    run: "git status --porcelain"
+
+  notClean:
+    type: notify
+    title: Commit your changes first
+    text: |-
+      Nothing was started: the working tree has uncommitted changes, and they would end up in the pull request. Commit, stash or ignore these files, then start again:
+
+      {{ head(before.output.log, 40) }}
+
   plan:
     type: agent
     title: Plan from the issue
@@ -82,7 +98,7 @@ nodes:
     message: |-
       Push loom/{{ run.id }} and open a pull request for: {{ plan.output.title }}
 
-      {{ tail(shown.output.log, 40) }}
+      {{ head(shown.output.log, 200) }}
     options: [push, keep-local]
 
   push:
@@ -101,6 +117,10 @@ nodes:
     text: "The change is committed on loom/{{ run.id }} and was not pushed."
 
 edges:
+  - { from: before, to: end.failure, when: "!before.ok" }
+  - { from: before, to: notClean, when: "len(trim(before.output.log)) > 0" }
+  - { from: before, to: plan, when: else }
+  - notClean -> end.failure
   - plan -> build -> branch
   - { from: branch, to: stage, when: "branch.ok" }
   - { from: branch, to: end.failure, when: else }

@@ -1,3 +1,6 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AgentRequest, HttpRequest, KanbanPort } from '../src/ports.js';
 import { cleanupHarnesses, counter, harness, signal } from './bundled-harness.js';
@@ -166,6 +169,7 @@ describe('issue-to-pr', () => {
     expect(first.status).toBe('waiting');
     const branch = `loom/${first.runId}`;
     expect(h.commands()).toEqual([
+      'git status --porcelain',
       'bun run test',
       `git switch -c ${branch}`,
       'git add -A',
@@ -186,6 +190,67 @@ describe('issue-to-pr', () => {
     expect(h.prompts('implement')[0]).toContain('Handle empty rows in src/export.ts');
     expect(out.state.output).toEqual({ title: 'Fix export of empty rows', branch });
     h.expectRendered();
+  });
+
+  it('starts nothing while the working tree has uncommitted changes', async () => {
+    const h = harness(planWith('Fix export of empty rows'), (r) =>
+      exit(0, r.command === 'git status --porcelain' ? ' M notes.txt\n?? .env.local' : ''),
+    );
+    const out = await start(h);
+    expect(out.status).toBe('failure');
+    expect(h.commands()).toEqual(['git status --porcelain']);
+    expect(h.agent.requests).toEqual([]);
+    expect(h.notes[0]).toContain('M notes.txt');
+    expect(h.notes[0]).toContain('?? .env.local');
+  });
+
+  it('commits only the work of the run in a real repository', async () => {
+    let repo = '';
+    const git = (...args: string[]) =>
+      execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: 'pipe' }).trim();
+    const h = harness(
+      (r) => {
+        if (r.node === 'implement') writeFileSync(path.join(repo, 'export.ts'), 'fixed\n');
+        return planWith('Fix export of empty rows')(r);
+      },
+      (r) => {
+        if (!r.command.startsWith('git ')) return exit(0, '');
+        const ran = spawnSync(r.command, { cwd: repo, encoding: 'utf8', shell: true });
+        return exit(ran.status ?? 1, `${ran.stdout}${ran.stderr}`);
+      },
+    );
+    repo = path.join(h.box.root, 'repo');
+    mkdirSync(repo);
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.name', 'test');
+    git('config', 'user.email', 'test@example.invalid');
+    git('config', 'core.autocrlf', 'false');
+    git('config', 'commit.gpgsign', 'false');
+    writeFileSync(path.join(repo, 'notes.txt'), 'notes\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'base');
+    writeFileSync(path.join(repo, 'notes.txt'), 'half-finished\n');
+
+    expect((await start(h)).status).toBe('failure');
+    expect(git('branch', '--show-current')).toBe('main');
+    expect(git('status', '--porcelain')).toBe('M notes.txt');
+    expect(readFileSync(path.join(repo, 'notes.txt'), 'utf8')).toBe('half-finished\n');
+
+    git('checkout', '-q', '--', 'notes.txt');
+    const second = await start(h);
+    expect(second.status).toBe('waiting');
+    expect(git('branch', '--show-current')).toBe(`loom/${second.runId}`);
+    expect(git('show', '--name-only', '--format=%s').split('\n').filter(Boolean)).toEqual([
+      'Fix export of empty rows',
+      'export.ts',
+    ]);
+  }, 60_000);
+
+  it('stops before any model runs when this is not a git repository', async () => {
+    const h = harness(planWith('Fix export of empty rows'), gitShell('git status'));
+    const out = await start(h);
+    expect(out.status).toBe('failure');
+    expect(h.agent.requests).toEqual([]);
   });
 
   it('never puts a title with shell characters into the commit command', async () => {
