@@ -44,7 +44,10 @@ vi.mock('@wrongstack/goal', async (importOriginal) => {
   }
   return { ...actual, PhaseGraphBuilder, PhaseOrchestrator, PhaseStore };
 });
-vi.mock('@wrongstack/worktree', () => ({ WorktreeManager: vi.fn() }));
+vi.mock('@wrongstack/worktree', () => ({
+  WorktreeManager: vi.fn(),
+  probeIsolation: vi.fn(async () => ({ state: 'no_repository' })),
+}));
 vi.mock('../src/server/git-process.js', () => ({
   gitStdout: vi.fn(async () => null),
   isGitWorkTree: vi.fn(async () => false),

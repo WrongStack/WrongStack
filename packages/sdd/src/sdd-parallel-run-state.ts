@@ -346,8 +346,8 @@ export abstract class SddParallelRunState {
   }
 
   /** Allocate a fresh git worktree per task in the batch (no-op without a manager). */
-  protected async allocateWorktrees(tasks: TaskNode[]): Promise<void> {
-    await allocateTaskWorktrees(this.opts, this.worktreeState, tasks);
+  protected async allocateWorktrees(tasks: TaskNode[]): Promise<ReadonlyMap<string, string>> {
+    return allocateTaskWorktrees(this.opts, this.worktreeState, tasks);
   }
 
   /**

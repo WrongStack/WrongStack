@@ -106,6 +106,26 @@ describe('createGoalHost', () => {
     expect((await store.load(saved.id))?.title).toBe('Newer');
   });
 
+  it('starts nothing in a repository that cannot give out worktrees', async () => {
+    await fs.mkdir(path.join(projectRoot, '.git'));
+    const host = createGoalHost({
+      multiAgentHost: fakeHost({ plan: ONE_PHASE_PLAN }),
+      getConfig: () => ({}) as never,
+      events: new EventBus(),
+      storeDir,
+      projectRoot,
+    });
+    const refused = { ok: false, error: expect.stringContaining('Your files are unchanged') };
+    expect(await host.onGoalStart({ goal: 'build the thing' })).toMatchObject(refused);
+    const store = new PhaseStore({ baseDir: storeDir });
+    expect(await store.list()).toEqual([]);
+    const saved = await new PhaseGraphBuilder({ title: 'Saved', phases: [] }).build();
+    await store.save(saved);
+    expect(await host.onGoalResumeFromGraph(saved)).toMatchObject(refused);
+    expect(await store.goalRunOwner(saved)).toBeNull();
+    expect(host.getGoalRunner()).toBeNull();
+  });
+
   it('plans, builds, runs to completion and persists the graph', async () => {
     const events = new EventBus();
     const host = makeHost(fakeHost({ plan: ONE_PHASE_PLAN }), events);

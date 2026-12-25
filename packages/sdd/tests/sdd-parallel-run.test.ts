@@ -1528,17 +1528,34 @@ describe('SddParallelRun — coverage edge paths', () => {
     };
     const internals = run as never as {
       taskWorktrees: Map<string, unknown>;
-      allocateWorktrees: (tasks: TaskNode[]) => Promise<void>;
+      allocateWorktrees: (tasks: TaskNode[]) => Promise<ReadonlyMap<string, string>>;
     };
     internals.taskWorktrees.set(t1.id, { ownerId: t1.id });
 
-    await internals.allocateWorktrees([t1, t2, inactive, error, missing]);
+    const failed = await internals.allocateWorktrees([t1, t2, inactive, error, missing]);
+    expect([...failed.keys()]).toEqual([inactive.id, error.id]);
 
     expect(allocate).toHaveBeenCalledTimes(4);
     expect(internals.taskWorktrees.has(t2.id)).toBe(true);
     expect(internals.taskWorktrees.has(inactive.id)).toBe(false);
     expect(internals.taskWorktrees.has(error.id)).toBe(false);
     expect(internals.taskWorktrees.has('missing')).toBe(true);
+  });
+
+  it('fails a task that gets no worktree instead of running it in the project folder', async () => {
+    const allocate = vi.fn(async () => {
+      throw new Error('the disk is full');
+    });
+    const { run, tracker, t1 } = await makeHarness({
+      worktrees: { allocate, currentBase: async () => 'main' },
+      maxRetries: 0,
+    });
+    const execute = vi.spyOn(run as never, 'integrateWorktree');
+    const result = await run.run();
+    expect(tracker.getNode(t1.id)?.status).toBe('failed');
+    expect(result.totalCompleted).toBe(0);
+    expect(execute).not.toHaveBeenCalled();
+    expect(JSON.stringify(tracker.getTransitions())).toContain('the disk is full');
   });
 
   it('resolves cancelled, completed, failed, pending, absent, and throwing worktrees', async () => {

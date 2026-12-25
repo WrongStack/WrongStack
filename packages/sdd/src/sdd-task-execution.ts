@@ -26,7 +26,8 @@ export async function executeSddTask(params: {
   snapshotWorktree?: ((taskId: string) => Promise<string | undefined>) | undefined;
   taskSubagents: Map<string, string>;
   cancelledTasks: ReadonlySet<string>;
-  allocateWorktrees: (tasks: TaskNode[]) => Promise<void>;
+  /** The tasks that got no worktree, with the reason. */
+  allocateWorktrees: (tasks: TaskNode[]) => Promise<ReadonlyMap<string, string>>;
   resolveWorktrees: (tasks: TaskNode[]) => Promise<void>;
   integrateWorktree: (
     task: TaskNode,
@@ -53,7 +54,13 @@ export async function executeSddTask(params: {
   }
 
   opts.tracker.updateNodeStatus(taskId, 'in_progress');
-  await params.allocateWorktrees([task]);
+  const noWorktree = (await params.allocateWorktrees([task])).get(taskId);
+  if (noWorktree !== undefined) {
+    // Never in the project folder instead: the user's files would change
+    // without a commit, a merge check or a way back.
+    await params.applyTaskFailure(taskId, '', `No git worktree for this task: ${noWorktree}`);
+    return { taskId, success: false };
+  }
   const baseline = await taskBaseline(params);
 
   const subagentId = params.nextSubagentId();

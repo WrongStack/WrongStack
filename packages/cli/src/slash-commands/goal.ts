@@ -359,6 +359,9 @@ export function buildGoalCommand(opts: SlashCommandContext): SlashCommand {
               `🚀 Goal started: **${result.graph.title}**`,
               formatPhaseList(result.graph),
               '',
+              ...(result.graph.leaseScope === 'project'
+                ? ['⚠ No git worktree: the tasks change your folder directly.', '']
+                : []),
               'Building autonomously in the background — one subagent per todo.',
               'Use `/goal` for status, `/goal pause` to hold, `/goal stop` to abort.',
             ].join('\n'),

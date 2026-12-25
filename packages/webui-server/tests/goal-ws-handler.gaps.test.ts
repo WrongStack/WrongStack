@@ -121,6 +121,7 @@ vi.mock('@wrongstack/goal', async (importOriginal) => {
 });
 vi.mock('@wrongstack/worktree', () => ({
   WorktreeManager: vi.fn(),
+  probeIsolation: vi.fn(async () => ({ state: 'no_repository' })),
 }));
 vi.mock('../src/server/git-process.js', () => ({
   gitStdout: vi.fn(async () => null),

@@ -16,7 +16,7 @@ import {
   prepareGoalWorkspace,
   verifyGoalCheckout,
 } from '@wrongstack/goal';
-import { WorktreeManager } from '@wrongstack/worktree';
+import { isolationRefusal, probeIsolation, WorktreeManager } from '@wrongstack/worktree';
 import { isGitWorkTree } from './git-process.js';
 import { moveGoalRun } from './goal-run-state-sync.js';
 
@@ -249,6 +249,11 @@ export async function startGoalRun(
       events: host.events,
       sessionId: graph.sessionId,
     });
+  }
+  if (runRoot && useWorktrees && !host.worktrees) {
+    const isolation = await probeIsolation(runRoot);
+    if (isolation.state === 'unavailable')
+      throw new Error(isolationRefusal(isolation.reason, 'WRONGSTACK_GOAL_WORKTREES'));
   }
   if (resumeGraph?.worktrees && !host.worktrees) {
     throw new Error(

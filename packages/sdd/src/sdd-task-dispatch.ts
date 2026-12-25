@@ -24,7 +24,9 @@ export interface SddTaskDispatchHost {
   taskWorktrees: ReadonlyMap<string, import('@wrongstack/worktree').WorktreeHandle>;
   taskSubagents: Map<string, string>;
   cancelledTasks: Set<string>;
-  allocateWorktrees: (tasks: import('@wrongstack/contracts/types').TaskNode[]) => Promise<void>;
+  allocateWorktrees: (
+    tasks: import('@wrongstack/contracts/types').TaskNode[],
+  ) => Promise<ReadonlyMap<string, string>>;
   resolveWorktrees: (tasks: import('@wrongstack/contracts/types').TaskNode[]) => Promise<void>;
   integrateWorktree: (
     task: import('@wrongstack/contracts/types').TaskNode,

@@ -1,4 +1,4 @@
-import { isGitRepo } from './goal-commands.js';
+import { goalIsolation } from './goal-commands.js';
 
 export { configureGoalPolicy, isGoalCommandAllowed, resetGoalPolicy } from './goal-commands.js';
 
@@ -371,10 +371,11 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
       let releaseRunLease: (() => Promise<void>) | undefined;
       let planningGraph: PhaseGraph | undefined;
       try {
-        const isolated =
-          deps.worktrees !== false &&
-          process.env['WRONGSTACK_GOAL_WORKTREES'] !== '0' &&
-          (await isGitRepo(deps.projectRoot));
+        const { isolated, refused: error } = await goalIsolation(
+          deps.projectRoot,
+          deps.worktrees !== false,
+        );
+        if (error) return { ok: false, error };
         const ownerId = `cli:${process.pid}:${goalId}`;
         releaseRunLease = withWorkspaceHold(
           goalId,
@@ -571,12 +572,13 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
         const log = deps.log ?? (() => {});
         const title = graph.title;
         log('🔄 Resuming: ' + title);
-        const worktreesEnabled =
-          graph.worktrees !== false &&
-          deps.worktrees !== false &&
-          process.env['WRONGSTACK_GOAL_WORKTREES'] !== '0';
+        const { isolated, refused: error } = await goalIsolation(
+          runRoot,
+          graph.worktrees !== false && deps.worktrees !== false,
+        );
+        if (error) return { ok: false, error };
         let worktrees;
-        if (worktreesEnabled && (await isGitRepo(runRoot))) {
+        if (isolated) {
           worktrees = new WorktreeManager({
             projectRoot: runRoot,
             events: deps.events,

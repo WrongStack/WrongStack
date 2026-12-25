@@ -15,8 +15,10 @@
  * importing the full SlashCommandContext type (which would create a
  * circular dependency). The call site casts via `as never`.
  */
-import { spawn } from 'node:child_process';
 import { color } from '@wrongstack/core/utils';
+
+const NOT_ISOLATED =
+  'This folder is not a git repository: tasks change your files directly, and nothing is committed.';
 
 type SddParallelRunGlobal = typeof globalThis & {
   __sddParallelRun?: import('@wrongstack/sdd').SddParallelRun | undefined;
@@ -65,44 +67,16 @@ export function createSddHandlers(
     const sddApi = await import('@wrongstack/sdd');
 
     // Per-task git-worktree isolation.
+    let noRepository = false;
     let worktrees: import('@wrongstack/worktree').WorktreeManager | undefined;
     if (process.env['WRONGSTACK_SDD_WORKTREES'] !== '0') {
-      const inGit = await new Promise<boolean>((resolve) => {
-        let resolved = false;
-        const settle = (v: boolean): void => {
-          if (resolved) return;
-          resolved = true;
-          resolve(v);
-        };
-        try {
-          const child = spawn('git', ['rev-parse', '--is-inside-work-tree'], {
-            cwd: projectRoot,
-            env: process.env,
-            stdio: ['ignore', 'pipe', 'pipe'],
-            windowsHide: true,
-          });
-          // Bound the probe — a wedged git or stuck filesystem must not hang
-          // the entire SDD parallel-run command. 5s is generous for
-          // rev-parse (typically <50ms) while providing a hard escape hatch.
-          const timer = setTimeout(() => {
-            child.kill();
-            settle(false);
-          }, 5000);
-          const chunks: string[] = [];
-          child.stdout?.on('data', (c: Buffer) => chunks.push(c.toString()));
-          child.on('error', () => {
-            clearTimeout(timer);
-            settle(false);
-          });
-          child.on('close', (code) => {
-            clearTimeout(timer);
-            settle(code === 0 && chunks.join('').trim() === 'true');
-          });
-        } catch {
-          settle(false);
-        }
-      });
-      if (inGit) {
+      const isolation = await worktreeCore.probeIsolation(projectRoot);
+      if (isolation.state === 'unavailable') {
+        return worktreeCore.isolationRefusal(isolation.reason, 'WRONGSTACK_SDD_WORKTREES');
+      }
+      noRepository = isolation.state === 'no_repository';
+      if (noRepository) renderer.write(`  ⚠ ${NOT_ISOLATED}\n`);
+      if (!noRepository) {
         await sddApi
           .cleanupStaleSddWorktrees({
             projectRoot,
@@ -221,6 +195,7 @@ export function createSddHandlers(
           ),
         );
       }
+      if (noRepository) lines.push(color.yellow(`  ⚠ ${NOT_ISOLATED}`));
       if (result.deadlocked) lines.push(color.red('  ⚠ deadlock — tasks blocked by failed tasks.'));
       if (result.stopRequested) lines.push(color.yellow('  ⚡ stopped by user.'));
       return lines.join('\n');

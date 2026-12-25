@@ -14,6 +14,7 @@ export {
   resetGoalPolicy,
   runCmd,
 } from '@wrongstack/goal';
+import { isolationRefusal, probeIsolation } from '@wrongstack/worktree';
 
 /** Async `fs.access`-style existence check — never throws. */
 export async function pathExists(p: string): Promise<boolean> {
@@ -64,6 +65,19 @@ export function gitText(args: string[], cwd: string): Promise<{ code: number; ou
 export async function isGitRepo(cwd: string): Promise<boolean> {
   const { code, out } = await gitText(['rev-parse', '--is-inside-work-tree'], cwd);
   return code === 0 && out.trim() === 'true';
+}
+
+/** Whether a Goal gets a checkout of its own; `refused` says why it must not start. */
+export async function goalIsolation(
+  root: string,
+  wanted: boolean,
+): Promise<{ isolated: boolean; refused?: string | undefined }> {
+  const setting = 'WRONGSTACK_GOAL_WORKTREES';
+  if (!wanted || process.env[setting] === '0') return { isolated: false };
+  const isolation = await probeIsolation(root);
+  return isolation.state === 'unavailable'
+    ? { isolated: false, refused: isolationRefusal(isolation.reason, setting) }
+    : { isolated: isolation.state === 'ready' };
 }
 
 /**

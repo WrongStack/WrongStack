@@ -22,13 +22,15 @@ export function forgetTaskWorktree(
   if (!opts.keepBranchLabel) state.taskBranches.delete(taskId);
 }
 
+/** Returns the tasks that got no worktree, with the reason; they must not run. */
 export async function allocateTaskWorktrees(
   opts: SddParallelRunOptions,
   state: SddWorktreeState,
   tasks: TaskNode[],
-): Promise<void> {
+): Promise<ReadonlyMap<string, string>> {
   const wt = opts.worktrees;
-  if (!wt) return;
+  const failed = new Map<string, string>();
+  if (!wt) return failed;
   for (const task of tasks) {
     if (state.taskWorktrees.has(task.id)) continue;
     try {
@@ -42,11 +44,14 @@ export async function allocateTaskWorktrees(
         state.taskBranches.set(task.id, handle.branch);
         const node = opts.tracker.getNode(task.id);
         if (node) node.metadata = { ...node.metadata, worktreeBranch: handle.branch };
+      } else {
+        failed.set(task.id, handle.lastError ?? `it is ${handle.status}`);
       }
-    } catch {
-      // Allocation failed → this task runs on the shared working tree.
+    } catch (error) {
+      failed.set(task.id, toErrorMessage(error));
     }
   }
+  return failed;
 }
 
 export async function resolveTaskWorktrees(

@@ -25,8 +25,7 @@ import {
   startSddRun,
   TaskGraphStore,
 } from '@wrongstack/sdd';
-import { WorktreeManager } from '@wrongstack/worktree';
-import { isGitWorkTree } from './git-process.js';
+import { isolationRefusal, probeIsolation, WorktreeManager } from '@wrongstack/worktree';
 import type { SddRunStartOpts, SddWizardDeps } from './sdd-wizard-ws-handler.js';
 
 /** Config knobs shared by the wizard start and the launch-from-board start. */
@@ -90,7 +89,10 @@ export async function startSddRunFromGraph(
   // Per-task git-worktree isolation (per-run toggle wins; env default otherwise).
   const worktreesEnabled = config.worktrees ?? process.env['WRONGSTACK_SDD_WORKTREES'] !== '0';
   let worktrees: WorktreeManager | undefined;
-  if (worktreesEnabled && (await isGitWorkTree(deps.projectRoot))) {
+  const isolation = worktreesEnabled ? await probeIsolation(deps.projectRoot) : undefined;
+  if (isolation?.state === 'unavailable')
+    throw new Error(isolationRefusal(isolation.reason, 'WRONGSTACK_SDD_WORKTREES'));
+  if (isolation?.state === 'ready') {
     // Awaited, as the CLI does: a sweep that finds anything stale removes EVERY
     // managed worktree, so overlapping it with the new run's allocations
     // deleted the fresh checkouts.

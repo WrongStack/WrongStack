@@ -214,9 +214,9 @@
       "runtimeOrMixed": 35
     },
     "@wrongstack/core/vcs": {
-      "files": 6,
+      "files": 7,
       "typeOnly": 0,
-      "runtimeOrMixed": 6
+      "runtimeOrMixed": 7
     },
     "@wrongstack/core/wiring/proxy-rewrite": {
       "files": 21,
@@ -20262,6 +20262,12 @@
     {
       "specifier": "@wrongstack/core/vcs",
       "file": "packages/sdd/src/task-changes.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/vcs",
+      "file": "packages/worktree/src/isolation.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

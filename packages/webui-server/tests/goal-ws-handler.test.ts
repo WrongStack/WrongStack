@@ -87,7 +87,10 @@ vi.mock('@wrongstack/worktree', () => {
     cleanupAllManaged = vi.fn(async () => undefined);
     revertCommits = vi.fn(async () => ({ ok: true, reverted: 0 }));
   }
-  return { WorktreeManager: FakeWorktreeManager };
+  return {
+    WorktreeManager: FakeWorktreeManager,
+    probeIsolation: vi.fn(async () => ({ state: 'no_repository' })),
+  };
 });
 
 vi.mock('@wrongstack/core/utils', async () => {

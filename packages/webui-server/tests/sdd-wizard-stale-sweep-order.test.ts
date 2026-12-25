@@ -35,6 +35,14 @@ it('finishes the stale-worktree sweep before starting a worktree run', async () 
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sdd-sweep-order-'));
   try {
     execFileSync('git', ['init', '-q'], { cwd: root });
+    execFileSync(
+      'git',
+      [
+        ...['-c', 'user.name=T', '-c', 'user.email=t@example.test'],
+        ...['commit', '-qm', 'x', '--allow-empty'],
+      ],
+      { cwd: root },
+    );
     const started = startSddRunFromGraph(
       { id: 'graph', nodes: new Map() } as TaskGraph,
       {
@@ -54,6 +62,34 @@ it('finishes the stale-worktree sweep before starting a worktree run', async () 
     sweep.release();
     await started;
     expect(order).toEqual(['sweep:start', 'sweep:done', 'run:start(worktrees)']);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true }).catch(() => undefined);
+  }
+});
+
+it('starts nothing in a repository that cannot give out worktrees', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sdd-no-isolation-'));
+  const start = (config: { sessionId: string; worktrees?: boolean }) =>
+    startSddRunFromGraph(
+      { id: 'graph', nodes: new Map() } as TaskGraph,
+      {
+        agent: { ctx: {} } as never,
+        events: new EventBus(),
+        projectRoot: root,
+        subagentFactory: vi.fn() as never,
+        projectSddBoards: path.join(root, 'boards'),
+      },
+      config,
+      {} as never,
+    );
+  try {
+    await fs.mkdir(path.join(root, '.git'));
+    order.length = 0;
+    await expect(start({ sessionId: 'tab-1' })).rejects.toThrow('Your files are unchanged');
+    expect(order).toEqual([]);
+    // Turned off by the person: as before.
+    await start({ sessionId: 'tab-1', worktrees: false });
+    expect(order).toEqual(['run:start']);
   } finally {
     await fs.rm(root, { recursive: true, force: true }).catch(() => undefined);
   }
