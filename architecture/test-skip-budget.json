@@ -79,7 +79,7 @@
     {
       "file": "packages/chronicle/tests/metrics-store.test.ts",
       "kind": "skipIf",
-      "fingerprint": "2dcf51c9176eed57"
+      "fingerprint": "a1b9fa0a9ffc4f2f"
     },
     {
       "file": "packages/chronicle/tests/metrics-token-attribution.test.ts",
