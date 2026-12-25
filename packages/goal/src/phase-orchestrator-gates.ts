@@ -65,6 +65,13 @@ export async function acquirePhaseWorktree(
   return true;
 }
 
+/** Repairs allowed per gate; an invalid setting allows none. */
+export function repairAttempts(value: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.min(Math.trunc(value), 100)
+    : 0;
+}
+
 /** Output kept per verification attempt, and attempts kept per phase. */
 const VERIFY_OUTPUT_LIMIT = 4000;
 const VERIFY_ATTEMPT_LIMIT = 10;
@@ -114,12 +121,7 @@ export async function runPhaseVerifyGate(
   if (!int.ctx.verifyPhase) return { ok: true };
   const env = worktreeEnv(int, phase);
 
-  const maxAttempts =
-    typeof maxVerifyAttempts === 'number' &&
-    Number.isFinite(maxVerifyAttempts) &&
-    maxVerifyAttempts >= 0
-      ? Math.min(Math.trunc(maxVerifyAttempts), 100)
-      : 0;
+  const maxAttempts = repairAttempts(maxVerifyAttempts);
 
   for (let attempt = 0; attempt <= maxAttempts; attempt++) {
     if (isStopped()) return { ok: false, output: 'stopped before verification completed' };

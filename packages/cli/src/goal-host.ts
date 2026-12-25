@@ -22,6 +22,7 @@ export { configureGoalPolicy, isGoalCommandAllowed, resetGoalPolicy } from './go
 
 import { assignNickname } from '@wrongstack/coordination';
 import {
+  buildFinalRepairPrompt,
   claimedGoalGraph,
   GoalExecution,
   GoalPlanner,
@@ -206,10 +207,10 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
               })
           : undefined,
         verifyGoal: verifyEnabled
-          ? async () => {
+          ? async (_graph, env) => {
               log('🧪 Final check of the combined result…');
               const verdict = await verifyGoalCheckout({
-                cwd: runRoot,
+                cwd: env?.cwd ?? runRoot,
                 projectRoot: deps.projectRoot,
                 final: true,
                 signal: abort.signal,
@@ -226,6 +227,18 @@ export function createGoalHost(deps: GoalHostDeps): GoalHostHooks {
                 `goal-repair-${phase.name}`.slice(0, 48),
                 abort.signal,
                 env?.cwd ?? runRoot,
+              );
+            }
+          : undefined,
+        repairGoal: verifyEnabled
+          ? async (failure, attempt, env) => {
+              log(`🔧 Repairing the combined result (attempt ${attempt}) after the final check…`);
+              return runOnce(
+                buildFinalRepairPrompt(goal, failure, attempt),
+                'goal-final-repair',
+                abort.signal,
+                env?.cwd ?? runRoot,
+                execution.report,
               );
             }
           : undefined,

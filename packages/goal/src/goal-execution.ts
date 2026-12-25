@@ -63,6 +63,15 @@ export class GoalExecution {
           }
           return ctx.executeTask(...args);
         },
+        repairGoal:
+          ctx.repairGoal &&
+          (async (...args) => {
+            await this.pricing;
+            this.tick();
+            const reason = goalBudgetExceeded(graph.budget, this.usage);
+            if (reason) throw new Error(reason);
+            return (await ctx.repairGoal?.(...args)) ?? '';
+          }),
       },
     });
   }

@@ -84,11 +84,12 @@ export interface GoalWsHandlerInternals extends GoalWsRunControlsHost {
       | undefined,
   ): Promise<unknown>;
   runRepairPhase(
-    phase: PhaseNode,
+    phase: Pick<PhaseNode, 'name'>,
     failure: string,
     attempt: number,
     env?: { cwd?: string | undefined; branch?: string | undefined },
-  ): Promise<void>;
+    finalPrompt?: string | undefined,
+  ): Promise<string>;
   runChimeraReview(
     task: import('@wrongstack/contracts/types').TaskNode,
     phaseId: string,

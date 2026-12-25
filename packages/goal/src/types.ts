@@ -336,7 +336,23 @@ export interface PhaseExecutionContext {
   onTaskUpdate?: ((phase: PhaseNode, task: TaskNode) => void) | undefined;
   /** Verify the fully merged base tree before graph completion is announced. */
   verifyGoal?:
-    | ((graph: PhaseGraph) => Promise<import('./checkout-verifier.js').GoalCheckoutVerification>)
+    | ((
+        graph: PhaseGraph,
+        /** The checkout of a repair; the combined tree itself when absent. */
+        env?: { cwd?: string | undefined; branch?: string | undefined },
+      ) => Promise<import('./checkout-verifier.js').GoalCheckoutVerification>)
+    | undefined;
+  /**
+   * Optional repair of a failed final check, as often as `maxVerifyAttempts`
+   * allows. It works in `env`, and is merged only after the check passes there.
+   * Resolves to the agent's closing words, shown when the Goal still fails.
+   */
+  repairGoal?:
+    | ((
+        failure: string,
+        attempt: number,
+        env?: { cwd?: string | undefined; branch?: string | undefined },
+      ) => Promise<string>)
     | undefined;
   /** Called on every tick in autonomous mode. */
   onTick?: ((ctx: { activePhases: PhaseNode[]; readyPhases: PhaseNode[] }) => void) | undefined;

@@ -98,6 +98,7 @@ export {
   PhaseOrchestrator,
   type PhaseOrchestratorOptions,
 } from './phase-orchestrator.js';
+export { buildFinalRepairPrompt } from './phase-orchestrator-final.js';
 export { GoalRunLeaseBusyError, PhaseStore, type PhaseStoreOptions } from './phase-store.js';
 export {
   type GoalProjectVerificationResult,

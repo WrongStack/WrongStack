@@ -3,6 +3,7 @@ import type { Logger } from '@wrongstack/contracts/types';
 import type { Context } from '@wrongstack/core/agent';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
+  buildFinalRepairPrompt,
   GoalExecution,
   type GoalRunPersistence,
   type PhaseExecutionContext,
@@ -62,11 +63,12 @@ export interface GoalRunHost {
       ) => Promise<number | null>)
     | undefined;
   runRepairPhase(
-    phase: PhaseNode,
+    phase: Pick<PhaseNode, 'name'>,
     failure: string,
     attempt: number,
     env?: { cwd?: string | undefined; branch?: string | undefined },
-  ): Promise<void>;
+    finalPrompt?: string | undefined,
+  ): Promise<string>;
   executeTaskWithAgent(
     task: import('@wrongstack/contracts/types').TaskNode,
     phaseId: string,
@@ -275,6 +277,7 @@ export async function startGoalRun(
   const maybeVerify: {
     verifyPhase?: PhaseExecutionContext['verifyPhase'];
     repairPhase?: PhaseExecutionContext['repairPhase'];
+    repairGoal?: PhaseExecutionContext['repairGoal'];
   } = {};
   if (verifyTasks && runRoot) {
     maybeVerify.verifyPhase = async (_phase, env) =>
@@ -283,8 +286,17 @@ export async function startGoalRun(
         projectRoot: host.projectRoot,
         signal: runAbort.signal,
       });
-    maybeVerify.repairPhase = (phase, failure, attempt, env) =>
-      host.runRepairPhase(phase, failure, attempt, env);
+    maybeVerify.repairPhase = async (phase, failure, attempt, env) => {
+      await host.runRepairPhase(phase, failure, attempt, env);
+    };
+    maybeVerify.repairGoal = (failure, attempt, env) =>
+      host.runRepairPhase(
+        { name: 'Final check' },
+        failure,
+        attempt,
+        { ...env, cwd: env?.cwd ?? runRoot },
+        buildFinalRepairPrompt(goal, failure, attempt),
+      );
   }
 
   // Budget: a resume keeps the saved one unless the request sets a new one. Usage is counted
@@ -320,7 +332,7 @@ export async function startGoalRun(
         ...maybeVerify,
         verifyGoal:
           maybeVerify.verifyPhase && runRoot
-            ? async () => {
+            ? async (_graph, env) => {
                 // Empty-phase graphs (e.g. an empty saved graph resumed with
                 // verifyTasks on) have no phase context to verify — restored
                 // guard, previously `Array.from(graph.phases.values()).at(-1)`.
@@ -328,7 +340,7 @@ export async function startGoalRun(
                   return { ok: false, output: 'Goal graph has no phase to verify.' };
                 }
                 return verifyGoalCheckout({
-                  cwd: runRoot,
+                  cwd: env?.cwd ?? runRoot,
                   projectRoot: host.projectRoot,
                   final: true,
                   signal: runAbort.signal,

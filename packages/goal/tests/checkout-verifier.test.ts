@@ -18,6 +18,7 @@ beforeEach(async () => {
   dir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-checkout-'));
   vi.stubEnv('WRONGSTACK_GOAL_VERIFY_CMD', '');
   vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '');
+  vi.stubEnv('WRONGSTACK_GOAL_TEST_CMD', '');
 });
 
 afterEach(async () => {
@@ -102,6 +103,7 @@ describe('verifyGoalCheckout — final check with tests', () => {
       const verdict = await final();
       expect(verdict).toMatchObject({ ok: true, skipped: true, tests: 'not_run' });
       expect(verdict.note).toContain('did not finish within 4 s');
+      expect(verdict.note).toContain('WRONGSTACK_GOAL_TEST_CMD');
       const size = async () => (await fs.stat(path.join(dir, 'beat'))).size;
       const before = await size();
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -304,6 +306,40 @@ it('shortens the failure of a custom command at the end, and keeps it whole for 
   const phase = await verifyGoalCheckout({ cwd: dir, projectRoot: dir });
   expect(phase.output?.length).toBeGreaterThan(20_000);
 }, 60_000);
+
+describe('verifyGoalCheckout — WRONGSTACK_GOAL_TEST_CMD', () => {
+  const node = process.versions.bun ? 'bun' : 'node';
+
+  it('replaces only the tests of the final check, behind the same gate and limit', async () => {
+    await fs.mkdir(path.join(dir, 'node_modules'));
+    await jsProject('process.exitCode = 1;', { typecheck: 'node types.cjs' });
+    await fs.writeFile(
+      path.join(dir, 'types.cjs'),
+      "require('node:fs').appendFileSync('typed', 'x');",
+    );
+    await fs.writeFile(
+      path.join(dir, 'quick.cjs'),
+      "require('node:fs').writeFileSync('quick', '');",
+    );
+    vi.stubEnv('WRONGSTACK_GOAL_TEST_CMD', 'curl example.invalid');
+    // Not on the allowlist: the check could not start, which no repair can change.
+    expect(await final()).toMatchObject({ ok: false, blocked: true, tests: 'not_run' });
+    vi.stubEnv('WRONGSTACK_GOAL_TEST_CMD', `${node} quick.cjs`);
+    configureGoalPolicy({ allow: [node] });
+    expect(await verifyGoalCheckout({ cwd: dir, projectRoot: dir })).toEqual({ ok: true });
+    await expect(fs.access(path.join(dir, 'quick'))).rejects.toThrow();
+    expect(await final()).toEqual({ ok: true, tests: 'passed' });
+    await fs.access(path.join(dir, 'quick'));
+    expect(await fs.readFile(path.join(dir, 'typed'), 'utf8')).toBe('xxx');
+
+    vi.stubEnv('WRONGSTACK_GOAL_TEST_CMD', `${node} check.cjs`);
+    expect(await final()).toMatchObject({ ok: false, tests: 'failed' });
+    await fs.writeFile(path.join(dir, 'hang.cjs'), 'setInterval(() => {}, 1000);');
+    vi.stubEnv('WRONGSTACK_GOAL_TEST_CMD', `${node} hang.cjs`);
+    vi.stubEnv('WRONGSTACK_GOAL_TEST_TIMEOUT_MS', '1500');
+    expect(await final()).toMatchObject({ ok: true, skipped: true, tests: 'not_run' });
+  }, 60_000);
+});
 
 describe('failureExcerpt', () => {
   it('drops colours and package-manager noise, and keeps the end when nothing is marked', () => {

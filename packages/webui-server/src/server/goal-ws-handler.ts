@@ -316,12 +316,13 @@ export class GoalWebSocketHandler {
   }
 
   private async runRepairPhase(
-    phase: PhaseNode,
+    phase: Pick<PhaseNode, 'name'>,
     failure: string,
     attempt: number,
     env?: { cwd?: string | undefined; branch?: string | undefined },
-  ): Promise<void> {
-    return repairGoalPhase(this.goalWorkerHost(), phase, failure, attempt, env);
+    finalPrompt?: string | undefined,
+  ): Promise<string> {
+    return repairGoalPhase(this.goalWorkerHost(), phase, failure, attempt, env, finalPrompt);
   }
 
   /** Run a lightweight chimera-style review before the task is settled. */

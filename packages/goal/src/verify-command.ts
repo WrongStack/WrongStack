@@ -121,6 +121,8 @@ export interface VerifyCommandResult {
   timedOut?: boolean | undefined;
   /** The command was stopped because the run was. */
   aborted?: boolean | undefined;
+  /** The command gate refused it; nothing ran. */
+  refused?: boolean | undefined;
   /** The executable does not exist. */
   missing?: boolean | undefined;
 }
@@ -223,6 +225,7 @@ export function runCmd(
   if (!isGoalCommandAllowed(cmd) && !isGoalCommandAllowed(executable)) {
     return Promise.resolve({
       code: 1,
+      refused: true,
       out:
         `goal: command "${cmd}" not in autonomous safe-commands allowlist. ` +
         `Allowed: ${[...goalAllowed].join(', ')}. ` +
@@ -235,6 +238,7 @@ export function runCmd(
     if (pat.test(fullCmd)) {
       return Promise.resolve({
         code: 1,
+        refused: true,
         out: `goal: rejected destructive command pattern: ${fullCmd}`,
       });
     }

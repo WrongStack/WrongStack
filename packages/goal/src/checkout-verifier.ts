@@ -9,6 +9,8 @@ import { runCmd } from './verify-command.js';
 export interface GoalCheckoutVerification extends GoalProjectVerificationResult {
   /** The final check only: what the project's own tests said. */
   tests?: 'passed' | 'failed' | 'not_run' | undefined;
+  /** The check could not start, so no change to the code can make it pass. */
+  blocked?: boolean | undefined;
   /** What the verdict does not cover, for a person to read. */
   note?: string | undefined;
 }
@@ -31,10 +33,33 @@ function testTimeoutMs(): number {
 
 const STOPPED: GoalCheckoutVerification = { ok: false, output: 'Verification was stopped.' };
 
+/** The user's own test command, for the final check only. */
+async function runTestCommand(
+  command: string,
+  cwd: string,
+  signal: AbortSignal | undefined,
+): Promise<GoalCheckoutVerification> {
+  const timeoutMs = testTimeoutMs();
+  const res = await runCmd(command, [], cwd, true, { timeoutMs, signal });
+  if (res.aborted) return STOPPED;
+  if (res.timedOut) {
+    const note = `Tests did not run (${command}): they did not finish within ${formatLimit(timeoutMs)}`;
+    return { ok: true, skipped: true, tests: 'not_run', output: note, note };
+  }
+  if (res.code === 0) return { ok: true, tests: 'passed' };
+  if (res.refused) return { ok: false, blocked: true, tests: 'not_run', output: res.out };
+  return {
+    ok: false,
+    tests: 'failed',
+    output: `Tests failed (${command}): exit code ${res.code}\n${failureExcerpt(res.out)}`.trim(),
+  };
+}
+
 /**
  * The one verification every Goal host runs. A phase check runs the quick
- * scripts (typecheck, lint); the final check adds the project's tests. A
- * command in `WRONGSTACK_GOAL_VERIFY_CMD` replaces both.
+ * scripts (typecheck, lint); the final check adds the project's tests, or the
+ * command in `WRONGSTACK_GOAL_TEST_CMD`. A command in
+ * `WRONGSTACK_GOAL_VERIFY_CMD` replaces all built-in checks.
  *
  * Tests that give no verdict never fail the run and never count as passed.
  */
@@ -43,6 +68,9 @@ export async function verifyGoalCheckout(
 ): Promise<GoalCheckoutVerification> {
   const { cwd, projectRoot, signal } = options;
   const custom = process.env['WRONGSTACK_GOAL_VERIFY_CMD']?.trim();
+  const testCommand = options.final
+    ? process.env['WRONGSTACK_GOAL_TEST_CMD']?.trim() || undefined
+    : undefined;
   if (custom) {
     const timeoutMs = testTimeoutMs();
     const res = await runCmd(custom, [], cwd, true, { timeoutMs, signal });
@@ -54,10 +82,15 @@ export async function verifyGoalCheckout(
         ? { ok: true, skipped: true, output: note, note }
         : { ok: false, output: `[verify] ${note}` };
     }
-    if (res.code === 0) return { ok: true };
+    if (res.code === 0)
+      return testCommand ? runTestCommand(testCommand, cwd, signal) : { ok: true };
     // A phase hands the whole text to the repair agent; the final one a person reads.
     const text = options.final ? failureExcerpt(res.out) : res.out;
-    return { ok: false, output: `[verify] exited ${res.code}\n${text}` };
+    return {
+      ok: false,
+      ...(res.refused ? { blocked: true } : {}),
+      output: `[verify] exited ${res.code}\n${text}`,
+    };
   }
 
   const checks = await verifyGoalProject({ cwd, projectRoot, signal });
@@ -65,6 +98,14 @@ export async function verifyGoalCheckout(
   if (!options.final) return checks;
   if (!checks.ok) {
     return { ...checks, output: failureExcerpt(checks.output ?? 'the checks failed') };
+  }
+
+  if (testCommand) {
+    const tests = await runTestCommand(testCommand, cwd, signal);
+    const note = [tests.note, checks.skipped ? checks.output : undefined]
+      .filter(Boolean)
+      .join('; ');
+    return tests.ok && note ? { ...tests, note } : tests;
   }
 
   const { root, parent } = await resolveVerificationRoot(cwd, projectRoot);

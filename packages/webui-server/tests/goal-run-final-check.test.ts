@@ -24,7 +24,9 @@ afterEach(async () => {
   await removeProjectFixtureDirectory(dir, { maxRetries: 10, retryDelay: 100 });
 });
 
-async function run(): Promise<PhaseGraph> {
+async function run(
+  repair: (prompt?: string) => Promise<string> = async () => '',
+): Promise<PhaseGraph> {
   let settle!: () => void;
   const finished = new Promise<void>((resolve) => {
     settle = resolve;
@@ -44,7 +46,13 @@ async function run(): Promise<PhaseGraph> {
     projectRoot: dir,
     context: { session: { id: 'session-1' } },
     persistence: { save: async () => {} },
-    runRepairPhase: async () => {},
+    runRepairPhase: async (
+      _phase: unknown,
+      _failure: string,
+      _attempt: number,
+      _env: unknown,
+      prompt?: string,
+    ) => repair(prompt),
     executeTaskWithAgent: async () => ({ ok: true }),
     runChimeraReview: async () => {},
     persistDetached: () => {},
@@ -92,4 +100,22 @@ it('runs WRONGSTACK_GOAL_VERIFY_CMD in place of the built-in checks', async () =
   configureGoalPolicy({ deny: [node] });
   // A refused command fails the first gate that needs it.
   expect((await run()).runState).toBe('failed');
+}, 60_000);
+
+it('lets an agent repair the failed final check, with the goal and the failure', async () => {
+  await fs.writeFile(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ scripts: { test: 'node fail.cjs' } }),
+  );
+  const prompts: (string | undefined)[] = [];
+  const graph = await run(async (prompt) => {
+    prompts.push(prompt);
+    await fs.writeFile(path.join(dir, 'fail.cjs'), '');
+    return 'fixed the test';
+  });
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).toContain('Overall goal: Checked goal');
+  expect(prompts[0]).toContain('npm run test');
+  expect(prompts[0]).toContain('change NOTHING');
+  expect(graph.finalVerification).toMatchObject({ status: 'passed', tests: 'passed' });
 }, 60_000);

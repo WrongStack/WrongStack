@@ -182,7 +182,7 @@ export async function runProjectTests(options: ProjectTestOptions): Promise<Proj
     return {
       status: 'not_run',
       command,
-      detail: `they did not finish within ${formatLimit(timeoutMs)}`,
+      detail: `they did not finish within ${formatLimit(timeoutMs)}. Set WRONGSTACK_GOAL_TEST_CMD to a shorter test command`,
     };
   // Runners colour their summary when the environment forces it.
   if (tests.foundNone({ ...result, out: stripAnsi(result.out) }))

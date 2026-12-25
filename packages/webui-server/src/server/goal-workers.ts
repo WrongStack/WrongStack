@@ -121,13 +121,17 @@ export async function executeGoalTask(
 
 export async function repairGoalPhase(
   host: GoalWorkerHost,
-  phase: PhaseNode,
+  phase: Pick<PhaseNode, 'name'>,
   failure: string,
   attempt: number,
   env?: { cwd?: string | undefined; branch?: string | undefined },
-): Promise<void> {
+  /** Replaces the phase instructions, for the repair of the final check. */
+  finalPrompt?: string | undefined,
+): Promise<string> {
   const cwd = env?.cwd ?? host.projectRoot ?? host.context.cwd;
-  const prompt = `Fix the verification failures in the project at ${cwd}. Verifier output:\n\n${failure.slice(0, 4000)}\n\nRun the project's configured typecheck/lint scripts to verify the fix. Output the fixed file paths.`;
+  const prompt =
+    finalPrompt ??
+    `Fix the verification failures in the project at ${cwd}. Verifier output:\n\n${failure.slice(0, 4000)}\n\nRun the project's configured typecheck/lint scripts to verify the fix. Output the fixed file paths.`;
   host.logger.info(`[Goal] Repair attempt ${attempt} for phase "${phase.name}" in ${cwd}`);
   if (host.taskAgentFactory) {
     const built = await host.taskAgentFactory({
@@ -146,6 +150,7 @@ export async function repairGoalPhase(
     try {
       const result = (await built.agent.run(prompt, { signal: host.abort?.signal })) as {
         status?: string | undefined;
+        finalText?: string | undefined;
         error?: { message?: string | undefined } | undefined;
       };
       if (result.status !== 'done') {
@@ -153,10 +158,10 @@ export async function repairGoalPhase(
           result.error?.message ?? `Goal repair ended with status "${result.status}"`,
         );
       }
+      return result.finalText ?? '';
     } finally {
       await built.dispose?.();
     }
-    return;
   }
 
   // Compatibility path for embedders without a worker factory.
@@ -165,11 +170,13 @@ export async function repairGoalPhase(
   try {
     const result = (await host.agent.run(prompt, { signal: host.abort?.signal })) as {
       status?: string | undefined;
+      finalText?: string | undefined;
       error?: { message?: string | undefined } | undefined;
     };
     if (result.status !== 'done') {
       throw new Error(result.error?.message ?? `Goal repair ended with status "${result.status}"`);
     }
+    return result.finalText ?? '';
   } finally {
     host.context.cwd = previousCwd;
   }

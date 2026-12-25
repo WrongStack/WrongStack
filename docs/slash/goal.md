@@ -62,6 +62,12 @@ owner, branch, blockers and final check separately from the task count.
 - **Failing tests fail the Goal**, also when they failed before it started. The
   error names the command and the lines that say what went wrong. The work stays
   on the Goal branch.
+- **Repair:** when the final check fails, an agent gets up to two turns to fix it
+  in a separate checkout. A repair is merged into the Goal branch only after the
+  same check passes, and failing tests must then pass, not disappear. The agent is
+  told to change nothing when the failure is older than the Goal; its answer is
+  shown. Otherwise the Goal fails and its branch stays as it was. The attempt is
+  kept on a branch that the error names.
 - **No tests:** a project without tests, or with npm's "no test specified"
   placeholder, keeps the result of its other checks. `/goals` and the WebUI say
   that no tests ran.
@@ -72,8 +78,9 @@ owner, branch, blockers and final check separately from the task count.
 
 | Environment variable | Effect |
 |---|---|
+| `WRONGSTACK_GOAL_TEST_CMD` | One command that replaces only the tests of the final check, for example `pnpm test:quick` in a large repository. The phase checks stay. See [allowed commands](../configuration-environment.md). |
 | `WRONGSTACK_GOAL_TEST_TIMEOUT_MS` | Time limit for the tests or your own command. Default `600000`. |
-| `WRONGSTACK_GOAL_VERIFY_CMD` | One command that replaces all checks above, for phases and at the end, for example `pnpm test:quick`. It fails a phase when it exceeds the time limit. Works in the terminal and the WebUI. See [allowed commands](../configuration-environment.md). |
+| `WRONGSTACK_GOAL_VERIFY_CMD` | One command that replaces all checks above, for phases and at the end. It fails a phase when it exceeds the time limit. Works in the terminal and the WebUI. See [allowed commands](../configuration-environment.md). |
 | `WRONGSTACK_GOAL_VERIFY=0` | Turns the checks off for new runs. |
 
 ## State ownership

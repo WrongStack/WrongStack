@@ -5,7 +5,6 @@ import { noOpLogger } from '@wrongstack/core/infrastructure';
 import { DefaultTaskStore, TaskTracker } from '@wrongstack/core/tasking';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WorktreeHandle, WorktreeManager } from '@wrongstack/worktree';
-import type { GoalCheckoutVerification } from './checkout-verifier.js';
 import {
   addPhaseTask,
   changePhaseTaskStatus,
@@ -14,6 +13,7 @@ import {
   requeuePhaseTask,
   setPhaseTaskAssignee,
 } from './phase-board-mutations.js';
+import { runFinalGate } from './phase-orchestrator-final.js';
 import { acquirePhaseWorktree, runPhaseVerifyGate } from './phase-orchestrator-gates.js';
 import {
   commitAndEnqueueMerge,
@@ -289,12 +289,11 @@ export class PhaseOrchestrator {
   private async runFinalVerification(): Promise<boolean> {
     if (!this.ctx.verifyGoal) return true;
     this.emit('graph.verifying', { graphId: this.graph.id });
-    let verdict: GoalCheckoutVerification;
-    try {
-      verdict = await this.ctx.verifyGoal(this.graph);
-    } catch (err) {
-      verdict = { ok: false, output: toErrorMessage(err) };
-    }
+    const verdict = await runFinalGate(
+      this.integrationCtx(),
+      this.opts.maxVerifyAttempts,
+      () => this.stopped,
+    );
     if (this.stopped) return false;
     const checkedAt = Date.now();
     this.graph.updatedAt = checkedAt;

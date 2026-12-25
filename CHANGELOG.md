@@ -72,6 +72,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kanban: a worker you started from the WebUI stops within about ten seconds when you mark its card Done or the card goes to another worker. It went on working, and its result was dropped.
 - Goal: the final check also runs your project's tests, in the terminal, the WebUI and Desktop. It stopped at typecheck and lint, so a Goal that broke the tests ended as completed. A Goal without tests, or whose tests need more than 10 minutes, still completes and says that no tests ran.
 - Goal: the WebUI and Desktop use `WRONGSTACK_GOAL_VERIFY_CMD` and `tools.exec.deny` for these checks too. Only the terminal read them, and it stopped your command after 30 seconds.
+- Goal: when the final check fails, an agent gets up to two turns to repair it in a separate checkout. The repair joins the Goal only after the same check passes. Before, one failing test ended the whole Goal.
+- Goal: `WRONGSTACK_GOAL_TEST_CMD` sets a shorter test command for the final check, for repositories whose full test run takes too long.
 
 ## [1.8.24] — 2026-12-24
 

@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1104,
+      "files": 1105,
       "typeOnly": 82,
-      "runtimeOrMixed": 1058
+      "runtimeOrMixed": 1059
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -16170,6 +16170,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/goal/src/mission-refinement.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/goal/src/phase-orchestrator-final.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
