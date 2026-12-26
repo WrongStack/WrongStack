@@ -8,12 +8,11 @@ import {
   type PhaseNode,
   type PhaseOrchestrator,
   PhaseStore,
-  parseGoalBudget,
   type PhaseTemplate,
+  parseGoalBudget,
 } from '@wrongstack/goal';
 import type { WorktreeManager } from '@wrongstack/worktree';
 import type { WebSocket } from 'ws';
-import { sourceBoard } from './goal-ws-handler-internals.js';
 import { type GoalRunHost, startGoalRun } from './goal-run.js';
 import { buildGoalState } from './goal-state.js';
 import {
@@ -41,6 +40,7 @@ import type {
   GoalWsHandlerInternals,
   WSClient,
 } from './goal-ws-handler-internals.js';
+import { sourceBoard } from './goal-ws-handler-internals.js';
 import { attachGoalClient, disposeGoalHandler } from './goal-ws-handler-lifecycle.js';
 import { dispatchGoalMessage } from './goal-ws-message-dispatch.js';
 import {
@@ -174,6 +174,7 @@ export class GoalWebSocketHandler {
   }
 
   async handleMessage(ws: WebSocket, msg: GoalWSMessage): Promise<void> {
+    if (this.disposed || ws.readyState === 3) return;
     if (
       !this.goalId &&
       (msg.type === 'goal.start' ||
@@ -200,7 +201,6 @@ export class GoalWebSocketHandler {
         return;
       }
     }
-    if (this.disposed || ws.readyState === 3) return;
     if (
       await this.delivery.handle(
         {

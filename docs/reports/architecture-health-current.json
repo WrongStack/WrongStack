@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T00:32:14.178Z",
+  "generatedAt": "2026-12-26T00:36:10.457Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7234,
-    "sourceLines": 1463906,
+    "testFiles": 7237,
+    "sourceLines": 1463932,
     "workspaceEdges": 274,
     "moduleEdges": 21052,
     "nonCommandSlashImports": 0,
@@ -492,7 +492,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 31,
-      "testFiles": 56,
+      "testFiles": 57,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 56
+          "testFiles": 57
         }
       ]
     },
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 53,
-      "testFiles": 81,
+      "testFiles": 82,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 81
+          "testFiles": 82
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 397,
-      "testFiles": 505,
+      "testFiles": 506,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 505
+          "testFiles": 506
         }
       ]
     },
@@ -19234,6 +19234,12 @@
         ]
       },
       {
+        "file": "packages/goal/tests/audit-f3420-f3421.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/goal/tests/brain-verify-regression-fold.test.ts",
         "projects": [
           "root-node"
@@ -29392,6 +29398,12 @@
         ]
       },
       {
+        "file": "packages/sdd/tests/audit-f3422-f3423.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sdd/tests/auto-executor-stop-retry.test.ts",
         "projects": [
           "root-node"
@@ -37787,6 +37799,12 @@
       },
       {
         "file": "packages/webui-server/tests/audit-f3408-f3410.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/audit-f3424-f3425.test.ts",
         "projects": [
           "root-node"
         ]

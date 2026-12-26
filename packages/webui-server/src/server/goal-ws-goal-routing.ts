@@ -1,8 +1,20 @@
 import { toErrorMessage } from '@wrongstack/core/utils';
-import { sendGoalFrame } from './goal-ws-handler-broadcast.js';
 import { summarizeGoal } from '@wrongstack/goal';
 import type { WebSocket } from 'ws';
+import { sendGoalFrame } from './goal-ws-handler-broadcast.js';
 import type { GoalWSMessage, GoalWsHandlerInternals } from './goal-ws-handler-internals.js';
+
+/** Serializes concurrent cold-load initialization per `(host.goals, goalId)`. */
+const pendingGoalInits = new WeakMap<object, Map<string, Promise<void>>>();
+
+function getPendingMap(goals: object): Map<string, Promise<void>> {
+  let map = pendingGoalInits.get(goals);
+  if (!map) {
+    map = new Map();
+    pendingGoalInits.set(goals, map);
+  }
+  return map;
+}
 
 /**
  * Multi-Goal routing for the root (catalog) `GoalWebSocketHandler`: resolves
@@ -48,6 +60,10 @@ export async function routeToSelectedGoal(
   if (!selectedId || msg.type === 'goal.assess') return false;
   if (!/^[a-zA-Z0-9_-]{1,200}$/.test(selectedId)) throw new Error('Invalid Goal id.');
   const targetId = selectedId;
+  const pendingMap = getPendingMap(host.goals);
+  while (pendingMap.has(targetId)) {
+    await pendingMap.get(targetId)?.catch(() => undefined);
+  }
   let goal = host.goals.get(targetId);
   let requestGeneration = goal?.stopGeneration ?? 0;
   if (!goal) {
@@ -70,39 +86,49 @@ export async function routeToSelectedGoal(
     goal = createGoal(selectedId);
     host.goals.set(selectedId, goal);
     requestGeneration = goal.stopGeneration;
-    if (msg.type !== 'goal.start') {
-      // An unloadable id must not stay registered: a graph-less entry counts
-      // as a live Goal in the concurrency guard above.
-      const graph = await host.store.load(selectedId).catch((err: unknown) => {
-        host.goals.delete(targetId);
-        goal?.dispose();
-        throw err;
-      });
-      if (!graph) {
+    let releaseInit!: () => void;
+    const initDone = new Promise<void>((resolve) => {
+      releaseInit = resolve;
+    });
+    pendingMap.set(targetId, initDone);
+    try {
+      if (msg.type !== 'goal.start') {
+        // An unloadable id must not stay registered: a graph-less entry counts
+        // as a live Goal in the concurrency guard above.
+        const graph = await host.store.load(selectedId).catch((err: unknown) => {
+          host.goals.delete(targetId);
+          goal?.dispose();
+          throw err;
+        });
+        if (!graph) {
+          host.goals.delete(targetId);
+          goal.dispose();
+          if (msg.type === 'goal.load') {
+            host.broadcast({
+              type: 'goal.error',
+              payload: { message: 'Graph not found: ' + targetId },
+            });
+            return true;
+          }
+          throw new Error('Goal not found: ' + targetId);
+        }
+        goal.graph = graph;
+        const status = summarizeGoal(graph).status;
+        goal.runStatus = status === 'planning' || status === 'pending' ? 'stopped' : status;
+      } else if (
+        await host.store.load(selectedId).catch((err: unknown) => {
+          host.goals.delete(targetId);
+          goal?.dispose();
+          throw err;
+        })
+      ) {
         host.goals.delete(targetId);
         goal.dispose();
-        if (msg.type === 'goal.load') {
-          host.broadcast({
-            type: 'goal.error',
-            payload: { message: 'Graph not found: ' + targetId },
-          });
-          return true;
-        }
-        throw new Error('Goal not found: ' + targetId);
+        throw new Error('This Goal id already exists. Resume it or start a new id.');
       }
-      goal.graph = graph;
-      const status = summarizeGoal(graph).status;
-      goal.runStatus = status === 'planning' || status === 'pending' ? 'stopped' : status;
-    } else if (
-      await host.store.load(selectedId).catch((err: unknown) => {
-        host.goals.delete(targetId);
-        goal?.dispose();
-        throw err;
-      })
-    ) {
-      host.goals.delete(targetId);
-      goal.dispose();
-      throw new Error('This Goal id already exists. Resume it or start a new id.');
+    } finally {
+      if (pendingMap.get(targetId) === initDone) pendingMap.delete(targetId);
+      releaseInit();
     }
   }
   if (msg.type === 'goal.start' && goal.stopGeneration !== requestGeneration) {
