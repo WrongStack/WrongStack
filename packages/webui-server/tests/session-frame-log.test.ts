@@ -52,6 +52,36 @@ describe('session frame log', () => {
     expect(log.since('evict', 3)).toHaveLength(4_000);
   });
 
+  it('keeps the frames around a large picture, and gives the picture back as it was sent', () => {
+    const picture = (id: string, fill: string, size: number) => ({
+      type: 'session.user_message',
+      payload: { sessionId: id, id: 'm', images: [{ data: fill.repeat(size), mediaType: 'x' }] },
+    });
+    const MiB = 1024 * 1024;
+    log.sequence('img', frame('img', 1));
+    const sent = log.sequence('img', picture('img', 'A', 5 * MiB));
+    const item = { id: 'q', text: 'hi', images: [{ data: 'B'.repeat(3 * MiB) }, { data: 'C' }] };
+    const drained = log.sequence('img', {
+      type: 'queue.drained',
+      payload: { sessionId: 'img', item },
+    });
+    log.sequence('img', frame('img', 4));
+    const missed = log.since('img', 0);
+    expect(seqs(missed)).toEqual([1, 2, 3, 4]);
+    expect(missed?.[1] === sent).toBe(true);
+    expect(missed?.[2] === drained).toBe(true);
+
+    // The pictures of all sessions share 32 MiB. Without its picture a message
+    // cannot be resent, but what came after it still can.
+    log.sequence('img-other', picture('img-other', 'D', 28 * MiB));
+    expect(log.since('img', 1)).toBeNull();
+    expect(log.since('img', 2)?.[0] === drained).toBe(true);
+    log.sequence('img-other', picture('img-other', 'E', 33 * MiB));
+    expect(log.since('img-other', 1)).toBeNull();
+    expect(log.since('img', 2)).toBeNull();
+    expect(seqs(log.since('img', 3))).toEqual([4]);
+  });
+
   it('keeps each session under its byte budget', () => {
     const MiB = 1024 * 1024;
     for (let i = 1; i <= 6; i++) log.sequence('bytes', frame('bytes', i, MiB));

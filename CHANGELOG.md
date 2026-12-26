@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- WebUI and VibeUI: after a message with large pictures, a window that loses its connection for a moment catches up with the running answer again. The pictures used to push it out of the list of missed updates.
 - Windows: a secret file no longer inherits the access that its folder gives to another account, for example a sandbox group.
 
 ## [1.8.26] — 2026-12-26
