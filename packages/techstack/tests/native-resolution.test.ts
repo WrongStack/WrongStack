@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -11,12 +12,23 @@ const nodePath =
   (process.platform === 'win32'
     ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'nodejs', 'node.exe')
     : execFileSync('node', ['-p', 'process.execPath'], { encoding: 'utf8', timeout: 5000 }).trim());
-const npmRoot =
+const npmOfNode =
   process.env.TECHSTACK_TEST_NPM_ROOT ??
   resolve(
     dirname(nodePath),
     process.platform === 'win32' ? 'node_modules/npm' : '../lib/node_modules/npm',
   );
+// `bun --bun` puts itself on the PATH as `node`, and CI machines can have an older Node.
+const canSolve =
+  existsSync(join(npmOfNode, 'node_modules/@npmcli/arborist')) &&
+  Number(
+    execFileSync(nodePath, ['-p', 'process.versions.bun ? 0 : process.versions.node'], {
+      encoding: 'utf8',
+      timeout: 5000,
+    }).split('.')[0],
+  ) >= 26;
+// The checks before a solve only need a folder that exists outside the project.
+const npmRoot = canSolve ? npmOfNode : resolve(import.meta.dirname, '../src');
 let base: string, root: string;
 beforeEach(async () => {
   const temp = resolve(import.meta.dirname, '../../../.temp_files');
@@ -130,7 +142,7 @@ async function fixture(sibling = false) {
     options: { nodePath, npmRoot, scratchRoot: base, packuments },
   };
 }
-it.each([false, true])(
+it.skipIf(!canSolve).each([false, true])(
   'resolves npm workspace links and checks unlisted siblings (%s)',
   { timeout: 15000 },
   async (sibling) => {
@@ -175,7 +187,7 @@ function proof(snapshot: Snapshot) {
   return snapshot.dependencies[1]?.parentCorrections?.[0]?.resolution;
 }
 // A native solve has a 10s deadline; allow cleanup to finish before Vitest tears down its fixture.
-it.each([false, true])(
+it.skipIf(!canSolve).each([false, true])(
   'runs native npm offline and checks every instance (sibling: %s)',
   { timeout: 15000 },
   async (sibling) => {
@@ -219,26 +231,30 @@ import { vi } from 'vitest';
 import { TechStackEngine } from '../src/service/techstack-engine.js';
 import { TechStackStore } from '../src/store/sqlite.js';
 
-it('persists native results through analysis and keeps approval separate', {
-  timeout: 15000,
-}, async () => {
-  const { snapshot, options } = await fixture();
-  const store = new TechStackStore({ projectSlug: 'test', dbPath: ':memory:' });
-  try {
-    const engine = new TechStackEngine(store);
-    vi.spyOn(engine, 'enrich').mockResolvedValue(snapshot);
-    const result = await engine.analyze('p', {
-      targetRoot: root,
-      depth: 'enrich',
-      includeTransitive: true,
-      nativeResolution: options,
-    });
-    expect(proof(result.snapshot)?.state).toBe('verified');
-    expect(store.getSnapshot('p')?.dependencies).toEqual(result.snapshot.dependencies);
-  } finally {
-    store.close();
-  }
-});
+it.skipIf(!canSolve)(
+  'persists native results through analysis and keeps approval separate',
+  {
+    timeout: 15000,
+  },
+  async () => {
+    const { snapshot, options } = await fixture();
+    const store = new TechStackStore({ projectSlug: 'test', dbPath: ':memory:' });
+    try {
+      const engine = new TechStackEngine(store);
+      vi.spyOn(engine, 'enrich').mockResolvedValue(snapshot);
+      const result = await engine.analyze('p', {
+        targetRoot: root,
+        depth: 'enrich',
+        includeTransitive: true,
+        nativeResolution: options,
+      });
+      expect(proof(result.snapshot)?.state).toBe('verified');
+      expect(store.getSnapshot('p')?.dependencies).toEqual(result.snapshot.dependencies);
+    } finally {
+      store.close();
+    }
+  },
+);
 it('does not certify a solve for another runtime or after a timeout', {
   timeout: 15000,
 }, async () => {

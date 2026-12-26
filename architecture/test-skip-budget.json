@@ -667,6 +667,21 @@
       "fingerprint": "e319ed8fe59340df"
     },
     {
+      "file": "packages/techstack/tests/native-resolution.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "6b553781e6525e78"
+    },
+    {
+      "file": "packages/techstack/tests/native-resolution.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "7fa8d07989b0e644"
+    },
+    {
+      "file": "packages/techstack/tests/native-resolution.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "9c949ea22db65ac3"
+    },
+    {
       "file": "packages/tools/tests/_win32-resolve.test.ts",
       "kind": "skipIf",
       "fingerprint": "1c95f6dfd19e4e92"
@@ -700,6 +715,11 @@
       "file": "packages/tools/tests/_win32-resolve.test.ts",
       "kind": "skipIf",
       "fingerprint": "fabe0658019e72c5"
+    },
+    {
+      "file": "packages/tools/tests/audit-f3449-f3452.test.ts",
+      "kind": "runIf",
+      "fingerprint": "1673cc1cb98fcfb9"
     },
     {
       "file": "packages/tools/tests/background-log.test.ts",

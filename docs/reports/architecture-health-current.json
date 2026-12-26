@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T15:21:26.849Z",
+  "generatedAt": "2026-12-26T16:24:30.851Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 7109,
     "testFiles": 7308,
-    "sourceLines": 1468405,
+    "sourceLines": 1468409,
     "workspaceEdges": 274,
     "moduleEdges": 21126,
     "nonCommandSlashImports": 0,
@@ -47039,6 +47039,11 @@
       "file": "packages/runtime/src/docker-workspace.ts",
       "lines": 703,
       "relativeImports": 4
+    },
+    {
+      "file": "packages/runtime/src/hq-host/command-controller.ts",
+      "lines": 701,
+      "relativeImports": 1
     },
     {
       "file": "packages/runtime/src/hq-host/kanban-hq-sync.ts",

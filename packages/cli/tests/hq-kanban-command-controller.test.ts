@@ -166,6 +166,7 @@ describe('HQ Kanban command IPC adapter', () => {
     expect((await send({})).message).toContain('A person marked this task done');
     expect((await send({}, { authMethod: 'session', byPerson: true })).status).toBe('failed');
     expect((await send({ authMethod: 'open' })).status).toBe('failed');
+    expect((await send({ authMethod: 'bearer-token' })).status).toBe('failed');
     expect((await send({ authMethod: 'session' })).status).toBe('completed');
   });
 });

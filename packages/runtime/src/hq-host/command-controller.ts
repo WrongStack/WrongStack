@@ -229,7 +229,8 @@ export function createHqCommandDispatcher(
         command.commandId,
         command.type as HqCommand['type'],
         command.payload ?? {},
-        command.authMethod === 'session' || command.authMethod === 'bearer-token',
+        // A token can belong to a script; the HQ server calls it a remote client too.
+        command.authMethod === 'session',
       );
     } catch (err) {
       return {

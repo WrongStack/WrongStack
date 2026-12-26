@@ -246,6 +246,10 @@
       "lines": 703,
       "relativeImports": 4
     },
+    "packages/runtime/src/hq-host/command-controller.ts": {
+      "lines": 701,
+      "relativeImports": 1
+    },
     "packages/runtime/src/hq-host/kanban-hq-sync.ts": {
       "lines": 721,
       "relativeImports": 0

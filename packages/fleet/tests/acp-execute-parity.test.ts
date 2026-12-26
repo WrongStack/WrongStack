@@ -81,7 +81,14 @@ describe('ACP execute policy parity', () => {
   });
 
   it('does not read a command line that starts like an MCP name as a tool', async () => {
-    for (const title of ['mcp__a__b; pwd', 'mcp__a b__c', 'mcp__a__b\npwd', 'mcp__a__$(pwd)']) {
+    for (const title of [
+      'mcp__a__b; pwd',
+      'mcp__a b__c',
+      'mcp__a__b\npwd',
+      'mcp__a__$(pwd)',
+      'wrongstack-index: repo map · pwd',
+      'map (wrongstack-index MCP Server): pwd',
+    ]) {
       expect(await effects(title, {})).toEqual([]);
     }
   });

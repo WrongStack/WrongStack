@@ -49,6 +49,7 @@ describe('Codebase project-server Round 3 audit regression (F3430)', () => {
           const sock = net.createConnection(meta.endpoint);
           let buf = '';
           let sent = false;
+          let cancelled = false;
           let stateCount = 0;
           const timer = setTimeout(() => {
             sock.destroy();
@@ -76,10 +77,15 @@ describe('Codebase project-server Round 3 audit regression (F3430)', () => {
                     authToken: meta.authToken,
                   })}\n`,
                 );
-                sock.write(
-                  `${JSON.stringify({ type: 'cancel', id: 1, authToken: meta.authToken })}\n`,
-                );
               } else if (msg.type === 'index-state') {
+                // Cancel only a run that has begun: one cancelled before it starts changes
+                // no state, so nothing would be broadcast to wait for.
+                if (msg.state?.indexing && !cancelled) {
+                  cancelled = true;
+                  sock.write(
+                    `${JSON.stringify({ type: 'cancel', id: 1, authToken: meta.authToken })}\n`,
+                  );
+                }
                 stateCount++;
                 if (stateCount >= 2 && !msg.state?.indexing) {
                   clearTimeout(timer);

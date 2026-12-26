@@ -199,6 +199,9 @@ export function resolveAcpExecute(
   const raw = call.rawInput ?? {};
   if (typeof raw !== 'object' || Array.isArray(raw)) return { refuse: 'malformed tool call input' };
   const mcp = acpMcpToolName(call, knownServers);
+  // A name format may drop what follows the tool. For execute that rest could be the command.
+  if (mcp && /[\r\n;&|`$<>·]|\):/.test(call.title ?? ''))
+    return { refuse: 'an MCP title with more than the name of the tool' };
   if (mcp)
     return carriesCommand(call, raw) ? { refuse: 'ambiguous MCP and shell request' } : { mcp };
   const commands = [raw.command, raw.cmd, raw.CommandLine].filter((v) => v !== undefined);

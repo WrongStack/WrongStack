@@ -8,7 +8,8 @@ import { lintTool } from '../src/lint.js';
 import { testTool } from '../src/test.js';
 
 describe('Round 7 tools audit regressions (F3449-F3452)', () => {
-  it('blocks comma-separated -Id lists containing the current PID in Stop-Process (F3449)', async () => {
+  // The guard reads PowerShell cmdlets on Windows only.
+  it.runIf(process.platform === 'win32')('blocks comma-separated -Id lists containing the current PID in Stop-Process (F3449)', async () => {
     expect((await checkExecKillCommand('Stop-Process', ['-Id', String(process.pid)])).blocked).toBe(
       true,
     );

@@ -204,8 +204,10 @@ describe('choke point selects the windows-native backend (plan 28 T5/T5.1)', () 
       { cwd: 'D:/ws' } as never,
       { signal: new AbortController().signal } as never,
     );
+    // The line goes to the shell of the host that runs it, so the quotes follow the platform.
+    const quote = process.platform === 'win32' ? '"' : "'";
     expect(executedCommand).toBe(
-      'powershell.exe -File "C:\\Program Files\\helper.ps1" -EncodedPayload abc',
+      `powershell.exe -File ${quote}C:\\Program Files\\helper.ps1${quote} -EncodedPayload abc`,
     );
   });
 });
