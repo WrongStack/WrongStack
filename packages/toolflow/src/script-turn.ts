@@ -27,7 +27,11 @@ export async function takeScriptTurn(
   while (meta[SCRIPT_RUNNING_META_KEY] === true) {
     const current = running.get(meta);
     // A nested call's id is its parent's id plus "~<index>".
-    if (!current || !toolUseId || toolUseId.startsWith(`${current.toolUseId}~`)) {
+    if (
+      !current ||
+      !toolUseId ||
+      (current.toolUseId.length > 0 && toolUseId.startsWith(`${current.toolUseId}~`))
+    ) {
       return { ok: false, reason: 'nested' };
     }
     if (current.hasEnded) return { ok: false, reason: 'unfinished-calls' };

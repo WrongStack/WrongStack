@@ -208,7 +208,11 @@ export class WrongStackClient {
       payload: { id, decision, ...(sessionId ? { sessionId } : {}) },
     });
     // Bounded: an id matters only while its request can still be re-sent.
-    if (this.answeredConfirms.size >= 1_000) this.answeredConfirms.clear();
+    // Evict the oldest entry (FIFO) instead of wiping all recent ids.
+    if (this.answeredConfirms.size >= 1_000) {
+      const oldest = this.answeredConfirms.values().next().value;
+      if (oldest !== undefined) this.answeredConfirms.delete(oldest);
+    }
     this.answeredConfirms.add(id);
   }
 

@@ -63,6 +63,19 @@ export function createHttpClient(options: HttpClientOptions): WrongStackHttpClie
         detail: error instanceof Error ? error.message : String(error),
       });
     }
+    let body: string | undefined;
+    if (init.body !== undefined) {
+      try {
+        body = JSON.stringify(init.body);
+      } catch (error) {
+        throw new WrongStackError({
+          kind: 'protocol',
+          code: 'serialize',
+          detail: error instanceof Error ? error.message : String(error),
+          retryable: false,
+        });
+      }
+    }
     let response: Response;
     try {
       response = await doFetch(targetUrl, {
@@ -70,7 +83,7 @@ export function createHttpClient(options: HttpClientOptions): WrongStackHttpClie
         headers,
         // Fetch forwards custom auth headers and POST bodies across redirects.
         redirect: 'error',
-        ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+        ...(body !== undefined ? { body } : {}),
       });
     } catch (error) {
       throw new WrongStackError({

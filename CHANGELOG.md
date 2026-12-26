@@ -39,6 +39,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MCP: removing a server also closes its connection, and refused HTTP answers no longer keep one open.
 - `/security scan`: an answer with thousands of brackets no longer stalls the scan, and a cut file no longer ends in half a character.
 - Plugins: a package folder whose name starts with two dots is recognised as installed by WrongStack.
+- `/security scan`: a secret followed by a comment such as `// test` is reported, and so are secrets with special characters.
+- Lint, format and test tools refuse files that lead out of the project through a link.
+- Sandbox: `exec` in a container gets its folders without stray quotes, and a command line keeps `$(…)` as text on Linux and macOS.
+- HQ: a broken board file is set aside instead of overwritten, and secrets in paths and cookies are removed.
+- Kanban: a failed task without a retry limit is no longer shown as "Retry available", and a deleted board takes its events along.
+- Providers: Kiro stops retrying when its sign-in cannot be renewed, and a stream that breaks off ends instead of waiting.
+- Fleet: a corrected result keeps the cost of its own task; ACP permission checks also read the paths of folders and file lists.
+- SAGE: a year in the answer of the model is no longer read as a score.
+- Chronicle: secrets in the names of files, symbols and commands are removed.
+- Telegram: a request that timed out is not sent a second time.
+- Plugins: `auto-doc`, `changelog-writer`, `gitignore-guard` and `template-engine` do not write through links that lead out of the project.
+- A broken per-user connection secret is replaced instead of leaving predictable service names.
 - Shared records: a note without an id becomes a conflict instead of an error, and an operation that still waits for its parent can arrive twice.
 - Code index and mailbox: their services no longer drop every healthy connection when the computer wakes up.
 - Code index: cancelling one index run no longer makes search report an error to everyone else.

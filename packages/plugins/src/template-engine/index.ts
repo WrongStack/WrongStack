@@ -8,7 +8,7 @@
  * - template_list: List all saved templates
  */
 
-import { realpathSync } from 'node:fs';
+import { lstatSync, realpathSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { type Plugin, ToolValidationError } from '@wrongstack/contracts/types';
@@ -199,6 +199,38 @@ function validateRelativeTemplatePath(field: string, value: string): string | nu
   if (!withinProject(value)) {
     return `${field} must resolve inside the project directory`;
   }
+  const root = (() => {
+    try {
+      return realpathSync(process.cwd());
+    } catch {
+      return resolve(process.cwd());
+    }
+  })();
+  let cursor = resolve(value);
+  let tail = '';
+  for (;;) {
+    try {
+      const real = realpathSync(cursor);
+      const target = tail ? resolve(real, tail) : real;
+      const canonical = relative(root, target).replace(/\\/g, '/');
+      if (canonical.startsWith('../') || canonical === '..' || isAbsolute(canonical)) {
+        return `${field} "${value}" resolves outside the project directory`;
+      }
+      break;
+    } catch {
+      try {
+        if (lstatSync(cursor).isSymbolicLink()) {
+          return `${field} "${value}" is a symlink pointing to an unresolvable target`;
+        }
+      } catch {
+        // does not exist yet
+      }
+      const parent = dirname(cursor);
+      if (parent === cursor) break;
+      tail = `${basename(cursor)}${tail ? `/${tail}` : ''}`;
+      cursor = parent;
+    }
+  }
   return null;
 }
 
@@ -267,6 +299,13 @@ function validateWritableTemplateTarget(field: string, value: string): string | 
       try {
         real = realpathSync(cursor);
       } catch {
+        try {
+          if (lstatSync(cursor).isSymbolicLink()) {
+            return `${field} "${value}" is a symlink pointing to an unresolvable target`;
+          }
+        } catch {
+          // does not exist yet
+        }
         const parent = dirname(cursor);
         if (parent === cursor) throw new Error('unresolvable path');
         tail = `${basename(cursor)}${tail ? `/${tail}` : ''}`;

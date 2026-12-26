@@ -32,17 +32,24 @@ const LIMITS: Record<ProtocolDirection, InspectionLimits> = {
  */
 type PathedIssue = ProtocolDecodeIssue & { path: string };
 
-function inspectValue(value: unknown, depth: number, limits: InspectionLimits): PathedIssue | null {
+function inspectValue(
+  value: unknown,
+  depth: number,
+  limits: InspectionLimits,
+  visited = new WeakSet<object>(),
+): PathedIssue | null {
   if (depth > limits.maxDepth) {
     return { code: 'too_deep', message: 'Protocol payload exceeds the nesting limit', path: '' };
   }
   if (value === null || typeof value !== 'object') return null;
+  if (visited.has(value)) return null;
+  visited.add(value);
 
   for (const key of Object.keys(value)) {
     if (limits.forbiddenKeys.has(key)) {
       return { code: 'unsafe_key', message: `Unsafe protocol key: ${key}`, path: `.${key}` };
     }
-    const issue = inspectValue((value as Record<string, unknown>)[key], depth + 1, limits);
+    const issue = inspectValue((value as Record<string, unknown>)[key], depth + 1, limits, visited);
     if (issue) return { ...issue, path: `.${key}${issue.path}` };
   }
   return null;

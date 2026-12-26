@@ -5,7 +5,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { WstackPaths } from '@wrongstack/contracts/types';
+import type { WstackPaths } from '@wrongstack/core/utils';
 import { type PhaseGraph, PhaseStore } from '@wrongstack/goal';
 import {
   closeKanbanServerConnections,

@@ -15,7 +15,8 @@
  * falls back to the template for that entity — a doc comment always lands.
  */
 
-import { isAbsolute, relative, resolve } from 'node:path';
+import { lstatSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { type Plugin, type PluginAPI, ToolValidationError } from '@wrongstack/contracts/types';
 
 const AUTO_DOC_API_VERSION = '^0.1.10';
@@ -25,8 +26,35 @@ function resolveProjectPath(rawPath: string, cwd = process.cwd()): string | null
   const root = resolve(cwd);
   const resolved = isAbsolute(rawPath) ? resolve(rawPath) : resolve(root, rawPath);
   const rel = relative(root, resolved);
-  if (rel === '' || (rel.split(/[\\/]/)[0] !== '..' && !isAbsolute(rel))) return resolved;
-  return null;
+  if (rel !== '' && (rel.split(/[\\/]/)[0] === '..' || isAbsolute(rel))) return null;
+  const realRoot = (() => {
+    try {
+      return realpathSync(root);
+    } catch {
+      return root;
+    }
+  })();
+  let cursor = resolved;
+  let tail = '';
+  for (;;) {
+    try {
+      const real = realpathSync(cursor);
+      const target = tail ? resolve(real, tail) : real;
+      const r = relative(realRoot, target);
+      if (r === '..' || r.startsWith(`..${sep}`) || isAbsolute(r)) return null;
+      return target;
+    } catch {
+      try {
+        if (lstatSync(cursor).isSymbolicLink()) return null;
+      } catch {
+        // does not exist yet
+      }
+      const parent = dirname(cursor);
+      if (parent === cursor) return null;
+      tail = tail ? `${basename(cursor)}/${tail}` : basename(cursor);
+      cursor = parent;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

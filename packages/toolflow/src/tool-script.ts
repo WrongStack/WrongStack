@@ -365,13 +365,23 @@ export const toolScriptTool: Tool<ToolScriptInput, string> = {
         state.calls.push(record);
         callIndex += 1;
         const resultFormat = mode === 'data' ? 'data' : undefined;
-        caller({
-          name,
-          input: toolInput,
-          parentToolUseId,
-          index: callIndex,
-          ...(resultFormat ? { resultFormat } : {}),
-        }).then(
+        let callPromise: ReturnType<typeof caller>;
+        try {
+          callPromise = caller({
+            name,
+            input: toolInput,
+            parentToolUseId,
+            index: callIndex,
+            ...(resultFormat ? { resultFormat } : {}),
+          });
+        } catch (err) {
+          record.done = true;
+          record.ok = false;
+          const message = err instanceof Error ? err.message : String(err);
+          queueMicrotask(() => settle(false, message));
+          return deferred.handle;
+        }
+        callPromise.then(
           (result) => {
             record.done = true;
             state.toolResultBytes += new TextEncoder().encode(result.content).length;

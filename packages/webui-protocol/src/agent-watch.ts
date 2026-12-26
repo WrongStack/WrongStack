@@ -107,7 +107,9 @@ export function parseAgentWatchNotice(payload: unknown): AgentWatchNotice | unde
   const handle = optionalString(payload['handle']);
   const title = optionalString(payload['title']);
   const ts = optionalNumber(payload['ts']);
-  if (source !== 'timer' && source !== 'watch' && source !== 'process') return undefined;
+  if (source !== 'timer' && source !== 'watch' && source !== 'process' && source !== 'host') {
+    return undefined;
+  }
   if (!sessionId || !handle || !title || ts === undefined) return undefined;
   const body = optionalString(payload['body']);
   return { sessionId, source, handle, title, ts, ...(body ? { body } : {}) };

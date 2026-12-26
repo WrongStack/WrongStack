@@ -55,8 +55,9 @@
  *
  * @public
  */
+import { lstatSync, realpathSync } from 'node:fs';
 import { access, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { type Plugin, ToolValidationError } from '@wrongstack/contracts/types';
 import { matchGitignorePattern, toForwardSlashes } from './gitignore-match.js';
 
@@ -189,6 +190,24 @@ async function appendPatterns(
   patterns: readonly string[],
   limit: number,
 ): Promise<{ appended: string[] }> {
+  const root = (() => {
+    try {
+      return realpathSync(process.cwd());
+    } catch {
+      return resolve(process.cwd());
+    }
+  })();
+  try {
+    if (lstatSync(target).isSymbolicLink()) {
+      const realTarget = realpathSync(target);
+      const r = relative(root, realTarget);
+      if (r === '..' || r.startsWith(`..${sep}`) || isAbsolute(r)) {
+        return { appended: [] };
+      }
+    }
+  } catch {
+    // Missing target is allowed inside the project root.
+  }
   const existing = await readGitignoreLines(target);
   const seen = new Set(
     existing.map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith('#')),
@@ -570,6 +589,12 @@ const plugin: Plugin = {
           typeof input?.pattern === 'string' && input.pattern.trim().length > 0
             ? input.pattern.trim()
             : null;
+        if (explicit && /[\r\n]/.test(explicit)) {
+          throw new ToolValidationError({
+            message: 'pattern must be a single line without CR/LF characters',
+            field: 'pattern',
+          });
+        }
         const pattern = explicit ?? classifyArtifact(resolved.rel, cfg.artifactPatterns);
         if (!pattern) {
           throw new ToolValidationError({

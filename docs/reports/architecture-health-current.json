@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:55:15.173Z",
+  "generatedAt": "2026-12-26T03:57:25.612Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7090,
-    "testFiles": 7263,
-    "sourceLines": 1464440,
+    "testFiles": 7269,
+    "sourceLines": 1464634,
     "workspaceEdges": 274,
     "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
@@ -293,7 +293,7 @@
       "name": "@wrongstack/client",
       "dir": "packages/client",
       "sourceFiles": 7,
-      "testFiles": 15,
+      "testFiles": 17,
       "workspaceDependencies": [
         "@wrongstack/webui-protocol"
       ],
@@ -306,7 +306,7 @@
         {
           "path": "packages/client/tsconfig.test.json",
           "error": null,
-          "testFiles": 15
+          "testFiles": 17
         }
       ]
     },
@@ -764,7 +764,7 @@
       "name": "@wrongstack/plugins",
       "dir": "packages/plugins",
       "sourceFiles": 174,
-      "testFiles": 183,
+      "testFiles": 184,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -782,7 +782,7 @@
         {
           "path": "packages/plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 183
+          "testFiles": 184
         }
       ]
     },
@@ -1069,7 +1069,7 @@
       "name": "@wrongstack/telegram",
       "dir": "packages/telegram",
       "sourceFiles": 28,
-      "testFiles": 58,
+      "testFiles": 59,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1084,7 +1084,7 @@
         {
           "path": "packages/telegram/tsconfig.test.json",
           "error": null,
-          "testFiles": 58
+          "testFiles": 59
         }
       ]
     },
@@ -1092,7 +1092,7 @@
       "name": "@wrongstack/toolflow",
       "dir": "packages/toolflow",
       "sourceFiles": 7,
-      "testFiles": 6,
+      "testFiles": 7,
       "workspaceDependencies": [
         "@wrongstack/contracts"
       ],
@@ -1105,7 +1105,7 @@
         {
           "path": "packages/toolflow/tsconfig.test.json",
           "error": null,
-          "testFiles": 6
+          "testFiles": 7
         }
       ]
     },
@@ -1260,7 +1260,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 36,
-      "testFiles": 29,
+      "testFiles": 30,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1275,7 +1275,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 29
+          "testFiles": 30
         }
       ]
     },
@@ -11339,6 +11339,18 @@
       },
       {
         "file": "packages/cli/tests/zero-statement-cli-modules.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/client/tests/audit-f3517.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/client/tests/audit-f3518-f3520.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24244,6 +24256,12 @@
         ]
       },
       {
+        "file": "packages/plugins/tests/audit-f3511-f3516.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plugins/tests/auto-doc-exec.test.ts",
         "projects": [
           "root-node"
@@ -30790,6 +30808,12 @@
         ]
       },
       {
+        "file": "packages/telegram/tests/audit-f3482-f3485.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/telegram/tests/format-nan.test.ts",
         "projects": [
           "root-node"
@@ -31127,6 +31151,12 @@
       },
       {
         "file": "packages/telegram/tests/unit/tools.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/toolflow/tests/audit-f3495-f3499.test.ts",
         "projects": [
           "root-node"
         ]
@@ -37625,6 +37655,12 @@
       },
       {
         "file": "packages/webui-protocol/tests/agent-watch.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-protocol/tests/audit-f3506-f3510.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46510,7 +46546,7 @@
     },
     {
       "file": "packages/client/src/client.ts",
-      "lines": 834,
+      "lines": 838,
       "relativeImports": 4
     },
     {
@@ -46680,7 +46716,7 @@
     },
     {
       "file": "packages/plugins/src/template-engine/index.ts",
-      "lines": 731,
+      "lines": 770,
       "relativeImports": 1
     },
     {
@@ -46772,6 +46808,11 @@
       "file": "packages/toolflow/src/compact-signature.ts",
       "lines": 738,
       "relativeImports": 0
+    },
+    {
+      "file": "packages/toolflow/src/tool-script.ts",
+      "lines": 702,
+      "relativeImports": 4
     },
     {
       "file": "packages/tools/src/bash-kill-guard.ts",
@@ -46895,7 +46936,7 @@
     },
     {
       "file": "packages/webui-protocol/src/loom.ts",
-      "lines": 788,
+      "lines": 821,
       "relativeImports": 0
     },
     {
@@ -47176,19 +47217,24 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/client/src/client.ts",
+      "lines": 838,
+      "relativeImports": 4
+    },
+    {
       "file": "packages/runtime/src/acp-leader/acp-leader-provider.ts",
       "lines": 836,
       "relativeImports": 12
     },
     {
-      "file": "packages/client/src/client.ts",
-      "lines": 834,
-      "relativeImports": 4
-    },
-    {
       "file": "packages/core/src/execution/design-draw.ts",
       "lines": 831,
       "relativeImports": 1
+    },
+    {
+      "file": "packages/webui-protocol/src/loom.ts",
+      "lines": 821,
+      "relativeImports": 0
     },
     {
       "file": "packages/webui-server/src/server/provider-routes.ts",
@@ -47231,11 +47277,6 @@
       "relativeImports": 5
     },
     {
-      "file": "packages/webui-protocol/src/loom.ts",
-      "lines": 788,
-      "relativeImports": 0
-    },
-    {
       "file": "packages/plugins/src/branch-guard/index.ts",
       "lines": 787,
       "relativeImports": 1
@@ -47276,6 +47317,11 @@
       "relativeImports": 18
     },
     {
+      "file": "packages/plugins/src/template-engine/index.ts",
+      "lines": 770,
+      "relativeImports": 1
+    },
+    {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
       "lines": 767,
       "relativeImports": 19
@@ -47304,11 +47350,6 @@
       "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
       "lines": 763,
       "relativeImports": 6
-    },
-    {
-      "file": "packages/tools/src/read.ts",
-      "lines": 763,
-      "relativeImports": 5
     }
   ],
   "testOnlyExports": [

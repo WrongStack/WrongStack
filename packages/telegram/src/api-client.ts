@@ -413,7 +413,8 @@ export class TelegramApiClient {
       response = await fetchImpl(url, init);
     } catch (error) {
       const detail = this.redact(errorDetail(error));
-      const aborted = error instanceof Error && error.name === 'AbortError';
+      const aborted =
+        error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
       throw new TelegramNetworkError(method, detail, aborted);
     }
 
@@ -455,6 +456,6 @@ export class TelegramApiClient {
   }
 
   private redact(value: string): string {
-    return value.replaceAll(this.token, '[REDACTED]');
+    return this.token ? value.replaceAll(this.token, '[REDACTED]') : value;
   }
 }

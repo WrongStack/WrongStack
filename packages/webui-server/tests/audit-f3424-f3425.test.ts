@@ -2,9 +2,9 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TaskGraph } from '@wrongstack/contracts/types/task-graph';
+import { PhaseStore } from '@wrongstack/goal';
 import { describe, expect, it } from 'vitest';
 import type { WebSocket } from 'ws';
-import { PhaseStore } from '../../goal/src/phase-store.js';
 import type { PhaseGraph, PhaseNode } from '../../goal/src/types.js';
 import { GoalWebSocketHandler } from '../src/server/goal-ws-handler.js';
 

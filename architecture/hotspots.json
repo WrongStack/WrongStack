@@ -51,7 +51,7 @@
       "relativeImports": 7
     },
     "packages/client/src/client.ts": {
-      "lines": 834,
+      "lines": 838,
       "relativeImports": 4
     },
     "packages/codebase/src/background-indexer.ts": {
@@ -187,7 +187,7 @@
       "relativeImports": 1
     },
     "packages/plugins/src/template-engine/index.ts": {
-      "lines": 731,
+      "lines": 770,
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {
@@ -261,6 +261,10 @@
     "packages/toolflow/src/compact-signature.ts": {
       "lines": 738,
       "relativeImports": 0
+    },
+    "packages/toolflow/src/tool-script.ts": {
+      "lines": 702,
+      "relativeImports": 4
     },
     "packages/tools/src/bash-kill-guard.ts": {
       "lines": 740,
@@ -359,7 +363,7 @@
       "relativeImports": 14
     },
     "packages/webui-protocol/src/loom.ts": {
-      "lines": 788,
+      "lines": 821,
       "relativeImports": 0
     },
     "packages/webui-server/src/server/completion-handlers.ts": {

@@ -340,7 +340,15 @@ function parseGraph(raw: unknown): LoomGraph {
 }
 
 function parseEvent(raw: unknown): LoomEventView | null {
-  if (!isRecord(raw) || typeof raw['seq'] !== 'number' || !str(raw['type'])) return null;
+  if (
+    !isRecord(raw) ||
+    typeof raw['seq'] !== 'number' ||
+    !Number.isSafeInteger(raw['seq']) ||
+    raw['seq'] < 0 ||
+    !str(raw['type'])
+  ) {
+    return null;
+  }
   return { ...raw, seq: raw['seq'], at: str(raw['at']) ?? '', type: raw['type'] as string };
 }
 
@@ -487,11 +495,21 @@ export function parseLoomPipeline(payload: unknown): LoomPipelineView | null {
   };
 }
 
+const LOOM_RUN_ACTIONS: ReadonlySet<string> = new Set([
+  'start',
+  'resume',
+  'pause',
+  'cancel',
+  'retry',
+  'approve',
+  'skip',
+]);
+
 export function parseLoomRunAction(payload: unknown): LoomRunActionResult | null {
   if (!isRecord(payload)) return null;
   const action = str(payload['action']);
   const runId = str(payload['runId']);
-  if (!action || runId === undefined) return null;
+  if (!action || !LOOM_RUN_ACTIONS.has(action) || runId === undefined) return null;
   return {
     action: action as LoomRunAction,
     runId,
@@ -642,23 +660,38 @@ export interface LoomRunView {
 }
 
 export function emptyLoomRunView(graph: LoomGraph, status: LoomRunStatus = 'running'): LoomRunView {
-  const nodes: Record<string, LoomNodeView> = {};
+  const nodes: Record<string, LoomNodeView> = Object.create(null) as Record<string, LoomNodeView>;
   for (const node of graph.nodes) nodes[node.id] = { state: 'pending', attempt: 0 };
-  return { status, nodes, edgesTaken: {}, seq: 0, costUsd: 0 };
+  return {
+    status,
+    nodes,
+    edgesTaken: Object.create(null) as Record<string, number>,
+    seq: 0,
+    costUsd: 0,
+  };
 }
 
 function nodeOf(view: LoomRunView, id: string): LoomNodeView {
-  view.nodes[id] ??= { state: 'pending', attempt: 0 };
+  if (!Object.hasOwn(view.nodes, id)) {
+    view.nodes[id] = { state: 'pending', attempt: 0 };
+  }
   return view.nodes[id] as LoomNodeView;
 }
 
 /** Fold one journal line into the view (pure; returns a new view). */
 export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): LoomRunView {
-  if (event.seq <= previous.seq) return previous;
+  if (!Number.isSafeInteger(event.seq) || event.seq < 0 || event.seq <= previous.seq) {
+    return previous;
+  }
+  const nodes: Record<string, LoomNodeView> = Object.assign(Object.create(null), previous.nodes);
+  const edgesTaken: Record<string, number> = Object.assign(
+    Object.create(null),
+    previous.edgesTaken,
+  );
   const view: LoomRunView = {
     ...previous,
-    nodes: { ...previous.nodes },
-    edgesTaken: { ...previous.edgesTaken },
+    nodes,
+    edgesTaken,
     seq: event.seq,
   };
   const node = typeof event['node'] === 'string' ? event['node'] : undefined;

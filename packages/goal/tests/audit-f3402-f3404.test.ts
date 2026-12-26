@@ -32,7 +32,12 @@ function makeGraph(
     ]),
   );
   const edges = tasks.flatMap((t) =>
-    (t.deps ?? []).map((dep) => ({ from: dep, to: t.id, type: 'depends_on' as const })),
+    (t.deps ?? []).map((dep) => ({
+      id: `${dep}-${t.id}`,
+      from: dep,
+      to: t.id,
+      type: 'depends_on' as const,
+    })),
   );
   const taskGraph: TaskGraph = {
     id: `tg-${goalId}`,
