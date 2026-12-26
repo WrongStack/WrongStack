@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:50:48.348Z",
+  "generatedAt": "2026-12-26T03:53:10.311Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7090,
-    "testFiles": 7257,
-    "sourceLines": 1464387,
+    "testFiles": 7260,
+    "sourceLines": 1464421,
     "workspaceEdges": 274,
     "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 39,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1139
+    "testOnlyExports": 1140
   },
   "errors": [],
   "packageCycles": [],
@@ -93,7 +93,7 @@
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
       "sourceFiles": 76,
-      "testFiles": 110,
+      "testFiles": 111,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -109,7 +109,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 110
+          "testFiles": 111
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 57,
+      "testFiles": 58,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 57
+          "testFiles": 58
         }
       ]
     },
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 177,
+      "testFiles": 178,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 177
+          "testFiles": 178
         }
       ]
     },
@@ -4439,6 +4439,12 @@
       },
       {
         "file": "packages/acp/tests/agent-session-lifecycle-races.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/audit-f3479-f3481.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19030,6 +19036,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/audit-f3466-f3467.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/dispatch-outcome-feedback.test.ts",
         "projects": [
           "root-node"
@@ -26165,6 +26177,12 @@
       },
       {
         "file": "packages/providers/tests/antigravity-quota-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/audit-f3460-f3464.test.ts",
         "projects": [
           "root-node"
         ]
@@ -49935,6 +49953,10 @@
     {
       "file": "packages/providers/src/error-parse.ts",
       "name": "retryAfterMsFromBody"
+    },
+    {
+      "file": "packages/providers/src/kiro/event-parser.ts",
+      "name": "parseKiroEventByShape"
     },
     {
       "file": "packages/providers/src/oauth-refresh-coordinator.ts",

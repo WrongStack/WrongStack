@@ -263,6 +263,11 @@ function translate(
     str(raw.path),
     str(raw.absolute_path),
     str(raw.notebook_path),
+    str(raw.file),
+    str(raw.directory),
+    str(raw.dir),
+    str(raw.folder),
+    ...(Array.isArray(raw.paths) ? raw.paths.map(str) : []),
   ].filter((p): p is string => p !== undefined);
   const locPaths = (call.locations ?? [])
     .map((loc) => str(loc?.path))

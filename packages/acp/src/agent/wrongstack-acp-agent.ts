@@ -211,7 +211,9 @@ export class WrongStackACPServer {
           res.end(JSON.stringify({ error: { code: -32600, message: 'Invalid Request URL' } }));
           return;
         }
-        const bearerToken = headerValue(req.headers.authorization)?.replace(/^Bearer\s+/i, '');
+        const authHeader = headerValue(req.headers.authorization);
+        const bearerMatch = authHeader?.match(/^Bearer\s+(.+)$/i);
+        const bearerToken = bearerMatch?.[1];
         // WS-109: `?token=` was accepted on any bind. That is the query-string
         // exposure class (C-598) the WebUI and HQ surfaces already close: the
         // token reaches browser history, `Referer` headers sent to third-party

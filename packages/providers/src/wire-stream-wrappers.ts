@@ -58,6 +58,10 @@ function attachLegacyNodeReadable(body: NodeJS.ReadableStream): Readable {
     cleanup();
     readable.push(null);
   };
+  const onClose = () => {
+    cleanup();
+    readable.push(null);
+  };
   const onError = (err: Error) => {
     cleanup();
     readable.destroy(err);
@@ -65,6 +69,7 @@ function attachLegacyNodeReadable(body: NodeJS.ReadableStream): Readable {
   const cleanup = () => {
     body.removeListener('data', onData);
     body.removeListener('end', onEnd);
+    body.removeListener('close', onClose);
     body.removeListener('error', onError);
   };
   const readable = new Readable({
@@ -80,6 +85,7 @@ function attachLegacyNodeReadable(body: NodeJS.ReadableStream): Readable {
   });
   body.on('data', onData);
   body.on('end', onEnd);
+  body.on('close', onClose);
   body.on('error', onError);
   return readable;
 }

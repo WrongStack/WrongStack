@@ -16,7 +16,8 @@ export interface DispatchOutcomeDirectorPort {
     snapshot(): {
       perSubagent: Record<
         string,
-        { cost?: number | undefined; provider?: string | undefined; model?: string | undefined } | undefined
+        | { cost?: number | undefined; provider?: string | undefined; model?: string | undefined }
+        | undefined
       >;
     };
   };
@@ -62,7 +63,11 @@ export function createDispatchOutcomeRecorder(opts: {
     {
       role: string;
       costSeen: number;
-      gradedTasks: Map<string, { status: DispatchOutcomeStatus; costBefore: number }>;
+      lastGraded?: string | undefined;
+      gradedTasks: Map<
+        string,
+        { status: DispatchOutcomeStatus; costBefore: number; costUsd: number | undefined }
+      >;
     }
   >();
 
@@ -70,21 +75,28 @@ export function createDispatchOutcomeRecorder(opts: {
     const worker = tracked.get(e.subagentId);
     if (!worker) return;
     const taskId = typeof e.taskId === 'string' && e.taskId.length > 0 ? e.taskId : undefined;
-    const priorGrade = taskId !== undefined ? worker.gradedTasks.get(taskId) : undefined;
+    const gradedTasks = worker.gradedTasks;
+    const priorGrade = taskId !== undefined ? gradedTasks.get(taskId) : undefined;
     if (priorGrade && priorGrade.status === e.status) return;
     const director = opts.director();
     const usage = director?.usage.snapshot().perSubagent[e.subagentId];
     const resolved = director?.resolvedModelFor(e.subagentId);
     const cost = usage?.cost;
     const finiteCost = typeof cost === 'number' && Number.isFinite(cost) ? cost : undefined;
-    // A correction re-attributes from the task's START spend, not from the
-    // superseded emit — otherwise the finalized line carries zero cost and the
-    // task's spend vanishes from the summary.
+    // A correction keeps the task's own spend. While it is the worker's latest
+    // task, that is everything since its start; afterwards the total belongs to
+    // later tasks too, so the amount recorded first stands.
+    const isLatest = !priorGrade || worker.lastGraded === taskId;
     const baseCost = priorGrade ? priorGrade.costBefore : worker.costSeen;
-    const taskCost = finiteCost !== undefined ? Math.max(0, finiteCost - baseCost) : undefined;
-    if (finiteCost !== undefined) worker.costSeen = finiteCost;
+    const taskCost = !isLatest
+      ? priorGrade?.costUsd
+      : finiteCost !== undefined
+        ? Math.max(0, finiteCost - baseCost)
+        : undefined;
+    if (isLatest && finiteCost !== undefined) worker.costSeen = finiteCost;
+    if (isLatest) worker.lastGraded = taskId;
     if (taskId !== undefined) {
-      worker.gradedTasks.set(taskId, { status: e.status, costBefore: baseCost });
+      gradedTasks.set(taskId, { status: e.status, costBefore: baseCost, costUsd: taskCost });
     }
     recordDispatchOutcome(
       {

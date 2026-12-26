@@ -234,14 +234,18 @@ export class WebSocketClientTransport implements ACPClientTransport {
     if (!text.trim()) return;
     let msg: ACPMessage;
     try {
-      msg = JSON.parse(text) as ACPMessage;
+      const parsed: unknown = JSON.parse(text);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+      msg = parsed as ACPMessage;
     } catch {
       // A remote agent that frames multiple JSON objects per message is
       // non-conformant; try newline-splitting as a fallback before dropping.
       for (const line of text.split('\n')) {
         if (!line.trim()) continue;
         try {
-          this.dispatch(JSON.parse(line) as ACPMessage);
+          const parsed: unknown = JSON.parse(line);
+          if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+          this.dispatch(parsed as ACPMessage);
         } catch {
           // skip malformed fragment
         }

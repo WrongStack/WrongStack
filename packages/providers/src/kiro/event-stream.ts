@@ -153,6 +153,9 @@ export async function* decodeKiroEventStream(
       }
       while (buffered.length < totalLength) {
         const chunk = await readChunk();
+        if (signal?.aborted) {
+          throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+        }
         if (!chunk) throw new Error('Kiro event stream ended inside a frame');
         append(chunk);
       }

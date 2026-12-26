@@ -328,8 +328,10 @@ describe('WebSocketClientTransport', () => {
     ws.fire('message', { data: Buffer.from(json) });
     ws.fire('message', { data: Uint8Array.from(Buffer.from(json)).buffer });
     ws.fire('message', { data: '   ' });
+    // JSON, but no message object: a consumer would read `id` of a number.
     ws.fire('message', { data: 42 });
-    expect(received).toHaveLength(3);
+    ws.fire('message', { data: 'null' });
+    expect(received).toHaveLength(2);
   });
 
   it('asks for binary frames as ArrayBuffers, not the WHATWG default Blob', async () => {

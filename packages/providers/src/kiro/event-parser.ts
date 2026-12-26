@@ -347,7 +347,7 @@ export function parseKiroExceptionFrame(
  * known `ChatResponseStream` member; modeled frames never reach here.
  */
 export function parseKiroEventByShape(parsed: Record<string, unknown>): KiroStreamEvent | null {
-  if (parsed.content !== undefined) return { type: 'content', data: parsed.content as string };
+  if (typeof parsed.content === 'string') return { type: 'content', data: parsed.content };
   if (typeof parsed.text === 'string') return { type: 'thinkingText', data: parsed.text };
   if (typeof parsed.signature === 'string')
     return { type: 'thinkingSignature', data: parsed.signature };

@@ -392,7 +392,8 @@ export class KiroProvider implements Provider {
   ): Promise<{ retry: boolean; delayMs: number }> {
     if (attempt >= MAX_RETRIES) return { retry: false, delayMs: 0 };
     if (error instanceof KiroManagementHttpError && error.status === 403) {
-      await this.refreshCredential(signal, true);
+      const refreshed = await this.refreshCredential(signal, true);
+      if (!refreshed) return { retry: false, delayMs: 0 };
       invalidateKiroProfileArn({ accessToken: this.credentials.accessToken, region });
       return { retry: true, delayMs: exponentialBackoff(attempt, 500, MAX_RETRY_DELAY) };
     }
@@ -401,7 +402,8 @@ export class KiroProvider implements Provider {
         return { retry: false, delayMs: 0 };
       }
       if (error.status === 403) {
-        await this.refreshCredential(signal, true);
+        const refreshed = await this.refreshCredential(signal, true);
+        if (!refreshed) return { retry: false, delayMs: 0 };
         invalidateKiroProfileArn({ accessToken: this.credentials.accessToken, region });
         return { retry: true, delayMs: exponentialBackoff(attempt, 500, MAX_RETRY_DELAY) };
       }

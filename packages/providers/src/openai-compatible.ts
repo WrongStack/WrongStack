@@ -132,7 +132,7 @@ export class OpenAICompatibleProvider extends OpenAIProvider {
     suppressEffortForGatewayTools(
       body,
       req,
-      this.id,
+      this.definitionId ?? this.id,
       this.opts.quirks?.thinkingParam,
       this.opts.quirks?.suppressEffortWithTools,
     );
