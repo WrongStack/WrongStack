@@ -1,0 +1,42 @@
+/* The conversation's Loom panel is the shared surface: it brings utility
+   classes and the shared color names, which this theme maps to its own. */
+@source "../../../../project-surfaces/src/loom/LoomChat.tsx";
+@source "../../../../project-surfaces/src/loom/LoomChatEvidence.tsx";
+
+@theme inline {
+  --color-background: var(--raised);
+  --color-foreground: var(--text);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-muted: var(--hover);
+  --color-muted-foreground: var(--muted);
+  --color-primary: var(--accent);
+  --color-destructive: var(--danger);
+}
+
+/* In line with the toolbar above it and the message box below it. */
+.chat-loom {
+  flex-shrink: 0;
+  align-self: center;
+  width: 100%;
+  max-width: 848px;
+  padding: 0 34px;
+}
+.chat-loom :where(form, input, select, textarea) {
+  border-radius: var(--corner-sm);
+}
+/* The base styles strip every button; these are not icons but actions. */
+.chat-loom button:not(.underline) {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: var(--raised);
+}
+.chat-loom button:not(.underline):hover:enabled {
+  background: var(--hover);
+}
+@media (max-width: 760px) {
+  .chat-loom {
+    padding-inline: 14px;
+  }
+}

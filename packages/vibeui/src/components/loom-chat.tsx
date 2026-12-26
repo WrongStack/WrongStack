@@ -1,5 +1,5 @@
-import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { LoomChat } from '@wrongstack/project-surfaces/loom/LoomChat';
+import type { LoomChatDraft } from '@wrongstack/project-surfaces/loom/loom-chat-command';
 import { useCallback } from 'react';
 import type { SessionController } from '../lib/use-session';
 
@@ -43,14 +43,16 @@ export function ChatLoom({
     [controller],
   );
   return (
-    <LoomChat
-      scopeKey={scopeKey}
-      sessionId={sessionId}
-      connected={connected}
-      send={controller.send}
-      subscribe={subscribe}
-      draft={draft}
-      onDraftConsumed={onDraftConsumed}
-    />
+    <div className="chat-loom">
+      <LoomChat
+        scopeKey={scopeKey}
+        sessionId={sessionId}
+        connected={connected}
+        send={controller.send}
+        subscribe={subscribe}
+        draft={draft}
+        onDraftConsumed={onDraftConsumed}
+      />
+    </div>
   );
 }

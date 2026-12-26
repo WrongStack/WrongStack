@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/security scan`: a secret followed by a comment such as `// test` is reported, and so are secrets with special characters.
 - Lint, format and test tools refuse files that lead out of the project through a link.
 - Sandbox: `exec` in a container gets its folders without stray quotes, and a command line keeps `$(…)` as text on Linux and macOS.
+- VibeUI: the Loom line above the message box is styled and lined up with it. It was bare text at the edge of the window.
 - Sandbox on Windows: a program in a folder with a space starts, and an `&` in its arguments or in a folder name no longer starts a second command.
 - HQ: a broken board file is set aside instead of overwritten, and secrets in paths and cookies are removed.
 - Kanban: a failed task without a retry limit is no longer shown as "Retry available", and a deleted board takes its events along.
