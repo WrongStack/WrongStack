@@ -5,6 +5,9 @@
  * See agent-connection-close.test.ts for the session side.
  */
 import { EventEmitter } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 const spawnMock = vi.hoisted(() => ({ fn: vi.fn() }));
@@ -13,7 +16,29 @@ vi.mock('node:child_process', async (importOriginal) => {
   return { ...actual, spawn: (...a: unknown[]) => spawnMock.fn(...a) };
 });
 
+import { spawnInvocation } from '../src/agent/client-transport.js';
 import { ClientTransport } from '../src/agent/stdio-transport.js';
+
+it('launches custom native Windows agents directly without searching vendor directories', () => {
+  const home = mkdtempSync(join(tmpdir(), 'acp custom '));
+  try {
+    const bin = join(home, 'agy', 'bin');
+    mkdirSync(bin, { recursive: true });
+    const exe = join(bin, 'custom.exe');
+    writeFileSync(exe, '');
+    writeFileSync(join(bin, 'other.com'), '');
+    const env = { LOCALAPPDATA: home, PATH: '', PATHEXT: '.exe;.com' };
+    const args = ['x'.repeat(9000)];
+    expect(spawnInvocation('custom', [], 'win32', env).windowsVerbatimArguments).toBe(true);
+    expect(spawnInvocation(exe, args, 'win32', env).command).toBe(exe);
+    expect(spawnInvocation('other', args, 'win32', { ...env, PATH: bin })).toEqual({
+      command: join(bin, 'other.com'),
+      args,
+    });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
 
 class FakeChildStream extends EventEmitter {
   setEncoding = vi.fn();
@@ -29,6 +54,36 @@ class FakeChild extends EventEmitter {
   pid: number | undefined = 4321;
   kill = vi.fn();
 }
+
+it.runIf(process.platform === 'win32')(
+  'launches Antigravity outside PATH by its discovered path',
+  async () => {
+    const home = mkdtempSync(join(tmpdir(), 'acp local '));
+    const bin = join(home, 'agy', 'bin');
+    const exe = join(bin, 'agy.exe');
+    const transport = new ClientTransport({
+      command: 'agy',
+      args: ['acp'],
+      env: { LOCALAPPDATA: home, PATH: '', PATHEXT: '.exe' },
+      skipHandshakeMarker: true,
+    });
+    try {
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(exe, '');
+      const child = new FakeChild();
+      child.pid = undefined;
+      spawnMock.fn.mockReset().mockReturnValue(child);
+      const started = transport.start();
+      await vi.waitFor(() => expect(spawnMock.fn).toHaveBeenCalled());
+      child.emit('spawn');
+      await started;
+      expect(spawnMock.fn).toHaveBeenCalledWith(exe, ['acp'], expect.anything());
+    } finally {
+      transport.stop();
+      rmSync(home, { recursive: true, force: true });
+    }
+  },
+);
 
 async function startedChild(maxFrameChars?: number) {
   const child = new FakeChild();

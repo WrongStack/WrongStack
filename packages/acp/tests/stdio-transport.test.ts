@@ -356,7 +356,8 @@ async function startedTransport(): Promise<{ transport: ClientTransport; child: 
   const transport = new ClientTransport({
     command: 'agent',
     args: ['--x'],
-    env: { K: 'v' },
+    // An empty PATH: a real `agent.exe` on this machine must not be found.
+    env: { K: 'v', PATH: '' },
     cwd: '/w',
   });
   const p = transport.start();
@@ -724,7 +725,9 @@ describe('ClientTransport', () => {
       command: 'agent',
       args: ['--x'],
     });
-    expect(stdioTransportCoverage.spawnInvocation('agent', ['--x'], 'win32')).toMatchObject({
+    expect(
+      stdioTransportCoverage.spawnInvocation('agent', ['--x'], 'win32', { PATH: '' }),
+    ).toMatchObject({
       args: ['/d', '/c', 'call agent "--x"'],
       windowsVerbatimArguments: true,
     });

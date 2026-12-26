@@ -2,6 +2,8 @@ import type { EventEmitter } from 'node:events';
 import { expectDefined, writeErr } from '@wrongstack/core/utils';
 import { treeKill } from '@wrongstack/core/utils/tree-kill';
 import { scheduleHandshakeTimeout } from '../handshake-timeout.js';
+import { resolveAcpCommandPath } from '../registry/agent-on-path.js';
+import { AGENTS_CATALOG } from '../registry/agents.catalog.js';
 import type { ACPMessage } from '../types/acp-messages.js';
 import { buildWin32CmdShimInvocation } from '../win32-cmd.js';
 
@@ -223,9 +225,10 @@ export class ClientTransport implements ACPClientTransport {
 
       try {
         const childArgs = this.opts.args ?? [];
-        const invocation = spawnInvocation(this.opts.command, childArgs, process.platform);
+        const env = { ...buildChildEnv({ cwd: this.opts.cwd }), ...this.opts.env };
+        const invocation = spawnInvocation(this.opts.command, childArgs, process.platform, env);
         this.child = spawn(invocation.command, invocation.args, {
-          env: { ...buildChildEnv({ cwd: this.opts.cwd }), ...this.opts.env },
+          env,
           cwd: spawnCwd,
           stdio: ['pipe', 'pipe', 'pipe'],
           windowsHide: true,
@@ -507,13 +510,22 @@ export function spawnInvocation(
   command: string,
   args: string[],
   platform: NodeJS.Platform,
+  env: NodeJS.ProcessEnv = process.env,
 ): {
   command: string;
   args: string[];
   windowsVerbatimArguments?: true;
 } {
   if (platform !== 'win32') return { command, args };
-  return buildWin32CmdShimInvocation(command, args);
+  // Discovery includes vendor directories that cmd.exe won't search on PATH.
+  // Don't redirect arbitrary custom commands to unrelated vendor binaries.
+  const searchEnv = AGENTS_CATALOG.some((agent) => agent.acp.command === command)
+    ? env
+    : { PATH: env.PATH ?? env.Path, PATHEXT: env.PATHEXT };
+  const resolved = resolveAcpCommandPath(command, searchEnv, platform);
+  if (resolved && /\.(?:exe|com)$/i.test(resolved)) return { command: resolved, args };
+  const shim = resolved && /\.(?:cmd|bat)$/i.test(resolved) ? resolved : command;
+  return buildWin32CmdShimInvocation(shim, args);
 }
 
 export function verbatimOptions(invocation: { windowsVerbatimArguments?: true }): {

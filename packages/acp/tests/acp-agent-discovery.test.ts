@@ -3,7 +3,9 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { spawnInvocation } from '../src/agent/client-transport.js';
 import {
+  AGENTS_CATALOG,
   createAcpCommandProbe,
   detectAcpAgentAuth,
   discoverAcpAgents,
@@ -37,6 +39,36 @@ describe('isSelfAcpAgentId', () => {
 });
 
 describe('resolveAcpCommandPath', () => {
+  it.each(AGENTS_CATALOG)('prefers Windows launchers over npm shell scripts for $id', ({ acp }) => {
+    const home = makeTempHome();
+    const bin = join(home, 'npm');
+    mkdirSync(bin);
+    const env = { APPDATA: home, PATH: '', PATHEXT: '.exe;.cmd' };
+    const base = join(bin, acp.command);
+    const args = [...(acp.args ?? [])];
+    writeFileSync(`${base}.cmd`, '@echo off');
+    writeFileSync(base, '#!/bin/sh');
+    expect(resolveAcpCommandPath(acp.command, env, 'win32')).toBe(`${base}.cmd`);
+    expect(spawnInvocation(acp.command, args, 'win32', env).args.at(-1)).toContain(`${base}.cmd`);
+    writeFileSync(`${base}.exe`, '');
+    expect(spawnInvocation(acp.command, args, 'win32', env)).toEqual({
+      command: `${base}.exe`,
+      args,
+    });
+  });
+
+  it('does not let an earlier shell script hide a later Windows executable', () => {
+    const first = makeTempHome();
+    const second = makeTempHome();
+    const env = { PATH: `${first};${second}`, PATHEXT: '.cmd;.exe' };
+    writeFileSync(join(first, 'tool'), '#!/bin/sh');
+    const exe = join(second, 'tool.exe');
+    writeFileSync(exe, '');
+    writeFileSync(`${exe}.cmd`, '');
+    expect(resolveAcpCommandPath('tool.exe', env, 'win32')).toBe(exe);
+    expect(resolveAcpCommandPath('tool', env, 'win32')).toBe(exe);
+  });
+
   it('uses a fresh Windows inventory per scan and verifies candidates are files', () => {
     const home = makeTempHome();
     const bin = join(home, 'bin');

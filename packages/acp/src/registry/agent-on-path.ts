@@ -1,5 +1,5 @@
 import { accessSync, constants, readdirSync, statSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { extname, isAbsolute, join } from 'node:path';
 
 function userBinDirs(env: NodeJS.ProcessEnv, windows: boolean): string[] {
   const candidates: string[] = [];
@@ -79,6 +79,7 @@ export function resolveAcpCommandPath(
     : /[/\\]/.test(command)
       ? []
       : searchDirectories(env, windows).map((dir) => join(dir, command));
+  let fallback: string | null = null;
   for (const base of paths) {
     for (const ext of extensions) {
       const file = base + ext;
@@ -87,13 +88,19 @@ export function resolveAcpCommandPath(
         // candidates. Don't construct an exception for each ordinary miss.
         if (!statSync(file, { throwIfNoEntry: false })?.isFile()) continue;
         if (!windows) accessSync(file, constants.X_OK);
+        // npm also writes an extensionless POSIX script. Keep it only as a
+        // fallback so it cannot hide a Windows launcher in this or a later dir.
+        if (windows && !ext && !extname(base)) {
+          fallback ??= file;
+          continue;
+        }
         return file;
       } catch {
         // continue searching
       }
     }
   }
-  return null;
+  return fallback;
 }
 
 /** One inventory only. On Windows, avoid thousands of blocking stat calls for
