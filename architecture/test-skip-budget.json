@@ -222,6 +222,11 @@
       "fingerprint": "e79c712aa06d7767"
     },
     {
+      "file": "packages/core/tests/sandbox/windows-helper-payload.test.ts",
+      "kind": "runIf",
+      "fingerprint": "783a9f4c8e13c1ea"
+    },
+    {
       "file": "packages/core/tests/sandbox/windows-helper-propagation.test.ts",
       "kind": "conditional-skip",
       "fingerprint": "b7596d6570afbe11"

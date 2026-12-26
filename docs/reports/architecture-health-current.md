@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T15:03:05.680Z
+**Generated:** 2026-12-26T15:19:14.420Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,19 +9,19 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7109 |
-| Production source lines | 1468404 |
+| Production source lines | 1468405 |
 | Test files | 7308 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21127 |
+| Relative module edges | 21126 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 2 |
+| Type-inclusive module cycles | 1 |
 | Tests without TypeScript test-project coverage | 40 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-- 1 unexcepted module cycle(s)
+PASS — no blocking architecture-health errors.
 
 ## Workspace packages
 
@@ -89,7 +89,6 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
-- packages/techstack/src/registry/client.ts ↔ packages/techstack/src/registry/release-details.ts
 
 ## Largest production files
 

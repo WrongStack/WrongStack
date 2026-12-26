@@ -1,6 +1,6 @@
 import { forRegistryBatch } from './batch.js';
 import { hexVersions, mavenPath, mavenReleases } from './release-details.js';
-import { compatible, type PublishedRelease, readReleases, releaseSummary } from './releases.js';
+import { compatible, type RegistryEntry, readReleases, releaseSummary } from './releases.js';
 /**
  * TechStack — Registry metadata HTTP client.
  *
@@ -16,17 +16,7 @@ import { parseJsonResponse, requestWithRetry } from './http-fetch.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
-export interface RegistryEntry {
-  readonly listed?: string[];
-  readonly releases?: readonly PublishedRelease[];
-  readonly candidates?: readonly string[];
-  readonly latestStable?: string | undefined;
-  readonly license?: string | undefined;
-  readonly deprecated?: boolean | undefined;
-  readonly yanked?: boolean | undefined;
-  readonly retrievedAt: string;
-  readonly source: string;
-}
+export type { RegistryEntry };
 
 export interface CacheEntry {
   readonly data: RegistryEntry;

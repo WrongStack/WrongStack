@@ -75,6 +75,9 @@ describe('Connection protocol completion coverage', () => {
     connection.onNotification('valid', received);
 
     stdout.write(Buffer.from('Missing: length\r\n\r\njunk'));
+    // The junk above runs into this header, so it is no length at all.
+    stdout.write(Buffer.from('Content-Length: 99999999\r\n\r\n'));
+    // This one is a length, and too large.
     stdout.write(Buffer.from('Content-Length: 99999999\r\n\r\n'));
     stdout.write(Buffer.from('Content-Length: 0\r\n\r\n'));
     stdout.write(Buffer.from('Content-Length: 1\r\n\r\n{'));

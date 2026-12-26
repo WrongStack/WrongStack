@@ -8,6 +8,17 @@ export interface PublishedRelease {
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly frameworks?: readonly string[];
 }
+export interface RegistryEntry {
+  readonly listed?: string[];
+  readonly releases?: readonly PublishedRelease[];
+  readonly candidates?: readonly string[];
+  readonly latestStable?: string | undefined;
+  readonly license?: string | undefined;
+  readonly deprecated?: boolean | undefined;
+  readonly yanked?: boolean | undefined;
+  readonly retrievedAt: string;
+  readonly source: string;
+}
 export interface CatalogEvidence {
   /** Verified host observations for source-based Swift/C++ distributions. Keyed by dependency id. */
   readonly sourceAssessments?:

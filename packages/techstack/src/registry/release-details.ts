@@ -1,7 +1,6 @@
 import { compareVersions } from '../policy/status.js';
-import type { RegistryEntry } from './client.js';
 import { requestWithRetry } from './http-fetch.js';
-import { type PublishedRelease, readReleases } from './releases.js';
+import { type PublishedRelease, type RegistryEntry, readReleases } from './releases.js';
 
 export function mavenPath(name: string) {
   if (!/^[\w-]+(?:\.[\w-]+)*:[\w-]+(?:\.[\w-]+)*$/.test(name))

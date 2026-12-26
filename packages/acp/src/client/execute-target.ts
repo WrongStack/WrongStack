@@ -182,7 +182,8 @@ function carriesCommand(
 ): boolean {
   if ([raw.command, raw.cmd, raw.CommandLine, raw.script, raw.argv].some((v) => v !== undefined))
     return true;
-  if (Array.isArray(raw.args)) return true;
+  if (raw.args !== undefined && (typeof raw.args !== 'object' || Array.isArray(raw.args)))
+    return true;
   const content = (call as { content?: unknown }).content;
   if (!Array.isArray(content)) return false;
   return content.some((item: { text?: unknown; content?: { text?: unknown } } | null) =>

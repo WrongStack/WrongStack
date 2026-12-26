@@ -68,7 +68,12 @@ describe('ACP execute policy parity', () => {
 
   it('refuses an MCP name that travels with a shell command in any field', async () => {
     const name = 'mcp__wrongstack-index__codebase_repo_map';
-    for (const input of [{ script: 'pwd' }, { argv: ['pwd'] }, { args: ['-c', 'pwd'] }]) {
+    for (const input of [
+      { script: 'pwd' },
+      { argv: ['pwd'] },
+      { args: ['-c', 'pwd'] },
+      { args: '-c pwd' },
+    ]) {
       expect(await effects(name, input)).toEqual([]);
     }
     expect(await effects(name, {}, 'Running: pwd')).toEqual([]);
