@@ -134,7 +134,8 @@ export function runDirectEngineSlashCommand(
   sessionId?: string | undefined,
   onAccepted?: () => void,
 ): boolean {
-  if (!DIRECT_ENGINE_COMMANDS.has(bareName.replace(/^\//, '').toLowerCase())) return false;
+  const normalizedName = bareName.replace(/^\//, '').toLowerCase();
+  if (!DIRECT_ENGINE_COMMANDS.has(normalizedName)) return false;
   if (!client?.on || !client.send) return false;
   const requestId = safeId();
   const off = client.on('command.result', (message) => {
@@ -143,16 +144,16 @@ export function runDirectEngineSlashCommand(
     off?.();
     const error = typeof payload['error'] === 'string' ? payload['error'] : '';
     const text = typeof payload['message'] === 'string' ? payload['message'].trim() : '';
-    addMessage({ role: 'assistant', content: resultContent(bareName, error, text) });
+    addMessage({ role: 'assistant', content: resultContent(normalizedName, error, text) });
     const followUp = typeof payload['runText'] === 'string' ? payload['runText'].trim() : '';
     if (!error && followUp) sendMsg?.(followUp);
   });
   const delivered = client.send({
     type: 'command.run',
     payload: sessionId
-      ? { name: bareName, args, requestId, sessionId }
-      : (client.withSession?.({ name: bareName, args, requestId }) ?? {
-          name: bareName,
+      ? { name: normalizedName, args, requestId, sessionId }
+      : (client.withSession?.({ name: normalizedName, args, requestId }) ?? {
+          name: normalizedName,
           args,
           requestId,
         }),
@@ -163,7 +164,7 @@ export function runDirectEngineSlashCommand(
     off?.();
     addMessage({
       role: 'assistant',
-      content: `⚠️ /${bareName} was not sent: the connection is unavailable.`,
+      content: `⚠️ /${normalizedName} was not sent: the connection is unavailable.`,
     });
   } else if (delivered === true) {
     onAccepted?.();

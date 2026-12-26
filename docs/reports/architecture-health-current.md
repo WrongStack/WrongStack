@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T10:13:25.915Z
+**Generated:** 2026-12-26T10:18:11.977Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,15 +8,15 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7092 |
-| Production source lines | 1465397 |
-| Test files | 7280 |
+| Production source files | 7093 |
+| Production source lines | 1465491 |
+| Test files | 7286 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21062 |
+| Relative module edges | 21063 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
-| Tests without TypeScript test-project coverage | 39 |
+| Tests without TypeScript test-project coverage | 40 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
@@ -31,7 +31,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/agent-catalog | 46 | 27 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/bench | 34 | 73 | @wrongstack/core |
 | @wrongstack/browser-tools | 17 | 34 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
-| @wrongstack/builtin-plugins | 51 | 59 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives |
+| @wrongstack/builtin-plugins | 52 | 61 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives |
 | @wrongstack/chronicle | 54 | 74 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/cli | 699 | 825 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/bench, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/hq-next, @wrongstack/kanban, @wrongstack/kanban-mcp, @wrongstack/loom, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/persistence, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/requirement-intake-mcp, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/security-scanner, @wrongstack/techstack, @wrongstack/telegram, @wrongstack/tools, @wrongstack/tui, @wrongstack/vector-memory, @wrongstack/vibeui, @wrongstack/webui, @wrongstack/webui-protocol, @wrongstack/webui-server, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/client | 7 | 17 | @wrongstack/webui-protocol |
@@ -49,14 +49,14 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/kanban | 115 | 149 | @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/kanban-mcp | 6 | 7 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/loom | 59 | 30 | @wrongstack/primitives |
-| @wrongstack/mailbox-mcp | 7 | 13 | @wrongstack/coordination, @wrongstack/core, @wrongstack/mcp |
+| @wrongstack/mailbox-mcp | 7 | 14 | @wrongstack/coordination, @wrongstack/core, @wrongstack/mcp |
 | @wrongstack/mcp | 80 | 151 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/persistence | 13 | 39 | — |
 | @wrongstack/plug-lsp | 52 | 77 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugin-sdk | 14 | 21 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 174 | 184 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 28 | 63 | — |
-| @wrongstack/project-surfaces | 354 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/project-surfaces | 354 | 80 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 178 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 28 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 6 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
@@ -72,12 +72,12 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/tui | 525 | 535 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 34 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
 | @wrongstack/vibeui | 115 | 75 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
-| @wrongstack/webui | 834 | 640 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/webui | 834 | 641 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 36 | 30 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 397 | 506 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 17 | 28 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/wrongmemory-client | 6 | 6 | — |
-| @wrongstack/wrongtrace | 11 | 22 | — |
+| @wrongstack/wrongtrace | 11 | 23 | — |
 | wrongstack | 1 | 1 | @wrongstack/cli |
 
 ## Module cycles
@@ -107,8 +107,8 @@ None.
 | 955 | `apps/desktop-v2/src/ModelCatalogSettings.tsx` |
 | 904 | `packages/codebase/src/infra-parser.ts` |
 | 893 | `packages/acp/src/agent/protocol-session-management.ts` |
-| 883 | `packages/builtin-plugins/src/review-followup-briefing.ts` |
 | 882 | `packages/acp/src/agent/server-agent-turn.ts` |
+| 882 | `packages/builtin-plugins/src/review-followup-briefing.ts` |
 | 878 | `apps/desktop-v2/src/ProjectDesignStudio.tsx` |
 | 872 | `packages/builtin-plugins/src/review-claim-registry.ts` |
 | 859 | `packages/plugins/src/adversary-mode/evaluator.ts` |
@@ -132,7 +132,7 @@ None.
 | 787 | `packages/plugins/src/branch-guard/index.ts` |
 | 786 | `packages/mailbox-mcp/src/adapter.ts` |
 | 785 | `packages/tools/src/design.ts` |
-| 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
+| 782 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 778 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
 | 771 | `packages/coordination/src/multi-agent-coordinator.ts` |
@@ -147,13 +147,13 @@ None.
 
 ## Exports only tests reference
 
-- 1141 runtime exports are referenced by tests and by no other production file.
+- 1142 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 
 ## TypeScript test coverage debt
 
-- 39 test files are not included in a package TypeScript test project.
+- 40 test files are not included in a package TypeScript test project.
 - 0 test files are included in more than one package TypeScript project.
 
 > This report is generated. Change architecture registry inputs or source code, then regenerate it; do not hand-edit measurements.

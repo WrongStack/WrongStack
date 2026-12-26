@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tech stack: Elixir packages are read only from the dependency lists, and a broken entry in `package.json` or a lock file no longer stops the scan.
 - Requirement intake: new suggestions replace the answered ones first, and text with line breaks stays inside its own fact.
 - Agent learning: the limit of lessons in one session counts each lesson, not each answer.
+- WebUI: two settings changed in the same moment are both saved, the file search ignores upper and lower case, and code pasted after a first line of text is recognised.
+- Automatic review: a change inside a multi-line text is reviewed and not taken for a comment, and `echo "run tests"` no longer counts as a check that ran.
+- `wstack` mailbox MCP: a second `--token` without a value no longer keeps the earlier token.
 - VibeUI: the Loom line above the message box is styled and lined up with it. It was bare text at the edge of the window.
 - Sandbox on Windows: a program in a folder with a space starts, and an `&` in its arguments or in a folder name no longer starts a second command.
 - HQ: a broken board file is set aside instead of overwritten, and secrets in paths and cookies are removed.

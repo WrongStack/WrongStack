@@ -484,7 +484,6 @@ function withoutBoard(
   source: 'kanban.get' | 'kanban.delete',
 ): Partial<KanbanState> {
   const summary = state.boards.find((board) => board.id === id);
-  const active = summary && isActiveSummary(summary);
   const selected = state.activeBoardId === id;
   const alreadyDeleted = state.deletedBoardIds.has(id);
   // Only an explicit deletion reports a change to the off-page total.
@@ -492,6 +491,10 @@ function withoutBoard(
   const counted =
     !alreadyDeleted &&
     (summary || (source === 'kanban.delete' && state.boardTotal > state.boards.length));
+  // An open board that is not on this page of the list still says which total it left.
+  const counts =
+    summary ?? (counted && state.activeBoard?.id === id ? summarize(state.activeBoard) : undefined);
+  const active = counts && isActiveSummary(counts);
   return {
     deletedBoardIds: alreadyDeleted
       ? state.deletedBoardIds

@@ -273,7 +273,7 @@ export function extractActivitiesFromMessage(msg: ActivityFrame): FileActivity[]
       const block = raw as Record<string, unknown>;
       if (block['type'] !== 'tool_use') continue;
       const toolName = String(block['name'] ?? '');
-      const type = TOOL_TYPE_MAP[toolName];
+      const type = Object.hasOwn(TOOL_TYPE_MAP, toolName) ? TOOL_TYPE_MAP[toolName] : undefined;
       if (!type) continue;
       const input =
         block['input'] && typeof block['input'] === 'object'

@@ -16,6 +16,7 @@ import type { ChimeraFinding, ResolutionOutcome } from './review-finding-types.j
 import { computeReportScopeDrift, syncReportCompletion } from './review-report-integration.js';
 import { JsonlReportStore } from './review-report-store.js';
 import type { ReviewReport } from './review-report-types.js';
+import { runsVerification } from './review-verify-command.js';
 
 const QUOTED_OR_PAREN_REPORT_ID_RE =
   /\bchimera\s+report\s*(?:\(\s*([A-Za-z0-9][A-Za-z0-9._:-]{0,127})\s*\)|"([A-Za-z0-9][A-Za-z0-9._:-]{0,127})"|'([A-Za-z0-9][A-Za-z0-9._:-]{0,127})'|`([A-Za-z0-9][A-Za-z0-9._:-]{0,127})`)/i;
@@ -36,8 +37,6 @@ const EXEC_TOOL_NAMES = new Set('bash,pwsh,powershell,exec,run_command,shell,ter
 const DIAGNOSTIC_VERIFY_TOOL_NAMES = new Set(
   'diagnostics,lsp_diagnostics,test,typecheck,lint'.split(','),
 );
-const VERIFY_COMMAND_RE =
-  /\b(?:typecheck|tsc|tsgo|lint|biome|eslint|oxlint|ruff|flake8|mypy|pyright|pytest|vitest|jest|mocha|ava|cargo\s+(?:check|clippy|test)|go\s+(?:vet|test)|bun\s+(?:--filter\s+\S+\s+)?(?:run\s+)?(?:typecheck|lint|test|check|build)|npm\s+(?:test|run\s+(?:typecheck|lint|test|check|build))|pnpm\s+(?:test|run\s+|typecheck|lint|check)|yarn\s+(?:test|typecheck|lint|check))\b/i;
 const NONZERO_EXIT_TEXT_RE =
   /\b(?:exit(?:ed)?\s+(?:with\s+)?code\s*:?\s*(?:-[1-9]\d*|[1-9]\d*|null)|(?:exitCode|exit_code)["']?\s*:\s*(?:-[1-9]\d*|[1-9]\d*|null)|(?:timedOut|timed_out)["']?\s*:\s*true)\b/i;
 
@@ -809,7 +808,7 @@ export function createChimeraFollowupExtension(opts: {
           const input = findToolUseInputInMessages(ctx.messages ?? [], res.tool_use_id);
           const cmd = extractCommandString(input);
           const resultText = extractResultText(out.result);
-          if (VERIFY_COMMAND_RE.test(cmd) && !NONZERO_EXIT_TEXT_RE.test(resultText)) {
+          if (runsVerification(cmd) && !NONZERO_EXIT_TEXT_RE.test(resultText)) {
             state.seq++;
             state.lastVerifySeq = state.seq;
           }

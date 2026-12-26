@@ -396,8 +396,16 @@ function attributePatch(
     const row = entry as Record<string, unknown>;
     const rawPath = typeof row.path === 'string' ? row.path : '';
     if (!rawPath) continue;
-    const added = typeof row.addedLines === 'number' ? row.addedLines : undefined;
-    const removed = typeof row.removedLines === 'number' ? row.removedLines : undefined;
+    const added =
+      typeof row.addedLines === 'number' && Number.isFinite(row.addedLines) && row.addedLines >= 0
+        ? row.addedLines
+        : undefined;
+    const removed =
+      typeof row.removedLines === 'number' &&
+      Number.isFinite(row.removedLines) &&
+      row.removedLines >= 0
+        ? row.removedLines
+        : undefined;
     if (added === undefined && removed === undefined) continue;
     const path = normalize(rawPath);
     const key = /^[a-z]:/i.test(projectRoot || rawPath) ? path.toLowerCase() : path;

@@ -213,19 +213,19 @@ export async function createWrongTraceClient(
           total_collisions?: unknown;
           events?: unknown;
         };
-        if (Array.isArray(report.edges)) {
-          const rows = report.edges as WrongTraceFrictionRow[] & {
-            recent_collisions?: unknown;
-            total_collisions?: unknown;
-            events?: unknown;
-          };
-          if (Array.isArray(report.recent_collisions))
-            rows.recent_collisions = report.recent_collisions;
-          if (typeof report.total_collisions === 'number')
-            rows.total_collisions = report.total_collisions;
-          if (Array.isArray(report.events)) rows.events = report.events;
-          return rows;
-        }
+        const rows = (
+          Array.isArray(report.edges) ? report.edges : []
+        ) as WrongTraceFrictionRow[] & {
+          recent_collisions?: unknown;
+          total_collisions?: unknown;
+          events?: unknown;
+        };
+        if (Array.isArray(report.recent_collisions))
+          rows.recent_collisions = report.recent_collisions;
+        if (typeof report.total_collisions === 'number')
+          rows.total_collisions = report.total_collisions;
+        if (Array.isArray(report.events)) rows.events = report.events;
+        return rows;
       }
       return [];
     },
@@ -338,7 +338,7 @@ export async function createWrongTraceClient(
           const result: WrongTraceLockResult = {
             ok: r.ok ?? true,
             path: r.path ?? r.file_path ?? path,
-            status: r.status ?? 'unlocked',
+            status: r.status ?? (r.ok === false ? 'locked' : 'unlocked'),
           };
           if (typeof r.owner === 'string') result.owner = r.owner;
           if (typeof r.owner_run_id === 'string') result.owner_run_id = r.owner_run_id;

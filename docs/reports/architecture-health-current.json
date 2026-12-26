@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T10:13:25.915Z",
+  "generatedAt": "2026-12-26T10:18:11.977Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7092,
-    "testFiles": 7280,
-    "sourceLines": 1465397,
+    "sourceFiles": 7093,
+    "testFiles": 7286,
+    "sourceLines": 1465491,
     "workspaceEdges": 274,
-    "moduleEdges": 21062,
+    "moduleEdges": 21063,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 39,
+    "testsWithoutTypecheck": 40,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1141
+    "testOnlyExports": 1142
   },
   "errors": [],
   "packageCycles": [],
@@ -183,8 +183,8 @@
     {
       "name": "@wrongstack/builtin-plugins",
       "dir": "packages/builtin-plugins",
-      "sourceFiles": 51,
-      "testFiles": 59,
+      "sourceFiles": 52,
+      "testFiles": 61,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -200,7 +200,7 @@
         {
           "path": "packages/builtin-plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 59
+          "testFiles": 61
         }
       ]
     },
@@ -654,7 +654,7 @@
       "name": "@wrongstack/mailbox-mcp",
       "dir": "packages/mailbox-mcp",
       "sourceFiles": 7,
-      "testFiles": 13,
+      "testFiles": 14,
       "workspaceDependencies": [
         "@wrongstack/coordination",
         "@wrongstack/core",
@@ -669,7 +669,7 @@
         {
           "path": "packages/mailbox-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 13
+          "testFiles": 14
         }
       ]
     },
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 354,
-      "testFiles": 79,
+      "testFiles": 80,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 79
+          "testFiles": 80
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 834,
-      "testFiles": 640,
+      "testFiles": 641,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 640
+          "testFiles": 641
         }
       ]
     },
@@ -1368,7 +1368,7 @@
       "name": "@wrongstack/wrongtrace",
       "dir": "packages/wrongtrace",
       "sourceFiles": 11,
-      "testFiles": 22,
+      "testFiles": 23,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -5782,6 +5782,12 @@
         ]
       },
       {
+        "file": "packages/builtin-plugins/tests/review-edge-cases.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/builtin-plugins/tests/review-fast-path-go-directives.test.ts",
         "projects": [
           "root-node"
@@ -5891,6 +5897,12 @@
       },
       {
         "file": "packages/builtin-plugins/tests/review-store-maintenance.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/builtin-plugins/tests/review-verify-command.test.ts",
         "projects": [
           "root-node"
         ]
@@ -22498,6 +22510,12 @@
         ]
       },
       {
+        "file": "packages/mailbox-mcp/tests/token-argument.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/mailbox-mcp/tests/watch-sync-abort-leak.test.ts",
         "projects": [
           "root-node"
@@ -26135,6 +26153,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/story-stats-duration-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/surface-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44188,6 +44212,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/pure/webui-edge-cases.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/repo-history-initials.test.ts",
         "projects": [
           "webui-jsdom"
@@ -45100,6 +45130,12 @@
         ]
       },
       {
+        "file": "packages/wrongtrace/tests/client-hooks-edge-cases.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/wrongtrace/tests/hooks-claimkey-refcount.test.ts",
         "projects": [
           "root-node"
@@ -45368,6 +45404,13 @@
       },
       {
         "file": "packages/codebase/tests/yaml-parser-block-scalar.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/wrongtrace/tests/client-hooks-edge-cases.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -46582,7 +46625,7 @@
     },
     {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
-      "lines": 781,
+      "lines": 782,
       "relativeImports": 9
     },
     {
@@ -46592,8 +46635,8 @@
     },
     {
       "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
-      "lines": 883,
-      "relativeImports": 5
+      "lines": 882,
+      "relativeImports": 6
     },
     {
       "file": "packages/chronicle/src/project-server-client.ts",
@@ -47243,14 +47286,14 @@
       "relativeImports": 3
     },
     {
-      "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
-      "lines": 883,
-      "relativeImports": 5
-    },
-    {
       "file": "packages/acp/src/agent/server-agent-turn.ts",
       "lines": 882,
       "relativeImports": 8
+    },
+    {
+      "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
+      "lines": 882,
+      "relativeImports": 6
     },
     {
       "file": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
@@ -47369,7 +47412,7 @@
     },
     {
       "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
-      "lines": 781,
+      "lines": 782,
       "relativeImports": 9
     },
     {
@@ -51912,6 +51955,10 @@
     {
       "file": "packages/webui/src/lib/view-navigation.ts",
       "name": "VIEW_ACTIVITY"
+    },
+    {
+      "file": "packages/webui/src/lib/ws-client-auth.ts",
+      "name": "wsUrlCanUseAuthCookie"
     },
     {
       "file": "packages/webui/src/lib/ws-client-swap.ts",

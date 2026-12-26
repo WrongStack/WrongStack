@@ -191,9 +191,10 @@ export function detectLanguage(text: string): string | null {
   for (const lp of LANG_PATTERNS) {
     let score = 0;
     for (const { regex, weight } of lp.patterns) {
-      const matches = text.match(
-        new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : `${regex.flags}g`),
-      );
+      let flags = regex.flags;
+      if (!flags.includes('g')) flags += 'g';
+      if (!flags.includes('m')) flags += 'm';
+      const matches = text.match(new RegExp(regex.source, flags));
       if (matches) score += matches.length * weight;
     }
     if (score > 0) scores[lp.lang] = score;

@@ -40,6 +40,24 @@ export const MAX_PERSISTED_THINKING_LOG_CHARS = 32 * 1024;
  *  duplicated unboundedly in RAM alongside `lane.messages`. */
 export const MAX_EXECUTION_OUTPUT_CHARS = 64 * 1024;
 
+function safeHeadSlice(text: string, end: number): string {
+  let clamped = Math.max(0, Math.min(end, text.length));
+  if (clamped > 0 && clamped < text.length) {
+    const code = text.charCodeAt(clamped - 1);
+    if (code >= 0xd800 && code <= 0xdbff) clamped--;
+  }
+  return text.slice(0, clamped);
+}
+
+function safeTailSlice(text: string, length: number): string {
+  let start = Math.max(0, text.length - Math.max(0, length));
+  if (start > 0 && start < text.length) {
+    const code = text.charCodeAt(start);
+    if (code >= 0xdc00 && code <= 0xdfff) start++;
+  }
+  return text.slice(start);
+}
+
 export function boundChatField(text: string, maxChars = MAX_CHAT_FIELD_CHARS): string {
   const safeMax =
     typeof maxChars === 'number' && Number.isFinite(maxChars) && maxChars >= 1
@@ -49,11 +67,11 @@ export function boundChatField(text: string, maxChars = MAX_CHAT_FIELD_CHARS): s
   const marker = '\n\n… [older streamed text omitted to protect memory] …\n\n';
   if (safeMax <= marker.length) {
     const head = Math.ceil(safeMax / 2);
-    return text.slice(0, head) + text.slice(text.length - (safeMax - head));
+    return safeHeadSlice(text, head) + safeTailSlice(text, safeMax - head);
   }
   const available = safeMax - marker.length;
   const head = Math.ceil(available / 2);
-  return text.slice(0, head) + marker + text.slice(text.length - (available - head));
+  return safeHeadSlice(text, head) + marker + safeTailSlice(text, available - head);
 }
 
 const unknownBytesCache = new WeakMap<object, number>();

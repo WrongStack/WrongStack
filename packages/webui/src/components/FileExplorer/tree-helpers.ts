@@ -26,11 +26,12 @@ export function flattenTree(tree: TreeNode[], expandedDirs: ReadonlySet<string>)
  */
 export function scoreFile(filePath: string, q: string): number {
   const lower = filePath.toLowerCase();
+  const query = q.toLowerCase();
   const base = lower.split('/').pop() ?? lower;
   let score = 0;
-  if (base === q) score = 100;
-  else if (base.startsWith(q)) score = 60;
-  else if (lower.includes(q)) score = 20;
+  if (base === query) score = 100;
+  else if (base.startsWith(query)) score = 60;
+  else if (lower.includes(query)) score = 20;
   else return -1;
   score -= lower.split('/').length;
   return score;

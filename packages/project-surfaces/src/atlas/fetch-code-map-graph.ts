@@ -73,7 +73,12 @@ export async function fetchCodeMapGraph(
         throw new Error(INVALID_TRANSFER);
       }
       snapshot = body.snapshot;
-      const decoded = Uint8Array.from(atob(body.chunk), (character) => character.charCodeAt(0));
+      let decoded: Uint8Array;
+      try {
+        decoded = Uint8Array.from(atob(body.chunk), (character) => character.charCodeAt(0));
+      } catch {
+        throw new Error(INVALID_TRANSFER);
+      }
       const end = offset + decoded.length;
       if (
         !decoded.length ||

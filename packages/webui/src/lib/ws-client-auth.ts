@@ -12,7 +12,7 @@ export function wsUrlCanUseAuthCookie(wsUrl: string): boolean {
     const auth = new URL(httpOriginForAuth());
     return ws.hostname === auth.hostname;
   } catch {
-    return true;
+    return false;
   }
 }
 

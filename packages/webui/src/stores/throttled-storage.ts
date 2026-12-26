@@ -68,7 +68,7 @@ export function createThrottledPersistStorage<S>(
   const maxWaitMs = Math.max(debounceMs, options.maxWaitMs ?? 4_000);
   const resolveStorage = options.getStorage ?? defaultStorage;
 
-  let pending: { name: string; value: StorageValue<S> } | null = null;
+  const pending = new Map<string, StorageValue<S>>();
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let maxWaitTimer: ReturnType<typeof setTimeout> | null = null;
   const lastWritten = new Map<string, string>();
@@ -84,26 +84,18 @@ export function createThrottledPersistStorage<S>(
     }
   };
 
-  const flush = (): void => {
-    clearTimers();
-    const entry = pending;
-    if (!entry) return;
-    pending = null;
-
-    const rawStorage = resolveStorage();
-    if (!rawStorage) return;
-
+  const writeEntry = (rawStorage: StateStorage, name: string, value: StorageValue<S>): void => {
     let serialized: string;
     try {
-      serialized = JSON.stringify(entry.value);
+      serialized = JSON.stringify(value);
     } catch {
       return;
     }
 
-    const previous = lastWritten.get(entry.name);
+    const previous = lastWritten.get(name);
     if (previous === serialized) {
       try {
-        if (rawStorage.getItem(entry.name) !== null) {
+        if (rawStorage.getItem(name) !== null) {
           return;
         }
       } catch {
@@ -112,22 +104,40 @@ export function createThrottledPersistStorage<S>(
     }
 
     try {
-      rawStorage.setItem(entry.name, serialized);
-      lastWritten.set(entry.name, serialized);
+      rawStorage.setItem(name, serialized);
+      lastWritten.set(name, serialized);
     } catch {
       // QuotaExceededError or disabled storage — never crash live state updates.
     }
   };
 
+  const flush = (): void => {
+    clearTimers();
+    if (pending.size === 0) return;
+    const entries = [...pending.entries()];
+    pending.clear();
+
+    const rawStorage = resolveStorage();
+    if (!rawStorage) return;
+
+    for (const [name, value] of entries) {
+      writeEntry(rawStorage, name, value);
+    }
+  };
+
   const cancel = (): void => {
     clearTimers();
-    pending = null;
+    pending.clear();
   };
 
   const storage: PersistStorage<S> = {
     getItem(name) {
-      if (pending && pending.name === name) {
-        flush();
+      if (pending.has(name)) {
+        const value = pending.get(name)!;
+        pending.delete(name);
+        if (pending.size === 0) clearTimers();
+        const rawStorage = resolveStorage();
+        if (rawStorage) writeEntry(rawStorage, name, value);
       }
       const rawStorage = resolveStorage();
       if (!rawStorage) return null;
@@ -150,7 +160,7 @@ export function createThrottledPersistStorage<S>(
     },
 
     setItem(name, value) {
-      pending = { name, value };
+      pending.set(name, value);
       if (debounceMs === 0) {
         flush();
         return;
@@ -165,9 +175,8 @@ export function createThrottledPersistStorage<S>(
     },
 
     removeItem(name) {
-      if (pending && pending.name === name) {
+      if (pending.delete(name) && pending.size === 0) {
         clearTimers();
-        pending = null;
       }
       lastWritten.delete(name);
       const rawStorage = resolveStorage();
@@ -186,6 +195,6 @@ export function createThrottledPersistStorage<S>(
     storage,
     flush,
     cancel,
-    hasPending: () => pending !== null,
+    hasPending: () => pending.size > 0,
   };
 }

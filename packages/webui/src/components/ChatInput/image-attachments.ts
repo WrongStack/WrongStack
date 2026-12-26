@@ -159,70 +159,73 @@ export async function processImageFile(file: File): Promise<ImageAttachment> {
   } catch {
     throw new ImageAttachmentError(`Could not decode image "${file.name}"`, 'decode_failed');
   }
-  const width = bitmap.width;
-  const height = bitmap.height;
-  const longEdge = Math.max(width, height);
+  try {
+    const width = bitmap.width;
+    const height = bitmap.height;
+    const longEdge = Math.max(width, height);
 
-  const needsWork =
-    !passthroughType || longEdge > MAX_DIMENSION || file.size > RECOMPRESS_THRESHOLD_BYTES;
+    const needsWork =
+      !passthroughType || longEdge > MAX_DIMENSION || file.size > RECOMPRESS_THRESHOLD_BYTES;
 
-  if (!needsWork) {
-    const dataUrl = await readFileAsDataURL(file);
-    return {
-      id: nextAttachmentId(),
-      dataUrl,
-      mediaType: file.type,
-      bytes: approximateBytes(dataUrl),
-      name: file.name || undefined,
-      width,
-      height,
-    };
-  }
+    if (!needsWork) {
+      const dataUrl = await readFileAsDataURL(file);
+      return {
+        id: nextAttachmentId(),
+        dataUrl,
+        mediaType: file.type,
+        bytes: approximateBytes(dataUrl),
+        name: file.name || undefined,
+        width,
+        height,
+      };
+    }
 
-  // JPEG sources have no alpha; everything else might, so prefer an
-  // alpha-preserving fallback encoding for them.
-  const preferAlpha = file.type !== 'image/jpeg';
-  let scale = Math.min(1, MAX_DIMENSION / longEdge);
-  let quality = 0.85;
-  let dataUrl = encodeCanvas(
-    bitmap,
-    Math.max(1, Math.round(width * scale)),
-    Math.max(1, Math.round(height * scale)),
-    preferAlpha,
-    quality,
-  );
-
-  if (approximateBytes(dataUrl) > MAX_PROCESSED_IMAGE_BYTES) {
-    // One tighter pass before giving up — smaller long edge, lower quality.
-    scale = Math.min(scale, 1280 / longEdge);
-    quality = 0.7;
-    dataUrl = encodeCanvas(
+    // JPEG sources have no alpha; everything else might, so prefer an
+    // alpha-preserving fallback encoding for them.
+    const preferAlpha = file.type !== 'image/jpeg';
+    let scale = Math.min(1, MAX_DIMENSION / longEdge);
+    let quality = 0.85;
+    let dataUrl = encodeCanvas(
       bitmap,
       Math.max(1, Math.round(width * scale)),
       Math.max(1, Math.round(height * scale)),
       preferAlpha,
       quality,
     );
-  }
-  if ('close' in bitmap) bitmap.close();
 
-  const bytes = approximateBytes(dataUrl);
-  if (bytes > MAX_PROCESSED_IMAGE_BYTES) {
-    throw new ImageAttachmentError(
-      `Image "${file.name}" is too large after compression`,
-      'too_large',
-    );
-  }
+    if (approximateBytes(dataUrl) > MAX_PROCESSED_IMAGE_BYTES) {
+      // One tighter pass before giving up — smaller long edge, lower quality.
+      scale = Math.min(scale, 1280 / longEdge);
+      quality = 0.7;
+      dataUrl = encodeCanvas(
+        bitmap,
+        Math.max(1, Math.round(width * scale)),
+        Math.max(1, Math.round(height * scale)),
+        preferAlpha,
+        quality,
+      );
+    }
 
-  return {
-    id: nextAttachmentId(),
-    dataUrl,
-    mediaType: mediaTypeOf(dataUrl),
-    bytes,
-    name: file.name || undefined,
-    width: Math.max(1, Math.round(width * scale)),
-    height: Math.max(1, Math.round(height * scale)),
-  };
+    const bytes = approximateBytes(dataUrl);
+    if (bytes > MAX_PROCESSED_IMAGE_BYTES) {
+      throw new ImageAttachmentError(
+        `Image "${file.name}" is too large after compression`,
+        'too_large',
+      );
+    }
+
+    return {
+      id: nextAttachmentId(),
+      dataUrl,
+      mediaType: mediaTypeOf(dataUrl),
+      bytes,
+      name: file.name || undefined,
+      width: Math.max(1, Math.round(width * scale)),
+      height: Math.max(1, Math.round(height * scale)),
+    };
+  } finally {
+    if ('close' in bitmap) bitmap.close();
+  }
 }
 
 /**

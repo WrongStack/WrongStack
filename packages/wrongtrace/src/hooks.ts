@@ -527,6 +527,7 @@ export function createWrongTraceHookPair(
             if (releaseSet.size === 0) releasing.delete(path);
           }
           if (released !== null && released.ok !== false) {
+            bumpPathEpoch(counters, path);
             // Emit lock-released only on a CONFIRMED daemon response —
             // mirroring lock-acquired's confirmed-emission rule. A failed
             // unlock (daemon offline mid-flight, HTTP 5xx/4xx, IPC

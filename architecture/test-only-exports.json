@@ -2442,6 +2442,9 @@
       "PANEL_VIEW_BY_ACTIVITY",
       "VIEW_ACTIVITY"
     ],
+    "packages/webui/src/lib/ws-client-auth.ts": [
+      "wsUrlCanUseAuthCookie"
+    ],
     "packages/webui/src/lib/ws-client-swap.ts": [
       "MAX_ARMED_RESENDS",
       "MAX_SEEN_SESSION_IDS",

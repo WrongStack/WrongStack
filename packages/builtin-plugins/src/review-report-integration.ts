@@ -56,9 +56,30 @@ export async function computeReportScopeDrift(
       const rel = path.relative(resolvedRoot, target);
       if (!rel || rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return;
 
+      let realTarget: string;
+      try {
+        const stat = await fsp.lstat(target);
+        if (stat.isSymbolicLink()) return;
+        const realRoot = await fsp.realpath(resolvedRoot);
+        realTarget = await fsp.realpath(target);
+        const realRel = path.relative(realRoot, realTarget);
+        if (
+          !realRel ||
+          realRel === '..' ||
+          realRel.startsWith(`..${path.sep}`) ||
+          path.isAbsolute(realRel)
+        ) {
+          return;
+        }
+      } catch {
+        checkedCount++;
+        missingPaths.push(entry.path);
+        return;
+      }
+
       checkedCount++;
       try {
-        const content = await fsp.readFile(target, 'utf8');
+        const content = await fsp.readFile(realTarget, 'utf8');
         const diskSha = createHash('sha256').update(content).digest('hex');
         if (diskSha !== entry.sha256) {
           modifiedPaths.push(entry.path);

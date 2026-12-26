@@ -330,7 +330,7 @@ function omniRouteProviderOfModel(model: string): string | undefined {
 /** The OmniRoute provider of a pool meter (`omniroute:<provider>:<connection>`). */
 export function omniRouteProviderOfMeter(meter: QuotaSnapshot): string | undefined {
   if (meter.via !== 'omniroute') return undefined;
-  const provider = meter.meterId.split(':')[1];
+  const provider = meter.meterId.split(':')[1]?.toLowerCase();
   if (!provider) return undefined;
   // F4: the segment is OmniRoute's RAW connection.provider, which may be an
   // alias (`cc`, `cx`, …) exactly as a routed model id may. Resolve it through

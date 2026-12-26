@@ -112,6 +112,11 @@ function isCommentOrWhitespaceOnlyDiff(filePath: string, diff: string): boolean 
     }
     if (!inHunk) continue;
 
+    // Template literals and multiline strings/block scalars mean a changed
+    // blank line or `//`/`#` line inside the hunk can change runtime string
+    // content rather than a comment. Fail safe (do not skip LLM review).
+    if (/[`]|"""|'''/.test(line)) return false;
+
     let changedBody: string | null = null;
     const annotatedChanged = /^(?:\s*\d+\s*\|\s\+|\s*\|\s-)(.*)$/.exec(line);
     if (annotatedChanged) {

@@ -19,7 +19,7 @@
       "relativeImports": 11
     },
     "packages/builtin-plugins/src/auto-review-plugin.ts": {
-      "lines": 781,
+      "lines": 782,
       "relativeImports": 9
     },
     "packages/builtin-plugins/src/review-claim-registry.ts": {
@@ -27,8 +27,8 @@
       "relativeImports": 4
     },
     "packages/builtin-plugins/src/review-followup-briefing.ts": {
-      "lines": 883,
-      "relativeImports": 5
+      "lines": 882,
+      "relativeImports": 6
     },
     "packages/chronicle/src/project-server-client.ts": {
       "lines": 733,

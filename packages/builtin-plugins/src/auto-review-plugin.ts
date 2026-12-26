@@ -759,6 +759,7 @@ export function createAutoReviewPlugin(): Plugin {
       teardownHook = () => {
         sessionEnded = true;
         cancelPendingReviewTimer();
+        ownership.dispose();
         pendingFiles.clear();
         for (const entry of inFlight.splice(0)) {
           if (entry.timer) clearTimeout(entry.timer);
