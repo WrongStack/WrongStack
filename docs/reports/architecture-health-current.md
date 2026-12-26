@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T02:42:53.987Z
+**Generated:** 2026-12-26T03:45:41.268Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7090 |
-| Production source lines | 1464231 |
-| Test files | 7248 |
+| Production source lines | 1464261 |
+| Test files | 7251 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21057 |
 | Non-command slash imports | 0 |
@@ -51,7 +51,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/loom | 59 | 30 | @wrongstack/primitives |
 | @wrongstack/mailbox-mcp | 7 | 13 | @wrongstack/coordination, @wrongstack/core, @wrongstack/mcp |
 | @wrongstack/mcp | 80 | 151 | @wrongstack/contracts, @wrongstack/core |
-| @wrongstack/persistence | 13 | 38 | — |
+| @wrongstack/persistence | 13 | 39 | — |
 | @wrongstack/plug-lsp | 52 | 76 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugin-sdk | 14 | 20 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 174 | 183 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
@@ -60,11 +60,11 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/providers | 164 | 177 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 27 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 6 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
-| @wrongstack/runtime | 152 | 126 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |
+| @wrongstack/runtime | 152 | 127 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |
 | @wrongstack/sage | 184 | 219 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/hq, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/tools, @wrongstack/wrongmemory-client |
 | @wrongstack/sage-mcp | 7 | 8 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/sage |
 | @wrongstack/sdd | 53 | 82 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/requirement-intake, @wrongstack/worktree |
-| @wrongstack/security-scanner | 22 | 49 | @wrongstack/contracts, @wrongstack/core |
+| @wrongstack/security-scanner | 22 | 50 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/techstack | 55 | 78 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 58 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/toolflow | 7 | 6 | @wrongstack/contracts |

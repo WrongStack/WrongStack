@@ -17,7 +17,8 @@ export function getSecretPatterns(stack: TechStack): SecurityPattern[] {
     patterns: [
       // `['"]?` after the key word: a quoted key (`"password": "..."`, every
       // JSON/YAML/dict secret) never matched, though `.json` is listed (F1288).
-      /(?:api[_-]?key|apikey|secret|token|password|passwd|pwd)['"]?\s*[:=]\s*['"][^\s'"]{8,}['"]/gi,
+      // A value that starts like `${NAME}`, `{{name}}` or `<name>` is a reference.
+      /(?:api[_-]?key|apikey|secret|token|password|passwd|pwd)['"]?\s*[:=]\s*['"](?![$<{%])[^\s'"]{8,}['"]/gi,
       // Any key-type words (OPENSSH, EC, DSA, ENCRYPTED, PGP … BLOCK), not
       // just RSA: ssh-keygen has written OPENSSH keys by default since 7.8.
       /-----BEGIN\s+(?:[A-Z0-9]+\s+){0,3}PRIVATE\s+KEY(?:\s+BLOCK)?-----/g,

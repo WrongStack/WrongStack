@@ -22,8 +22,9 @@
  *
  * @module ipc-endpoint-secret
  */
-import { createHash, randomBytes } from 'node:crypto';
+
 import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -94,6 +95,36 @@ function restrictOwnerOnlySync(target: string, isDir: boolean): void {
   }
 }
 
+const REPAIR_STALE_MS = 10_000;
+
+/**
+ * Put `tmp` in the place of a corrupt or empty secret, so this user is not left
+ * with the predictable public name for good. One process at a time: two that
+ * replaced the file after each other would each keep their own secret. `false`
+ * when another process is at it; the caller then reads again.
+ */
+function replaceCorrupt(tmp: string, file: string): boolean {
+  const lock = `${file}.repair`;
+  try {
+    fs.mkdirSync(lock);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    try {
+      // Its owner died; the next attempt can take it.
+      if (Date.now() - fs.statSync(lock).mtimeMs > REPAIR_STALE_MS) fs.rmdirSync(lock);
+    } catch {
+      // Released meanwhile.
+    }
+    return false;
+  }
+  try {
+    if (readSecret(file) === null) fs.renameSync(tmp, file);
+    return true;
+  } finally {
+    fs.rmdirSync(lock);
+  }
+}
+
 /**
  * Create the secret once, race-free across processes: write a private temp
  * file, then hard-link it into place. `link` fails with EEXIST when another
@@ -124,11 +155,7 @@ function createSecret(file: string): string | null | undefined {
         fs.linkSync(tmp, file);
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
-        // Existing file is corrupt/empty (failed SECRET_RE): atomically replace it
-        // rather than permanently downgrading this user to the predictable public key.
-        if (readSecret(file) === null) {
-          fs.renameSync(tmp, file);
-        }
+        if (readSecret(file) === null && !replaceCorrupt(tmp, file)) return undefined;
       }
     } finally {
       fs.rmSync(tmp, { force: true });

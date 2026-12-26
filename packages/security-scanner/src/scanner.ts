@@ -204,11 +204,13 @@ export class SecurityScanner {
           if (match) {
             // Check false positive markers before latching matchedLines so a
             // false-positive match on an earlier regex does not mask a later
-            // regex on the same line. For secrets, evaluate markers against the
-            // matched token so trailing comments like `// test` do not suppress
-            // real credentials.
+            // regex on the same line. For secrets, a marker counts only up to the
+            // end of the match: the name `EXAMPLE_TOKEN` says the value is no
+            // secret, a trailing `// test` does not.
             const fpTarget =
-              this.getCategoryFromPattern(pattern) === 'secrets' ? match[0] : line;
+              this.getCategoryFromPattern(pattern) === 'secrets'
+                ? line.slice(0, match.index + match[0].length)
+                : line;
             if (this.isFalsePositive(fpTarget, pattern.falsePositiveMarkers)) {
               continue;
             }

@@ -1,4 +1,4 @@
-import { spawn, execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -65,10 +65,27 @@ describe('privateEndpointKey', () => {
     expect(privateEndpointKey(publicKey)).toBe(publicKey);
   });
 
-  it('ignores a malformed secret file rather than hashing garbage', () => {
+  it('replaces a malformed secret file rather than hashing garbage', () => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, 'not-hex');
-    expect(ipcEndpointSecret()).toBeNull();
+    const secret = ipcEndpointSecret();
+    expect(secret).toMatch(/^[0-9a-f]{64}$/);
+    expect(fs.readFileSync(file, 'utf8').trim()).toBe(secret);
+    expect(fs.readdirSync(path.dirname(file))).toEqual(['ipc-endpoint.secret']);
+  });
+
+  it('leaves the repair to the process that is at it, and takes over a dead one', () => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'not-hex');
+    const lock = `${file}.repair`;
+    fs.mkdirSync(lock);
+    expect(__createIpcEndpointSecretForTests(file)).toBeNull();
+    expect(fs.readFileSync(file, 'utf8')).toBe('not-hex');
+
+    const longAgo = new Date(Date.now() - 60_000);
+    fs.utimesSync(lock, longAgo, longAgo);
+    __createIpcEndpointSecretForTests(file);
+    expect(__createIpcEndpointSecretForTests(file)).toMatch(/^[0-9a-f]{64}$/);
   });
 
   // The invariant the secret must not break: every process of one user derives
@@ -102,7 +119,8 @@ describe('privateEndpointKey', () => {
     const sibling = path.join(dir, 'control.txt');
     fs.writeFileSync(sibling, 'x');
     const controlAcl = execFileSync('icacls', [sibling], { encoding: 'utf8' });
-    const foreignGrant = /(BUILTIN\\Users|Everyone|Authenticated Users|CodexSandboxUsers|S-1-5-21-)[^:]*:\((?:I|OI)?[^)]*\b(?:F|M|RX|R)\b/;
+    const foreignGrant =
+      /(BUILTIN\\Users|Everyone|Authenticated Users|CodexSandboxUsers|S-1-5-21-)[^:]*:\((?:I|OI)?[^)]*\b(?:F|M|RX|R)\b/;
     expect(controlAcl).toMatch(foreignGrant);
     expect(acl).not.toMatch(foreignGrant);
     expect(acl).toMatch(/:(?:\(F\))/);

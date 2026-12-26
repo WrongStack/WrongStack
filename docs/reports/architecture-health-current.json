@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T02:42:53.987Z",
+  "generatedAt": "2026-12-26T03:45:41.268Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7090,
-    "testFiles": 7248,
-    "sourceLines": 1464231,
+    "testFiles": 7251,
+    "sourceLines": 1464261,
     "workspaceEdges": 274,
     "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
@@ -699,7 +699,7 @@
       "name": "@wrongstack/persistence",
       "dir": "packages/persistence",
       "sourceFiles": 13,
-      "testFiles": 38,
+      "testFiles": 39,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -710,7 +710,7 @@
         {
           "path": "packages/persistence/tsconfig.test.json",
           "error": null,
-          "testFiles": 38
+          "testFiles": 39
         }
       ]
     },
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 152,
-      "testFiles": 126,
+      "testFiles": 127,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 126
+          "testFiles": 127
         }
       ]
     },
@@ -1023,7 +1023,7 @@
       "name": "@wrongstack/security-scanner",
       "dir": "packages/security-scanner",
       "sourceFiles": 22,
-      "testFiles": 49,
+      "testFiles": 50,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1037,7 +1037,7 @@
         {
           "path": "packages/security-scanner/tsconfig.test.json",
           "error": null,
-          "testFiles": 49
+          "testFiles": 50
         }
       ]
     },
@@ -23356,6 +23356,12 @@
         ]
       },
       {
+        "file": "packages/persistence/tests/audit-f3446.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/persistence/tests/client-lease.test.ts",
         "projects": [
           "root-node"
@@ -27490,6 +27496,12 @@
         ]
       },
       {
+        "file": "packages/runtime/tests/audit-f3447.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/automation-body-validation.test.ts",
         "projects": [
           "root-node"
@@ -29945,6 +29957,12 @@
       },
       {
         "file": "packages/security-scanner/tests/audit-f3442-f3443.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/security-scanner/tests/audit-f3448.test.ts",
         "projects": [
           "root-node"
         ]
