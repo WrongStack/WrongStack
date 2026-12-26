@@ -9,6 +9,7 @@
  * recreated directory is verified on real Windows in the audit scripts: POSIX
  * reuses inodes, so it cannot be asserted portably here.)
  */
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -20,14 +21,21 @@ const original = { ..._filePermOps };
 let base: string;
 let calls: string[][];
 let failDirHardening = false;
+/** Accounts that `icacls <dir>` lists beside the owner. */
+let otherEntries: string[] = [];
 
 beforeEach(async () => {
   base = await fs.mkdtemp(path.join(os.tmpdir(), 'owner-only-dir-'));
   calls = [];
   failDirHardening = false;
+  otherEntries = [];
   _filePermOps.platform = 'win32';
   _filePermOps.userInfo = (() => ({ username: 'tester' })) as unknown as typeof os.userInfo;
   _filePermOps.execFileAsync = async (_file, args) => {
+    if (args.length === 1) {
+      const entries = ['PC\\tester:(OI)(CI)(F)', ...otherEntries];
+      return { stdout: `${args[0]} ${entries.join('\r\n   ')}\r\n\r\n1 file\r\n`, stderr: '' };
+    }
     calls.push([...args]);
     if (failDirHardening && args.some((arg) => arg.includes('(OI)(CI)'))) {
       throw new Error('icacls: access denied');
@@ -73,7 +81,30 @@ describe('a single owner-only file', () => {
   });
 });
 
+describe.runIf(process.platform === 'win32')('owner-only files on real Windows', () => {
+  it('do not inherit access that the directory grants to another account', async () => {
+    Object.assign(_filePermOps, original);
+    const icacls = (...args: string[]) =>
+      execFileSync('icacls', args, { encoding: 'utf8', windowsHide: true });
+    const dir = path.join(base, '.wrongstack', 'index');
+    await fs.mkdir(dir, { recursive: true });
+    // S-1-5-32-545: the local Users group, by SID because its name is localized.
+    icacls(dir, '/grant', '*S-1-5-32-545:(OI)(CI)(RX)');
+    const file = path.join(dir, 'server.json');
+    await createPersistencePrimitives().atomicWrite(file, '{}', { mode: 0o600 });
+    const entries = icacls(file).slice(file.length).match(/\S:\(/g);
+    expect(entries).toHaveLength(1);
+  }, 30_000);
+});
+
 describe('owner-only directory cache', () => {
+  it('keeps per-file icacls when the directory lists another account', async () => {
+    otherEntries = ['PC\\Sandbox:(OI)(CI)(RX)'];
+    await writeMany(path.join(base, '.wrongstack', 'store'), 3);
+    expect(dirCalls()).toHaveLength(1);
+    expect(fileCalls()).toHaveLength(3);
+  });
+
   it('hardens an eligible .wrongstack leaf once and skips per-file icacls', async () => {
     await writeMany(path.join(base, '.wrongstack', 'store'), 5);
     expect(dirCalls()).toHaveLength(1);

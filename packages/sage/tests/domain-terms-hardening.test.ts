@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { _filePermOps } from '@wrongstack/persistence';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderDomainTermsMarkdown } from '../src/domain-term-candidates.js';
 
 /**
@@ -50,7 +50,7 @@ describe('domain glossary owner-only hardening (F98)', () => {
     );
   });
 
-  it('leaves an unchanged glossary alone and hardens a file once, or again when it is new', async () => {
+  it('leaves an unchanged glossary alone and hardens it only when it writes', async () => {
     const render = (term: string) =>
       renderDomainTermsMarkdown(dir, [{ term, definition: 'd', confidence: 0.9 }] as never);
     const file = await render('One');
@@ -60,10 +60,25 @@ describe('domain glossary owner-only hardening (F98)', () => {
     expect(await fs.readFile(file, 'utf8')).toBe(old);
     await render('Two');
     expect(await fs.readFile(file, 'utf8')).toContain('`Two`');
-    expect(icaclsCalls).toHaveLength(1);
+    expect(icaclsCalls).toHaveLength(2);
 
     await fs.rm(file);
     await render('Two');
-    expect(icaclsCalls).toHaveLength(2);
+    expect(icaclsCalls).toHaveLength(3);
+  });
+
+  it('tries again when the file could not be restricted', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const works = _filePermOps.execFileAsync;
+    _filePermOps.execFileAsync = async () => {
+      throw new Error('icacls: access denied');
+    };
+    const terms = [{ term: 'One', definition: 'd', confidence: 0.9 }] as never;
+    await renderDomainTermsMarkdown(dir, terms);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('access denied'));
+    warn.mockRestore();
+    _filePermOps.execFileAsync = works;
+    await renderDomainTermsMarkdown(dir, terms);
+    expect(icaclsCalls).toHaveLength(1);
   });
 });

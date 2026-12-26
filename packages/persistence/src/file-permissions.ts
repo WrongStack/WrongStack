@@ -263,6 +263,23 @@ export async function restrictDirPermissions(
   return applyPermissions(dirPath, true, opts);
 }
 
+/**
+ * Windows: true when a directory lists one access entry, the one that
+ * `restrictDirPermissions` just granted. `/inheritance:r` keeps entries another
+ * program set on the directory itself, and new files inherit those too.
+ */
+export async function hasSingleAccessEntry(dirPath: string): Promise<boolean> {
+  try {
+    const { stdout } = await icaclsBounded(() =>
+      getExecFileAsync()('icacls', [dirPath], { windowsHide: true, timeout: ICACLS_TIMEOUT_MS }),
+    );
+    // `<path> <account>:(OI)(CI)(F)`, then one line for each further entry.
+    return stdout.replace(dirPath, '').match(/\S:\(/g)?.length === 1;
+  } catch {
+    return false;
+  }
+}
+
 function windowsAccountName(): string | undefined {
   const rawEnv = process.env['USERNAME'] || process.env['USER'];
   let username = rawEnv && rawEnv.trim().length > 0 ? rawEnv.trim() : undefined;

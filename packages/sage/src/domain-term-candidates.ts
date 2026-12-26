@@ -445,7 +445,7 @@ export function normalizeTerm(term: string): string {
 }
 
 const TIMESTAMP_LINE = /^Last regenerated: .*$/m;
-/** Mirrors this process made owner-only. Writing in place keeps the ACL of the file. */
+/** Mirrors this process made owner-only. */
 const hardenedMirrors = new Set<string>();
 
 /**
@@ -498,14 +498,22 @@ export async function renderDomainTermsMarkdown(
   }
   const body = lines.join('\n');
   const current = await fs.readFile(filePath, 'utf8').catch(() => undefined);
-  if (current?.replace(TIMESTAMP_LINE, '') !== body.replace(TIMESTAMP_LINE, '')) {
+  const changed = current?.replace(TIMESTAMP_LINE, '') !== body.replace(TIMESTAMP_LINE, '');
+  if (changed) {
     await fs.writeFile(filePath, body, { encoding: 'utf8', mode: 0o600 });
   }
   // F98 (WS-045): the glossary is learned project content; the write had NO
-  // mode and 0o600 is a Windows no-op. Harden (best-effort), once per file.
-  if (current === undefined || !hardenedMirrors.has(filePath)) {
+  // mode and 0o600 is a Windows no-op. Harden (best-effort) on every write, and
+  // until it has worked once.
+  if (changed || !hardenedMirrors.has(filePath)) {
     hardenedMirrors.add(filePath);
-    await restrictFilePermissions(filePath, { label: 'domain-terms' });
+    await restrictFilePermissions(filePath, {
+      label: 'domain-terms',
+      warn: (message) => {
+        hardenedMirrors.delete(filePath);
+        console.warn(message);
+      },
+    });
   }
   return filePath;
 }

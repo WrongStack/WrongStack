@@ -447,6 +447,11 @@
       "fingerprint": "e05332288366c098"
     },
     {
+      "file": "packages/persistence/tests/owner-only-dir-cache.test.ts",
+      "kind": "runIf",
+      "fingerprint": "270b4ac8726f6572"
+    },
+    {
       "file": "packages/persistence/tests/project-endpoint.test.ts",
       "kind": "conditional-skip",
       "fingerprint": "131cca6e516ac699"

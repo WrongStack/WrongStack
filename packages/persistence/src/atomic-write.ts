@@ -5,6 +5,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
   _filePermOps,
+  hasSingleAccessEntry,
   restrictDirPermissions,
   restrictFilePermissions,
 } from './file-permissions.js';
@@ -167,7 +168,8 @@ export function createPersistencePrimitives(
         failed = true;
       },
     });
-    return !failed;
+    // Files here inherit every entry of the directory, so one more account is too many.
+    return !failed && (await hasSingleAccessEntry(dir));
   }
 
   async function commitTemp(
