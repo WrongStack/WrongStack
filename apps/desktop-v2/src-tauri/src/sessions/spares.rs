@@ -179,11 +179,7 @@ impl HostState {
         }
         Ok(())
     }
-    /// Starts a spare for `workdir` in the background, after [`SPARE_REFILL_DELAY`], unless one
-    /// is waiting there, stopping the oldest spares beyond [`SPARE_LIMIT`].
-    pub(super) fn refill_spare(self: &Arc<Self>, workdir: String) {
-        self.warm_spare(workdir, SPARE_REFILL_DELAY);
-    }
+    /// Only warm on demand: opening a conversation should not boot a second engine.
     /// A stopped conversation is on screen: start the spare its reconnect would take now, so
     /// the reconnect resumes in about a second. Nothing happens for a running conversation, a
     /// terminal, or a working directory that has a spare already or is getting one.
@@ -200,17 +196,14 @@ impl HostState {
         if session.kind != "agent" || !stopped || self.live.lock().map_err(err)?.contains_key(id) {
             return Ok(json!({ "warming": false }));
         }
-        self.warm_spare(session.workdir, Duration::ZERO);
+        self.warm_spare(session.workdir);
         Ok(json!({ "warming": true }))
     }
-    /// Starts a spare for `workdir` in the background after `delay`, unless one is waiting
+    /// Starts a spare for `workdir` in the background unless one is waiting
     /// there or being started, stopping the oldest spares beyond [`SPARE_LIMIT`].
-    fn warm_spare(self: &Arc<Self>, workdir: String, delay: Duration) {
+    fn warm_spare(self: &Arc<Self>, workdir: String) {
         let host = Arc::clone(self);
         thread::spawn(move || {
-            if !delay.is_zero() {
-                thread::sleep(delay);
-            }
             let Ok(engine) = host.engine_command().map(|c| command_identity(&c)) else {
                 return;
             };

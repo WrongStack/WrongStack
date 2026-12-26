@@ -9,7 +9,7 @@ import {
   Plus,
   Terminal,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
 import {
   PINNED_SESSIONS_KEY,
@@ -40,6 +40,8 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
     jumpToSession,
   } = vm;
   const { t } = useDesktopText();
+  const searchInput = useRef<HTMLInputElement>(null);
+  const filtered = Boolean(search) || filter !== 'all';
   const [pinned, setPinned] = useState<string[]>([]);
   useEffect(() => {
     setPinned(readPinnedSessions());
@@ -136,7 +138,8 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
         </Tabs>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-initial">
           <SearchField
-            className="w-full max-w-[260px] sm:w-[220px]"
+            ref={searchInput}
+            className="w-full sm:w-[220px]"
             aria-label={t('fleetView.searchSessions')}
             value={search}
             onChange={setSearch}
@@ -209,29 +212,38 @@ export function FleetPanel({ vm }: { vm: DesktopController }) {
             <Layers3 size={30} />
           </div>
           <h2>
-            {search || filter !== 'all'
+            {filtered
               ? t('fleetView.empty.noMatch')
               : snapshot.projects.length
                 ? t('fleetView.empty.welcome')
                 : t('fleetView.empty.noProjects')}
           </h2>
-          <p>
-            {search || filter !== 'all'
-              ? t('fleetView.empty.tryFilter')
-              : t('fleetView.empty.start')}
-          </p>
-          <Button
-            variant="primary"
-            size="md"
-            disabled={!native || pending}
-            onClick={() => (snapshot.projects.length ? newSession() : void run(addProject))}
-          >
-            {snapshot.projects.length ? <Plus size={15} /> : <FolderPlus size={15} />}
-            {snapshot.projects.length
-              ? t('fleetView.createSession')
-              : t('fleetView.addFirstProject')}
-            <ArrowRight size={14} />
-          </Button>
+          <p>{filtered ? t('fleetView.empty.tryFilter') : t('fleetView.empty.start')}</p>
+          {filtered ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSearch('');
+                setFilter('all');
+                searchInput.current?.focus();
+              }}
+            >
+              {t('fleetView.tab.all')}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="md"
+              disabled={!native || pending}
+              onClick={() => (snapshot.projects.length ? newSession() : void run(addProject))}
+            >
+              {snapshot.projects.length ? <Plus size={15} /> : <FolderPlus size={15} />}
+              {snapshot.projects.length
+                ? t('fleetView.createSession')
+                : t('fleetView.addFirstProject')}
+              <ArrowRight size={14} />
+            </Button>
+          )}
         </div>
       )}
     </section>

@@ -220,7 +220,7 @@ function DesktopShell() {
                   onClick={() => newSession()}
                 >
                   <Plus size={13.5} />
-                  {t('topbar.newSession')}
+                  <span className="topbar-new-session-label">{t('topbar.newSession')}</span>
                 </Button>
               </TooltipHint>
             )}

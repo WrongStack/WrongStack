@@ -66,8 +66,13 @@ export function SearchField({
           type="button"
           data-ds="true"
           aria-label={clearLabel}
-          onClick={onClear}
-          className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-ds-xs text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-ink"
+          disabled={props.disabled || props.readOnly}
+          onClick={(event) => {
+            // Return focus before clearing removes this button from the tab order.
+            event.currentTarget.parentElement?.querySelector('input')?.focus();
+            onClear();
+          }}
+          className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-ds-xs text-ds-muted transition-colors hover:bg-ds-hover hover:text-ds-ink focus-visible:outline-2 focus-visible:outline-ds-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <X className="size-3.5" aria-hidden="true" />
         </button>

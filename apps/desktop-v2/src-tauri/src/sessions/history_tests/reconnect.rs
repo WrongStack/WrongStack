@@ -321,8 +321,14 @@ fn reconnect_takes_over_a_running_spare_and_keeps_the_conversation_id() {
     // A spare of the workdir becomes the conversation's engine, under the conversation's id.
     let conversation = record();
     let (owner, claimed) = pool("spare-1");
+    let owners = Arc::strong_count(&host);
     host.request("session.reconnect", &resume(&conversation))
         .unwrap();
+    assert_eq!(
+        Arc::strong_count(&host),
+        owners,
+        "no speculative refill worker"
+    );
     assert_eq!(status(&conversation).as_deref(), Some("starting"));
     assert_eq!(
         *owner.lock().unwrap(),
@@ -404,7 +410,7 @@ fn reconnect_takes_over_a_running_spare_and_keeps_the_conversation_id() {
     assert!(host.request("session.reconnect", &resume(&third)).is_err());
     assert_eq!(status(&third).as_deref(), Some("error"));
     drop(host);
-    // Best effort: refill and stop-grace threads still hold the host.
+    // Best effort: stop-grace threads still hold the host.
     let _ = std::fs::remove_dir_all(dir);
 }
 

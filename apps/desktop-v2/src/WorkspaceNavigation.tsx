@@ -23,6 +23,8 @@ const OVERFLOW_TOOL_TABS: ReadonlySet<EngineTab> = new Set([
   'mcp-tasks',
   'processes',
   'side-effects',
+  'mailbox',
+  'kanban',
 ]);
 
 /** Navigation stays outside the independently scrolling leader and agent transcripts. */
@@ -93,6 +95,7 @@ export function WorkspaceNavigation({
         className={
           OVERFLOW_TOOL_TABS.has(tab) ? 'chosen-tab project-tools-button' : 'project-tools-button'
         }
+        aria-current={OVERFLOW_TOOL_TABS.has(tab) ? 'page' : undefined}
         title={t('workspace.tools')}
         onClick={onTools}
       >

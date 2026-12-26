@@ -67,12 +67,16 @@ impl ConnectionPool {
         &self,
         endpoint: &Endpoint,
         request: &[u8],
-        probe: bool,
+        method: &str,
+        params: &serde_json::Value,
     ) -> Result<String> {
-        let (connect_timeout, read_timeout) = if probe {
-            (PROBE_CONNECT_TIMEOUT, PROBE_READ_TIMEOUT)
-        } else {
-            (CONNECT_TIMEOUT, READ_TIMEOUT)
+        let (connect_timeout, read_timeout) = match method {
+            "ping" => (PROBE_CONNECT_TIMEOUT, PROBE_READ_TIMEOUT),
+            "project.http" | "profile.http" | "engine.http" => (
+                CONNECT_TIMEOUT,
+                crate::http_bridge::host_read_timeout(params),
+            ),
+            _ => (CONNECT_TIMEOUT, READ_TIMEOUT),
         };
         while let Some(mut stream) = self.take() {
             if !usable(&stream) || prepare(&stream, read_timeout).is_err() {
@@ -119,7 +123,8 @@ fn usable(stream: &TcpStream) -> bool {
         return false;
     }
     let mut byte = [0u8; 1];
-    let healthy = matches!(stream.peek(&mut byte), Err(error) if error.kind() == ErrorKind::WouldBlock);
+    let healthy =
+        matches!(stream.peek(&mut byte), Err(error) if error.kind() == ErrorKind::WouldBlock);
     let _ = stream.set_nonblocking(false);
     healthy
 }
@@ -133,11 +138,9 @@ fn exchange(stream: &mut TcpStream, request: &[u8]) -> std::result::Result<Strin
     let mut text = String::new();
     match reader.read_line(&mut text) {
         Ok(0) => Err(Failure::Closed),
-        Ok(_) if text.len() as u64 > RESPONSE_FRAME_BYTES || !text.ends_with('\n') => {
-            Err(Failure::Other(
-                "Native transport frame exceeds its size limit or is incomplete".into(),
-            ))
-        }
+        Ok(_) if text.len() as u64 > RESPONSE_FRAME_BYTES || !text.ends_with('\n') => Err(
+            Failure::Other("Native transport frame exceeds its size limit or is incomplete".into()),
+        ),
         Ok(_) => Ok(text),
         Err(error) => Err(classify_io(&error)),
     }

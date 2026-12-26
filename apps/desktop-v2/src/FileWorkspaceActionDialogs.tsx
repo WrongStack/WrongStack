@@ -206,6 +206,7 @@ function FileActionDialog({
         </Button>
       </header>
       <form
+        aria-busy={busy}
         onSubmit={(event) => {
           event.preventDefault();
           onConfirm();
@@ -267,16 +268,16 @@ function FileActionDialog({
           </Button>
           {action.kind === 'close' ? (
             <>
-              <Button type="button" variant="danger" onClick={onDiscard}>
+              <Button type="button" variant="danger" disabled={busy} onClick={onDiscard}>
                 {t('fileView.discardDraft')}
               </Button>
               <Button type="button" variant="primary" disabled={busy} onClick={onSave}>
-                {t('fileView.saveClose')}
+                {busy ? t('fileView.saving') : t('fileView.saveClose')}
               </Button>
             </>
           ) : action.kind === 'conflict' ? (
             <>
-              <Button type="button" variant="secondary" onClick={onReload}>
+              <Button type="button" variant="secondary" disabled={busy} onClick={onReload}>
                 {t('fileView.reload')}
               </Button>
               <Button type="button" variant="primary" disabled={busy} onClick={onDiscard}>

@@ -10,6 +10,52 @@ afterEach(() => {
   mocked.mockReset();
 });
 describe('shared backend journal reader', () => {
+  it('shares one outage across readers, including partial recovery and disposal', async () => {
+    vi.useFakeTimers();
+    const onError = vi.fn();
+    const reader = { changed() {}, onError };
+    mocked.mockRejectedValue('socket (os error 10060)');
+    const stopA = backendStream('engine', 'a-timeout').subscribe(reader);
+    const stopB = backendStream('project', 'b-timeout').subscribe(reader);
+    try {
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(onError).toHaveBeenCalledTimes(1);
+      mocked.mockResolvedValueOnce({ offset: 0, events: [] });
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(onError).toHaveBeenCalledTimes(1);
+    } finally {
+      stopA();
+      stopB();
+    }
+    const stopC = backendStream('engine', 'c-timeout').subscribe(reader);
+    try {
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(onError).toHaveBeenCalledTimes(2);
+    } finally {
+      stopC();
+    }
+  });
+  it('reports persistent host timeouts once per outage and other errors immediately', async () => {
+    vi.useFakeTimers();
+    const timeout = new Error('Connection failed (os error 10060)');
+    mocked.mockRejectedValue(timeout);
+    const onError = vi.fn();
+    const stop = backendStream('engine', 'timeout-test').subscribe({ changed() {}, onError });
+    try {
+      await vi.advanceTimersByTimeAsync(1);
+      expect(onError).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(onError).toHaveBeenCalledTimes(1);
+      mocked.mockResolvedValueOnce({ offset: 0, events: [] });
+      await vi.advanceTimersByTimeAsync(6000);
+      expect(onError).toHaveBeenCalledTimes(2);
+      mocked.mockRejectedValueOnce('Unknown session');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(onError).toHaveBeenLastCalledWith('Unknown session');
+    } finally {
+      stop();
+    }
+  });
   it('replays only the recent part of a project or profile journal, and a conversation whole', async () => {
     vi.useFakeTimers();
     const reads: Array<[string, Record<string, unknown>]> = [];

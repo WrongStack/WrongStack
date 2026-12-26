@@ -592,6 +592,7 @@
 }
 .composer-setting-name {
   min-width: 0;
+  margin-inline-end: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -615,6 +616,8 @@
   border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
 }
 .composer-settings-panel .composer-chip.effort-control input[type="checkbox"] {
+  min-width: 24px;
+  min-height: 24px;
   justify-self: end;
 }
 .composer-settings-panel .composer-chip.yolo-on select,
@@ -681,8 +684,18 @@
   padding: 0;
   border-radius: var(--corner-pill);
 }
-.native-composer .composer-send:disabled {
-  opacity: 0.4;
+/* This disabled state uses a neutral surface instead of fading the whole button. */
+.native-composer .composer-actions .composer-send:disabled {
+  background: var(--ds-raised);
+  color: var(--muted);
+  border-color: var(--border);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.native-composer .composer-toolbar :is(button, select):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
 }
 
 /* A narrow composer keeps the model and send; summaries give way first. */

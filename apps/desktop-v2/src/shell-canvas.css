@@ -1,4 +1,5 @@
 @import "./design-system-polish.css";
+@import "./workspace-polish.css";
 
 /* The shell as two planes: the chrome (activity rail, explorer, title bar, status bar) sits
    flat on one tinted canvas with no rules between its parts, and the working surface is a

@@ -483,8 +483,8 @@
       "relativeImports": 12
     },
     "apps/desktop-v2/src/useDesktop.ts": {
-      "lines": 746,
-      "relativeImports": 16
+      "lines": 761,
+      "relativeImports": 17
     },
     "apps/desktop-v2/src/useFileWorkspace.ts": {
       "lines": 767,

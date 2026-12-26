@@ -257,7 +257,8 @@ fn a_conversation_takes_a_running_spare_of_its_workdir_and_engine_and_tells_it_w
         spares.push(spare("old", "w1", "older engine"));
         spares.push(spare("other", "w2", &current));
         let mut aged = spare("aged", "w1", &current);
-        aged.started = std::time::Instant::now() - (SPARE_MAX_AGE - SPARE_CLAIM_MARGIN);
+        // Leave the final minute of the three-minute lease for shutdown safety.
+        aged.started = std::time::Instant::now() - Duration::from_secs(120);
         spares.push(aged);
         spares.push(spare("ready", "w1", &current));
         let mut live = host.live.lock().unwrap();

@@ -1,6 +1,7 @@
 import { decodeProtocolMessage } from '@wrongstack/webui-protocol';
 import { EngineOperations } from './engine-operations';
 import { emptyEngineState, engineEvent, replayEngineBatch } from './engine-state';
+import { HostPollFailures } from './host-poll';
 import { type MemoryReviews, mergeMemoryReviews } from './memory-reviews';
 import { request } from './platform';
 
@@ -58,6 +59,7 @@ export class BackendStream {
   private offset = 0;
   private runtimeId: string | undefined;
   private read = false;
+  private readonly failures = new HostPollFailures();
   private startedAt = 0;
   private notifiedAt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -130,6 +132,7 @@ export class BackendStream {
       this.read = true;
     }
     this.operations.replaying();
+    const failures = this.failures;
     const poll = async () => {
       this.timer = undefined;
       try {
@@ -146,6 +149,7 @@ export class BackendStream {
           ...(this.offset === 0 && this.scope !== 'engine' ? { recent: RECENT_JOURNAL_BYTES } : {}),
         });
         if (run !== this.run || this.stopped) return;
+        failures.recovered();
         const nextRuntimeId =
           typeof result.runtimeId === 'string' && result.runtimeId ? result.runtimeId : undefined;
         const rotated =
@@ -198,7 +202,8 @@ export class BackendStream {
         if (run === this.run && !this.stopped) {
           const starting =
             servicesStarting(error) && Date.now() - this.startedAt < SERVICES_STARTING_GRACE_MS;
-          if (!starting) this.error(error);
+          if (starting) failures.recovered();
+          else if (failures.shouldReport(error)) this.error(error);
           if (run !== this.run || this.stopped) return;
           this.timer = setTimeout(poll, starting ? 250 : 1000);
         }
@@ -213,6 +218,7 @@ export class BackendStream {
   }
   private stop() {
     this.stopped = true;
+    this.failures.recovered();
     clearTimeout(this.timer);
     this.timer = undefined;
     this.wake = undefined;

@@ -1,3 +1,25 @@
+/* A long path or failed write must not push the recovery actions off screen. */
+.modal.file-action-dialog :is(.file-action-path, .session-error),
+.file-workspace :is(.file-workspace-error, .file-workspace-notice, .file-quiet-state) {
+  overflow-wrap: anywhere;
+}
+.modal.file-action-dialog .session-error {
+  border-inline-start: 3px solid var(--danger);
+  padding: 8px 12px;
+  background: var(--danger-soft);
+  color: var(--text);
+}
+.file-workspace .file-quiet-state:has(> .spin) {
+  color: var(--muted);
+  text-align: center;
+}
+.file-workspace .file-quiet-state > .spin {
+  color: var(--accent-ink);
+}
+.file-workspace .file-code-editor:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
 .file-draft-recovery {
   margin: 8px 16px;
   padding: 10px 14px;
@@ -78,7 +100,8 @@
   height: 16vh;
   font-family: var(--user-font-code, monospace);
 }
-.file-draft-comparison footer {
+.file-draft-comparison footer,
+.modal.file-action-dialog footer {
   flex-wrap: wrap;
 }
 @media (max-width: 640px) {

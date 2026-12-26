@@ -4,6 +4,19 @@ use reqwest::{blocking::Client, Method, Url};
 use serde_json::{json, Value};
 use std::{io::Read, time::Duration};
 
+const DEFAULT_DEADLINE: Duration = Duration::from_secs(30);
+
+/// The outer IPC read must allow the engine request to finish and return its frame.
+pub(crate) fn host_read_timeout(params: &Value) -> Duration {
+    let method = params["method"].as_str().unwrap_or_default();
+    let resource = params["resource"].as_str().unwrap_or_default();
+    let deadline = Url::parse(&format!("http://127.0.0.1{resource}"))
+        .ok()
+        .and_then(|url| server_deadline(method, url.path()))
+        .unwrap_or(DEFAULT_DEADLINE);
+    deadline + Duration::from_secs(5)
+}
+
 pub struct EngineHttp {
     port: u16,
     token: String,
@@ -21,7 +34,7 @@ impl EngineHttp {
         let client = Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(30))
+            .timeout(DEFAULT_DEADLINE)
             .build()
             .map_err(|_| "Cannot initialize the engine API client")?;
         Ok(Self {
@@ -359,6 +372,24 @@ mod tests {
             .request("CONNECT", "/api/jobs", &Value::Null, "selected", None)
             .is_err());
     }
+    #[test]
+    fn ipc_allows_the_engine_deadline_plus_frame_delivery() {
+        for (method, resource, seconds) in [
+            ("GET", "/api/automation/state", 35),
+            (
+                "POST",
+                "/api/techstack/deps/react/research?refresh=true",
+                80,
+            ),
+            ("POST", "/api/automation/runs/42/pr/publish", 155),
+        ] {
+            assert_eq!(
+                host_read_timeout(&json!({"method":method,"resource":resource})),
+                Duration::from_secs(seconds)
+            );
+        }
+    }
+
     #[test]
     fn keeps_server_deadlines_longer_than_the_default_timeout() {
         let run = "/api/automation/runs/7e16130e-4876-4251-8629-7b7cfad7db35";

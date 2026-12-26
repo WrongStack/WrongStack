@@ -222,6 +222,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
         type="button"
         data-ds="true"
         className={`rail-button ${section === id && !project ? 'active' : ''}`}
+        aria-current={section === id && !project ? 'page' : undefined}
         aria-label={label}
         onClick={() => goTo(id)}
       >
@@ -271,6 +272,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
             type="button"
             data-ds="true"
             className={`rail-button ${quotaShown ? 'active' : ''}`}
+            aria-current={quotaShown ? 'page' : undefined}
             aria-label={t('rail.quota')}
             onClick={() => {
               requestSettingsSection('quota');
@@ -285,6 +287,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
             type="button"
             data-ds="true"
             className={`rail-button ${section === 'engine' ? 'active' : ''}`}
+            aria-current={section === 'engine' ? 'page' : undefined}
             aria-label={t('rail.appearance')}
             onClick={() => goTo('engine')}
           >
@@ -296,6 +299,7 @@ export function Sidebar({ vm, explorer }: { vm: DesktopController; explorer: Wor
             type="button"
             data-ds="true"
             className={`rail-button ${section === 'wrongstack' && !quotaShown ? 'active' : ''}`}
+            aria-current={section === 'wrongstack' && !quotaShown ? 'page' : undefined}
             aria-label={t('rail.settings')}
             onClick={() => goTo('wrongstack')}
           >

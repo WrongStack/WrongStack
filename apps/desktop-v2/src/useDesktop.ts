@@ -5,6 +5,7 @@ import type { SubmitMode } from './composer-model';
 import type { ComposerFileReference } from './composer-resources-model';
 import { conversationDisplay } from './conversation-appearance';
 import { DraftWriter } from './draft-storage';
+import { HostPollFailures, watchHostTimeout } from './host-poll';
 import type { InputDraft } from './input-form-model';
 import { initialSnapshot, isLive, type Session, type Snapshot, visibleSessions } from './model';
 import { acknowledgePendingLayout, pendingLayoutValue, stagePendingLayout } from './pending-layout';
@@ -173,6 +174,8 @@ export function useDesktop() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  const [timeoutMessage, setTimeoutMessage] = useState('');
+  useEffect(() => watchHostTimeout(setTimeoutMessage), []);
   const [connected, setConnected] = useState(false);
   const [restored, setRestored] = useState(false);
   const [dialog, setDialog] = useState<'session' | 'palette' | 'preview' | null>(null);
@@ -249,74 +252,86 @@ export function useDesktop() {
   const snapshotText = useRef('');
   // A poll can finish after the refresh that follows a menu change.
   const refreshSequence = useRef(0);
-  const refresh = useCallback(async () => {
-    const sequence = ++refreshSequence.current;
-    try {
-      const next = await getSnapshot();
-      if (sequence !== refreshSequence.current) return;
-      // Polled every second; an unchanged registry must not re-render the whole window.
-      const text = JSON.stringify(next);
-      if (text !== snapshotText.current) {
-        snapshotText.current = text;
-        setSnapshot(next);
-        setOpenSessionIds((ids) => ids.filter((id) => next.sessions.some((s) => s.id === id)));
-        setSelected((id) => (id && next.sessions.some((s) => s.id === id) ? id : null));
-        setProject((id) => (id && next.projects.some((p) => p.id === id) ? id : null));
-      }
-      setConnected(true);
-      if (!restoredRef.current) {
-        restoredRef.current = true;
-        try {
-          const savedLayout = pendingLayoutValue(layoutKey) ?? next.layout;
-          const layout: unknown = savedLayout ? JSON.parse(savedLayout) : null;
-          if (layout && typeof layout === 'object') {
-            const saved = layout as Record<string, unknown>;
-            if (
-              !location.search &&
-              ['fleet', 'projects', 'activity', 'engine', 'project', 'wrongstack'].includes(
-                String(saved['section']),
-              )
-            )
-              setSection(saved['section'] as Section);
-            if ((PROJECT_PAGES as readonly string[]).includes(String(saved['projectPage'])))
-              setProjectPage(saved['projectPage'] as ProjectPage);
-            setOpenSessionIds(restoreSessionTabs(saved, next.sessions));
-            if (
-              !location.search &&
-              typeof saved['project'] === 'string' &&
-              next.projects.some((p) => p.id === saved['project'])
-            )
-              setProject(saved['project']);
-            if (
-              !location.search &&
-              typeof saved['selected'] === 'string' &&
-              next.sessions.some((s) => s.id === saved['selected'])
-            )
-              setSelected(saved['selected']);
-          }
-        } catch {
-          /* Invalid saved UI layout never prevents registry recovery. */
+  const pollFailures = useRef(new HostPollFailures());
+  const refresh = useCallback(
+    async (background = false) => {
+      const sequence = ++refreshSequence.current;
+      try {
+        const next = await getSnapshot();
+        if (sequence !== refreshSequence.current) return;
+        pollFailures.current.recovered();
+        // Polled every second; an unchanged registry must not re-render the whole window.
+        const text = JSON.stringify(next);
+        if (text !== snapshotText.current) {
+          snapshotText.current = text;
+          setSnapshot(next);
+          setOpenSessionIds((ids) => ids.filter((id) => next.sessions.some((s) => s.id === id)));
+          setSelected((id) => (id && next.sessions.some((s) => s.id === id) ? id : null));
+          setProject((id) => (id && next.projects.some((p) => p.id === id) ? id : null));
         }
-        if (native) warmRuntimes(next, pendingLayoutValue(layoutKey) ?? next.layout, request);
-        setRestored(true);
+        setConnected(true);
+        if (!restoredRef.current) {
+          restoredRef.current = true;
+          try {
+            const savedLayout = pendingLayoutValue(layoutKey) ?? next.layout;
+            const layout: unknown = savedLayout ? JSON.parse(savedLayout) : null;
+            if (layout && typeof layout === 'object') {
+              const saved = layout as Record<string, unknown>;
+              if (
+                !location.search &&
+                ['fleet', 'projects', 'activity', 'engine', 'project', 'wrongstack'].includes(
+                  String(saved['section']),
+                )
+              )
+                setSection(saved['section'] as Section);
+              if ((PROJECT_PAGES as readonly string[]).includes(String(saved['projectPage'])))
+                setProjectPage(saved['projectPage'] as ProjectPage);
+              setOpenSessionIds(restoreSessionTabs(saved, next.sessions));
+              if (
+                !location.search &&
+                typeof saved['project'] === 'string' &&
+                next.projects.some((p) => p.id === saved['project'])
+              )
+                setProject(saved['project']);
+              if (
+                !location.search &&
+                typeof saved['selected'] === 'string' &&
+                next.sessions.some((s) => s.id === saved['selected'])
+              )
+                setSelected(saved['selected']);
+            }
+          } catch {
+            /* Invalid saved UI layout never prevents registry recovery. */
+          }
+          if (native) warmRuntimes(next, pendingLayoutValue(layoutKey) ?? next.layout, request);
+          setRestored(true);
+        }
+      } catch (e) {
+        if (sequence !== refreshSequence.current) return;
+        if (background && !pollFailures.current.shouldReport(e)) {
+          if (pollFailures.current.persistent) setConnected(false);
+          return;
+        }
+        setConnected(false);
+        reportError(e);
       }
-    } catch (e) {
-      if (sequence !== refreshSequence.current) return;
-      setConnected(false);
-      reportError(e);
-    }
-  }, [reportError]);
+    },
+    [reportError],
+  );
   useEffect(() => {
     if (!native) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    const failures = pollFailures.current;
     const poll = async () => {
-      await refresh();
+      await refresh(true);
       if (!stopped) timer = setTimeout(poll, 1000);
     };
     void poll();
     return () => {
       stopped = true;
+      refreshSequence.current++;
+      failures.recovered();
       clearTimeout(timer);
     };
   }, [refresh]);
@@ -712,8 +727,8 @@ export function useDesktop() {
     setFilter,
     search,
     setSearch,
-    error,
-    setError,
+    error: error || timeoutMessage,
+    setError: error || !timeoutMessage ? setError : setTimeoutMessage,
     connected,
     dialog,
     setDialog,

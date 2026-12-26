@@ -42,6 +42,15 @@ const update = async (props: typeof initial) => {
 const collapsed = () => host.querySelector('button')?.getAttribute('data-collapsed') === 'true';
 
 describe('composer folding without losing active work', () => {
+  it('keeps a manual fold through draft updates when auto-collapse is off', async () => {
+    await mount();
+    act(() => host.querySelector('button')?.click());
+    expect(collapsed()).toBe(true);
+    await update({ ...initial, blocked: true });
+    expect(collapsed()).toBe(true);
+    await update({ ...initial, sessionId: 'two', blocked: true });
+    expect(collapsed()).toBe(false);
+  });
   it('is opt-in, responds to enabling, and keeps a manual expansion through later message growth', async () => {
     await mount();
     expect(collapsed()).toBe(false);

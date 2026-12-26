@@ -1,0 +1,183 @@
+/* Project surfaces share a scroller, not a fixed canvas. Keep controls in the first
+   fold when the operator docks a terminal or splits the screen. */
+.project-page-content > p[role="status"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-block: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.project-page-content > p[role="status"]::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 1.25em;
+  background: var(--accent);
+}
+.project-breadcrumb-page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.project-breadcrumb-icon {
+  flex: none;
+}
+.project-page-content :is(.studio-heading, .history-heading, .requirements-heading, .roster-hero) {
+  overflow-wrap: anywhere;
+}
+.project-page-content .studio-heading p {
+  max-inline-size: 72ch;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.project-page-content .studio-heading h1 {
+  text-wrap: balance;
+}
+@media (max-height: 620px) {
+  .project-focused .project-page-content {
+    padding-top: 14px;
+  }
+  .project-page-content .studio-heading {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .project-page-content .studio-heading h1 {
+    margin-block: 4px;
+    font-size: 24px;
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Keep keyboard cues inside clipping panes. The current view stays marked when
+   focus moves to a different tool. */
+:is(
+    .workspace-tabs,
+    .agent-workspace-tabs,
+    .project-views,
+    .project-tools-menu,
+    .timeline,
+    .project-session-rows,
+    .session-inspector-rail-tabs,
+    .workspace-palette-group
+  )
+  button:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+:is(.workspace-tabs, .agent-workspace-tabs) button[aria-current="page"] {
+  box-shadow: inset 0 -2px var(--accent);
+  font-weight: 600;
+}
+.project-overview .project-session-rows > button:focus-visible > svg:last-child,
+.workspace-card .timeline > button:focus-visible > svg:last-child {
+  opacity: 1;
+  color: var(--accent-ink);
+}
+
+/* Make it easy to follow a value across a wide row. Don't cover dirty markers. */
+.setting-row:focus-within {
+  background-color: var(--accent-soft);
+}
+.setting-row:focus-within label {
+  color: var(--accent-ink);
+}
+:is(.settings-workspace, .modal, .project-page-content) :is(input, select, textarea, button) {
+  scroll-margin-block: 12px;
+}
+:is(.project-page-content, .settings-workspace, .modal) :is(summary, a[href]):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+:is(.modal, .project-page-content, .settings-workspace) [role="alert"] {
+  overflow-wrap: anywhere;
+}
+:is(.project-card, .modal, .empty-state, .runtime-state) :is(h1, h2, p) {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+:is(.metric, .project-card-stats, .overview-session-state, .session-view-slot, .setting-control)
+  :is(time, output, strong),
+.metric-value,
+.setting-control input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+/* Long roots and names must not stagger the actions across a row of projects. */
+.projects-grid > article.project-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.projects-grid .project-card .mono {
+  flex: 1;
+  line-height: 1.5;
+  font-size: 12px;
+  color: var(--muted);
+}
+.projects-grid .project-card:focus-within {
+  border-color: var(--accent);
+}
+.workspace-card .timeline > button > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-card .timeline > button time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-card .timeline > button p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .workspace-card .timeline > button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .workspace-card .timeline > button time {
+    grid-column: 2;
+    margin-inline-start: 0;
+  }
+  .workspace-card .timeline > button > svg:last-child {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+/* Reserve the faded edge of the scrolling tab strip for overflow, not focus. */
+.session-view-slot .workspace-tabs {
+  scroll-padding-inline-end: 20px;
+}
+.session-card .card-pin:focus-visible,
+.session-card:focus-within .card-pin,
+.session-card:hover .card-pin {
+  opacity: 1;
+}
+/* Use the explorer count scale for compact navigation text. */
+.app-shell .rail .rail-count,
+.app-shell .sidebar-tools-group-label {
+  font-size: 10.5px;
+}
+.app-shell .explorer-caption > button,
+.app-shell .workspace-shell .session-tab-close {
+  min-width: 24px;
+  min-height: 24px;
+}
+@media (max-width: 480px) {
+  .main-content > .runtime-state {
+    margin-inline: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .topbar-new-session-label {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  :is(.workspace-tabs, .agent-workspace-tabs) button[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

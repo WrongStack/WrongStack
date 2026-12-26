@@ -168,7 +168,23 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Preserve room for sessions below the summary. Let translated labels grow
+   rather than truncating them when there is room for two compact columns. */
 @container fleet (max-width: 360px) {
+  .fleet-kpis {
+    gap: 8px;
+  }
+  .fleet-kpis .metric {
+    padding: 10px;
+    gap: 5px;
+  }
+  .fleet-kpis .metric p,
+  .fleet-kpis .metric-label > span:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@container fleet (max-width: 285px) {
   .metrics-strip {
     grid-template-columns: minmax(0, 1fr);
   }

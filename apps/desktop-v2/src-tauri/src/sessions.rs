@@ -99,12 +99,9 @@ const SPARE_LIMIT: usize = 1;
 /// How long an unclaimed spare waits before it stops itself (the engine enforces it, so a
 /// spare left behind by a crashed host still ends). Its boot-time config, plugins and project
 /// instructions are this old at most.
-const SPARE_MAX_AGE: Duration = Duration::from_secs(20 * 60);
+const SPARE_MAX_AGE: Duration = Duration::from_secs(3 * 60);
 /// A spare this close to its own stop is not handed out: it could exit before it answers.
 const SPARE_CLAIM_MARGIN: Duration = Duration::from_secs(60);
-/// A refill waits this long after a conversation opens, so the new engine boot does not
-/// compete with the conversation the user is looking at.
-const SPARE_REFILL_DELAY: Duration = Duration::from_secs(30);
 /// How long a spare asked to stop may take for its graceful shutdown before it is stopped hard.
 const SPARE_STOP_GRACE: Duration = Duration::from_secs(30);
 /// How long an engine asked to stop may take for its graceful shutdown before it is stopped
@@ -528,9 +525,7 @@ impl HostState {
             self.record_engine_failure(&s.id, &message);
             return Err(message);
         }
-        if !self.apply_deferred_stop(&s.id)? && kind == "agent" {
-            self.refill_spare(s.workdir.clone());
-        }
+        self.apply_deferred_stop(&s.id)?;
         Ok(json!(s))
     }
     fn begin_session_change<'a>(
@@ -621,9 +616,7 @@ impl HostState {
         // conversation boots its own engine as before.
         if let Some(spare) = self.take_spare(&session.workdir) {
             if self.adopt_spare(&spare, id, history).is_ok() {
-                if !self.apply_deferred_stop(id)? {
-                    self.refill_spare(session.workdir.clone());
-                }
+                self.apply_deferred_stop(id)?;
                 return Ok(json!({ "id": id }));
             }
         }

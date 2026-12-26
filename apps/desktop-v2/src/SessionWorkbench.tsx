@@ -189,10 +189,11 @@ export function SessionWorkbench({
                   variant="danger"
                   size="xs"
                   className="session-stop h-6 px-2 text-[11.5px]"
+                  aria-label={t('workbench.stop')}
                   onClick={() => void run(() => request('session.kill', { id: session.id }))}
                 >
                   <Square size={9} />
-                  {t('workbench.stop')}
+                  <span className="session-stop-label">{t('workbench.stop')}</span>
                 </Button>
               </TooltipHint>
             )}

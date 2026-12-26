@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parseSpareClaim, spareMaxAge, waitForSpareClaim } from '../engine/spare-claim';
 
 /** The engine's own limit when the host names none. */
-const DEFAULT_SPARE_MAX_AGE_MS = 20 * 60 * 1000;
+const DEFAULT_SPARE_MAX_AGE_MS = 3 * 60 * 1000;
 
 const dirs: string[] = [];
 afterEach(() => {

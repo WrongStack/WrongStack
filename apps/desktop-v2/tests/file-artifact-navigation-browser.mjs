@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { createServer, transformWithOxc } from 'vite';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,6 +18,68 @@ await writeFile(path.join(artifacts, 'report.md'), bytes);
 const helperHash = createHash('sha256')
   .update(await readFile(fileURLToPath(import.meta.url)))
   .digest('hex');
+const stateFailures = [];
+async function exerciseEditor(page, theme) {
+  // Collect independent state failures so one control cannot mask the retry path.
+  const check = async (label, assertion) => {
+    try {
+      await assertion;
+    } catch (error) {
+      stateFailures.push(`${theme} ${label}: ${error.message}`);
+    }
+  };
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const save = page.locator('.file-save-button');
+  await expect(save).toBeDisabled();
+  await button('Edit file').click();
+  const editor = page.locator('textarea.file-code-editor');
+  await editor.press('Control+f');
+  const find = page.getByRole('textbox', { name: 'Find in file' });
+  await find.fill('absent-token');
+  for (const name of ['Previous match', 'Next match', 'Replace', 'Replace all'])
+    await check(name, expect(button(name)).toBeDisabled());
+  await find.fill('Original');
+  await expect(button('Next match')).toBeEnabled();
+  await find.press('Escape');
+  await check('editor focus', expect(editor).toBeFocused());
+  const draft = bytes + 'Edited locally';
+  await editor.fill(draft);
+  await expect(save).toBeEnabled();
+  const close = button(`Close ${report}`);
+  await close.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(report)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(close).toBeFocused();
+  await close.click();
+  await button('Save and close').click();
+  await page.waitForFunction(() => !!window.rejectWrite);
+  await expect(button('Discard draft')).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await check('busy form', expect(dialog.locator('form')).toHaveAttribute('aria-busy', 'true'));
+  await page.evaluate(() => window.rejectWrite());
+  await expect(dialog.getByRole('alert')).toContainText('Write rejected');
+  await expect(button('Save and close')).toBeEnabled();
+  for (const [width, height] of [
+    [390, 800],
+    [1280, 480],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await page.screenshot({ path: path.join(artifacts, `${theme}-rejected-${width}.png`) });
+  }
+  await button('Cancel').click();
+  await expect(editor).toHaveValue(draft);
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(page.locator('.file-workspace-notice')).toContainText('inspect.md');
+  assert.deepEqual(
+    await page.evaluate(() =>
+      window.bridge.calls.filter((c) => c.type === 'files.write').map((c) => c.payload.content),
+    ),
+    [draft, draft],
+  );
+}
 const fixture = `
 import {createRoot} from 'react-dom/client';import {useSyncExternalStore} from 'react';
 import {EngineWorkspace} from '/src/EngineWorkspace.tsx';import {emptyEngineState,reduceEngine} from '/src/engine-state.ts';
@@ -27,11 +89,17 @@ window.chooseLanguage=language=>surfaceI18n.changeLanguage(language);window.choo
 let state=reduceEngine(emptyEngineState,{type:'session.start',payload:{sessionId:'fixture',eventEpoch:'one',provider:'fixture',model:'fixture',projectRoot:'D:/fixture',cwd:'D:/fixture',needsSetup:false}});
 state=reduceEngine(state,{type:'tool.executed',payload:{id:'review',name:'design_reference',input:{action:'inspect',file:'fixture.html'},ok:true,output:JSON.stringify({action:'inspect',path:${JSON.stringify(report)},fails:0,warns:0,output:${JSON.stringify(bytes)}})}});
 const tree={tree:[{name:'inspect.md',path:${JSON.stringify(report)},type:'file'}]}, mode=new URLSearchParams(location.search).get('listing');
+import {rememberPlainEditor} from '/src/CodeEditorSlot.tsx'; rememberPlainEditor(true);
+let written;
 const pending=[];window.releaseTree=()=>{window.bridge.released=true;pending.splice(0).forEach(resolve=>resolve(tree))};
 window.bridge={calls:[],released:false,subscribe:()=>()=>{},snapshot:()=>state,send:async()=>{},command:async(type,payload)=>{
   window.bridge.calls.push({type,payload});
   if(type==='files.tree'){if(mode==='held'&&!window.bridge.released)return new Promise(resolve=>pending.push(resolve));if(mode==='failed')throw Error('Explorer listing unavailable');return tree}
-  if(type==='files.read'){if(payload.filePath!==${JSON.stringify(report)})throw Error('Wrong report path');return {filePath:payload.filePath,content:await fetch('/__report').then(r=>r.text())}}
+  if(type==='files.read'){if(payload.filePath!==${JSON.stringify(report)})throw Error('Wrong report path');return {filePath:payload.filePath,sha256:(written?'b':'a').repeat(64),content:written??await fetch('/__report').then(r=>r.text())}}
+  if(type==='files.write'){
+    if(!window.rejectWrite) return new Promise((_,reject)=>{window.rejectWrite=()=>reject(Error('Write rejected: '+'longpath'.repeat(30))) });
+    written=payload.content; return {sha256:'b'.repeat(64)};
+  }
   if(type==='git.changes')return {files:[{path:${JSON.stringify(report)},status:'M',staged:false}]};
   return {files:[]};
 }};
@@ -48,7 +116,7 @@ const modules = new Map([
   ],
   [
     '\0artifact-platform.tsx',
-    `export * from '/src/platform.ts';export const native=false;export const request=async method=>method.endsWith('.open')||method.endsWith('.status')?{status:'running',error:null}:method==='file-drafts.list'?{drafts:[]}:{revision:0,value:null};export const fileDraftStorage=()=>({get:async()=>({revision:0,value:null}),save:async()=>1});`,
+    `export * from '/src/platform.ts';export const native=false;export const request=async method=>method.endsWith('.open')||method.endsWith('.status')?{status:'running',error:null}:method==='file-drafts.list'?{drafts:[]}:{revision:0,value:null};export const fileDraftStorage=()=>{let revision=0,value=null;return {get:async()=>({revision,value}),save:async(_,next)=>{value=next;return ++revision}}};`,
   ],
 ]);
 const styles = [
@@ -121,6 +189,7 @@ const browser = await chromium.launch({ headless: true }),
 try {
   for (const sample of [
     { language: 'en', theme: 'dark', width: 1280, height: 840, listing: 'ready' },
+    { language: 'en', theme: 'light', width: 1440, height: 900, listing: 'ready' },
     ...['held', 'failed'].flatMap((listing) => [
       { language: 'en', theme: 'dark', width: 1280, height: 840, listing },
       { language: 'tr', theme: 'light', width: 800, height: 600, listing },
@@ -267,10 +336,13 @@ try {
         1,
       );
     }
+    if (sample.listing === 'ready') await exerciseEditor(page, sample.theme);
+    assert.deepEqual(errors, []);
     receipt.push({ ...sample, helperHash, report, calls, errors });
     console.log('PASS', sample.language, sample.listing, `${sample.width}x${sample.height}`);
     await page.close();
   }
+  assert.deepEqual(stateFailures, []);
 } finally {
   await writeFile(path.join(artifacts, 'receipt.json'), JSON.stringify(receipt, null, 2));
   await browser.close();

@@ -45,7 +45,7 @@ export function parseSpareClaim(text: string): SpareClaim | null {
 }
 
 /** How long a spare waits for its claim when the host names no limit. */
-const DEFAULT_SPARE_MAX_AGE_MS = 20 * 60 * 1000;
+const DEFAULT_SPARE_MAX_AGE_MS = 3 * 60 * 1000;
 
 /** The host's `WRONGSTACK_DESKTOP_SPARE_MAX_AGE_MS`, or the default when absent or invalid. */
 export function spareMaxAge(value: string | undefined): number {

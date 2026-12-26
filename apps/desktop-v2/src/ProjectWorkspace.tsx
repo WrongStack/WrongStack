@@ -197,10 +197,10 @@ function ProjectContent({
         <p>{t('project.gettingReady')}</p>
       </div>
     );
+  const page = vm.projectPage === 'overview' ? project.name : t(`pages.${vm.projectPage}`);
   return (
-    <div className="project-page-content" ref={pageContent}>
-      {/* Each page is its own chunk now; the wait for one reads like the runtime gate's. */}
-      <Suspense fallback={<p role="status">{t('project.gettingReady')}</p>}>
+    <section className="project-page-content" ref={pageContent} aria-label={page}>
+      <Suspense fallback={<p role="status">{t('project.openingPage', { page })}</p>}>
         {vm.projectPage === 'files' || vm.projectPage === 'changes' ? (
           <FileWorkspace
             command={command}
@@ -474,7 +474,7 @@ function ProjectContent({
           />
         )}
       </Suspense>
-    </div>
+    </section>
   );
 }
 function ProjectOverview({

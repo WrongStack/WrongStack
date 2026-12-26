@@ -12,7 +12,7 @@ export function EditorFindBar({
   content,
   editor,
   onChange,
-  onClose,
+  onClose: dismiss,
 }: {
   content: string;
   editor: () => HTMLTextAreaElement | null;
@@ -74,6 +74,10 @@ export function EditorFindBar({
       result.count === 1 ? t('find.replacedOne') : t('find.replacedMany', { count: result.count }),
     );
   };
+  const onClose = () => {
+    dismiss();
+    editor()?.focus();
+  };
   const count =
     // A number picks the singular ("1 match"); the capped count reads as text.
     truncated ? `${MAX_MATCHES.toLocaleString(displayLocale())}+` : matches.length;
@@ -108,6 +112,7 @@ export function EditorFindBar({
         type="button"
         className="icon-button"
         aria-label={t('find.previous')}
+        disabled={!matches.length}
         onClick={() => go(-1)}
       >
         <ChevronUp size={13} />
@@ -116,6 +121,7 @@ export function EditorFindBar({
         type="button"
         className="icon-button"
         aria-label={t('find.next')}
+        disabled={!matches.length}
         onClick={() => go(1)}
       >
         <ChevronDown size={13} />

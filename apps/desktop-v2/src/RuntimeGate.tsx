@@ -1,6 +1,7 @@
 import { LoaderCircle, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useDesktopText } from './desktop-i18n';
+import { HostPollFailures, isHostTimeout } from './host-poll';
 import { request } from './platform';
 
 type RuntimeGateProps = {
@@ -33,7 +34,22 @@ function RuntimeGateState({
     const params = scope === 'project' ? { projectId } : {};
     setStatus('starting');
     setError('');
-    const poll = async () => {
+    const failures = new HostPollFailures();
+    let delay = 1000;
+    function failed(error: unknown) {
+      if (stopped) return;
+      if (isHostTimeout(error)) {
+        // A lost open response does not imply the open failed. Probe status first.
+        failures.shouldReport(error);
+        timer = setTimeout(poll, delay);
+        delay = Math.min(8000, delay * 2);
+        return;
+      }
+      failures.recovered();
+      setError(error instanceof Error ? error.message : String(error));
+      setStatus('error');
+    }
+    async function poll() {
       try {
         const result = await request<{ status: string; error: string | null }>(
           `${scope}.status`,
@@ -44,9 +60,12 @@ function RuntimeGateState({
         if (result.status === 'idle') {
           setStatus('starting');
           await request(`${scope}.open`, params);
-          if (!stopped) timer = setTimeout(poll, 250);
-          return;
+          if (stopped) return;
+          timer = setTimeout(poll, 250);
         }
+        failures.recovered();
+        delay = 1000;
+        if (result.status === 'idle') return;
         setStatus(result.status);
         setError(result.error ?? '');
         // A starting engine is checked often: the page appears as soon as it is ready instead
@@ -56,24 +75,17 @@ function RuntimeGateState({
           timer = setTimeout(poll, 250);
         else if (result.status === 'running') timer = setTimeout(poll, 1000);
       } catch (error) {
-        if (!stopped) {
-          setError(error instanceof Error ? error.message : String(error));
-          setStatus('error');
-        }
+        failed(error);
       }
-    };
+    }
     void request(`${scope}.open`, { ...params, retry: retry > 0 })
       .then(() => {
         if (!stopped) void poll();
       })
-      .catch((error: unknown) => {
-        if (!stopped) {
-          setStatus('error');
-          setError(error instanceof Error ? error.message : String(error));
-        }
-      });
+      .catch(failed);
     return () => {
       stopped = true;
+      failures.recovered();
       clearTimeout(timer);
     };
   }, [scope, projectId, retry]);

@@ -560,12 +560,11 @@ impl Client {
                 return Err("This session is attached to an older host with a 1 MB limit. Keep the draft and open a new session on the current desktop build to send these files.".into());
             }
         }
-        // Discovery is retried within the launch budget. A single silent port
-        // must not consume the full timeout for a normal request.
-        let probe = method == "ping";
         let mut request = request;
         request.push(b'\n');
-        let text = self.pool.request(&self.endpoint, &request, probe)?;
+        let text = self
+            .pool
+            .request(&self.endpoint, &request, method, &params)?;
         let reply: Value = serde_json::from_str(&text).map_err(err)?;
         if let Some(error) = reply["error"].as_str() {
             return Err(error.into());

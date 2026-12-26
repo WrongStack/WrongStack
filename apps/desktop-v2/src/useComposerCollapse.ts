@@ -18,7 +18,10 @@ export function useComposerCollapse({
   const previous = useRef({ sessionId: '', hasMessages: false, enabled: false });
   useEffect(() => {
     const before = previous.current;
-    if (!enabled || blocked) setCollapsed(false);
+    // With auto-collapse off, draft updates must not undo a manual fold.
+    if (!enabled) {
+      if (before.enabled || before.sessionId !== sessionId) setCollapsed(false);
+    } else if (blocked) setCollapsed(false);
     else if (
       !running &&
       shouldAutoCollapse({

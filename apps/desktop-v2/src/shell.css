@@ -718,7 +718,9 @@
     min-width: 32px;
     min-height: 32px;
     padding: 8px;
-    font-size: 0;
     gap: 0;
+  }
+  .session-bar .session-stop-label {
+    display: none;
   }
 }

@@ -21,16 +21,19 @@ export function ComposerFoldControls({
 }) {
   const { t } = useDesktopText();
   const { t: chat } = useTranslation('chat', { i18n: surfaceI18n });
+  const label = chat(collapsed ? 'chat:input.expandInput' : 'chat:input.collapseInput');
   return (
     <div className="composer-fold-controls">
       <button
         type="button"
         className="button secondary"
+        aria-label={label}
+        title={collapsed ? undefined : label}
         aria-expanded={!collapsed}
         onClick={collapsed ? onExpand : onCollapse}
       >
         {collapsed ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        {chat(collapsed ? 'chat:input.expandInput' : 'chat:input.collapseInput')}
+        {collapsed && label}
       </button>
       {collapsed && (
         <>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T10:18:11.977Z",
+  "generatedAt": "2026-12-26T14:34:14.780Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7093,
-    "testFiles": 7286,
-    "sourceLines": 1465491,
+    "sourceFiles": 7094,
+    "testFiles": 7288,
+    "sourceLines": 1465611,
     "workspaceEdges": 274,
-    "moduleEdges": 21063,
+    "moduleEdges": 21066,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -428,8 +428,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 633,
-      "testFiles": 450,
+      "sourceFiles": 634,
+      "testFiles": 452,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 450
+          "testFiles": 452
         }
       ]
     },
@@ -3520,6 +3520,12 @@
         ]
       },
       {
+        "file": "apps/desktop-v2/tests/runtime-gate-timeout.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "apps/desktop-v2/tests/runtime-warmup.test.ts",
         "projects": [
           "root-node"
@@ -4103,6 +4109,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/workbench-i18n.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/workspace-navigation.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -47205,8 +47217,8 @@
     },
     {
       "file": "apps/desktop-v2/src/useDesktop.ts",
-      "lines": 746,
-      "relativeImports": 16
+      "lines": 761,
+      "relativeImports": 17
     },
     {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
