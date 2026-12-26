@@ -2,9 +2,9 @@ import type { TodoItem } from '@wrongstack/core/agent';
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildPredictionPrompt,
+  type PredictLLMProvider,
   parsePredictions,
   predictNextTasks,
-  type PredictLLMProvider,
 } from '../src/next-task-predictor.js';
 
 const todo = (content: string, status: TodoItem['status'] = 'pending'): TodoItem => ({
@@ -45,6 +45,23 @@ describe('parsePredictions', () => {
 
   it('keeps unmarked lines verbatim', () => {
     expect(parsePredictions('Run the test suite')).toEqual(['Run the test suite']);
+  });
+
+  it('shows nothing for an answer that is no list of steps', () => {
+    const spec = '{\n  "title": "Export",\n  "tasks": []\n}';
+    expect(parsePredictions(`\`\`\`json\n${spec}\n\`\`\``)).toEqual([]);
+    expect(parsePredictions(spec)).toEqual([]);
+    expect(parsePredictions('{"title": "Export audit logs"}')).toEqual([]);
+    expect(parsePredictions('Understood.')).toEqual([]);
+    expect(parsePredictions('I read the plan.\nIt looks complete.')).toEqual([]);
+  });
+
+  it('takes only the list out of an answer with more around it', () => {
+    expect(
+      parsePredictions(
+        'Next steps:\n```sh\n- not this\n```\n1. Add tests\n2. NONE\n3. Update docs',
+      ),
+    ).toEqual(['Add tests', 'Update docs']);
   });
 });
 

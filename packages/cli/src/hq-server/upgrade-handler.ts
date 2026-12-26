@@ -167,14 +167,9 @@ export function handleHqUpgrade(
         const session = deps.sessions.get(sessionId);
         if (!session || Date.now() - session.createdAt >= HqServerAuth.HQ_SESSION_MAX_AGE_MS)
           return false;
-        const now2 = Date.now();
-        if (
-          !session.pending2fa &&
-          now2 - session.lastSeenAt > HqServerAuth.HQ_SESSION_IDLE_TIMEOUT_MS
-        )
-          return false;
-        session.lastSeenAt = now2;
         if (session.pending2fa) return false;
+        const now2 = Date.now();
+        if (now2 - session.lastSeenAt > HqServerAuth.HQ_SESSION_IDLE_TIMEOUT_MS) return false;
         if (session.kind === 'token' && session.tokenId !== undefined) {
           // Expiry is re-checked here, not only at projection time: the map
           // keeps a token that aged out after the last auth.json apply.
@@ -183,6 +178,7 @@ export function handleHqUpgrade(
           );
           if (!stillAuthorized) return false;
         }
+        session.lastSeenAt = now2;
         // Recorded so the connection handoff — a different function, reached
         // through the ws `connection` event — can bind this socket to the
         // session that authorized it. That binding is what lets token

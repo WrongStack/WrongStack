@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T02:30:14.953Z",
+  "generatedAt": "2026-12-26T02:34:44.510Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7090,
-    "testFiles": 7243,
-    "sourceLines": 1464161,
+    "testFiles": 7244,
+    "sourceLines": 1464168,
     "workspaceEdges": 274,
     "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 699,
-      "testFiles": 823,
+      "testFiles": 824,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 823
+          "testFiles": 824
         }
       ]
     },
@@ -6779,6 +6779,12 @@
       },
       {
         "file": "packages/cli/tests/audit-f3434-f3435.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/audit-f3439.test.ts",
         "projects": [
           "root-node"
         ]

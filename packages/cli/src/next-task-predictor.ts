@@ -58,9 +58,16 @@ export function buildPredictionPrompt(input: PredictionInput): string {
   return parts.join('\n\n');
 }
 
+/** A "1.", "2)", "-", "*" or "•" in front of a list item. */
+const LIST_MARKER = /^(?:\d+[.)]|[-*•])\s+/;
+
 /**
  * Parse a numbered/bulleted list of predictions out of raw model text.
  * Pure + testable. Returns [] for the NONE sentinel or unparseable output.
+ *
+ * The prompt asks for a list, so only list items count. A model that answers
+ * with a spec or an acknowledgement instead has no prediction to show; one
+ * plain sentence is taken as a list of one without its marker.
  */
 export function parsePredictions(raw: string, max = 3): string[] {
   const text = raw.trim();
@@ -71,19 +78,23 @@ export function parsePredictions(raw: string, max = 3): string[] {
   // or mention "no further steps" was being discarded in full.
   if (/^none\.?\s*$/i.test(text) || /^no further steps(?: needed)?\.?\s*$/i.test(text)) return [];
 
-  const out: string[] = [];
+  const lines: string[] = [];
+  let fenced = false;
   for (const lineRaw of text.split('\n')) {
     const line = lineRaw.trim();
-    if (!line) continue;
-    // Strip a leading "1.", "2)", "-", "*", "•" marker if present.
-    const stripped = line.replace(/^\s*(?:\d+[.)]|[-*•])\s+/, '').trim();
-    const candidate = stripped || line;
-    // Skip a stray "NONE" that slipped into a list.
-    if (/^none$/i.test(candidate)) continue;
-    if (candidate) out.push(candidate);
-    if (out.length >= max) break;
+    if (/^(?:```|~~~)/.test(line)) fenced = !fenced;
+    else if (line && !fenced) lines.push(line);
   }
-  return out;
+  const items = lines.filter((line) => LIST_MARKER.test(line));
+  if (items.length === 0) {
+    const only = lines.length === 1 ? lines[0] : undefined;
+    // "Understood." and a line of JSON are no request to an agent.
+    return only && /\s/.test(only) && !/^[{["]/.test(only) ? [only].slice(0, max) : [];
+  }
+  return items
+    .map((line) => line.replace(LIST_MARKER, '').trim())
+    .filter((item) => item && !/^none\.?$/i.test(item))
+    .slice(0, max);
 }
 
 function extractText(content: unknown): string {
