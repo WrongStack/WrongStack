@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T01:43:39.211Z",
+  "generatedAt": "2026-12-26T01:48:39.271Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7089,
-    "testFiles": 7240,
-    "sourceLines": 1464101,
+    "testFiles": 7241,
+    "sourceLines": 1464132,
     "workspaceEdges": 274,
     "moduleEdges": 21054,
     "nonCommandSlashImports": 0,
@@ -677,7 +677,7 @@
       "name": "@wrongstack/mcp",
       "dir": "packages/mcp",
       "sourceFiles": 80,
-      "testFiles": 149,
+      "testFiles": 150,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -691,7 +691,7 @@
         {
           "path": "packages/mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 149
+          "testFiles": 150
         }
       ]
     },
@@ -22397,6 +22397,12 @@
       },
       {
         "file": "packages/mailbox-mcp/tests/watch-sync-abort-leak.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mcp/tests/audit-f3436.test.ts",
         "projects": [
           "root-node"
         ]

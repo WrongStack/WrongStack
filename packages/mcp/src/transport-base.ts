@@ -322,8 +322,20 @@ export abstract class BaseHTTPTransport {
       // guarantee if that changes). (WS-085)
       let currentUrl = typeof input === 'string' ? input : String(input);
       let hopHeaders = headers;
+      let hopMethod = init.method ?? 'GET';
+      let hopBody = init.body;
       for (let hop = 0; hop < MAX_TRANSPORT_REDIRECTS; hop++) {
-        const fetchOpts: RequestInit = { ...init, headers: hopHeaders, redirect: 'manual' };
+        const fetchOpts: RequestInit = {
+          ...init,
+          method: hopMethod,
+          headers: hopHeaders,
+          redirect: 'manual',
+        };
+        if (hopBody === undefined) {
+          delete fetchOpts.body;
+        } else {
+          fetchOpts.body = hopBody;
+        }
         // Resolution-bound connect (spike b1a8814a): the pinned dispatcher
         // performs the single DNS lookup the dial uses and refuses
         // link-local/IMDS targets always and private/LAN targets unless the
@@ -346,9 +358,28 @@ export abstract class BaseHTTPTransport {
         const nextUrl = new URL(location, currentUrl).toString();
         // Same gate the configured URL had to clear.
         validateTransportUrl(nextUrl);
-        if (new URL(nextUrl).origin !== new URL(currentUrl).origin) {
+        const crossOrigin = new URL(nextUrl).origin !== new URL(currentUrl).origin;
+        const upperMethod = hopMethod.toUpperCase();
+        const dropBody =
+          (res.status === 303 && upperMethod !== 'GET' && upperMethod !== 'HEAD') ||
+          ((res.status === 301 || res.status === 302) && upperMethod === 'POST');
+        if (crossOrigin || dropBody) {
           hopHeaders = new Headers(hopHeaders);
-          hopHeaders.delete('Authorization');
+          if (crossOrigin) {
+            hopHeaders.delete('Authorization');
+            hopHeaders.delete('Proxy-Authorization');
+            hopHeaders.delete('Cookie');
+            hopHeaders.delete('Mcp-Session-Id');
+          }
+          if (dropBody) {
+            hopMethod = 'GET';
+            hopBody = undefined;
+            hopHeaders.delete('Content-Type');
+            hopHeaders.delete('Content-Length');
+            hopHeaders.delete('Content-Encoding');
+            hopHeaders.delete('Content-Language');
+            hopHeaders.delete('Content-Location');
+          }
         }
         await res.body?.cancel().catch(() => undefined);
         currentUrl = nextUrl;
