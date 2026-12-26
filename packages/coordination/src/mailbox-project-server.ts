@@ -20,6 +20,7 @@ import {
 } from '@wrongstack/core/utils';
 import {
   bindProjectEndpoint,
+  createClientLeaseSweep,
   createProjectMetadataReasserter,
   projectDataDir,
 } from '@wrongstack/persistence';
@@ -520,11 +521,14 @@ const server = net.createServer((socket) => {
   });
 });
 
+const sweepClientLeases = createClientLeaseSweep({
+  clients,
+  leaseMs: clientLeaseMs,
+  sweepMs: leaseSweepMs,
+  reason: 'mailbox client lease expired',
+});
 const leaseSweep = setInterval(() => {
-  const cutoff = Date.now() - clientLeaseMs;
-  for (const state of clients) {
-    if (state.lastSeenAt < cutoff) state.socket.destroy();
-  }
+  sweepClientLeases();
   scheduleIdleStop();
 }, leaseSweepMs);
 leaseSweep.unref?.();

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T00:36:10.457Z",
+  "generatedAt": "2026-12-26T01:20:58.545Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,16 +13,16 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7088,
-    "testFiles": 7237,
-    "sourceLines": 1463932,
+    "testFiles": 7238,
+    "sourceLines": 1463975,
     "workspaceEdges": 274,
-    "moduleEdges": 21052,
+    "moduleEdges": 21051,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 38,
+    "testsWithoutTypecheck": 39,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1140
+    "testOnlyExports": 1139
   },
   "errors": [],
   "packageCycles": [],
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 36,
+      "testFiles": 37,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -584,8 +584,8 @@
     {
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
-      "sourceFiles": 116,
-      "testFiles": 148,
+      "sourceFiles": 115,
+      "testFiles": 147,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 148
+          "testFiles": 147
         }
       ]
     },
@@ -698,8 +698,8 @@
     {
       "name": "@wrongstack/persistence",
       "dir": "packages/persistence",
-      "sourceFiles": 12,
-      "testFiles": 36,
+      "sourceFiles": 13,
+      "testFiles": 37,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -710,7 +710,7 @@
         {
           "path": "packages/persistence/tsconfig.test.json",
           "error": null,
-          "testFiles": 36
+          "testFiles": 37
         }
       ]
     },
@@ -11512,6 +11512,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/audit-f3430.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/background-indexer-lifecycle.test.ts",
         "projects": [
           "root-node"
@@ -21388,12 +21394,6 @@
         ]
       },
       {
-        "file": "packages/kanban/tests/client-lease.test.ts",
-        "projects": [
-          "root-node"
-        ]
-      },
-      {
         "file": "packages/kanban/tests/client-lost-election.test.ts",
         "projects": [
           "root-node"
@@ -23303,6 +23303,12 @@
       },
       {
         "file": "packages/persistence/tests/atomic-write-temp-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/persistence/tests/client-lease.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44934,6 +44940,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/audit-f3430.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/background-indexer-lifecycle.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -46364,6 +46377,11 @@
       "file": "packages/codebase/src/project-server-frames-support.ts",
       "lines": 717,
       "relativeImports": 10
+    },
+    {
+      "file": "packages/codebase/src/project-server.ts",
+      "lines": 713,
+      "relativeImports": 13
     },
     {
       "file": "packages/contracts/src/types/index.ts",
@@ -49222,10 +49240,6 @@
     {
       "file": "packages/kanban/src/manager/task-readiness.ts",
       "name": "formatDependencyReadinessIssues"
-    },
-    {
-      "file": "packages/kanban/src/server/client-lease.ts",
-      "name": "CLIENT_LEASE_MS"
     },
     {
       "file": "packages/kanban/src/server/kanban-store.ts",

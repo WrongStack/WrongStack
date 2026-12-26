@@ -19,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import {
   atomicWrite,
   bindProjectEndpoint,
+  createClientLeaseSweep,
   createProjectMetadataReasserter,
   isStandaloneBinary,
   type ProjectMetadataReasserter,
@@ -28,7 +29,6 @@ import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/pr
 import { KANBAN_DOMAIN_OPERATIONS } from '../domain-operations.js';
 import * as kanban from '../manager.js';
 import { installKanbanStorageBackend } from '../storage-backend.js';
-import { CLIENT_LEASE_SWEEP_MS, createClientLeaseSweep } from './client-lease.js';
 import {
   dropClientCriterionJudgments,
   installDaemonCriterionJudge,
@@ -63,6 +63,8 @@ export { kanbanProjectServerEndpoint } from './endpoint.js';
 const DEFAULT_IDLE_MS = 5 * 60_000;
 /** How often to confirm the project root still exists (orphan guard). */
 const ROOT_LIVENESS_CHECK_MS = 60_000;
+const CLIENT_LEASE_MS = 45_000;
+const CLIENT_LEASE_SWEEP_MS = 15_000;
 const MAX_FRAME_CHARS = 8 * 1024 * 1024;
 const MAX_PARALLEL_REQUESTS_PER_CLIENT = 32;
 
@@ -612,7 +614,12 @@ export async function main(argv = process.argv.slice(2)): Promise<void> {
     });
   }, ROOT_LIVENESS_CHECK_MS);
   livenessTimer.unref?.();
-  const sweepClientLeases = createClientLeaseSweep(clients);
+  const sweepClientLeases = createClientLeaseSweep({
+    clients,
+    leaseMs: CLIENT_LEASE_MS,
+    sweepMs: CLIENT_LEASE_SWEEP_MS,
+    reason: 'Kanban client lease expired',
+  });
   leaseTimer = setInterval(() => {
     sweepClientLeases();
     scheduleIdleStop();

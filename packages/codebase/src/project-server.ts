@@ -14,7 +14,11 @@ import * as fs from 'node:fs';
 import * as net from 'node:net';
 import * as path from 'node:path';
 import { startSharedHeapWatchdog, useDaemonPerfDefaults } from '@wrongstack/core/utils';
-import { bindProjectEndpoint, createProjectMetadataReasserter } from '@wrongstack/persistence';
+import {
+  bindProjectEndpoint,
+  createClientLeaseSweep,
+  createProjectMetadataReasserter,
+} from '@wrongstack/persistence';
 import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/primitives';
 import { prewarmWiringSnapshot, wiringSnapshotLastUsedAt } from './graph-adjacency-cache.js';
 import { indexService } from './index-service.js';
@@ -363,9 +367,14 @@ function reportIndexProgress(currentFile: number, totalFiles: number): void {
 
 function withIndexWrite<T>(
   job: (onProgress: (currentFile: number, totalFiles: number) => void) => Promise<T>,
-  options: { preserveCaches: boolean },
+  options: { preserveCaches: boolean; signal?: AbortSignal | undefined },
 ): Promise<T> {
   return withWriteMutex(async () => {
+    if (options.signal?.aborted) {
+      throw options.signal.reason instanceof Error
+        ? options.signal.reason
+        : new Error('Indexing cancelled');
+    }
     indexActivity = {
       ...indexActivity,
       indexing: true,
@@ -396,6 +405,17 @@ function withIndexWrite<T>(
       if (!unchanged) scheduleWiringPrewarm();
       return result;
     } catch (error) {
+      if (options.signal?.aborted) {
+        // Caller-initiated cancellation is not an index failure; setting
+        // `lastError` here poisons read tools for every connected client.
+        indexActivity = {
+          ...indexActivity,
+          indexing: false,
+        };
+        broadcastIndexActivity();
+        walMaintenance.notifyWriteCompleted();
+        throw error;
+      }
       indexActivity = {
         ...indexActivity,
         indexing: false,
@@ -585,14 +605,15 @@ const server = net.createServer((socket) => {
   });
 });
 
-const clientLeaseTimer = setInterval(() => {
-  const staleBefore = Date.now() - clientLeaseMs;
-  for (const client of clients) {
-    if (client.lastSeenAt < staleBefore) {
-      client.socket.destroy(new Error('codebase-index client heartbeat lease expired'));
-    }
-  }
-}, clientLeaseSweepMs);
+const clientLeaseTimer = setInterval(
+  createClientLeaseSweep({
+    clients,
+    leaseMs: clientLeaseMs,
+    sweepMs: clientLeaseSweepMs,
+    reason: 'codebase-index client heartbeat lease expired',
+  }),
+  clientLeaseSweepMs,
+);
 clientLeaseTimer.unref?.();
 
 // A daemon of another release can own a different endpoint for this project

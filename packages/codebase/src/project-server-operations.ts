@@ -40,7 +40,7 @@ export interface OperationContext {
   getActivity: () => ProjectIndexServerActivity;
   withIndexWrite: <T>(
     job: (onProgress: (currentFile: number, totalFiles: number) => void) => Promise<T>,
-    options: { preserveCaches: boolean },
+    options: { preserveCaches: boolean; signal?: AbortSignal | undefined },
   ) => Promise<T>;
   send: (state: ClientState, message: ProjectServerMessage) => void;
   getActiveFullIndex: () => ActiveFullIndex | null;
@@ -108,7 +108,7 @@ export async function runFullIndex(
           },
         }),
       // Shareable full index: whole-index scope, caches drop on completion.
-      { preserveCaches: false },
+      { preserveCaches: false, signal: controller.signal },
     );
     active = { promise, controller, subscribers };
     ctx.setActiveFullIndex(active);
@@ -163,7 +163,7 @@ export async function dispatchOperation(
               }
             },
           }),
-        { preserveCaches: preservesQueryCaches(args) },
+        { preserveCaches: preservesQueryCaches(args), signal: controller.signal },
       );
     }
     case 'search': {
