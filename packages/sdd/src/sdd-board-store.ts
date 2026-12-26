@@ -34,6 +34,8 @@ export interface SddBoardIndexEntry {
   status: string;
   total: number;
   completed: number;
+  /** Tasks that wait for a person; absent in entries written by older versions. */
+  review?: number | undefined;
   updatedAt: number;
 }
 
@@ -405,6 +407,7 @@ export class SddBoardStore {
         status: snapshot.status,
         total: snapshot.progress.total,
         completed: snapshot.progress.completed,
+        review: snapshot.progress.review,
         updatedAt: snapshot.updatedAt,
       });
     }
@@ -427,6 +430,7 @@ export class SddBoardStore {
         status: snapshot.status,
         total: snapshot.progress.total,
         completed: snapshot.progress.completed,
+        review: snapshot.progress.review,
         updatedAt: snapshot.updatedAt,
       };
       const idx = index.entries.findIndex((e) => e.runId === snapshot.runId);

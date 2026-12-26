@@ -35,6 +35,10 @@ derive their WebSocket endpoint from the page origin or the host-injected meta.
 
 ## Scope
 
+- **Spec runs** (sidebar or quick actions) lists the running and finished SDD
+  runs of the project, shows the tasks of any of them, and answers a task in
+  review: accept it, or send it back with a note. Planning, models and clean-up
+  stay in the WebUI and the desktop app.
 - First visits open in Cozy chat. The view menu also offers Just chat and Studio;
   switching views preserves the session and current draft. Inspiration cards,
   quick shortcuts and introductions are optional and remembered on this device.

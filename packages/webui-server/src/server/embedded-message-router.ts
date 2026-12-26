@@ -450,7 +450,7 @@ export function createEmbeddedMessageRouter(
     handleMessage: (msg) => deps.specsHandler.handleMessage(msg),
   };
   const sddBoard: SddBoardRouteHandlers = {
-    handleMessage: (msg) => deps.sddBoardHandler.handleMessage(msg),
+    handleMessage: (msg, ws) => deps.sddBoardHandler.handleMessage(msg, ws),
   };
   const sddWizard: SddWizardRouteHandlers = {
     handleMessage: (msg) => deps.sddWizardHandler?.handleMessage(msg) ?? Promise.resolve(),

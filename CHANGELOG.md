@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `/kanban` also lists SDD and Goal runs that have no board, with their state, progress and what waits for you.
+- VibeUI: **Spec runs** lists the running and finished SDD runs of the project, shows their tasks, and lets you accept a task in review or send it back with a note.
 
 ### Changed
 

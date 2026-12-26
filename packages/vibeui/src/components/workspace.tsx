@@ -26,6 +26,7 @@ import { LoomPipelines } from './loom-pipelines';
 import { DetailSwitch, usePresentation } from './presentation-mode';
 import { ConversationPromptRail } from './prompt-rail';
 import type { ResourceTab } from './resource-hub';
+import { SddRuns } from './sdd-runs';
 import { SessionToolbar } from './session-toolbar';
 import { SessionWorkStatus } from './session-work-status';
 import { StartSpace } from './start-space';
@@ -76,6 +77,7 @@ export function Workspace() {
   const [filesOpen, setFilesOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
   const [pipelinesOpen, setPipelinesOpen] = useState(false);
+  const [specRunsOpen, setSpecRunsOpen] = useState(false);
   const [sessionsOpen, setSessionsOpen] = useState(false);
   const [stopConfirm, setStopConfirm] = useState(false);
   const [resources, setResources] = useState<ResourceTab | null>(null);
@@ -133,6 +135,7 @@ export function Workspace() {
       openResources: setResources,
       openProviders: () => setProvidersOpen(true),
       openPipelines: () => setPipelinesOpen(true),
+      openSpecRuns: () => setSpecRunsOpen(true),
       openContext: () => setContextOpen(true),
       openInstructions: () => setInstructionsOpen(true),
       openSettings: () => setSettings(true),
@@ -207,6 +210,8 @@ export function Workspace() {
           setProvidersOpen={setProvidersOpen}
           pipelinesOpen={pipelinesOpen}
           setPipelinesOpen={setPipelinesOpen}
+          specRunsOpen={specRunsOpen}
+          setSpecRunsOpen={setSpecRunsOpen}
           setResources={setResources}
           setSessionsOpen={setSessionsOpen}
           setSettings={setSettings}
@@ -461,6 +466,9 @@ export function Workspace() {
           </Modal>
           {pipelinesOpen && (
             <LoomPipelines controller={controller} onClose={() => setPipelinesOpen(false)} />
+          )}
+          {specRunsOpen && (
+            <SddRuns controller={controller} onClose={() => setSpecRunsOpen(false)} />
           )}
         </WorkspaceDialogs>
       </div>

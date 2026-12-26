@@ -1,0 +1,80 @@
+/* Spec runs dialog. The shell, run rows and status chips are the Loom ones. */
+.sdd-waiting {
+  color: var(--accent);
+}
+.sdd-status-running,
+.sdd-status-in_progress,
+.sdd-status-review {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sdd-status-failed,
+.sdd-status-deadlocked,
+.sdd-status-blocked {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.sdd-status-stopped,
+.sdd-status-cancelled {
+  color: var(--muted);
+}
+.sdd-review {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--corner-md);
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+.sdd-review p,
+.sdd-task-text p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.sdd-review textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--corner-sm);
+  background: var(--base);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.sdd-review button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sdd-task {
+  border: 1px solid var(--border);
+  border-radius: var(--corner-md);
+}
+.sdd-task > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.sdd-task > summary::-webkit-details-marker {
+  display: none;
+}
+.sdd-task > summary small,
+.sdd-task-text {
+  color: var(--muted);
+}
+.sdd-task-name {
+  overflow-wrap: anywhere;
+}
+.sdd-task-text {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.sdd-task > .sdd-task-text {
+  padding: 0 10px 10px;
+}

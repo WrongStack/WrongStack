@@ -22,6 +22,7 @@ export interface WorkspaceCommandActions {
   openResources: (tab: ResourceTab) => void;
   openProviders: () => void;
   openPipelines: () => void;
+  openSpecRuns: () => void;
   openContext: () => void;
   openInstructions: () => void;
   openSettings: () => void;
@@ -99,6 +100,12 @@ export function buildWorkspaceCommands(input: {
       title: 'Pipelines',
       detail: 'Run Loom pipelines and answer their approvals',
       run: actions.openPipelines,
+    },
+    {
+      id: 'spec-runs',
+      title: 'Spec runs',
+      detail: 'Follow SDD runs and answer tasks in review',
+      run: actions.openSpecRuns,
     },
     {
       id: 'providers',

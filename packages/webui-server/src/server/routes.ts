@@ -412,7 +412,7 @@ export function buildRoutes(
   };
 
   const sddBoardRoutes: SddBoardRouteHandlers = {
-    handleMessage: (msg) => deps.sddBoardHandler.handleMessage(msg),
+    handleMessage: (msg, ws) => deps.sddBoardHandler.handleMessage(msg, ws),
   };
 
   const sddWizardRoutes: SddWizardRouteHandlers = {

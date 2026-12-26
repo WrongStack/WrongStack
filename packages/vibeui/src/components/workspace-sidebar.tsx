@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  ClipboardCheck,
   Command,
   Compass,
   FileDiff,
@@ -48,6 +49,8 @@ export function WorkspaceSidebar({
   setProvidersOpen,
   pipelinesOpen,
   setPipelinesOpen,
+  specRunsOpen,
+  setSpecRunsOpen,
   setResources,
   setSessionsOpen,
   setSettings,
@@ -74,6 +77,8 @@ export function WorkspaceSidebar({
   setProvidersOpen: Dispatch<SetStateAction<boolean>>;
   pipelinesOpen: boolean;
   setPipelinesOpen: Dispatch<SetStateAction<boolean>>;
+  specRunsOpen: boolean;
+  setSpecRunsOpen: Dispatch<SetStateAction<boolean>>;
   setResources: Dispatch<SetStateAction<ResourceTab | null>>;
   setSessionsOpen: Dispatch<SetStateAction<boolean>>;
   setSettings: Dispatch<SetStateAction<boolean>>;
@@ -215,6 +220,17 @@ export function WorkspaceSidebar({
         >
           <Workflow size={16} />
           Pipelines
+        </button>
+        <button
+          type="button"
+          aria-expanded={specRunsOpen}
+          onClick={() => {
+            setSidebar(false);
+            setSpecRunsOpen(true);
+          }}
+        >
+          <ClipboardCheck size={16} />
+          Spec runs
         </button>
       </nav>
       <div className="sidebar-section-title">

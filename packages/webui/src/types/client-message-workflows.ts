@@ -87,7 +87,7 @@ export type ClientMessageWorkflows =
     }
   | { type: 'goal.retryTask'; payload: { taskId: string; goalId?: string | undefined } }
   | { type: 'goal.runTask'; payload: { taskId: string; goalId?: string | undefined } }
-  | { type: 'sdd.board.get'; payload?: Record<string, never> }
+  | { type: 'sdd.board.get'; payload?: { runId?: string | undefined } }
   | { type: 'sdd.board.list'; payload?: Record<string, never> }
   | { type: 'sdd.board.pause'; payload?: { runId?: string | undefined } }
   | { type: 'sdd.board.resume'; payload?: { runId?: string | undefined } }

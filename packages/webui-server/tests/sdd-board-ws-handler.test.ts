@@ -559,3 +559,38 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     f.handler.dispose();
   });
 });
+
+describe('SddBoardWebSocketHandler — one named run', () => {
+  it('answers only the window that asked, also for an older run', async () => {
+    const boardsDir = path.join(await tmpDir(), 'sdd-boards');
+    const store = new SddBoardStore({ baseDir: boardsDir });
+    await store.saveSnapshot(snapshot({ runId: 'old', title: 'Old', updatedAt: 1 }));
+    await store.saveSnapshot(snapshot({ runId: 'new', title: 'New', updatedAt: 2 }));
+    const handler = new SddBoardWebSocketHandler(boardsDir);
+    const [asked, other] = [fakeWs(), fakeWs()] as unknown as Array<{
+      sent: Array<{ type: string; payload: any }>;
+    }>;
+    handler.addClient(asked as never);
+    handler.addClient(other as never);
+    await vi.waitFor(() => expect(asked!.sent.length + other!.sent.length).toBe(2));
+    asked!.sent.length = 0;
+    other!.sent.length = 0;
+
+    await handler.handleMessage(
+      { type: 'sdd.board.get', payload: { runId: 'old' } },
+      asked as never,
+    );
+    expect(asked!.sent).toMatchObject([{ type: 'sdd.board.snapshot', payload: { title: 'Old' } }]);
+
+    // Not stored (or no run id at all): the list says which runs there are.
+    for (const runId of ['gone', '../../secret'])
+      await handler.handleMessage({ type: 'sdd.board.get', payload: { runId } }, asked as never);
+    expect(asked!.sent.slice(1).map((m) => m.type)).toEqual(['sdd.board.list', 'sdd.board.list']);
+    expect(other!.sent).toEqual([]);
+
+    // Without a run id every window gets the newest board, as before.
+    await handler.handleMessage({ type: 'sdd.board.get' }, asked as never);
+    expect(other!.sent).toMatchObject([{ payload: { title: 'New' } }]);
+    handler.dispose();
+  });
+});

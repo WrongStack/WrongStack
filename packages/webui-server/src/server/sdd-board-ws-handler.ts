@@ -161,9 +161,11 @@ export class SddBoardWebSocketHandler {
     });
   }
 
-  async handleMessage(msg: SddBoardWSMessage): Promise<void> {
+  async handleMessage(msg: SddBoardWSMessage, ws?: WebSocket): Promise<void> {
     if (msg.type === 'sdd.board.get') {
-      await this.broadcastCurrent();
+      const runId = msg.payload?.['runId'];
+      if (ws && typeof runId === 'string' && runId) await this.sendRun(ws, runId);
+      else await this.broadcastCurrent();
       return;
     }
     if (msg.type === 'sdd.board.list') {
@@ -462,6 +464,33 @@ export class SddBoardWebSocketHandler {
     if (snap) this.broadcast({ type: 'sdd.board.snapshot', payload: snap });
   }
 
+  /**
+   * One named run, only for the window that asked: the others keep showing the
+   * newest run. A run that is no longer stored is answered with the list.
+   */
+  private async sendRun(ws: WebSocket, runId: string): Promise<void> {
+    const snapshot = this.latest?.runId === runId ? this.latest : await this.loadRunSnapshot(runId);
+    const answer = snapshot
+      ? { type: 'sdd.board.snapshot', payload: snapshot }
+      : { type: 'sdd.board.list', payload: { boards: await this.listBoardEntries() } };
+    sendSerialized(ws, JSON.stringify(answer));
+  }
+
+  private async loadRunSnapshot(runId: string): Promise<SddBoardSnapshot | null> {
+    if (this.usesKanbanState()) {
+      const states = await listKanbanWorkflowStates(this.lifecycle!.projectRoot, 'sdd:');
+      return (
+        states
+          .map((state) => state.value)
+          .filter(isSddBoardSnapshot)
+          .find((snapshot) => snapshot.runId === runId) ?? null
+      );
+    }
+    // The id becomes a file name: only ids the store itself lists are loaded.
+    const known = (await this.store.list()).some((entry) => entry.runId === runId);
+    return known ? this.store.load(runId) : null;
+  }
+
   private async loadLatestSnapshot(): Promise<SddBoardSnapshot | null> {
     if (this.usesKanbanState()) {
       const states = await listKanbanWorkflowStates(this.lifecycle!.projectRoot, 'sdd:');
@@ -489,6 +518,7 @@ export class SddBoardWebSocketHandler {
           status: snapshot.status,
           total: snapshot.progress.total,
           completed: snapshot.progress.completed,
+          review: snapshot.progress.review,
           updatedAt: snapshot.updatedAt,
         },
       ];

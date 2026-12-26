@@ -144,8 +144,9 @@ describe('buildRoutes composition', () => {
     routes.specsRoutes.handleMessage({ type: 'specs.list' } as never);
     expect(deps.specsHandler.handleMessage).toHaveBeenCalledWith({ type: 'specs.list' });
 
-    routes.sddBoardRoutes.handleMessage({ type: 'sdd.list' } as never);
-    expect(deps.sddBoardHandler.handleMessage).toHaveBeenCalledWith({ type: 'sdd.list' });
+    const asker = {} as never;
+    routes.sddBoardRoutes.handleMessage({ type: 'sdd.list' } as never, asker);
+    expect(deps.sddBoardHandler.handleMessage).toHaveBeenCalledWith({ type: 'sdd.list' }, asker);
 
     routes.sddWizardRoutes.handleMessage({ type: 'wizard.step' } as never);
     expect(deps.sddWizardHandler.handleMessage).toHaveBeenCalledWith({ type: 'wizard.step' });
