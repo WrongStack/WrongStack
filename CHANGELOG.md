@@ -9,14 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.26] — 2026-12-26
+
 ### Added
 
 - `/kanban` also lists SDD and Goal runs that have no board, with their state, progress and what waits for you.
 - VibeUI: **Spec runs** lists the running and finished SDD runs of the project, shows their tasks, and lets you accept a task in review or send it back with a note.
+- Tech stack: the Trends tab of the WebUI shows dependency health: affected and unchecked dependencies, policy blocks, and what changed with each analysis.
+- Tech stack: a project rulebook (`.wrongstack/techstack.rulebook.json`) limits upgrades: bans, pins and deferrals are respected.
+- Tech stack: reports name the parents of an indirect dependency, and a parent release that pins a fixed version.
 
 ### Changed
 
 - Goal: commits on the Goal branch name the phase, the goal and the finished tasks instead of a random id.
+- Tech stack: an upgrade for a vulnerability is suggested only when a published, compatible version covers every reported advisory. Other items ask for your review.
+- Tech stack: the inventory of large projects is much faster (10,000 dependencies: 10.7 seconds before, 0.04 seconds now, measured once on Windows).
+- Desktop: opening a conversation no longer starts a second engine in the background. An engine is prepared only for a stopped conversation that you open, and waits three minutes instead of twenty.
 
 ### Fixed
 
@@ -69,6 +77,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Code index and mailbox: their services no longer drop every healthy connection when the computer wakes up.
 - Code index: cancelling one index run no longer makes search report an error to everyone else.
 - Code index: a client that reconnects no longer shows the state of the old connection.
+- Tech stack: a check that did not run or failed no longer counts as clean, and an approved upgrade is skipped when the project policy changed after the plan was made.
+- ACP: an MCP tool that an external agent reports as a command meets your MCP rules, not the shell rules. A request that claims to be both, or names two different commands, is refused. So is an MCP name that travels with a shell command in any field.
+- Automatic review: only a command that really runs a check counts as one. A check named in an argument, a comment or a text does not.
+- Desktop: one slow answer of the session host no longer shows an error, and long requests get the time the server allows.
+- Desktop: a message box folded by hand stays folded while you type, closing the search returns to the editor, and an empty search result offers to show all sessions.
+- MCP servers of WrongStack: an invalid `--port` uses a free port, also after a valid one, and lists with gaps are refused.
+- Requirement intake MCP: a second `--token` without a value no longer keeps the earlier token.
+- SAGE MCP: proposals outside the allowed actions and scopes are refused also when a client skips the validation.
+- Kanban MCP: a watch always ends cleanly, and an invalid limit uses the default.
 
 ## [1.8.25] — 2026-12-26
 

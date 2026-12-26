@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.25',
-  title: 'Finished work you can trust',
+  version: '1.8.26',
+  title: 'Stricter runs, honest health',
   summary:
-    'SDD tasks and Goals count as done only on real evidence. You review a finished Goal and merge it or publish it, and messages survive a lost connection.',
+    'Goals and SDD runs count only finished work, the tech stack view shows what was never checked, and more secrets are masked.',
   socialDescription:
-    'WrongStack 1.8.25 checks finished work against the real files and tests, lets you review, merge or publish a finished Goal, and keeps your messages when a connection drops.',
+    'WrongStack 1.8.26 makes Goals and SDD runs stricter about finished work, shows the health of your dependencies, and masks secrets in more places.',
   cards: [
     {
-      title: 'Checked, not claimed',
-      body: 'Reviewers read the files a task really changed, and the final check of a Goal runs your tests. Unclear results wait for you.',
-      href: '/sdd',
-      linkLabel: 'Read about SDD',
-    },
-    {
-      title: 'Take over a finished Goal',
-      body: 'Review and merge it in the terminal, the WebUI or Desktop, or publish it as a pull request with /goal pr.',
+      title: 'Only finished work counts',
+      body: 'A Goal phase with a blocked task or a task in review is not complete, and the work of a failed task is never merged.',
       href: '/goal',
       linkLabel: 'Read about goals',
     },
     {
-      title: 'Messages that arrive',
-      body: 'After sleep or a network change, WebUI and VibeUI reconnect and send your last message again, once.',
+      title: 'Spec runs in VibeUI',
+      body: 'Follow the running and finished SDD runs of a project, and accept a task in review or send it back with a note.',
+      href: '/sdd',
+      linkLabel: 'Read about SDD',
+    },
+    {
+      title: 'Dependency health',
+      body: 'The WebUI shows which dependencies are affected, which were never checked and which your policy blocks.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },

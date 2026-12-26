@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.25 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.26 → 1.7.0); 1.6.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.26',
+    date: '2026-12-26',
+    tagline: 'Stricter runs, honest dependency health',
+    latest: true,
+    highlights: [
+      'A Goal phase with open tasks is not complete, and work of a failed SDD task is never merged',
+      'VibeUI lists Spec runs and lets you accept a task in review or send it back',
+      'The Trends tab shows which dependencies are affected, unchecked or blocked by your policy',
+      'MCP tools of external agents always meet your MCP rules, and secrets are masked in more places',
+      'Desktop no longer reports an error for one slow answer, and uses less memory',
+    ],
+  },
+  {
     version: '1.8.25',
     date: '2026-12-26',
     tagline: 'Finished work you can trust and take over',
-    latest: true,
     highlights: [
       'Reviewers of SDD tasks read the files that really changed, and the final check of a Goal runs your tests',
       'Review and merge a finished Goal in the terminal, the WebUI or Desktop, or publish it with /goal pr',

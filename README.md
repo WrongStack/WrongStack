@@ -55,7 +55,17 @@ suite. Memory, tools, providers, permissions, and the multi-agent runtime are al
 first-party and work together, on your machine, with no upstream agent to phone
 home to.
 
-### What's new in 1.8.25
+### What's new in 1.8.26
+
+- **Stricter Goals and SDD:** a phase with open tasks is not complete, and the
+  work of a failed task never reaches your project.
+- **Spec runs in VibeUI:** follow SDD runs and answer the tasks in review.
+- **Tech stack health:** see what is affected, what was never checked and what
+  your policy blocks.
+- **Safer by default:** more secrets are masked, and external agents meet your
+  MCP rules for every MCP tool.
+
+### Previously in 1.8.25
 
 - **Finished means checked:** SDD reviewers read the files a task changed, and
   the final check of a Goal runs your project's tests.
@@ -202,8 +212,8 @@ home to.
 - **Accessibility:** `--screen-reader` switches to a plain-text REPL with no
   ANSI controls or screen clears.
 
-See the [1.8.25 release notes](docs/releases/1.8.25.md), the
-[1.8.24](docs/releases/1.8.24.md), [1.8.23](docs/releases/1.8.23.md), [1.8.22](docs/releases/1.8.22.md), [1.8.21](docs/releases/1.8.21.md), [1.8.20](docs/releases/1.8.20.md), [1.8.19](docs/releases/1.8.19.md), [1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
+See the [1.8.26 release notes](docs/releases/1.8.26.md), the
+[1.8.25](docs/releases/1.8.25.md), [1.8.24](docs/releases/1.8.24.md), [1.8.23](docs/releases/1.8.23.md), [1.8.22](docs/releases/1.8.22.md), [1.8.21](docs/releases/1.8.21.md), [1.8.20](docs/releases/1.8.20.md), [1.8.19](docs/releases/1.8.19.md), [1.8.18](docs/releases/1.8.18.md), [1.8.15](docs/releases/1.8.15.md), [1.8.14](docs/releases/1.8.14.md), [1.8.13](docs/releases/1.8.13.md), [1.8.12](docs/releases/1.8.12.md),
 [1.8.11](docs/releases/1.8.11.md), [1.8.10](docs/releases/1.8.10.md),
 [1.8.9](docs/releases/1.8.9.md), [1.8.8](docs/releases/1.8.8.md),
 [1.8.7](docs/releases/1.8.7.md), [1.8.6](docs/releases/1.8.6.md) and
@@ -553,7 +563,7 @@ Full walk-through: [`docs/architecture.md`](docs/architecture.md).
 
 ## Status
 
-- See the [1.8.25 release notes](docs/releases/1.8.25.md). Versions follow semver.
+- See the [1.8.26 release notes](docs/releases/1.8.26.md). Versions follow semver.
 - Distribution: GitHub Releases only (standalone `wstack` binaries); npm packages are not published
 - Full release verification: `bun run release:check` before pushing the `vX.Y.Z` release tag
 - Coverage thresholds (root Vitest): ≥76% lines / ≥75% functions / ≥66% branches / ≥75% statements
