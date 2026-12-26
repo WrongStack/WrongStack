@@ -86,6 +86,11 @@ it('merges a repair that passes, as a commit of the Goal', async () => {
   // Recorded, so reverting the Goal takes the repair back too.
   expect(graph.integrationCommits).toHaveLength(2);
   expect(graph.integrationCommits?.[1]).toBe(await fixture.git('rev-parse', 'HEAD'));
+  // Whoever reads the published branch sees what was done.
+  expect(await fixture.git('log', '-1', '--format=%B')).toBe(
+    'Repair after the final check: Final repair',
+  );
+  expect(await fixture.git('log', '-1', '--format=%B', 'HEAD^')).toBe('Build: Final repair\n\n- T');
   expect(await fixture.git('status', '--porcelain')).toBe('');
   expect(await branches()).toBe('');
 }, 120_000);

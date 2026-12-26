@@ -12,6 +12,7 @@
 import type { Logger } from '@wrongstack/contracts/types/logger';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import type { WorktreeHandle, WorktreeManager } from '@wrongstack/worktree';
+import { integrationMessage } from './integration-message.js';
 import { setIntegrationMetadata } from './phase-orchestrator-queries.js';
 import type {
   PhaseEventMap,
@@ -172,24 +173,20 @@ async function mergeOne(
           return resolved ?? false;
         }
       : undefined;
-    const subject = 'Goal integration ' + crypto.randomUUID();
     const mergeOpts: {
       message: string;
       squash: true;
       resolve?: (info: { conflictFiles: string[]; cwd: string }) => Promise<boolean>;
     } = {
       squash: true,
-      message: subject,
+      message: integrationMessage(int.graph, phase),
     };
     if (resolve !== undefined) mergeOpts.resolve = resolve;
     const result = await int.worktrees.merge(handle, mergeOpts);
-    if (result.ok) {
-      // A no-op squash or intervening operator commit must not become Goal-owned.
-      const owned = await int.worktrees.baseHead?.(handle, subject);
-      if (owned) {
-        int.graph.integrationCommits ??= [];
-        int.graph.integrationCommits.push(owned);
-      }
+    // A no-op squash publishes nothing, so there is no commit the Goal owns.
+    if (result.ok && result.publishedSha) {
+      int.graph.integrationCommits ??= [];
+      int.graph.integrationCommits.push(result.publishedSha);
     }
     const refusal = commitError
       ? `commit failed (work kept in ${handle.dir}): ${commitError.trim()}`

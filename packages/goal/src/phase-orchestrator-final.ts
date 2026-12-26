@@ -11,6 +11,7 @@ import { toErrorMessage } from '@wrongstack/core/utils';
 import { runVcs } from '@wrongstack/core/vcs';
 import type { WorktreeHandle } from '@wrongstack/worktree';
 import type { GoalCheckoutVerification } from './checkout-verifier.js';
+import { repairMessage } from './integration-message.js';
 import { repairAttempts } from './phase-orchestrator-gates.js';
 import type { IntegrationContext } from './phase-orchestrator-integration.js';
 import { truncate } from './phase-orchestrator-queries.js';
@@ -172,13 +173,11 @@ async function integrate(
 ): Promise<string | undefined> {
   const { worktrees, graph } = int;
   if (!worktrees) return undefined;
-  const subject = 'Goal integration ' + crypto.randomUUID();
-  const result = await worktrees.merge(handle, { squash: true, message: subject });
+  const result = await worktrees.merge(handle, { squash: true, message: repairMessage(graph) });
   if (!result.ok) return result.stderr?.trim() || 'merge failed';
-  const owned = await worktrees.baseHead?.(handle, subject);
-  if (owned) {
+  if (result.publishedSha) {
     graph.integrationCommits ??= [];
-    graph.integrationCommits.push(owned);
+    graph.integrationCommits.push(result.publishedSha);
   }
   await int.ctx.onIntegration?.();
   return undefined;

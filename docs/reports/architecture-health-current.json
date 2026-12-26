@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T02:03:36.637Z",
+  "generatedAt": "2026-12-26T02:30:14.953Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7089,
-    "testFiles": 7242,
-    "sourceLines": 1464140,
+    "sourceFiles": 7090,
+    "testFiles": 7243,
+    "sourceLines": 1464161,
     "workspaceEdges": 274,
-    "moduleEdges": 21054,
+    "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -491,8 +491,8 @@
     {
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
-      "sourceFiles": 31,
-      "testFiles": 57,
+      "sourceFiles": 32,
+      "testFiles": 58,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 57
+          "testFiles": 58
         }
       ]
     },
@@ -19427,6 +19427,12 @@
       },
       {
         "file": "packages/goal/tests/goal-verify-gate-nan-attempts.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/integration-message.test.ts",
         "projects": [
           "root-node"
         ]
