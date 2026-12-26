@@ -50,7 +50,7 @@ describe('domain glossary owner-only hardening (F98)', () => {
     );
   });
 
-  it('leaves an unchanged glossary alone and hardens it only when it writes', async () => {
+  it('leaves an unchanged glossary alone and hardens each file once', async () => {
     const render = (term: string) =>
       renderDomainTermsMarkdown(dir, [{ term, definition: 'd', confidence: 0.9 }] as never);
     const file = await render('One');
@@ -60,11 +60,13 @@ describe('domain glossary owner-only hardening (F98)', () => {
     expect(await fs.readFile(file, 'utf8')).toBe(old);
     await render('Two');
     expect(await fs.readFile(file, 'utf8')).toContain('`Two`');
-    expect(icaclsCalls).toHaveLength(2);
+    expect(icaclsCalls).toHaveLength(1);
 
-    await fs.rm(file);
+    // Another program replaced the file: same path, new ACL.
+    await fs.writeFile(`${file}.new`, 'x');
+    await fs.rename(`${file}.new`, file);
     await render('Two');
-    expect(icaclsCalls).toHaveLength(3);
+    expect(icaclsCalls).toHaveLength(2);
   });
 
   it('tries again when the file could not be restricted', async () => {

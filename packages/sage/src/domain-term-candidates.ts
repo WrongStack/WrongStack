@@ -445,8 +445,8 @@ export function normalizeTerm(term: string): string {
 }
 
 const TIMESTAMP_LINE = /^Last regenerated: .*$/m;
-/** Mirrors this process made owner-only. */
-const hardenedMirrors = new Set<string>();
+/** Path -> identity of the file this process made owner-only. Writing in place keeps its ACL. */
+const hardenedMirrors = new Map<string, string>();
 
 /**
  * Render the `<projectRoot>/.wrongstack/domain-terms.md` file from
@@ -459,8 +459,8 @@ const hardenedMirrors = new Set<string>();
  * by persisted timestamps since the mirror is regenerated from
  * in-memory state on every call).
  *
- * This runs several times a turn, mostly with the same terms. An unchanged
- * glossary is left alone, timestamp included.
+ * This runs several times a turn. An unchanged glossary is left alone,
+ * timestamp included.
  */
 export async function renderDomainTermsMarkdown(
   projectRoot: string,
@@ -498,15 +498,16 @@ export async function renderDomainTermsMarkdown(
   }
   const body = lines.join('\n');
   const current = await fs.readFile(filePath, 'utf8').catch(() => undefined);
-  const changed = current?.replace(TIMESTAMP_LINE, '') !== body.replace(TIMESTAMP_LINE, '');
-  if (changed) {
+  if (current?.replace(TIMESTAMP_LINE, '') !== body.replace(TIMESTAMP_LINE, '')) {
     await fs.writeFile(filePath, body, { encoding: 'utf8', mode: 0o600 });
   }
   // F98 (WS-045): the glossary is learned project content; the write had NO
-  // mode and 0o600 is a Windows no-op. Harden (best-effort) on every write, and
+  // mode and 0o600 is a Windows no-op. Harden (best-effort) each new file, and
   // until it has worked once.
-  if (changed || !hardenedMirrors.has(filePath)) {
-    hardenedMirrors.add(filePath);
+  const { ino, birthtimeMs } = await fs.stat(filePath);
+  const identity = `${ino}|${birthtimeMs}`;
+  if (hardenedMirrors.get(filePath) !== identity) {
+    hardenedMirrors.set(filePath, identity);
     await restrictFilePermissions(filePath, {
       label: 'domain-terms',
       warn: (message) => {
