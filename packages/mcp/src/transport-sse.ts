@@ -141,6 +141,7 @@ export class SSETransport extends BaseHTTPTransport {
       }
 
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
         throw new ToolError({
           message: `SSE connect HTTP ${response.status}: ${response.statusText}`,
           code: 'TOOL_EXECUTION_FAILED',

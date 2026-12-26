@@ -143,6 +143,24 @@ export class MCPRegistry extends MCPRegistryRuntime {
 
   /** Remove residual operational/configuration state after a management delete. */
   forget(name: string): void {
+    const slot = this.servers.get(name);
+    if (slot) {
+      if (slot.reconnectTimer) {
+        clearTimeout(slot.reconnectTimer);
+        slot.reconnectTimer = undefined;
+      }
+      const client = slot.client;
+      if (client) {
+        slot.client = undefined;
+        const handler = slot.onDisconnect;
+        slot.onDisconnect = undefined;
+        client.removeExitListener?.(this.onChildExit);
+        if (handler) client.removeDisconnectListener?.(handler);
+        client.removeToolsChangedListener?.(this.onToolsChanged);
+        this.removeCatalogListeners(client);
+        void client.close?.().catch(() => undefined);
+      }
+    }
     this.servers.delete(name);
     this.disabledServers.delete(name);
   }

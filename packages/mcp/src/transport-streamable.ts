@@ -333,6 +333,7 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
         assertCurrent();
 
         if (!initRes.ok) {
+          await initRes.body?.cancel().catch(() => undefined);
           throw new Error(`initialize HTTP ${initRes.status}: ${initRes.statusText}`);
         }
 
@@ -467,6 +468,7 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
         if (StreamableHTTPTransport.SESSION_FATAL_HTTP_STATUSES.has(res.status)) {
           this.markDisconnected();
         }
+        await res.body?.cancel().catch(() => undefined);
         throw new Error(`HTTP ${res.status}: ${res.statusText}`);
       }
 
