@@ -136,6 +136,18 @@ async function resolveDeny(
   return resolution.granted ? 'elevated' : 'denied';
 }
 
+/**
+ * One argument of a line for the user's default shell. A POSIX shell expands
+ * `$(…)` inside double quotes, so it gets single ones; cmd.exe does not strip
+ * single quotes, so Windows gets double ones.
+ */
+function quoteForUserShell(arg: string): string {
+  if (process.platform === 'win32') {
+    return arg === '' || /[\s"]/u.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
+  }
+  return /^[A-Za-z0-9_./:-]+$/u.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`;
+}
+
 export function createSandboxExecWrapper(
   options: { backend?: SandboxBackend } = {},
 ): <I, O>(tool: Tool<I, O>) => Tool<I, O> {
@@ -187,9 +199,7 @@ export function createSandboxExecWrapper(
         return { ...input, command: routed.command };
       }
       if (routed.argv && routed.argv.length > 0) {
-        const command = routed.argv
-          .map((arg) => (/[\s"]/u.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg))
-          .join(' ');
+        const command = routed.argv.map(quoteForUserShell).join(' ');
         return { ...input, command };
       }
       return input;

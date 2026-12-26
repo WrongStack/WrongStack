@@ -307,20 +307,23 @@ export async function checkExecKillCommand(
             if (result.blocked) return result;
           }
         }
-        // -Id 1234, -PID 1234, or -Id:1234
+        // -Id 1234, -PID 1234, -Id:1234, or comma-separated -Id 1234,5678
         if (flag === '-id' || flag === '-pid') {
           // PowerShell binds a quoted string to a numeric parameter:
           // `-Id:'1234'` and `-Id "1234"` terminate 1234 exactly like `-Id 1234`
-          // (live-verified). The quote pair is part of the value, so leaving it
-          // on made the digit test fail and the target unparsed.
+          // (live-verified). It also accepts a comma-separated Int32[] list
+          // (`-Id:99999,1234` or `-Id 99999,1234`).
           const pidArg = (attachedValue ?? args[i + 1])?.replace(/^['"]|['"]$/g, '');
-          if (pidArg && /^\d+$/.test(pidArg)) {
-            const result = await checkKillTarget({
-              pid: parseInt(pidArg, 10),
-              signal: 'FORCE',
-              cmd: fullCommand,
-            });
-            if (result.blocked) return result;
+          const pidParts = pidArg?.replace(/,$/, '').split(',');
+          if (pidParts?.length && pidParts.every((v) => /^\d+$/.test(v.trim()))) {
+            for (const v of pidParts) {
+              const result = await checkKillTarget({
+                pid: parseInt(v.trim(), 10),
+                signal: 'FORCE',
+                cmd: fullCommand,
+              });
+              if (result.blocked) return result;
+            }
           }
         }
       }

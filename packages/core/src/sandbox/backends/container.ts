@@ -94,18 +94,21 @@ export function buildContainerRoute(
   mounts.forEach((host, index) => {
     const containerPath = isWindows ? `/w${index}` : host;
     if (host === cwd) workdir = containerPath;
-    argv.push('-v', quoteToken(`${host}:${containerPath}${readOnly ? ':ro' : ''}`));
+    argv.push('-v', `${host}:${containerPath}${readOnly ? ':ro' : ''}`);
   });
-  argv.push('-w', quoteToken(workdir), image);
+  argv.push('-w', workdir, image);
 
   if (request.kind === 'argv' && request.argv !== undefined) {
     return { argv: [...argv, ...request.argv] };
   }
   if (request.kind === 'shell' && request.command !== undefined) {
     // bash is a shell-form tool: the routed line goes through the user's
-    // default shell, so the inner command is escaped for that shell.
-    argv.push('sh', '-lc', quoteToken(request.command));
-    return { command: argv.join(' ') };
+    // default shell, so every token (including image, mounts, workdir, and
+    // the inner command) is escaped for that shell.
+    const quoted = [...argv, 'sh', '-lc', request.command].map((token) =>
+      /^[A-Za-z0-9_./:-]+$/u.test(token) ? token : quoteToken(token),
+    );
+    return { command: quoted.join(' ') };
   }
   return undefined;
 }

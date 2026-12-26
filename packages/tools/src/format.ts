@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import type { Tool, ToolStreamEvent } from '@wrongstack/contracts/types';
 import { ToolValidationError } from '@wrongstack/contracts/types';
 import { spawnStream } from './_spawn-stream.js';
-import { ensureInsideRoot, normalizeCommandOutput, safeResolveReal } from './_util.js';
+import { normalizeCommandOutput, safeResolveReal } from './_util.js';
 import { tryLegacyCodeOperation } from './languages/legacy-bridge.js';
 
 export type FormatFixer = 'biome' | 'prettier' | 'auto';
@@ -218,7 +218,7 @@ export const formatTool: Tool<FormatInput, FormatOutput> = {
 
     for (const f of fileList) {
       try {
-        ensureInsideRoot(path.resolve(cwd, f), ctx);
+        await safeResolveReal(path.resolve(cwd, f), ctx);
       } catch (err) {
         throw new ToolValidationError({
           message: `format: file "${f}" ${(err as Error).message}`,

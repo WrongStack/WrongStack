@@ -68,8 +68,8 @@ describe('buildContainerRoute (plan 28 T4)', () => {
     });
     const route = routeNow();
     if (process.platform === 'win32') {
-      // Windows host + Linux container: fixed container-side mounts (/w0, /w1),
-      // double-quoted because the route line runs through cmd.exe.
+      // Windows host + Linux container: fixed container-side mounts (/w0, /w1).
+      // `exec` starts docker without a shell, so quotes would reach it as text.
       expect(route?.argv?.slice(0, 11)).toEqual([
         'docker',
         'run',
@@ -77,11 +77,11 @@ describe('buildContainerRoute (plan 28 T4)', () => {
         '--network',
         'none',
         '-v',
-        '"D:/work/proj:/w0"',
+        'D:/work/proj:/w0',
         '-v',
-        '"D:/work/extra:/w1"',
+        'D:/work/extra:/w1',
         '-w',
-        '"/w0"',
+        '/w0',
       ]);
     } else {
       expect(route?.argv?.slice(0, 11)).toEqual([
@@ -91,11 +91,11 @@ describe('buildContainerRoute (plan 28 T4)', () => {
         '--network',
         'none',
         '-v',
-        "'D:/work/proj:D:/work/proj'",
+        'D:/work/proj:D:/work/proj',
         '-v',
-        "'D:/work/extra:D:/work/extra'",
+        'D:/work/extra:D:/work/extra',
         '-w',
-        "'D:/work/proj'",
+        'D:/work/proj',
       ]);
     }
     expect(route?.argv?.slice(11, 13)).toEqual(['alpine:3.19', 'echo']);
@@ -113,7 +113,7 @@ describe('buildContainerRoute (plan 28 T4)', () => {
     const route = routeNow();
     const joined = route?.argv?.join(' ') ?? '';
     expect(joined).toContain(
-      process.platform === 'win32' ? '"D:/work/proj:/w0:ro"' : "'D:/work/proj:D:/work/proj:ro'",
+      process.platform === 'win32' ? 'D:/work/proj:/w0:ro' : 'D:/work/proj:D:/work/proj:ro',
     );
     expect(joined).not.toContain('D:/work/extra');
     expect(joined).toContain('--network none');
@@ -132,8 +132,8 @@ describe('buildContainerRoute (plan 28 T4)', () => {
     );
     expect(route?.command).toContain(
       process.platform === 'win32'
-        ? '-w "/w0" alpine:3.19 sh -lc "echo'
-        : "-w 'D:/work/proj' alpine:3.19 sh -lc 'echo",
+        ? '-w /w0 alpine:3.19 sh -lc "echo'
+        : "-w D:/work/proj alpine:3.19 sh -lc 'echo",
     );
     expect(route?.command).toContain(process.platform === 'win32' ? '> f"' : "> f'");
   });

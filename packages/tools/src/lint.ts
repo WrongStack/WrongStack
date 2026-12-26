@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import type { Tool, ToolStreamEvent } from '@wrongstack/contracts/types';
 import { ToolValidationError } from '@wrongstack/contracts/types';
 import { spawnStream } from './_spawn-stream.js';
-import { ensureInsideRoot, normalizeCommandOutput, safeResolveReal } from './_util.js';
+import { normalizeCommandOutput, safeResolveReal } from './_util.js';
 import { tryLegacyCodeOperation } from './languages/legacy-bridge.js';
 
 export type LinterName = 'biome' | 'eslint' | 'tslint' | 'auto';
@@ -208,7 +208,7 @@ export const lintTool: Tool<LintInput, LintOutput> = {
     // these paths, so an out-of-root target must be refused up front.
     for (const f of files) {
       try {
-        ensureInsideRoot(path.resolve(cwd, f), ctx);
+        await safeResolveReal(path.resolve(cwd, f), ctx);
       } catch (err) {
         throw new ToolValidationError({
           message: `lint: file "${f}" ${(err as Error).message}`,

@@ -104,6 +104,8 @@ export function deepMerge(base: unknown, patch: unknown, options: DeepMergeOptio
   return deepMergeInternal(base, patch, options, new WeakMap());
 }
 
+const ABSENT_BASE: Record<string, unknown> = Object.freeze({});
+
 function deepMergeInternal(
   base: unknown,
   patch: unknown,
@@ -200,7 +202,7 @@ function deepMergeInternal(
           !Array.isArray(v) &&
           (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null)
         ) {
-          out[k] = deepMergeInternal({}, v, options, seen);
+          out[k] = deepMergeInternal(ABSENT_BASE, v, options, seen);
         } else {
           out[k] = v;
         }

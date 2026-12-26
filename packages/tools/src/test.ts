@@ -190,6 +190,24 @@ export const testTool: Tool<TestInput, TestOutput> = {
       return;
     }
 
+    const fileFilters = Array.isArray(input.files)
+      ? input.files
+      : input.files
+        ? input.files.split(',')
+        : [];
+    for (const rawFile of fileFilters) {
+      const f = rawFile.trim();
+      if (!f || f.startsWith('-')) continue;
+      try {
+        await safeResolveReal(path.resolve(cwd, f), ctx);
+      } catch (err) {
+        throw new ToolValidationError({
+          message: `test: file "${f}" ${(err as Error).message}`,
+          field: 'files',
+        });
+      }
+    }
+
     yield { type: 'log', text: `Running ${detected}…`, data: { runner: detected } };
 
     const start = Date.now();

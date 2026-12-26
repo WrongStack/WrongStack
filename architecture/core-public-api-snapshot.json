@@ -1201,7 +1201,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused sandbox implementation",
       "sourceFiles": 12,
-      "sourceLines": 1343
+      "sourceLines": 1356
     },
     {
       "directory": "security",
@@ -1257,7 +1257,7 @@
       "classification": "kernel primitive",
       "intendedOwner": "split dependency-free primitives from concrete helpers",
       "sourceFiles": 98,
-      "sourceLines": 16674
+      "sourceLines": 16678
     },
     {
       "directory": "vcs",
