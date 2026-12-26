@@ -138,14 +138,18 @@ async function resolveDeny(
 
 /**
  * One argument of a line for the user's default shell. A POSIX shell expands
- * `$(…)` inside double quotes, so it gets single ones; cmd.exe does not strip
- * single quotes, so Windows gets double ones.
+ * `$(…)` inside double quotes, so it gets single ones. On Windows that shell
+ * can be cmd.exe, PowerShell or Git Bash: double quotes work in all three, but
+ * no quoting keeps `%`, `$` or a quote as text in all of them, so such an
+ * argument is refused and the command does not run.
  */
 function quoteForUserShell(arg: string): string {
-  if (process.platform === 'win32') {
-    return arg === '' || /[\s"]/u.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
+  if (/^[A-Za-z0-9_./:-]+$/u.test(arg)) return arg;
+  if (process.platform !== 'win32') return `'${arg.replaceAll("'", `'\\''`)}'`;
+  if (/["%$`\r\n\0]/u.test(arg)) {
+    throw new Error('Sandbox: a launcher argument cannot be quoted safely for the Windows shell');
   }
-  return /^[A-Za-z0-9_./:-]+$/u.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`;
+  return `"${arg.replace(/\\+$/u, '$&$&')}"`;
 }
 
 export function createSandboxExecWrapper(

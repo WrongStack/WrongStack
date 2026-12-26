@@ -40,30 +40,35 @@ describe('Round 7 core audit regressions (F3456-F3459)', () => {
       image: 'alpine',
       writableRoots: [],
     });
-    const backend = {
-      id: 'container' as const,
-      async enforceExec() {
-        return { outcome: 'allow' as const };
-      },
-      routeExec() {
-        return { argv: ['echo', '$(id)', 'a $(whoami)'] };
-      },
+    const run = async (argv: string[]) => {
+      const backend = {
+        id: 'container' as const,
+        async enforceExec() {
+          return { outcome: 'allow' as const };
+        },
+        routeExec: () => ({ argv }),
+      };
+      const tool = {
+        name: 'bash',
+        description: '',
+        inputSchema: { type: 'object' as const },
+        execute: async (input: unknown) => input,
+      };
+      const wrapped = createSandboxExecWrapper({ backend: backend as never })(tool as never);
+      const out = await wrapped.execute({ command: 'ls' } as never, {} as never, {} as never);
+      return (out as { command: string }).command;
     };
-    const tool = {
-      name: 'bash',
-      description: '',
-      inputSchema: { type: 'object' as const },
-      async execute(input: unknown) {
-        return input;
-      },
-    };
-    const wrapped = createSandboxExecWrapper({ backend: backend as never })(tool as never);
-    const out = (await wrapped.execute({ command: 'ls' } as never, {} as never, {} as never)) as {
-      command: string;
-    };
-    expect(out.command).toBe(
-      process.platform === 'win32' ? 'echo $(id) "a $(whoami)"' : "echo '$(id)' 'a $(whoami)'",
+    const windows = process.platform === 'win32';
+    expect(await run(['echo', 'a&b', 'x | y', ''])).toBe(
+      windows ? 'echo "a&b" "x | y" ""' : "echo 'a&b' 'x | y' ''",
     );
+    if (windows) {
+      for (const arg of ['$(id)', '%PATH%', 'a"b', '`id`', 'a\nb']) {
+        await expect(run(['echo', arg])).rejects.toThrow(/cannot be quoted safely/);
+      }
+    } else {
+      expect(await run(['echo', '$(id)', "it's"])).toBe("echo '$(id)' 'it'\\''s'");
+    }
   });
 
   it('does not stack-overflow on circular plain object absent from base (F3458)', () => {
