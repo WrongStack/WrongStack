@@ -3,7 +3,7 @@ import type { Tool } from '@wrongstack/contracts/types';
 import { describe, expect, it } from 'vitest';
 import { wrongstackAcpPermissionPolicy } from '../src/acp-permission-bridge.js';
 
-async function effects(title: string, rawInput: Record<string, unknown>) {
+async function effects(title: string, rawInput: Record<string, unknown>, text?: string) {
   const request: PermissionRequest = {
     signal: new AbortController().signal,
     options: [{ optionId: 'no', name: 'Reject', kind: 'reject_once' }],
@@ -13,6 +13,7 @@ async function effects(title: string, rawInput: Record<string, unknown>) {
       kind: 'execute',
       title,
       rawInput,
+      ...(text ? { content: [{ type: 'content', content: { type: 'text', text } }] } : {}),
     },
   };
   const seen: unknown[] = [];
@@ -63,5 +64,20 @@ describe('ACP execute policy parity', () => {
     expect(await effects('Terminal', { command: 'pwd', CommandLine: 'node' })).toEqual([]);
     expect(await effects('Terminal', { CommandLine: ' ' })).toEqual([]);
     expect(await effects('Terminal', {})).toEqual([]);
+  });
+
+  it('refuses an MCP name that travels with a shell command in any field', async () => {
+    const name = 'mcp__wrongstack-index__codebase_repo_map';
+    for (const input of [{ script: 'pwd' }, { argv: ['pwd'] }, { args: ['-c', 'pwd'] }]) {
+      expect(await effects(name, input)).toEqual([]);
+    }
+    expect(await effects(name, {}, 'Running: pwd')).toEqual([]);
+    expect(await effects(name, {}, 'Reads the map of the project')).toHaveLength(2);
+  });
+
+  it('does not read a command line that starts like an MCP name as a tool', async () => {
+    for (const title of ['mcp__a__b; pwd', 'mcp__a b__c', 'mcp__a__b\npwd', 'mcp__a__$(pwd)']) {
+      expect(await effects(title, {})).toEqual([]);
+    }
   });
 });

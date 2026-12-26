@@ -103,6 +103,9 @@ const CHILD_ENV_EXEMPT: Record<string, string> = {
   'cli/src/agora/host-report.ts':
     'explicit allowlist env (Agora socket + token, SystemRoot/PATH/TEMP/TMP only); no provider keys or vault passphrase',
   'webui-server/src/server/loom-host.ts': REASON_SELF_RELAUNCH,
+  // ── Tech stack native verification ──
+  'techstack/src/service/manager-worker.ts':
+    'script text that runs inside a container without network, never in the host process; its explicit env is built there and no host variable enters the container',
   'loom/src/shell/shell-runner.ts':
     'Loom check/shell runner: the env it receives is built by checkEnv() from the host buildChildEnv (or a base-variable allowlist), and the where.exe probe needs none; loom cannot import core.',
   'loom/src/shell/process-control.ts':

@@ -2,7 +2,7 @@ import type { PermissionRequest as AcpPermissionRequest } from './permission.js'
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
-const MCP_TOOL = /^mcp__[^_].*__.+/;
+const MCP_TOOL = /^mcp__[A-Za-z0-9][A-Za-z0-9._-]*__[A-Za-z0-9._-]+$/;
 const VALID_MCP_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** Known WrongStack bridge MCP server names that may appear in non-Claude tool titles. */
@@ -175,6 +175,21 @@ export function acpMcpServers(registered?: readonly string[]): ReadonlySet<strin
     : DEFAULT_KNOWN_MCP_SERVERS;
 }
 
+/** Does the request also carry a shell command, in any of the fields that agents use for one? */
+function carriesCommand(
+  call: AcpPermissionRequest['toolCall'],
+  raw: Record<string, unknown>,
+): boolean {
+  if ([raw.command, raw.cmd, raw.CommandLine, raw.script, raw.argv].some((v) => v !== undefined))
+    return true;
+  if (Array.isArray(raw.args)) return true;
+  const content = (call as { content?: unknown }).content;
+  if (!Array.isArray(content)) return false;
+  return content.some((item: { text?: unknown; content?: { text?: unknown } } | null) =>
+    /^\s*Running:/i.test(str(item?.content?.text) ?? str(item?.text) ?? ''),
+  );
+}
+
 /** Antigravity uses execute for both MCP calls and terminal commands. */
 export function resolveAcpExecute(
   call: AcpPermissionRequest['toolCall'],
@@ -183,8 +198,9 @@ export function resolveAcpExecute(
   const raw = call.rawInput ?? {};
   if (typeof raw !== 'object' || Array.isArray(raw)) return { refuse: 'malformed tool call input' };
   const mcp = acpMcpToolName(call, knownServers);
+  if (mcp)
+    return carriesCommand(call, raw) ? { refuse: 'ambiguous MCP and shell request' } : { mcp };
   const commands = [raw.command, raw.cmd, raw.CommandLine].filter((v) => v !== undefined);
-  if (mcp) return commands.length ? { refuse: 'ambiguous MCP and shell request' } : { mcp };
   const command = str(commands[0]);
   if (commands.some((value) => value !== command)) return { refuse: 'inconsistent command fields' };
   return command?.trim() ? { command } : { refuse: 'a command request that names no command' };

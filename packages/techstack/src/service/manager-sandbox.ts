@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
+import { buildChildEnv } from '@wrongstack/core/utils';
 import { managerWorker } from './manager-worker.js';
 
 export interface ManagerSandbox {
@@ -73,6 +74,8 @@ export async function sandbox(
     process.platform === 'win32' ? 'npipe:////./pipe/docker_engine' : 'unix:///var/run/docker.sock';
   const opts = {
     cwd: process.platform === 'win32' ? process.env.SystemRoot : '/tmp',
+    // The Docker client needs no provider key of the host.
+    env: buildChildEnv(),
     windowsHide: true,
     maxBuffer: 256 * 1024,
   };
