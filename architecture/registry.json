@@ -54,7 +54,8 @@
       "includePrefixes": ["packages/webui/tests/"],
       "excludeFiles": [
         "packages/webui/tests/pure/agent-transcript-messages.test.ts",
-        "packages/webui/tests/pure/sandbox-status.test.ts"
+        "packages/webui/tests/pure/sandbox-status.test.ts",
+        "packages/webui/tests/pure/webui-edge-cases.test.ts"
       ]
     },
     {
@@ -69,7 +70,8 @@
       "cwd": ".",
       "exactFiles": [
         "packages/webui/tests/pure/agent-transcript-messages.test.ts",
-        "packages/webui/tests/pure/sandbox-status.test.ts"
+        "packages/webui/tests/pure/sandbox-status.test.ts",
+        "packages/webui/tests/pure/webui-edge-cases.test.ts"
       ],
       "includePrefixes": ["packages/", "apps/"],
       "excludePrefixes": ["packages/webui/tests/"],

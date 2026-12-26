@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { mkApi } from '../../core/tests/plugin/api-fixture.js';
 import { createAutoReviewPlugin } from '../src/auto-review-plugin.js';
 import { classifyZeroTokenReviewFastPath } from '../src/review-fast-path.js';
 import { computeReportScopeDrift } from '../src/review-report-integration.js';
@@ -14,10 +15,13 @@ describe('builtin-plugins edge cases', () => {
     try {
       const secret = join(outside, 'secret.txt');
       writeFileSync(secret, 'top-secret', 'utf8');
-      symlinkSync(secret, join(root, 'link.txt'), 'file');
+      const windows = process.platform === 'win32';
+      if (windows) symlinkSync(outside, join(root, 'link'), 'junction');
+      else symlinkSync(secret, join(root, 'link.txt'), 'file');
+      const path = windows ? 'link/secret.txt' : 'link.txt';
       const sha256 = createHash('sha256').update('top-secret').digest('hex');
       const drift = await computeReportScopeDrift(
-        { scopeManifest: { files: [{ path: 'link.txt', status: 'modified', sha256 }] } } as never,
+        { scopeManifest: { files: [{ path, status: 'modified', sha256 }] } },
         root,
       );
       expect(drift).toBeUndefined();
@@ -29,26 +33,15 @@ describe('builtin-plugins edge cases', () => {
 
   it('disposes tool-call ownership event listeners in createAutoReviewPlugin.teardown', () => {
     const active = new Set<string>();
-    const api = {
-      config: {},
-      events: { emit() {}, on: () => () => {} },
-      onEvent(event: string) {
-        active.add(event);
-        return () => active.delete(event);
-      },
-      onPattern: () => () => {},
-      registerHook: () => () => {},
-      onConfigChange: () => () => {},
-      registerCommand: () => () => {},
-      slashCommands: { register: () => {}, unregister: () => {} },
-      tools: { register: () => {}, unregister: () => {} },
-      emitCustom: () => {},
-      log: { info() {}, warn() {}, error() {}, debug() {} },
-    };
+    const { api } = mkApi();
+    vi.spyOn(api, 'onEvent').mockImplementation((event) => {
+      active.add(event);
+      return () => active.delete(event);
+    });
     const plugin = createAutoReviewPlugin();
-    plugin.setup(api as never);
+    plugin.setup(api);
     expect(active.has('tool.started')).toBe(true);
-    plugin.teardown?.(api as never);
+    plugin.teardown?.(api);
     expect(active.has('tool.started')).toBe(false);
     expect(active.has('tool.completed')).toBe(false);
     expect(active.has('tool.failed')).toBe(false);
@@ -61,11 +54,13 @@ describe('builtin-plugins edge cases', () => {
       files: [
         {
           path: 'src/query.ts',
+          status: 'modified',
+          content: '',
           diff: '@@ -1,3 +1,4 @@\n const sql = `select *\n+ // not a comment\n from users`;\n',
         },
       ],
       manualTrigger: false,
-    } as never);
+    });
     expect(verdict.eligible).toBe(false);
   });
 });

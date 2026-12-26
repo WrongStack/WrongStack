@@ -9,10 +9,13 @@ import type {
   TrustSubject,
 } from '@wrongstack/core/security';
 import type { PermissionOption, RequestPermissionOutcome, ToolKind } from '../types/acp-v1.js';
+import { acpMcpServers, resolveAcpExecute } from './execute-target.js';
 import type { PermissionPolicy, PermissionRequest } from './permission.js';
 
 export interface ACPTrustBoundaryAdapterOptions {
   boundary: TrustBoundary;
+  /** Host-provided names for title resolution only; registration grants no permission. */
+  registeredMcpServers?: readonly string[] | undefined;
   actor?: TrustActor | undefined;
   scope?: TrustScope | undefined;
   authContext?: TrustAuthContext | undefined;
@@ -78,6 +81,33 @@ export function toTrustBoundaryRequest(
   request: PermissionRequest,
   options: Omit<ACPTrustBoundaryAdapterOptions, 'boundary'>,
 ): TrustBoundaryRequest {
+  const result = translateRequest(request, options);
+  if ('refuse' in result) throw new TypeError(result.refuse);
+  return result;
+}
+
+function translateRequest(
+  request: PermissionRequest,
+  options: Omit<ACPTrustBoundaryAdapterOptions, 'boundary'>,
+): TrustBoundaryRequest | { refuse: string } {
+  const { toolCall } = request;
+  let capability: string;
+  let subject: TrustSubject;
+  if (toolCall.kind === 'execute') {
+    const target = resolveAcpExecute(toolCall, acpMcpServers(options.registeredMcpServers));
+    if ('refuse' in target) return target;
+    const attributes = { toolKind: toolCall.kind };
+    if ('mcp' in target) {
+      capability = 'mcp.tool.call';
+      subject = { kind: 'resource', id: target.mcp, attributes };
+    } else {
+      capability = 'process.spawn';
+      subject = { kind: 'command', id: target.command, attributes };
+    }
+  } else {
+    capability = capabilityFor(request);
+    subject = subjectFor(request);
+  }
   // The host's session wins: `rawInput` is written by the external agent, so
   // preferring it let an agent scope its request to another session. The
   // agent's value is only a fallback when the host names none.
@@ -94,8 +124,8 @@ export function toTrustBoundaryRequest(
       ...(sessionId ? { sessionId } : {}),
     },
     surface: 'acp',
-    capability: capabilityFor(request),
-    subject: subjectFor(request),
+    capability,
+    subject,
     risk: riskFor(request.toolCall.kind),
     scope: {
       ...(options.scope ?? {}),
@@ -119,7 +149,9 @@ export function makeTrustBoundaryPermissionPolicy(
 ): PermissionPolicy {
   return async (request) => {
     if (request.signal.aborted) return { outcome: 'cancelled' };
-    const decision = await options.boundary.evaluate(toTrustBoundaryRequest(request, options));
+    const translated = translateRequest(request, options);
+    if ('refuse' in translated) return pickOption(request.options, false);
+    const decision = await options.boundary.evaluate(translated);
     if (request.signal.aborted) return { outcome: 'cancelled' };
     return pickOption(request.options, isAllowed(decision));
   };

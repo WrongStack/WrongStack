@@ -71,6 +71,9 @@ export {
   detectWorkspaceMisalignments,
   type VersionMisalignment,
 } from './policy/misalignment.js';
+export { type ResolvedTarget, resolveDependencies, resolveDependency } from './policy/resolver.js';
+export { loadRulebook, type Rulebook, validateRulebook } from './policy/rulebook.js';
+export { RULEBOOK_JSON_SCHEMA } from './policy/rulebook-json-schema.js';
 export type { AdvisoryStatusData, RegistryStatusData } from './policy/status.js';
 // ── Policy / status & license classification (§7) ─────────────────────────
 export {
@@ -103,6 +106,7 @@ export {
   parsePurlEcosystem,
   purlTypeForEcosystem,
 } from './registry/purl.js';
+export type { CatalogEvidence, PublishedRelease, RuntimeVersions } from './registry/releases.js';
 export type {
   ApplyPlanOptions,
   ApplyPlanResult,
@@ -145,6 +149,8 @@ export {
 export type { CycloneDXBom, SpdxDocument } from './sbom.js';
 // ── SBOM export (§9) ─────────────────────────────────────────────────────
 export { toCycloneDX, toSpdx } from './sbom.js';
+export type { ManagerSandbox } from './service/manager-sandbox.js';
+export { type NativeResolutionOptions, verifyParentUpgrades } from './service/native-resolution.js';
 export type { AnalyzeDepth, AnalyzeOptions, EnrichOptions, ReportFormat } from './service.js';
 // ── Service engine (§3.2) ─────────────────────────────────────────────────
 export { TechStackEngine } from './service.js';
@@ -152,7 +158,6 @@ export type { SnapshotDiff } from './snapshot-diff.js';
 // ── Snapshot diff (§9) ───────────────────────────────────────────────────
 export { diffSnapshots } from './snapshot-diff.js';
 export { applySchema, DDL } from './store/schema.js';
-
 // ── SQLite store (§3.2) ──────────────────────────────────────────────────
 export { TechStackStore } from './store/sqlite.js';
 export type { DependencyTrend, SnapshotSource, TrendReport } from './trend.js';

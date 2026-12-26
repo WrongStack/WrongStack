@@ -70,12 +70,15 @@ describe('webui edge cases', () => {
       '/TRIBUNAL',
       '',
       {
-        on: (_type, cb) => {
-          listener = cb;
+        on: (_type: string, cb: unknown) => {
+          listener = cb as typeof listener;
           return () => {};
         },
         send: (msg) => {
-          const payload = msg.payload as { name?: string; requestId?: string };
+          const payload = (msg as { payload?: unknown }).payload as {
+            name?: string;
+            requestId?: string;
+          };
           sentName = payload.name;
           requestId = payload.requestId;
           return true;

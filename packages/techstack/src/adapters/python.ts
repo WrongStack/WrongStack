@@ -1,3 +1,4 @@
+import { connectLock, type LockNode, tomlNodes } from './relationships.js';
 /**
  * TechStack — Python ecosystem adapter.
  *
@@ -468,8 +469,7 @@ export class PythonAdapter implements EcosystemAdapter {
       source: string;
     }> = [];
     /** PEP 503 identity — the same normalisation the lockfile maps are keyed by. */
-    const alreadyCollected = (name: string): boolean =>
-      allDeps.some((existing) => normalizePkgName(existing.name) === normalizePkgName(name));
+    const collected = new Set<string>();
     let pyprojectEv: Evidence | undefined;
 
     if (hasPyproject) {
@@ -477,8 +477,12 @@ export class PythonAdapter implements EcosystemAdapter {
         const content = await readFile(join(root, 'pyproject.toml'), 'utf-8');
         pyprojectEv = manifestEvidence(join(root, 'pyproject.toml'));
         const parsed = parsePyprojectDeps(content);
-        for (const d of parsed) allDeps.push({ ...d, source: 'pyproject.toml' });
+        for (const d of parsed) {
+          collected.add(normalizePkgName(d.name));
+          allDeps.push({ ...d, source: 'pyproject.toml' });
+        }
       } catch {
+        options.signal?.throwIfAborted();
         /* ignore */
       }
     }
@@ -492,12 +496,15 @@ export class PythonAdapter implements EcosystemAdapter {
         requirementsEv = manifestEvidence(join(root, 'requirements.txt'));
         const parsed = parseRequirementsTxt(content);
         for (const d of parsed) {
-          if (!alreadyCollected(d.name)) {
+          const key = normalizePkgName(d.name);
+          if (!collected.has(key)) {
+            collected.add(key);
             allDeps.push({ ...d, scope: 'runtime', source: 'requirements.txt' });
           }
         }
         reqLockVersions = parseRequirementsLockVersions(content);
       } catch {
+        options.signal?.throwIfAborted();
         /* ignore */
       }
     }
@@ -508,21 +515,26 @@ export class PythonAdapter implements EcosystemAdapter {
         if (!pyprojectEv) pyprojectEv = manifestEvidence(join(root, 'Pipfile'));
         const parsed = parsePipfileDeps(content);
         for (const d of parsed) {
-          if (!alreadyCollected(d.name)) {
+          const key = normalizePkgName(d.name);
+          if (!collected.has(key)) {
+            collected.add(key);
             allDeps.push({ ...d, source: 'Pipfile' });
           }
         }
       } catch {
+        options.signal?.throwIfAborted();
         /* ignore */
       }
     }
 
+    let nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     const lockVersions = new Map(reqLockVersions);
     const lockSources = new Map<string, SourceType>();
     if (lockfilePath) {
       try {
         const lockContent = await readFile(lockfilePath, 'utf-8');
+        if (options.includeTransitive) nodes = tomlNodes(lockContent, true);
         const parsed =
           lockfilePath.endsWith('poetry.lock') || lockfilePath.endsWith('uv.lock')
             ? parsePoetryLock(lockContent, lockSources)
@@ -530,6 +542,7 @@ export class PythonAdapter implements EcosystemAdapter {
         for (const [name, version] of parsed) lockVersions.set(name, version);
         lockEv = lockfileEvidence(lockfilePath);
       } catch {
+        options.signal?.throwIfAborted();
         /* ignore */
       }
     }
@@ -537,6 +550,7 @@ export class PythonAdapter implements EcosystemAdapter {
     const manifestEv = pyprojectEv || requirementsEv;
 
     for (const dep of allDeps) {
+      options.signal?.throwIfAborted();
       const depKey = normalizePkgName(dep.name);
       if (seen.has(depKey)) continue;
       seen.add(depKey);
@@ -584,6 +598,7 @@ export class PythonAdapter implements EcosystemAdapter {
 
     if (options.includeTransitive && lockEv) {
       for (const [rawName, locked] of lockVersions) {
+        options.signal?.throwIfAborted();
         // Canonical identity, the SAME key the direct pass stored in `seen`.
         // The lockfile key is raw (`Django`), so testing it directly missed the
         // direct pass's canonical `django` entry and emitted a duplicate row for
@@ -620,7 +635,10 @@ export class PythonAdapter implements EcosystemAdapter {
       }
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    return options.includeTransitive && lockEv
+      ? connectLock(observations, nodes, lockEv)
+      : observations;
   }
 
   private async detectLockfile(workspaceRoot: string): Promise<string | undefined> {

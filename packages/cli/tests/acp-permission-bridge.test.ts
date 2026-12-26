@@ -37,6 +37,47 @@ async function wrongstackCallFor(req: PermissionRequest) {
   return seen;
 }
 
+describe('Antigravity execute requests', () => {
+  it('routes a bridge tool through MCP confirmation with its original arguments', async () => {
+    const input = { depth: 2 };
+    const req = request('execute', input, { title: 'codebase_repo_map' });
+    const confirm = vi.fn(async () => true);
+    const options = {
+      projectRoot: ROOT,
+      getTool: () => undefined,
+      evaluate: async (): Promise<PermissionDecision> => ({
+        permission: 'confirm',
+        source: 'default',
+      }),
+      confirm,
+    };
+    expect(await wrongstackAcpPermissionPolicy(options)(req)).toMatchObject({
+      optionId: 'allow-once',
+    });
+    expect(confirm).toHaveBeenCalledWith(
+      expect.anything(),
+      { tool: 'mcp__wrongstack-index__codebase_repo_map', input },
+      expect.anything(),
+    );
+    const restricted = wrongstackAcpPermissionPolicy({ ...options, allowMcp: false });
+    expect(await restricted(req)).toMatchObject({ optionId: 'reject' });
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks the complete CommandLine rather than the terminal title', async () => {
+    const command = 'node --test "tests/a b.js" && pwd';
+    const req = request('execute', { CommandLine: command }, { title: 'Terminal' });
+    expect(await wrongstackCallFor(req)).toEqual({ tool: 'bash', input: { command } });
+  });
+
+  it('refuses conflicting command fields and ambiguous MCP requests', async () => {
+    const mixed = request('execute', { command: 'pwd', CommandLine: 'node --test' });
+    expect(await wrongstackCallFor(mixed)).toBeUndefined();
+    const ambiguous = request('execute', { CommandLine: 'pwd' }, { title: 'codebase_repo_map' });
+    expect(await wrongstackCallFor(ambiguous)).toBeUndefined();
+  });
+});
+
 describe('request translation', () => {
   it("maps Claude's requests to the WrongStack call with the same effect", async () => {
     expect(

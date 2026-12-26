@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T14:34:14.780Z",
+  "generatedAt": "2026-12-26T14:41:21.437Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7094,
-    "testFiles": 7288,
-    "sourceLines": 1465611,
+    "sourceFiles": 7109,
+    "testFiles": 7308,
+    "sourceLines": 1468385,
     "workspaceEdges": 274,
-    "moduleEdges": 21066,
+    "moduleEdges": 21127,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 40,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1142
+    "testOnlyExports": 1138
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -92,8 +94,8 @@
     {
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
-      "sourceFiles": 76,
-      "testFiles": 111,
+      "sourceFiles": 77,
+      "testFiles": 112,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -109,7 +111,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 111
+          "testFiles": 112
         }
       ]
     },
@@ -456,7 +458,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 58,
+      "testFiles": 59,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +486,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 58
+          "testFiles": 59
         }
       ]
     },
@@ -607,7 +609,7 @@
       "name": "@wrongstack/kanban-mcp",
       "dir": "packages/kanban-mcp",
       "sourceFiles": 6,
-      "testFiles": 7,
+      "testFiles": 8,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -625,7 +627,7 @@
         {
           "path": "packages/kanban-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 7
+          "testFiles": 8
         }
       ]
     },
@@ -654,7 +656,7 @@
       "name": "@wrongstack/mailbox-mcp",
       "dir": "packages/mailbox-mcp",
       "sourceFiles": 7,
-      "testFiles": 14,
+      "testFiles": 15,
       "workspaceDependencies": [
         "@wrongstack/coordination",
         "@wrongstack/core",
@@ -669,7 +671,7 @@
         {
           "path": "packages/mailbox-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 14
+          "testFiles": 15
         }
       ]
     },
@@ -879,7 +881,7 @@
       "name": "@wrongstack/requirement-intake-mcp",
       "dir": "packages/requirement-intake-mcp",
       "sourceFiles": 6,
-      "testFiles": 6,
+      "testFiles": 7,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/mcp",
@@ -894,7 +896,7 @@
         {
           "path": "packages/requirement-intake-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 6
+          "testFiles": 7
         }
       ]
     },
@@ -972,7 +974,7 @@
       "name": "@wrongstack/sage-mcp",
       "dir": "packages/sage-mcp",
       "sourceFiles": 7,
-      "testFiles": 8,
+      "testFiles": 9,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -988,7 +990,7 @@
         {
           "path": "packages/sage-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 8
+          "testFiles": 9
         }
       ]
     },
@@ -1044,8 +1046,8 @@
     {
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
-      "sourceFiles": 55,
-      "testFiles": 79,
+      "sourceFiles": 68,
+      "testFiles": 92,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1063,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 79
+          "testFiles": 92
         }
       ]
     },
@@ -1225,8 +1227,8 @@
     {
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
-      "sourceFiles": 834,
-      "testFiles": 641,
+      "sourceFiles": 835,
+      "testFiles": 642,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1254,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 641
+          "testFiles": 642
         }
       ]
     },
@@ -1422,12 +1424,27 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/techstack/src/registry/client.ts",
+          "packages/techstack/src/registry/release-details.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/techstack/src/registry/client.ts",
+          "packages/techstack/src/registry/release-details.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -4397,6 +4414,12 @@
       },
       {
         "file": "packages/acp/tests/acp-session-initial-mode.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/acp-session-mcp-permission.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19000,6 +19023,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/acp-execute-parity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/acp-hardening.test.ts",
         "projects": [
           "root-node"
@@ -21376,6 +21405,12 @@
         ]
       },
       {
+        "file": "packages/kanban-mcp/tests/watch-cleanup-and-limits.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/architecture/kanban-ipc-boundary.test.ts",
         "projects": [
           "root-node"
@@ -22511,6 +22546,12 @@
       },
       {
         "file": "packages/mailbox-mcp/tests/read-tier-scope.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mailbox-mcp/tests/sparse-input-and-session-events.test.ts",
         "projects": [
           "root-node"
         ]
@@ -27310,6 +27351,12 @@
         ]
       },
       {
+        "file": "packages/requirement-intake-mcp/tests/cli-and-adapter-limits.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/requirement-intake-mcp/tests/cli-switch-values.test.ts",
         "projects": [
           "root-node"
@@ -28301,6 +28348,12 @@
       },
       {
         "file": "packages/sage-mcp/tests/policy.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage-mcp/tests/proposal-policy-and-cli-errors.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30418,7 +30471,19 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/adapter-format-edges.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/adapters/extra-adapters.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/format-contracts.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30514,6 +30579,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/adapters/ruby-cpp-elixir-maven.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/adapters/ruby-project-root.test.ts",
         "projects": [
           "root-node"
@@ -30551,6 +30622,36 @@
       },
       {
         "file": "packages/techstack/tests/advisory/osv.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/advisory/source-outcomes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/analysis-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/analysis-integrity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/catalogs.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/correction.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30629,6 +30730,12 @@
       },
       {
         "file": "packages/techstack/tests/inventory-edge-cases.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/native-resolution.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30724,7 +30831,25 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/registry-storage-edges.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/registry/client.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/relationships.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/release-evidence.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30809,6 +30934,12 @@
       },
       {
         "file": "packages/techstack/tests/sbom-installed-version.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/service-policy-edges.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42868,6 +42999,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/components/techstack-health.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/components/terminal-panel-font-resize.test.tsx",
         "projects": [
           "webui-jsdom"
@@ -44226,7 +44363,7 @@
       {
         "file": "packages/webui/tests/pure/webui-edge-cases.test.ts",
         "projects": [
-          "webui-jsdom"
+          "root-node"
         ]
       },
       {
@@ -46627,7 +46764,7 @@
     },
     {
       "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1244,
+      "lines": 1245,
       "relativeImports": 27
     },
     {
@@ -46817,7 +46954,7 @@
     },
     {
       "file": "packages/mailbox-mcp/src/adapter.ts",
-      "lines": 786,
+      "lines": 789,
       "relativeImports": 3
     },
     {
@@ -47244,7 +47381,7 @@
     },
     {
       "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1244,
+      "lines": 1245,
       "relativeImports": 27
     },
     {
@@ -47408,14 +47545,14 @@
       "relativeImports": 5
     },
     {
+      "file": "packages/mailbox-mcp/src/adapter.ts",
+      "lines": 789,
+      "relativeImports": 3
+    },
+    {
       "file": "packages/plugins/src/branch-guard/index.ts",
       "lines": 787,
       "relativeImports": 1
-    },
-    {
-      "file": "packages/mailbox-mcp/src/adapter.ts",
-      "lines": 786,
-      "relativeImports": 3
     },
     {
       "file": "packages/tools/src/design.ts",
@@ -50469,14 +50606,6 @@
       "name": "RangeParseError"
     },
     {
-      "file": "packages/techstack/src/policy/resolver.ts",
-      "name": "resolveDependencies"
-    },
-    {
-      "file": "packages/techstack/src/policy/resolver.ts",
-      "name": "resolveDependency"
-    },
-    {
       "file": "packages/techstack/src/policy/rulebook.ts",
       "name": "asIsoDateTime"
     },
@@ -50487,14 +50616,6 @@
     {
       "file": "packages/techstack/src/policy/rulebook.ts",
       "name": "defaultRulebookFileSystem"
-    },
-    {
-      "file": "packages/techstack/src/policy/rulebook.ts",
-      "name": "loadRulebook"
-    },
-    {
-      "file": "packages/techstack/src/policy/rulebook.ts",
-      "name": "validateRulebook"
     },
     {
       "file": "packages/techstack/src/registry/client.ts",

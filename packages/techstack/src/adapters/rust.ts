@@ -1,3 +1,4 @@
+import { connectLock, type LockNode, tomlNodes } from './relationships.js';
 /**
  * TechStack — Rust ecosystem adapter.
  *
@@ -350,14 +351,17 @@ function pickLockedVersion(
  * The nearest directory at or above `start` (bounded by `stopAt`) whose
  * Cargo.toml declares `[workspace]`.
  */
-function findCargoWorkspaceRoot(start: string, stopAt: string | undefined): string | undefined {
+function findCargoWorkspaceRoot(
+  start: string,
+  stopAt: string | undefined,
+): { dir: string; manifest: string } | undefined {
   const ceiling = stopAt ? resolvePath(stopAt) : undefined;
   let dir = resolvePath(start);
   for (;;) {
     try {
       const manifest = readFileSync(resolveIn(dir, 'Cargo.toml'), 'utf-8');
       // The header may carry a trailing comment (`[workspace]  # members`).
-      if (/^\s*\[workspace\]\s*(?:#.*)?$/m.test(manifest)) return dir;
+      if (/^\s*\[workspace\]\s*(?:#.*)?$/m.test(manifest)) return { dir, manifest };
     } catch {
       // No manifest here — keep walking.
     }
@@ -409,6 +413,7 @@ export class RustAdapter implements EcosystemAdapter {
     try {
       cargoContent = readFileSync(fullManifestPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -418,23 +423,19 @@ export class RustAdapter implements EcosystemAdapter {
     // inherits (`serde = { workspace = true }`): both live with the workspace
     // root manifest. Reading only the member directory left every member
     // dependency unlocked and every inherited one versionless.
-    const workspaceRootDir = findCargoWorkspaceRoot(root, options.projectRoot);
+    const cargoRoot = findCargoWorkspaceRoot(root, options.projectRoot);
+    const workspaceRootDir = cargoRoot?.dir;
     const inherited = new Map<
       string,
       { version: string | undefined; sourceType: 'registry' | 'path' | 'git'; crate?: string }
     >();
-    if (workspaceRootDir) {
-      try {
-        const rootManifest = readFileSync(resolveIn(workspaceRootDir, 'Cargo.toml'), 'utf-8');
-        for (const section of parseTomlSections(rootManifest)) {
-          const tableForm = splitTableFormDependency(section);
-          if ((tableForm?.base ?? section.name) !== 'workspace.dependencies') continue;
-          for (const dep of extractTomlDeps(tableForm?.lines ?? section.lines)) {
-            inherited.set(dep.name, dep);
-          }
+    if (cargoRoot) {
+      for (const section of parseTomlSections(cargoRoot.manifest)) {
+        const tableForm = splitTableFormDependency(section);
+        if ((tableForm?.base ?? section.name) !== 'workspace.dependencies') continue;
+        for (const dep of extractTomlDeps(tableForm?.lines ?? section.lines)) {
+          inherited.set(dep.name, dep);
         }
-      } catch {
-        // Unreadable root manifest — inherited deps stay versionless.
       }
     }
 
@@ -445,12 +446,15 @@ export class RustAdapter implements EcosystemAdapter {
         : resolveIn(workspaceRootDir, 'Cargo.lock');
     let lockVersions = new Map<string, string[]>();
     const lockSources = new Map<string, CargoLockSource>();
+    let nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     try {
       const lockContent = readFileSync(cargoLockPath, 'utf-8');
       lockVersions = parseCargoLock(lockContent, lockSources);
+      if (options.includeTransitive) nodes = tomlNodes(lockContent, false);
       lockEv = lockfileEvidence(cargoLockPath);
     } catch {
+      options.signal?.throwIfAborted();
       // No lockfile — that's OK
     }
 
@@ -459,6 +463,7 @@ export class RustAdapter implements EcosystemAdapter {
     const depSections = ['dependencies', 'dev-dependencies', 'build-dependencies'];
 
     for (const section of sections) {
+      options.signal?.throwIfAborted();
       // Cargo.toml has [dependencies], [dev-dependencies], [build-dependencies]
       // Also [target.'cfg(...)'.dependencies] patterns
       // …and the table form `[dependencies.<name>]` of a single dependency.
@@ -467,6 +472,7 @@ export class RustAdapter implements EcosystemAdapter {
       let matchedScope: string | undefined;
 
       for (const depSec of depSections) {
+        options.signal?.throwIfAborted();
         if (sectionName === depSec || sectionName.endsWith(`.${depSec}`)) {
           matchedScope = depSec;
           break;
@@ -479,6 +485,7 @@ export class RustAdapter implements EcosystemAdapter {
       const deps = extractTomlDeps(tableForm?.lines ?? section.lines);
 
       for (const declared of deps) {
+        options.signal?.throwIfAborted();
         const base = declared.workspace ? inherited.get(declared.name) : undefined;
         // A renamed dependency is the `package` crate under a local alias: the
         // crate is what Cargo.lock, the purl, and every advisory query name.
@@ -552,6 +559,7 @@ export class RustAdapter implements EcosystemAdapter {
       // carries the version only when the name holds several instances, so
       // single-instance crates keep the historical `dep-<ws>-<name>` id.
       for (const [name, versions] of lockVersions) {
+        options.signal?.throwIfAborted();
         const multiple = versions.length > 1;
         for (const locked of versions) {
           const instance = `${name}@${locked}`;
@@ -585,7 +593,10 @@ export class RustAdapter implements EcosystemAdapter {
       }
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    return options.includeTransitive && lockEv
+      ? connectLock(observations, nodes, lockEv)
+      : observations;
   }
 }
 

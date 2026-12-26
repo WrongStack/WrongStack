@@ -124,8 +124,8 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 330,
-      "typeOnly": 32,
+      "files": 331,
+      "typeOnly": 33,
       "runtimeOrMixed": 301
     },
     "@wrongstack/core/session-catalog": {
@@ -8304,6 +8304,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/acp/src/client/trust-boundary-permission.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/acp/tests/acp-session-mcp-permission.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

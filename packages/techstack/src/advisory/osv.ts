@@ -8,6 +8,7 @@
  * @see https://osv.dev/docs/
  */
 
+import { fixedThreshold } from '../policy/correction.js';
 import { parseJsonResponse, requestWithRetry } from '../registry/http-fetch.js';
 import type { Evidence } from '../types.js';
 import { cvssBaseScore } from './cvss.js';
@@ -55,6 +56,7 @@ type OsvVulnRecord = NonNullable<OsvQueryBatchResponse['results'][number]['vulns
 
 /** Parsed advisory for a single package */
 export interface OsvAdvisory {
+  readonly fixed?: string | undefined;
   readonly id: string;
   readonly summary: string;
   readonly severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
@@ -72,7 +74,7 @@ export interface OsvBatchResult {
 
 const OSV_API_BASE = 'api.osv.dev';
 const OSV_QUERY_BATCH_PATH = '/v1/querybatch';
-const MAX_BATCH_SIZE = 500;
+export const MAX_BATCH_SIZE = 500;
 
 // ── Severity mapping ───────────────────────────────────────────────────────
 
@@ -126,7 +128,7 @@ const VULN_LOOKUP_CONCURRENCY = 10;
 const NOT_LOADED = 'Details could not be loaded; the severity is unknown';
 
 /** Process-level hydration cache: one GET per vuln id per process. */
-const vulnDetailCache = new Map<string, OsvVulnRecord>();
+const vulnDetailCache = new Map<string, { detail: OsvVulnRecord; expires: number }>();
 
 export interface OsvBatchOptions {
   readonly signal?: AbortSignal | undefined;
@@ -224,9 +226,30 @@ export async function queryOsvBatch(
       maxAttempts: 3,
     });
     if (response.statusCode !== 200) {
-      throw new Error(`OSV API returned ${response.statusCode}: ${response.body}`);
+      throw new Error(`OSV API returned ${response.statusCode}: ${response.body.slice(0, 160)}`);
     }
     const result = parseJsonResponse<OsvQueryBatchResponse>(response, 'api.osv.dev/v1/querybatch');
+    if (
+      !Array.isArray(result?.results) ||
+      result.results.length !== batch.length ||
+      result.results.some(
+        (row) =>
+          !row ||
+          typeof row !== 'object' ||
+          Array.isArray(row) ||
+          ('vulns' in row &&
+            (!Array.isArray(row.vulns) ||
+              row.vulns.some(
+                (v: unknown) =>
+                  !v ||
+                  typeof v !== 'object' ||
+                  !('id' in v) ||
+                  typeof v.id !== 'string' ||
+                  !v.id.trim(),
+              ))),
+      )
+    )
+      throw new Error('Incomplete OSV batch response');
     for (let i = 0; i < result.results.length; i++) {
       const purl = batch[i];
       if (!purl) continue;
@@ -246,7 +269,7 @@ export async function queryOsvBatch(
   const toLoad: string[] = [];
   for (const id of new Set([...stubsByPurl.values()].flat().map((vuln) => vuln.id))) {
     const cached = vulnDetailCache.get(id);
-    if (cached) detailsById.set(id, cached);
+    if (cached && cached.expires > Date.now()) detailsById.set(id, cached.detail);
     else if (toLoad.length < budget) toLoad.push(id);
   }
   let next = 0;
@@ -255,7 +278,11 @@ export async function queryOsvBatch(
       options.signal?.throwIfAborted();
       const detail = await fetchVulnDetail(id, options.signal);
       if (!detail) continue;
-      vulnDetailCache.set(id, detail);
+      if (vulnDetailCache.size >= 2048) {
+        const oldest = vulnDetailCache.keys().next().value;
+        if (oldest) vulnDetailCache.delete(oldest);
+      }
+      vulnDetailCache.set(id, { detail, expires: Date.now() + 600000 });
       detailsById.set(id, detail);
     }
   };
@@ -270,6 +297,7 @@ export async function queryOsvBatch(
         if (!detailsById.has(vuln.id) && !rated) unrated.add(vuln.id);
         return {
           id: vuln.id,
+          fixed: fixedThreshold(purl, record.affected),
           summary:
             record.summary ??
             record.details ??

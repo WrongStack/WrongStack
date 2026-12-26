@@ -101,6 +101,7 @@ const LIST_SCHEMA: Record<string, unknown> = {
   properties: {
     statuses: {
       type: 'array',
+      minItems: 1,
       items: { type: 'string', enum: [...INTAKE_STATUSES] },
       description:
         'Optional status filter (draft, collecting_information, submitted, cancelled, archived).',
@@ -130,9 +131,7 @@ function intakeContext(projectId: string, actor: string): IntakeContext {
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (!signal?.aborted) return;
-  throw signal.reason instanceof Error
-    ? signal.reason
-    : new Error('Requirement intake call cancelled');
+  throw abortReason(signal);
 }
 
 async function defaultResolveProjectId(
@@ -217,6 +216,9 @@ export function createRequirementIntakeMcpToolHost(
   const policy = selectRequirementIntakeTools(opts);
   const allowed = new Set(policy.map((entry) => entry.name));
   const actor = opts.actor?.trim() || 'external-intake-mcp';
+  if (actor.length > 128 || actor.includes('\0')) {
+    throw new Error('Requirement intake MCP actor must be <= 128 chars and contain no NUL bytes');
+  }
   const service =
     opts.dependencies?.service ??
     new RequirementIntakeService({

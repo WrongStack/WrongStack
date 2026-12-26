@@ -67,6 +67,18 @@ describe('DeliveryCoordinator', () => {
     expect(result2.delivered).toBe(false);
   });
 
+  it('recovers interrupted claims and fences stale completions', () => {
+    store.createOutbox('retry', 'snap-1', 'session-1');
+    const later = new Date(Date.now() + 600000);
+    for (let i = 0; i < 3; i++) {
+      expect(store.claimOutbox('retry', 'session-1', i)).toBe(true);
+      expect(store.deliverOutbox('retry', i)).toBe(false);
+      store.recoverDeliveries('session-1', later);
+    }
+    expect(store.pendingDelivery('retry')).toBeUndefined();
+    expect(store.listOutboxByStatus('failed')[0]?.attempts).toBe(3);
+  });
+
   it('fires onDelivered callback', async () => {
     store.createOutbox('del-2', 'snap-1', 'session-1');
     let fired = false;

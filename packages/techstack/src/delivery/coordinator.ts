@@ -5,9 +5,9 @@
  *
  * Guarantees (per SDD §5):
  * 1. Idle-only: report is never injected while a run is in progress.
- * 2. Exactly-once visible delivery: duplicate outbox entries → single delivery.
+ * 2. Atomic claim per attempt; receivers deduplicate by session and report.
  * 3. Durable: survives store close/reopen; pending entries retry on recovery.
- * 4. Bounded: at most one delivery per report per session.
+ * 4. Bounded: up to three attempts, including interrupted claims.
  *
  * @see docs/archive/specs/techstack-sdd.md §5
  */
@@ -44,7 +44,7 @@ export interface DeliveryResult {
  * entry has already been delivered. Returns `{ delivered: true }` on success.
  *
  * This function is idempotent: calling it twice for the same deliveryId
- * will deliver exactly once (the CAS in claimOutbox prevents double-claim).
+ * cannot claim the same attempt twice.
  */
 export async function attemptDelivery(
   deliveryId: string,
@@ -58,14 +58,13 @@ export async function attemptDelivery(
   }
 
   // Find the outbox entry
-  const pending = store.listOutboxByStatus('pending');
-  const entry = pending.find((e: { deliveryId: string }) => e.deliveryId === deliveryId);
+  const entry = store.pendingDelivery(deliveryId);
   if (!entry) {
     return { deliveryId, sessionId: '', delivered: false };
   }
 
   // Atomic CAS claim — prevents double-delivery
-  const claimed = store.claimOutbox(deliveryId, entry.sessionId);
+  const claimed = store.claimOutbox(deliveryId, entry.sessionId, entry.attempts);
   if (!claimed) {
     return { deliveryId, sessionId: entry.sessionId, delivered: false };
   }
@@ -86,17 +85,18 @@ export async function attemptDelivery(
     // Deliver to session
     success = await deliverToSession(entry.sessionId, entry.reportId, summary);
   } catch (error) {
-    store.failOutbox(deliveryId);
+    store.failOutbox(deliveryId, entry.attempts + 1);
     throw error;
   }
 
   if (success) {
-    store.deliverOutbox(deliveryId);
+    if (store.deliverOutbox(deliveryId, entry.attempts + 1) === false)
+      return { deliveryId, sessionId: entry.sessionId, delivered: false };
     onDelivered?.(deliveryId, entry.sessionId);
     return { deliveryId, sessionId: entry.sessionId, delivered: true };
   }
 
-  store.failOutbox(deliveryId);
+  store.failOutbox(deliveryId, entry.attempts + 1);
   return { deliveryId, sessionId: entry.sessionId, delivered: false };
 }
 
@@ -111,6 +111,7 @@ export async function drainPendingDeliveries(
   const { store, isRunInProgress } = opts;
   if (isRunInProgress()) return 0;
 
+  store.recoverDeliveries?.(sessionId);
   const pending = store.listOutboxByStatus('pending');
   let delivered = 0;
   for (const entry of pending) {

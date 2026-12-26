@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T14:34:14.780Z
+**Generated:** 2026-12-26T14:41:21.437Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,26 +8,26 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7094 |
-| Production source lines | 1465611 |
-| Test files | 7288 |
+| Production source files | 7109 |
+| Production source lines | 1468385 |
+| Test files | 7308 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21066 |
+| Relative module edges | 21127 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 1 |
+| Type-inclusive module cycles | 2 |
 | Tests without TypeScript test-project coverage | 40 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-PASS — no blocking architecture-health errors.
+- 1 unexcepted module cycle(s)
 
 ## Workspace packages
 
 | Package | Sources | Tests | Workspace dependencies |
 |---|---:|---:|---|
-| @wrongstack/acp | 76 | 111 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
+| @wrongstack/acp | 77 | 112 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/agent-catalog | 46 | 27 | @wrongstack/contracts, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/bench | 34 | 73 | @wrongstack/core |
 | @wrongstack/browser-tools | 17 | 34 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
@@ -41,15 +41,15 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/coordination | 198 | 262 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/core | 676 | 925 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/desktop-v2 | 634 | 452 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
-| @wrongstack/fleet | 66 | 58 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/toolflow, @wrongstack/worktree |
+| @wrongstack/fleet | 66 | 59 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/toolflow, @wrongstack/worktree |
 | @wrongstack/goal | 32 | 58 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
 | @wrongstack/governance | 45 | 49 | @wrongstack/persistence |
 | @wrongstack/hq | 93 | 99 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/hq-next | 207 | 127 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/hq, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/kanban | 115 | 149 | @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/kanban-mcp | 6 | 7 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/tools |
+| @wrongstack/kanban-mcp | 6 | 8 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/loom | 59 | 30 | @wrongstack/primitives |
-| @wrongstack/mailbox-mcp | 7 | 14 | @wrongstack/coordination, @wrongstack/core, @wrongstack/mcp |
+| @wrongstack/mailbox-mcp | 7 | 15 | @wrongstack/coordination, @wrongstack/core, @wrongstack/mcp |
 | @wrongstack/mcp | 80 | 151 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/persistence | 13 | 39 | — |
 | @wrongstack/plug-lsp | 52 | 77 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
@@ -59,20 +59,20 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/project-surfaces | 354 | 80 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 178 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 28 | @wrongstack/core |
-| @wrongstack/requirement-intake-mcp | 6 | 6 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
+| @wrongstack/requirement-intake-mcp | 6 | 7 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
 | @wrongstack/runtime | 152 | 127 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |
 | @wrongstack/sage | 184 | 220 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/hq, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/tools, @wrongstack/wrongmemory-client |
-| @wrongstack/sage-mcp | 7 | 8 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/sage |
+| @wrongstack/sage-mcp | 7 | 9 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/sage |
 | @wrongstack/sdd | 53 | 82 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/requirement-intake, @wrongstack/worktree |
 | @wrongstack/security-scanner | 22 | 50 | @wrongstack/contracts, @wrongstack/core |
-| @wrongstack/techstack | 55 | 79 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
+| @wrongstack/techstack | 68 | 92 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 59 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/toolflow | 7 | 7 | @wrongstack/contracts |
 | @wrongstack/tools | 336 | 434 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 525 | 535 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 34 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
 | @wrongstack/vibeui | 115 | 75 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
-| @wrongstack/webui | 834 | 641 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/webui | 835 | 642 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 36 | 30 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 397 | 506 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 17 | 28 | @wrongstack/contracts, @wrongstack/core |
@@ -89,6 +89,7 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
+- packages/techstack/src/registry/client.ts ↔ packages/techstack/src/registry/release-details.ts
 
 ## Largest production files
 
@@ -96,7 +97,7 @@ None.
 |---:|---|
 | 1589 | `apps/desktop-v2/src/ProjectAgentRoster.tsx` |
 | 1519 | `packages/core/src/execution/design-dna.ts` |
-| 1244 | `packages/acp/src/client/acp-session.ts` |
+| 1245 | `packages/acp/src/client/acp-session.ts` |
 | 1162 | `packages/core/src/execution/design-md.ts` |
 | 1133 | `packages/webui/src/components/ToolResult.tsx` |
 | 1118 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
@@ -129,8 +130,8 @@ None.
 | 796 | `packages/fleet/src/host-skill-companion.ts` |
 | 793 | `apps/desktop-v2/src/SkillLibrary.tsx` |
 | 790 | `packages/webui-server/src/server/memory-handlers.ts` |
+| 789 | `packages/mailbox-mcp/src/adapter.ts` |
 | 787 | `packages/plugins/src/branch-guard/index.ts` |
-| 786 | `packages/mailbox-mcp/src/adapter.ts` |
 | 785 | `packages/tools/src/design.ts` |
 | 782 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 778 | `apps/desktop-v2/src/ProjectGoals.tsx` |
@@ -147,7 +148,7 @@ None.
 
 ## Exports only tests reference
 
-- 1142 runtime exports are referenced by tests and by no other production file.
+- 1138 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 

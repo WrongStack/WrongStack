@@ -170,6 +170,7 @@ export class MavenAdapter implements EcosystemAdapter {
     try {
       content = readFileSync(resolvedPomPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -178,6 +179,7 @@ export class MavenAdapter implements EcosystemAdapter {
     const seen = new Set<string>();
 
     for (const dep of deps) {
+      options.signal?.throwIfAborted();
       const name = `${dep.groupId}:${dep.artifactId}`;
       if (seen.has(name)) continue;
       seen.add(name);
@@ -211,6 +213,7 @@ export class MavenAdapter implements EcosystemAdapter {
       });
     }
 
+    options.signal?.throwIfAborted();
     return observations;
   }
 }

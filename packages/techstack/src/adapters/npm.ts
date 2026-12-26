@@ -20,6 +20,7 @@ import type {
   Workspace,
 } from '../types.js';
 import type { EcosystemAdapter, InventoryOptions } from './interface.js';
+import { yarnNodes } from './js-relationships.js';
 import {
   loadPnpmLockParse,
   parseBunLockVersions,
@@ -28,6 +29,7 @@ import {
 } from './npm-lockfile-parse.js';
 import { stripBom } from './parse-utils.js';
 import { lockfileEvidence, manifestEvidence, resolveIn, workspaceRoot } from './paths.js';
+import { connectLock, type LockNode } from './relationships.js';
 
 // ── Lockfile types ───────────────────────────────────────────────────────
 
@@ -168,6 +170,7 @@ export class NpmAdapter implements EcosystemAdapter {
       manifestContent = await readFile(manifestPath, 'utf-8');
       pkg = JSON.parse(stripBom(manifestContent)) as PackageJson;
     } catch {
+      options.signal?.throwIfAborted();
       return []; // Can't read manifest — no dependencies
     }
 
@@ -183,9 +186,11 @@ export class NpmAdapter implements EcosystemAdapter {
      * an alias under the alias name, so the lockfile key is not a package
      * that exists on the registry.
      */
+    let npmLock: ReturnType<typeof parseNpmLockVersions> | undefined;
     const lockfileAliases = new Map<string, string>();
     /** Manifest keys the lockfile installs as workspace links. */
     const linkedDeps = new Set<string>();
+    let nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     if (lockInfo.kind === 'pnpm') {
       // The importer key is this workspace's path relative to the lockfile,
@@ -194,6 +199,7 @@ export class NpmAdapter implements EcosystemAdapter {
         relative(dirname(lockInfo.path), root).split(/[/\\]/).filter(Boolean).join('/') || '.';
       const lockParse = await loadPnpmLockParse(lockInfo.path);
       if (lockParse) {
+        if (options.includeTransitive) nodes = lockParse.nodes;
         const parsed = lockParse.importers.get(importerPath);
         if (parsed) for (const [k, v] of parsed) resolvedVersions.set(k, v);
         for (const [k, v] of lockParse.allVersions) allLockVersions.set(k, v);
@@ -202,7 +208,8 @@ export class NpmAdapter implements EcosystemAdapter {
     } else if (lockInfo.kind === 'npm') {
       try {
         const lockContent = await readFile(lockInfo.path, 'utf-8');
-        const { versions, installed, links, aliases } = parseNpmLockVersions(lockContent);
+        npmLock = parseNpmLockVersions(lockContent);
+        const { versions, installed, links, aliases } = npmLock;
         const importer = relative(dirname(lockInfo.path), root)
           .split(/[/\\]/)
           .filter(Boolean)
@@ -237,6 +244,7 @@ export class NpmAdapter implements EcosystemAdapter {
         for (const [alias, real] of aliases) lockfileAliases.set(alias, real);
         lockEv = lockfileEvidence(lockInfo.path);
       } catch {
+        options.signal?.throwIfAborted();
         // ignore
       }
     } else if (
@@ -255,6 +263,7 @@ export class NpmAdapter implements EcosystemAdapter {
         };
         if (lockInfo.kind === 'yarn') {
           const { versions, specs, linked } = parseYarnLockVersions(lockContent);
+          if (options.includeTransitive) nodes = yarnNodes(lockContent, specs);
           for (const [name, requested] of Object.entries(requestedByName)) {
             const spec = `${name}@${String(requested).replace(/^npm:/, '')}`;
             const version = specs.get(spec);
@@ -263,7 +272,10 @@ export class NpmAdapter implements EcosystemAdapter {
           }
           for (const [k, v] of versions) allLockVersions.set(k, v);
         } else {
-          const { versions, hoisted, linked } = parseBunLockVersions(lockContent);
+          const { versions, hoisted, linked } = parseBunLockVersions(
+            lockContent,
+            options.includeTransitive ? nodes : undefined,
+          );
           for (const name of Object.keys(requestedByName)) {
             const version = hoisted.get(name);
             if (version) resolvedVersions.set(name, version);
@@ -273,6 +285,7 @@ export class NpmAdapter implements EcosystemAdapter {
         }
         if (allLockVersions.size > 0) lockEv = lockfileEvidence(lockInfo.path);
       } catch {
+        options.signal?.throwIfAborted();
         // ignore
       }
     }
@@ -288,10 +301,12 @@ export class NpmAdapter implements EcosystemAdapter {
     const seen = new Set<string>(); // dedup within workspace
 
     for (const section of sections) {
+      options.signal?.throwIfAborted();
       if (!section.deps) continue;
       const scope = scopeForSection(section.name);
 
       for (const [key, manifestSpec] of Object.entries(section.deps)) {
+        options.signal?.throwIfAborted();
         if (typeof manifestSpec !== 'string') continue;
         const dedupKey = `${key}`;
         if (seen.has(dedupKey)) continue;
@@ -329,6 +344,7 @@ export class NpmAdapter implements EcosystemAdapter {
         observations.push({
           // The manifest key keeps two aliases of one package distinct.
           id: `dep-${workspace.id}-${key}`,
+          ...(alias ? { manifestKey: key } : {}),
           workspaceId: workspace.id,
           ...(purl ? { purl } : {}),
           ecosystem: 'npm' as const,
@@ -361,6 +377,7 @@ export class NpmAdapter implements EcosystemAdapter {
         observations.flatMap((dep) => (dep.locked ? [`${dep.name}@${dep.locked}`] : [])),
       );
       for (const [name, versions] of allLockVersions) {
+        options.signal?.throwIfAborted();
         // An npm alias installs the REAL package under the alias name, so the
         // lockfile key is not a package that exists. Report the real name -
         // the direct row already carries it under that name, and the instance
@@ -390,7 +407,11 @@ export class NpmAdapter implements EcosystemAdapter {
       }
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    if (nodes.length && lockEv) return connectLock(observations, nodes, lockEv);
+    return options.includeTransitive && npmLock
+      ? attachParents(observations, npmLock)
+      : observations;
   }
 }
 
@@ -398,3 +419,44 @@ export class NpmAdapter implements EcosystemAdapter {
  * Default singleton instance.
  */
 export const npmAdapter = new NpmAdapter();
+
+/** Match package-lock v2/v3 edges by Node install path, not merely by package name. */
+function attachParents(
+  rows: DependencyObservation[],
+  lock: ReturnType<typeof parseNpmLockVersions>,
+): DependencyObservation[] {
+  const ids = new Map(rows.map((d) => [`${d.manifestKey ?? d.name}@${d.locked}`, d.id]));
+  function id(path: string) {
+    const name = path.slice(path.lastIndexOf('node_modules/') + 13);
+    const version = lock.installed.get(path);
+    return ids.get(`${name}@${version}`) ?? ids.get(`${lock.aliases.get(name)}@${version}`);
+  }
+  const parents = new Map<string, Set<string>>();
+  for (const [path, names] of lock.requires) {
+    const parent = id(path);
+    if (!parent) continue;
+    for (const name of names) {
+      let dir = path;
+      while (true) {
+        const candidate = dir ? `${dir}/node_modules/${name}` : `node_modules/${name}`;
+        if (lock.links.has(candidate)) break;
+        if (lock.installed.has(candidate)) {
+          const child = id(candidate);
+          if (child && child !== parent) {
+            const bucket = parents.get(child) ?? new Set<string>();
+            bucket.add(parent);
+            parents.set(child, bucket);
+          }
+          break;
+        }
+        if (!dir) break;
+        const boundary = dir.lastIndexOf('/node_modules/');
+        dir = boundary < 0 ? '' : dir.slice(0, boundary);
+      }
+    }
+  }
+  return rows.map((row) => {
+    const set = parents.get(row.id);
+    return set ? { ...row, parentIds: [...set].sort() } : row;
+  });
+}

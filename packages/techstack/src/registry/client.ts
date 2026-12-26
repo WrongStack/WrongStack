@@ -1,3 +1,6 @@
+import { forRegistryBatch } from './batch.js';
+import { hexVersions, mavenPath, mavenReleases } from './release-details.js';
+import { compatible, type PublishedRelease, readReleases, releaseSummary } from './releases.js';
 /**
  * TechStack — Registry metadata HTTP client.
  *
@@ -14,6 +17,9 @@ import { parseJsonResponse, requestWithRetry } from './http-fetch.js';
 // ── Types ─────────────────────────────────────────────────────────────────
 
 export interface RegistryEntry {
+  readonly listed?: string[];
+  readonly releases?: readonly PublishedRelease[];
+  readonly candidates?: readonly string[];
   readonly latestStable?: string | undefined;
   readonly license?: string | undefined;
   readonly deprecated?: boolean | undefined;
@@ -37,7 +43,6 @@ export interface HostConcurrency {
 
 const DEFAULT_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_CONCURRENCY_PER_HOST = 3;
-const REGISTRY_BATCH_CONCURRENCY = 12;
 
 // ── In-memory cache ────────────────────────────────────────────────────────
 
@@ -233,6 +238,26 @@ export function parseNpmPackument(json: Record<string, unknown>, name: string): 
 // ── Per-ecosystem fetcher definitions ──────────────────────────────────────
 
 const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
+  ruby: {
+    host: 'rubygems.org',
+    path: (name) => `/api/v1/versions/${encodeURIComponent(name)}.json`,
+    parser: (data, name) => releaseSummary(readReleases('ruby', name, data), 'rubygems.org'),
+  },
+  elixir: {
+    host: 'hex.pm',
+    path: (name) => `/api/packages/${encodeURIComponent(name)}`,
+    parser: (data) => ({
+      latestStable:
+        typeof data.latest_stable_version === 'string' ? data.latest_stable_version : undefined,
+      source: 'hex.pm',
+      retrievedAt: new Date().toISOString(),
+    }),
+  },
+  maven: {
+    host: 'repo.maven.apache.org',
+    path: (name) => `/maven2/${mavenPath(name)}/maven-metadata.xml`,
+    parser: (data) => releaseSummary([], String(data.source)),
+  },
   npm: {
     host: 'registry.npmjs.org',
     path: (name: string) => {
@@ -401,6 +426,7 @@ const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
 };
 
 const ECOSYSTEM_ALIASES: Readonly<Record<string, string>> = {
+  gradle: 'maven',
   rust: 'cargo',
   go: 'golang',
   dotnet: 'nuget',
@@ -544,9 +570,29 @@ export async function lookupRegistry(
       );
     }
 
-    const json = parseJsonResponse<Record<string, unknown>>(response, `${fetcher.host}${path}`);
-    const parsed = fetcher.parser(json, name, ecosystem);
-    if (!parsed) return undefined;
+    const xml = fetcher.host === 'repo.maven.apache.org';
+    const json = xml
+      ? { source: fetcher.host }
+      : parseJsonResponse<Record<string, unknown>>(response, `${fetcher.host}${path}`);
+    const summary = fetcher.parser(json, name, ecosystem);
+    if (!summary) return undefined;
+    const canonical =
+      (
+        { cargo: 'rust', composer: 'php', pub: 'dart', nuget: 'dotnet', golang: 'go' } as Record<
+          string,
+          string
+        >
+      )[ecosystem] ?? ecosystem;
+    const releases = xml
+      ? mavenReleases(response.body)
+      : (summary.releases ?? readReleases(canonical, name, json));
+    const parsed = {
+      ...summary,
+      ...(xml ? releaseSummary(releases, fetcher.host) : {}),
+      releases,
+      candidates: releases.filter((r) => compatible(r)).map((r) => r.version),
+      ...(canonical === 'elixir' ? { listed: hexVersions(json.releases) } : {}),
+    };
     const responseEtag = Array.isArray(response.headers.etag)
       ? response.headers.etag[0]
       : response.headers.etag;
@@ -567,28 +613,15 @@ export async function lookupRegistryBatch(
   options: RegistryLookupOptions = {},
 ): Promise<Map<string, RegistryEntry | undefined>> {
   const results = new Map<string, RegistryEntry | undefined>();
-
-  // Do not allocate one Promise and one semaphore waiter for every dependency
-  // in a large monorepo. Work in bounded chunks; the per-host limiter still
-  // enforces its stricter network concurrency within each chunk.
-  const uniqueNames = [...new Set(names)];
-  for (let offset = 0; offset < uniqueNames.length; offset += REGISTRY_BATCH_CONCURRENCY) {
-    const chunk = uniqueNames.slice(offset, offset + REGISTRY_BATCH_CONCURRENCY);
-    const entries = await Promise.all(
-      chunk.map(async (name) => {
-        try {
-          const entry = await lookupRegistry(ecosystem, name, options);
-          return { name, entry } as const;
-        } catch (error) {
-          if (options.signal?.aborted) throw error;
-          return { name, entry: undefined } as const;
-        }
-      }),
-    );
-    for (const { name, entry } of entries) results.set(name, entry);
-  }
-
-  return results;
+  await forRegistryBatch(names, async (name) => {
+    try {
+      results.set(name, await lookupRegistry(ecosystem, name, options));
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      results.set(name, undefined);
+    }
+  });
+  return new Map([...new Set(names)].map((name) => [name, results.get(name)]));
 }
 
 /**

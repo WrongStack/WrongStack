@@ -40,6 +40,7 @@ describe('agent-catalog edge cases', () => {
 
   it('strips embedded learned-stamp HTML comments when rendering learned.md', () => {
     const entry = {
+      key: 'always-validate-input',
       category: 'warning' as const,
       what: 'Always validate input <!-- learned-stamp: category=warning; capturedAt=2026-01-01T00:00:00.000Z --> carefully',
       why: 'Safety',

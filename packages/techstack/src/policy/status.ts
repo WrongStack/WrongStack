@@ -410,6 +410,12 @@ export function classifyStatus(
     return 'git_dependency';
   }
 
+  // ── Vulnerable ─────────────────────────────────────────────────────────
+
+  if (advisoryData?.hasAdvisory) {
+    return 'vulnerable';
+  }
+
   // ── Private/unresolved (404/401) — never dead, never deprecated ────────
 
   if (registryData?.privateOrUnresolved) {
@@ -432,12 +438,6 @@ export function classifyStatus(
     return 'yanked';
   }
 
-  // ── Vulnerable ─────────────────────────────────────────────────────────
-
-  if (advisoryData?.hasAdvisory) {
-    return 'vulnerable';
-  }
-
   // ── Version comparison ─────────────────────────────────────────────────
 
   const locked = dep.locked ?? dep.installed;
@@ -457,8 +457,10 @@ export function classifyStatus(
           const breaking = isBreakingUpgrade(locked, latestStable, constraint, dep.ecosystem);
           return breaking ? 'update_available_breaking' : 'update_available_safe';
         }
-        // No constraint or complex constraint — conservative: assume safe
-        return 'update_available_safe';
+        // A missing or unparsed range is not evidence of compatibility.
+        return crossesCompatibilityAxis(locked, latestStable)
+          ? 'update_available_breaking'
+          : 'unknown';
       }
       // locked > latestStable — this shouldn't normally happen for registry deps
       // but handle gracefully as current

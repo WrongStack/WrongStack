@@ -1,3 +1,4 @@
+import { connectLock, type LockNode } from './relationships.js';
 /**
  * TechStack — Elixir/Hex ecosystem adapter (Tier B).
  *
@@ -128,6 +129,7 @@ export class ElixirAdapter implements EcosystemAdapter {
     try {
       content = readFileSync(mixExsPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -139,18 +141,31 @@ export class ElixirAdapter implements EcosystemAdapter {
     const rawLockfilePath = workspace.lockfiles.find((l) => l.includes('mix.lock'));
     const lockfilePath = rawLockfilePath ? resolveIn(root, rawLockfilePath) : undefined;
     let lockVersions = new Map<string, { version: string; hexPackage: string }>();
+    const nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     if (lockfilePath) {
       try {
         const lockContent = readFileSync(lockfilePath, 'utf-8');
         lockVersions = parseMixLock(lockContent);
+        if (options.includeTransitive)
+          for (const line of lockContent.split(/\r?\n/)) {
+            const name = /^\s*["']([\w-]+)["']/.exec(line)?.[1];
+            const entry = name && lockVersions.get(name);
+            if (!name || !entry) continue;
+            const children: LockNode['children'] = [];
+            for (const ref of line.matchAll(/\{:(\w+),\s*"[^"]*",\s*\[([^\]]*)\]/g))
+              if (ref[1] && !ref[2]?.includes('optional: true')) children.push({ name: ref[1] });
+            nodes.push({ name, version: entry.version, children, packageName: entry.hexPackage });
+          }
         lockEv = lockfileEvidence(lockfilePath);
       } catch {
+        options.signal?.throwIfAborted();
         // No lockfile
       }
     }
 
     for (const dep of deps) {
+      options.signal?.throwIfAborted();
       if (seen.has(dep.name)) continue;
       seen.add(dep.name);
 
@@ -194,7 +209,8 @@ export class ElixirAdapter implements EcosystemAdapter {
       });
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    return lockEv && nodes.length ? connectLock(observations, nodes, lockEv) : observations;
   }
 }
 

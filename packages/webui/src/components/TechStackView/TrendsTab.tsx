@@ -14,13 +14,14 @@
  * payload, and the tab renders it.
  */
 
-import { useCallback, useEffect, useMemo } from 'react';
-import { Loader2, RefreshCw, TrendingUp } from 'lucide-react';
 import { toErrorMessage } from '@wrongstack/core/utils/error';
-import { type TechStackTrendReport, useTechStackStore } from '@/stores';
+import { Loader2, RefreshCw, TrendingUp } from 'lucide-react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge, ecosystemLabel } from './shared';
 import { useAppTranslation } from '@/i18n';
+import { type TechStackTrendReport, useTechStackStore } from '@/stores';
+import { HealthDashboard } from './HealthDashboard';
+import { Badge, ecosystemLabel } from './shared';
 
 async function jsonOrThrow<T>(response: Response): Promise<T> {
   const text = await response.text();
@@ -138,6 +139,7 @@ export function TrendsTab() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto p-3">
+        <HealthDashboard points={trend.points} />
         <TrendChart trend={trend} />
         <TopFlickering trend={trend} t={t} />
       </div>
@@ -160,14 +162,25 @@ function TrendChart({ trend }: { trend: TechStackTrendReport }) {
   );
   const xStep = points.length > 1 ? (width - padding * 2) / (points.length - 1) : 0;
 
-  const toPath = (key: 'dependencies' | 'outdated' | 'vulnerable'): string =>
-    points
+  const toPath = (key: 'dependencies' | 'outdated' | 'vulnerable'): string => {
+    let gap = true;
+    return points
       .map((point, index) => {
+        if (
+          (key === 'vulnerable' && !point.checked && !point.vulnerable) ||
+          (key === 'outdated' && !point.registryChecked && !point.outdated)
+        ) {
+          gap = true;
+          return '';
+        }
+        const command = gap ? 'M' : 'L';
+        gap = false;
         const x = padding + xStep * index;
         const y = height - padding - (point[key] / maxTotal) * (height - padding * 2);
-        return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+        return `${command}${x.toFixed(1)},${y.toFixed(1)}`;
       })
       .join(' ');
+  };
 
   return (
     <section className="border border-border/70 bg-card/40 p-2.5">
@@ -198,6 +211,7 @@ function TrendChart({ trend }: { trend: TechStackTrendReport }) {
           className="text-destructive"
         />
         {points.map((point, index) => {
+          if (!point.checked && !point.vulnerable) return null;
           const x = padding + xStep * index;
           return (
             <circle

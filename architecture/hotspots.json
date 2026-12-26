@@ -11,7 +11,7 @@
       "relativeImports": 8
     },
     "packages/acp/src/client/acp-session.ts": {
-      "lines": 1244,
+      "lines": 1245,
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
@@ -163,7 +163,7 @@
       "relativeImports": 17
     },
     "packages/mailbox-mcp/src/adapter.ts": {
-      "lines": 786,
+      "lines": 789,
       "relativeImports": 3
     },
     "packages/plugins/src/adversary-mode/evaluator.ts": {

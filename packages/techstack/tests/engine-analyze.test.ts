@@ -259,7 +259,7 @@ describe('TechStackEngine.enrich', () => {
 // ── research: direct call ──────────────────────────────────────────────
 
 describe('TechStackEngine.research', () => {
-  it('returns the snapshot unchanged when no researcher is provided', async () => {
+  it('reports missing researcher without changing evidence', async () => {
     const { engine } = createMockStore();
     const snap: Snapshot = {
       id: 'snap-1',
@@ -274,10 +274,10 @@ describe('TechStackEngine.research', () => {
       adapterVersion: '0.1.0',
     };
     const result = await engine.research(snap, {});
-    expect(result).toBe(snap);
+    expect(result).toEqual({ ...snap, researchOutcome: 'unavailable' });
   });
 
-  it('returns the snapshot unchanged when researcher throws', async () => {
+  it('reports no candidates without calling the researcher', async () => {
     const { engine } = createMockStore();
     const snap: Snapshot = {
       id: 'snap-1',
@@ -296,8 +296,7 @@ describe('TechStackEngine.research', () => {
         research: vi.fn().mockRejectedValue(new Error('LLM down')),
       } as never,
     });
-    // Research failure is not fatal — snapshot returned unchanged
-    expect(result).toBe(snap);
+    expect(result).toEqual({ ...snap, researchOutcome: 'empty' });
   });
 
   it('returns the snapshot unchanged when signal is aborted', async () => {
@@ -336,7 +335,7 @@ describe('TechStackEngine.inventory', () => {
     expect(snap.targetRoot).toBe(tmpProject);
     expect(snap.fingerprint).toMatch(/^ts-/);
     expect(snap.adapterVersion).toBe('0.1.0');
-    expect(snap.coverage).toBe('full');
+    expect(snap.coverage).toBe('unsupported');
     // Empty project → no workspaces, no deps
     expect(snap.workspaces).toEqual([]);
     expect(snap.dependencies).toEqual([]);

@@ -306,6 +306,7 @@ export class GradleAdapter implements EcosystemAdapter {
     if (options.includeTransitive) {
       for (const [name] of locked) add(name, undefined, 'transitive', false);
     }
+    options.signal?.throwIfAborted();
     return observations;
   }
 }

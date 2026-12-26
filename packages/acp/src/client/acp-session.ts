@@ -339,6 +339,7 @@ export class ACPSession {
     this.permissionPolicy = opts.trustBoundary
       ? makeTrustBoundaryPermissionPolicy({
           boundary: opts.trustBoundary,
+          registeredMcpServers: opts.mcpServers?.map((server) => server.name),
           ...(opts.trustActor ? { actor: opts.trustActor } : {}),
           scope: opts.trustScope ?? { cwd: opts.projectRoot },
           ...(opts.trustAuthContext ? { authContext: opts.trustAuthContext } : {}),

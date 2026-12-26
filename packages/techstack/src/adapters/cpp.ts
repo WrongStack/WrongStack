@@ -159,11 +159,13 @@ export class CppAdapter implements EcosystemAdapter {
     const seen = new Set<string>();
 
     for (const rawManifestPath of workspace.manifests) {
+      options.signal?.throwIfAborted();
       const manifestPath = resolveIn(root, rawManifestPath);
       let content: string;
       try {
         content = readFileSync(manifestPath, 'utf-8');
       } catch {
+        options.signal?.throwIfAborted();
         continue;
       }
 
@@ -181,6 +183,7 @@ export class CppAdapter implements EcosystemAdapter {
       }
 
       for (const dep of deps) {
+        options.signal?.throwIfAborted();
         if (seen.has(dep.name)) continue;
         seen.add(dep.name);
 
@@ -207,6 +210,7 @@ export class CppAdapter implements EcosystemAdapter {
       }
     }
 
+    options.signal?.throwIfAborted();
     return observations;
   }
 }

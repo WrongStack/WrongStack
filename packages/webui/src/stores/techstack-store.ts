@@ -159,6 +159,19 @@ export interface TechStackApplyPlanResult {
  * uses the lightweight shape surfaced by `GET /api/techstack/trends`.
  */
 export interface TechStackTrendPoint {
+  readonly checked?: number;
+  readonly registryChecked?: number;
+  readonly licensed?: number;
+  readonly blocked?: number;
+  readonly outstanding?: number;
+  readonly confirmedResolved?: number;
+  readonly introduced?: number;
+  readonly removed?: number;
+  readonly licenseChanges?: number;
+  readonly coverage?: string;
+  readonly depth?: string | undefined;
+  readonly policy?: string | undefined;
+  readonly research?: string | undefined;
   readonly snapshotId: string;
   readonly createdAt: string;
   readonly dependencies: number;
@@ -350,6 +363,7 @@ export const useTechStackStore = create<TechStackState>()((set) => ({
   setSnapshot: (snapshot, stale = false) =>
     set((state) => ({
       snapshot,
+      ...(state.snapshot?.id !== snapshot?.id ? { trend: null, trendError: null } : {}),
       stale,
       loading: false,
       error: null,

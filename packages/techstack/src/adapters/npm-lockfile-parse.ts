@@ -1,4 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
+import { bunNodes } from './js-relationships.js';
+import { type LockNode, pnpmNodes } from './relationships.js';
 
 /** Strip pnpm's peer-dependency suffix: `19.1.0(react@19.1.0)` → `19.1.0`. */
 function stripPeerSuffix(version: string): string {
@@ -86,8 +88,16 @@ function parsePnpmImporters(lockContent: string): Map<string, Map<string, string
       currentPackage = undefined; // dependencies: / devDependencies: / …
       continue;
     }
-    if (indent === 6 && line.endsWith(':')) {
-      currentPackage = unquote(line.slice(0, -1));
+    if (indent === 6) {
+      // Older pnpm locks use a scalar release rather than a specifier/version pair.
+      const scalar = /^(.+?):\s+([^\s]+)$/.exec(line);
+      currentPackage = line.endsWith(':') ? unquote(line.slice(0, -1)) : undefined;
+      if (scalar?.[1] && scalar[2]) {
+        const version = stripPeerSuffix(unquote(scalar[2]));
+        if (/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(version)) {
+          currentVersions.set(unquote(scalar[1]), version);
+        }
+      }
       continue;
     }
     if (indent >= 8 && currentPackage && line.startsWith('version:')) {
@@ -145,11 +155,13 @@ export function parseNpmLockVersions(lockContent: string): {
    * reports `pkg:npm/typescript5@5.9.3` - a package that does not exist.
    */
   aliases: Map<string, string>;
+  requires: Map<string, string[]>;
 } {
   const versions = new Map<string, string[]>();
   const installed = new Map<string, string>();
   const links = new Set<string>();
   const aliases = new Map<string, string>();
+  const requires = new Map<string, string[]>();
   /** Record one instance, ignoring duplicates of the same name+version. */
   const record = (name: string, version: string): void => {
     const existing = versions.get(name);
@@ -216,11 +228,13 @@ export function parseNpmLockVersions(lockContent: string): {
       if (declared && declared !== name) aliases.set(name, declared);
       record(name, pkgInfo.version);
       installed.set(key, pkgInfo.version);
+      if (rawPkg.dependencies && typeof rawPkg.dependencies === 'object')
+        requires.set(key, Object.keys(rawPkg.dependencies));
     }
   } catch {
     // Malformed lockfile — return empty map
   }
-  return { versions, installed, links, aliases };
+  return { versions, installed, links, aliases, requires };
 }
 
 /** Name and range of a yarn lock key spec (`minimist@^1.2.0`, `@a/b@npm:^2`). */
@@ -297,7 +311,10 @@ export function parseYarnLockVersions(lockContent: string): {
  * `packages` map is keyed by install path (`minimist`, `parent/minimist`);
  * the first array element is `name@version`.
  */
-export function parseBunLockVersions(lockContent: string): {
+export function parseBunLockVersions(
+  lockContent: string,
+  nodes?: LockNode[],
+): {
   versions: Map<string, string[]>;
   hoisted: Map<string, string>;
   /** Top-level install keys bun links to a local package (`x@workspace:packages/x`). */
@@ -310,6 +327,7 @@ export function parseBunLockVersions(lockContent: string): {
     const lock = JSON.parse(lockContent.replace(/,(\s*[}\]])/g, '$1')) as {
       packages?: Record<string, unknown>;
     };
+    if (nodes && lock.packages) nodes.push(...bunNodes(lock.packages));
     for (const [key, entry] of Object.entries(lock.packages ?? {})) {
       const ident = Array.isArray(entry) ? entry[0] : undefined;
       if (typeof ident !== 'string') continue;
@@ -384,6 +402,7 @@ function parsePnpmAllVersions(lockContent: string): Map<string, string[]> {
  * `allVersions` holds every `name@version` instance in the file.
  */
 interface PnpmLockParse {
+  readonly nodes: LockNode[];
   readonly importers: ReadonlyMap<string, ReadonlyMap<string, string>>;
   readonly allVersions: ReadonlyMap<string, readonly string[]>;
 }
@@ -437,6 +456,7 @@ export async function loadPnpmLockParse(path: string): Promise<PnpmLockParse | u
   try {
     const content = projectLockDocument(await readFile(path, 'utf-8'));
     const parse: PnpmLockParse = {
+      nodes: pnpmNodes(content),
       importers: parsePnpmImporters(content),
       allVersions: parsePnpmAllVersions(content),
     };

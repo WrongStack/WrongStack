@@ -75,6 +75,15 @@ export function diffSnapshots(oldSnapshot: Snapshot, newSnapshot: Snapshot): Sna
     'requested',
     'status',
     'latestStable',
+    'license',
+    'deprecated',
+    'yanked',
+    'advisory',
+    'registryOutcome',
+    'scope',
+    'direct',
+    'sourceType',
+    'policyBlock',
   ];
 
   const recordFieldChanges = (

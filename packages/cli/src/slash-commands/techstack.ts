@@ -247,6 +247,7 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
           }
           const result = await applyPlan(plan, {
             dryRun: false,
+            projectRoot: opts.projectRoot,
             approve: (item) =>
               item.action !== 'replace' &&
               item.action !== 'investigate' &&

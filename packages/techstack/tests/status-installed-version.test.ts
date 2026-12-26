@@ -45,7 +45,7 @@ describe('status classification of observed versions', () => {
     [{ locked: '1.0.0', installed: '2.0.0' }, '2.0.0', 'update_available_breaking'],
     [{ locked: '2.0.0', installed: '1.0.0' }, '2.0.0', 'current'],
     [{ installed: '1.0.0-alpha.1' }, '1.0.0', 'update_available_safe'],
-    [{ installed: '1.0.0', requested: undefined }, '1.1.0', 'update_available_safe'],
+    [{ installed: '1.0.0', requested: undefined }, '1.1.0', 'unknown'],
     [{ installed: '0.2.3', requested: ' ^0.2.0 ' }, '0.3.0', 'update_available_breaking'],
     [{ installed: '1.0.0', requested: 'v1.0.0' }, '2.0.0', 'update_available_breaking'],
   ] as const)('classifies %j against %s as %s', (versions, latestStable, expected) => {

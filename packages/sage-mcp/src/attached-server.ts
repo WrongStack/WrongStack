@@ -86,7 +86,11 @@ export function createAttachedSageMcp(
           return;
         }
         timer = undefined;
-        port.releaseConnection();
+        try {
+          port.releaseConnection();
+        } catch {
+          // Best-effort idle disconnect; never crash the MCP server timer.
+        }
       }, chunk);
       timer.unref?.();
     };

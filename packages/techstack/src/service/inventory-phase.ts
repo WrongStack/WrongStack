@@ -37,6 +37,7 @@ const ADAPTERS: Readonly<Record<EcosystemId, EcosystemAdapter>> = {
 };
 
 export interface InventoryPhaseOptions extends InventoryOptions {
+  readonly publish?: boolean;
   readonly onProgress?: ((phase: string, completed: number, total: number) => void) | undefined;
 }
 
@@ -66,7 +67,9 @@ export async function runInventoryPhase(
   const workspaces = await discoverWorkspaces(targetRoot, { signal: options.signal });
   options.onProgress?.('inventorying', 0, workspaces.length);
   const dependencies: DependencyObservation[] = [];
-  let coverage: Coverage = 'full';
+  const diagnostics: string[] = [];
+  let coverage: Coverage = workspaces.length ? 'full' : 'unsupported';
+  if (!workspaces.length) diagnostics.push('No supported workspaces discovered');
   let completed = 0;
   for (const workspace of workspaces) {
     if (options.signal?.aborted) throw new DOMException('TechStack job cancelled', 'AbortError');
@@ -78,7 +81,10 @@ export async function runInventoryPhase(
           signal: options.signal,
         })),
       );
-    } catch {
+    } catch (error) {
+      if (options.signal?.aborted || (error instanceof Error && error.name === 'AbortError'))
+        throw error;
+      diagnostics.push(`Inventory failed: ${workspace.relativeRoot} (${workspace.ecosystem})`);
       // One malformed workspace must not discard other ecosystem inventories.
       coverage = 'partial';
     }
@@ -97,9 +103,11 @@ export async function runInventoryPhase(
     workspaces,
     dependencies,
     findings: [],
+    depth: 'inventory',
+    diagnostics,
     coverage,
     adapterVersion: ADAPTER_VERSION,
   };
-  store.saveSnapshot(snapshot);
+  if (options.publish !== false) store.saveSnapshot(snapshot);
   return snapshot;
 }

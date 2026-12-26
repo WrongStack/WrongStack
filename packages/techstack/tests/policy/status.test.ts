@@ -245,7 +245,7 @@ describe('classifyStatus — operator-spelled exact pins', () => {
     ['==0.8.5', '0.8.5', '0.9.0', 'update_available_breaking'],
     ['==2.31.0', '2.31.0', '2.32.3', 'update_available_safe'],
     // A wildcard pin is still not "simple": unchanged conservative answer.
-    ['==2.*', '2.31.0', '3.0.0', 'update_available_safe'],
+    ['==2.*', '2.31.0', '3.0.0', 'update_available_breaking'],
   ])('%s: %s → %s is %s', (requested, locked, latest, expected) => {
     expect(classify(requested, locked, latest)).toBe(expected);
   });

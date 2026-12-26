@@ -203,6 +203,7 @@ export class DartAdapter implements EcosystemAdapter {
     try {
       content = readFileSync(pubspecPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -221,6 +222,7 @@ export class DartAdapter implements EcosystemAdapter {
       ({ versions: lockVersions, sources: lockSources } = parsePubspecLock(lockContent));
       lockEv = lockfileEvidence(lockPath);
     } catch {
+      options.signal?.throwIfAborted();
       // No lockfile
     }
 
@@ -232,10 +234,12 @@ export class DartAdapter implements EcosystemAdapter {
     ];
 
     for (const { yamlSection, scope } of sectionMapping) {
+      options.signal?.throwIfAborted();
       const deps = sections.get(yamlSection);
       if (!deps) continue;
 
       for (const [name, constraint] of deps) {
+        options.signal?.throwIfAborted();
         if (seen.has(name)) continue;
         seen.add(name);
 
@@ -302,6 +306,7 @@ export class DartAdapter implements EcosystemAdapter {
       }
     }
 
+    options.signal?.throwIfAborted();
     return observations;
   }
 }

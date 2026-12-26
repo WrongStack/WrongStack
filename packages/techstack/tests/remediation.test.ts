@@ -162,6 +162,7 @@ describe('generateUpgradePlan', () => {
       id: 'dep-dotnet',
       ecosystem: 'dotnet',
       name: 'Newtonsoft.Json',
+      locked: '1.0.0',
       latestStable: '2.0.0',
     };
     const snapshot: Snapshot = {
@@ -211,15 +212,16 @@ describe('generateUpgradePlan', () => {
         action: 'upgrade_minor',
       }).names?.[0];
       expect(specifier).toBe(name);
-      expect(item?.suggestedCommand).toBe(`${prefix} ${specifier}`);
+      expect(item?.suggestedCommand, prefix).toBeUndefined();
+      expect(item?.action).toBe('investigate');
     }
   });
 
   it('summary counts match items', () => {
     const plan = generateUpgradePlan(SNAPSHOT);
     expect(plan.summary.total).toBe(3);
-    expect(plan.summary.patch).toBe(1);
-    expect(plan.summary.minor).toBe(1);
+    expect(plan.summary.patch).toBe(0);
+    expect(plan.summary.minor).toBe(2);
     expect(plan.summary.major).toBe(1);
     expect(plan.summary.replace).toBe(0);
     expect(plan.summary.remove).toBe(0);
@@ -270,6 +272,6 @@ describe('renderPlanMarkdown', () => {
     const cleanSnapshot: Snapshot = { ...SNAPSHOT, findings: [] };
     const plan = generateUpgradePlan(cleanSnapshot);
     const md = renderPlanMarkdown(plan);
-    expect(md).toContain('No remediation actions needed');
+    expect(md).toContain('No remediation actions identified');
   });
 });

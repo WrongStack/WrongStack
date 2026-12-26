@@ -11,6 +11,7 @@ import {
   normalizeRecipient,
   queryMessagesForActor,
   type RemoteMailbox,
+  sessionRecipient,
   unreadCountForActor,
 } from '@wrongstack/coordination';
 import {
@@ -220,7 +221,7 @@ function isEventVisibleToScope(
     // queries include `to_id = '*'` for every recipient.
     if (addr === '*' || addr === 'all' || addr === '@all' || addr === scope.actorId) return true;
     if (scope.recipientAliases?.has(addr)) return true;
-    if (scope.sessionId && (addr === '@session' || addr === `@session:${scope.sessionId}`)) {
+    if (scope.sessionId && (addr === '@session' || addr === sessionRecipient(scope.sessionId))) {
       return true;
     }
     return false;
@@ -490,12 +491,14 @@ async function executeManage(
     }
     case 'ack_many': {
       const messageIds = args['messageIds'];
-      if (
-        !Array.isArray(messageIds) ||
-        messageIds.length === 0 ||
-        messageIds.some((id) => typeof id !== 'string' || !id.trim())
-      ) {
+      if (!Array.isArray(messageIds) || messageIds.length === 0) {
         throw new Error('messageIds must be a non-empty array of non-empty message ids');
+      }
+      for (let i = 0; i < messageIds.length; i++) {
+        const id = messageIds[i];
+        if (!(i in messageIds) || typeof id !== 'string' || !id.trim()) {
+          throw new Error('messageIds must be a non-empty array of non-empty message ids');
+        }
       }
       // `ackMany` applies the whole batch inside one `BEGIN IMMEDIATE` with a
       // lookup per entry, so an unbounded array here holds the project's only

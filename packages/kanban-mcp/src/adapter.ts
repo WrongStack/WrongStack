@@ -200,11 +200,29 @@ async function watchForKanbanMutation(
     let unsubscribeDisconnect = (): void => {};
     let timer: NodeJS.Timeout | undefined;
 
+    let cleaned = false;
     const cleanup = (): void => {
-      if (timer) clearTimeout(timer);
+      if (cleaned) return;
+      cleaned = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
       signal.removeEventListener('abort', onAbort);
-      unsubscribeEvent();
-      unsubscribeDisconnect();
+      const offEvent = unsubscribeEvent;
+      const offDisconnect = unsubscribeDisconnect;
+      unsubscribeEvent = (): void => {};
+      unsubscribeDisconnect = (): void => {};
+      try {
+        offEvent();
+      } catch {
+        // Best-effort cleanup; never block disconnect unsubscribe or settlement.
+      }
+      try {
+        offDisconnect();
+      } catch {
+        // Best-effort cleanup; never leave the promise unsettled.
+      }
     };
     const finish = (result: unknown): void => {
       if (settled) return;
@@ -368,9 +386,11 @@ export const MCP_LIST_DEFAULT_LIMITS = { list_boards: 20, search_tasks: 10 } as 
 
 function withListDefaults(action: string, args: Record<string, unknown>): Record<string, unknown> {
   if (action !== 'list_boards' && action !== 'search_tasks') return args;
+  const rawLimit = args['limit'];
+  const validLimit = typeof rawLimit === 'number' && Number.isFinite(rawLimit) && rawLimit > 0;
   return {
     ...args,
-    ...(args['limit'] === undefined ? { limit: MCP_LIST_DEFAULT_LIMITS[action] } : {}),
+    ...(validLimit ? {} : { limit: MCP_LIST_DEFAULT_LIMITS[action] }),
     ...(action === 'list_boards' && args['includeArchived'] === undefined
       ? { includeArchived: false }
       : {}),

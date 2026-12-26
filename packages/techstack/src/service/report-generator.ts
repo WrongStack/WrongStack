@@ -3,10 +3,27 @@ import type { Snapshot } from '../types.js';
 
 export type ReportFormat = 'md' | 'json' | 'spdx' | 'cyclonedx';
 
+function cell(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').replace(/[\\|`*[\]<>]/g, '\\$&');
+}
+
 export function generateReport(snapshot: Snapshot, format: ReportFormat = 'md'): string {
   if (format === 'json') return JSON.stringify(snapshot, null, 2);
   if (format === 'spdx') return JSON.stringify(toSpdx(snapshot), null, 2);
   if (format === 'cyclonedx') return JSON.stringify(toCycloneDX(snapshot), null, 2);
+  const counts = new Map<string, number>();
+  const byId = new Map(snapshot.dependencies.map((dep) => [dep.id, dep]));
+  let registry = 0,
+    checked = 0,
+    resolved = 0,
+    licensed = 0;
+  for (const dep of snapshot.dependencies) {
+    counts.set(dep.workspaceId, (counts.get(dep.workspaceId) ?? 0) + 1);
+    if (dep.registryOutcome === 'available') registry++;
+    if (dep.advisory === 'clear' || dep.advisory === 'affected') checked++;
+    if (dep.locked || dep.installed) resolved++;
+    if (dep.license?.trim()) licensed++;
+  }
   const lines = [
     '# TechStack Report',
     '',
@@ -17,6 +34,9 @@ export function generateReport(snapshot: Snapshot, format: ReportFormat = 'md'):
     `**Dependencies:** ${snapshot.dependencies.length}`,
     `**Findings:** ${snapshot.findings.length}`,
     `**Coverage:** ${snapshot.coverage}`,
+    `**Depth:** ${snapshot.depth ?? 'not recorded'} · Policy: ${snapshot.policy?.state ?? 'not recorded'} · Research: ${snapshot.researchOutcome ?? 'not run'}`,
+    `Resolved: ${resolved} · Registry: ${registry} · Licenses: ${licensed} · OSV checked: ${checked} · Unchecked: ${snapshot.dependencies.length - checked}`,
+    ...(snapshot.diagnostics ?? []).map((d) => `- ${cell(d)}`),
     '',
   ];
   if (snapshot.workspaces.length > 0) {
@@ -27,11 +47,9 @@ export function generateReport(snapshot: Snapshot, format: ReportFormat = 'md'):
       '|---|---|---|---|',
     );
     for (const workspace of snapshot.workspaces) {
-      const count = snapshot.dependencies.filter(
-        (dependency) => dependency.workspaceId === workspace.id,
-      ).length;
+      const count = counts.get(workspace.id) ?? 0;
       lines.push(
-        `| ${workspace.relativeRoot} | ${workspace.ecosystem} | ${workspace.coverage} | ${count} |`,
+        `| ${cell(workspace.relativeRoot)} | ${workspace.ecosystem} | ${workspace.coverage} | ${count} |`,
       );
     }
     lines.push('');
@@ -52,11 +70,9 @@ export function generateReport(snapshot: Snapshot, format: ReportFormat = 'md'):
         '',
       );
       for (const finding of findings) {
-        const dependency = snapshot.dependencies.find(
-          (candidate) => candidate.id === finding.dependencyId,
-        );
+        const dependency = byId.get(finding.dependencyId);
         lines.push(
-          `- **${dependency?.name ?? finding.dependencyId}** — ${finding.type} — ${finding.rationale}`,
+          `- **${cell(dependency?.name ?? finding.dependencyId)}** — ${finding.type} — ${cell(finding.rationale)} (${finding.origin ?? 'analysis'}, ${Math.round(finding.confidence * 100)}%)`,
         );
       }
       lines.push('');
@@ -71,7 +87,7 @@ export function generateReport(snapshot: Snapshot, format: ReportFormat = 'md'):
     );
     for (const dependency of snapshot.dependencies) {
       lines.push(
-        `| ${dependency.name} | ${dependency.ecosystem} | ${dependency.status} | ${dependency.locked ?? '—'} | ${dependency.latestStable ?? '—'} |`,
+        `| ${cell(dependency.name)} | ${dependency.ecosystem} | ${dependency.status} | ${cell(dependency.locked ?? dependency.installed ?? '—')} | ${cell(dependency.latestStable ?? '—')} |`,
       );
     }
   }

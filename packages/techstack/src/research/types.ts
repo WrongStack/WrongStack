@@ -88,6 +88,7 @@ export interface ResearchPartial {
 }
 
 export interface ResearchOptions {
+  readonly onIncomplete?: () => void;
   readonly signal?: AbortSignal | undefined;
   readonly onProgress?: ((completed: number, total: number) => void) | undefined;
   readonly onPartial?: ((partial: ResearchPartial) => void) | undefined;

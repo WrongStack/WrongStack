@@ -1,3 +1,4 @@
+import { connectLock, gemNodes, type LockNode } from './relationships.js';
 /**
  * TechStack — Ruby/Bundler ecosystem adapter (Tier B).
  *
@@ -185,6 +186,7 @@ export class RubyAdapter implements EcosystemAdapter {
     try {
       content = readFileSync(resolvedGemfilePath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -195,19 +197,23 @@ export class RubyAdapter implements EcosystemAdapter {
     // Parse lockfile
     const lockfilePath = workspace.lockfiles.find((l) => l.includes('Gemfile.lock'));
     let lockVersions = new Map<string, string>();
+    let nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     if (lockfilePath) {
       const resolvedLockfilePath = resolveIn(root, lockfilePath);
       try {
         const lockContent = readFileSync(resolvedLockfilePath, 'utf-8');
         lockVersions = parseGemfileLock(lockContent);
+        if (options.includeTransitive) nodes = gemNodes(lockContent);
         lockEv = lockfileEvidence(resolvedLockfilePath);
       } catch {
+        options.signal?.throwIfAborted();
         // No lockfile
       }
     }
 
     for (const gem of gems) {
+      options.signal?.throwIfAborted();
       if (seen.has(gem.name)) continue;
       seen.add(gem.name);
 
@@ -248,7 +254,10 @@ export class RubyAdapter implements EcosystemAdapter {
       });
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    return options.includeTransitive && lockEv
+      ? connectLock(observations, nodes, lockEv)
+      : observations;
   }
 }
 

@@ -1,3 +1,4 @@
+import { connectLock, type LockNode } from './relationships.js';
 /**
  * TechStack — PHP ecosystem adapter.
  *
@@ -39,6 +40,7 @@ interface ComposerJson {
 // ── composer.lock types ───────────────────────────────────────────────────
 
 interface ComposerLockPackage {
+  readonly license?: string[];
   readonly name: string;
   readonly version: string;
   readonly type?: string;
@@ -55,7 +57,10 @@ interface ComposerLock {
 /**
  * Parse a composer.lock file to extract resolved versions.
  */
-function parseComposerLock(content: string): {
+function parseComposerLock(
+  content: string,
+  nodes: LockNode[],
+): {
   versions: Map<string, string>;
   pathPackages: Set<string>;
 } {
@@ -68,6 +73,13 @@ function parseComposerLock(content: string): {
     for (const pkg of [...(lock.packages ?? []), ...(lock['packages-dev'] ?? [])]) {
       versions.set(pkg.name, pkg.version);
       if (pkg.dist?.type === 'path') pathPackages.add(pkg.name);
+      else if (typeof pkg.name === 'string' && typeof pkg.version === 'string')
+        nodes.push({
+          name: pkg.name,
+          version: pkg.version,
+          children: Object.keys(pkg.require ?? {}).map((name) => ({ name })),
+          license: Array.isArray(pkg.license) ? pkg.license.join(' OR ') : undefined,
+        });
     }
   } catch {
     // Malformed lockfile
@@ -146,6 +158,7 @@ export class PhpAdapter implements EcosystemAdapter {
     try {
       content = readFileSync(composerJsonPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -156,6 +169,7 @@ export class PhpAdapter implements EcosystemAdapter {
     try {
       composerJson = JSON.parse(stripBom(content)) as ComposerJson;
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -163,12 +177,14 @@ export class PhpAdapter implements EcosystemAdapter {
     const lockPath = join(root, 'composer.lock');
     let lockVersions = new Map<string, string>();
     let pathPackages = new Set<string>();
+    const nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     try {
       const lockContent = readFileSync(lockPath, 'utf-8');
-      ({ versions: lockVersions, pathPackages } = parseComposerLock(lockContent));
+      ({ versions: lockVersions, pathPackages } = parseComposerLock(lockContent, nodes));
       lockEv = lockfileEvidence(lockPath);
     } catch {
+      options.signal?.throwIfAborted();
       // No lockfile
     }
 
@@ -179,8 +195,10 @@ export class PhpAdapter implements EcosystemAdapter {
     ];
 
     for (const { deps, scope } of sections) {
+      options.signal?.throwIfAborted();
       if (!deps) continue;
       for (const [name, constraint] of Object.entries(deps)) {
+        options.signal?.throwIfAborted();
         // Platform requirements target the runtime, not a registry package.
         if (isPlatformRequirement(name)) continue;
         if (seen.has(name)) continue;
@@ -224,7 +242,10 @@ export class PhpAdapter implements EcosystemAdapter {
       }
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    return options.includeTransitive && lockEv
+      ? connectLock(observations, nodes, lockEv)
+      : observations;
   }
 }
 

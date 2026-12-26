@@ -1,3 +1,4 @@
+import { connectLock, type LockNode, nugetNodes } from './relationships.js';
 /**
  * TechStack — .NET ecosystem adapter.
  *
@@ -194,6 +195,7 @@ export class DotNetAdapter implements EcosystemAdapter {
         const project = files.find(isProjectFile);
         if (project) csprojPath = join(root, project);
       } catch {
+        options.signal?.throwIfAborted();
         // Can't read directory
       }
     }
@@ -204,6 +206,7 @@ export class DotNetAdapter implements EcosystemAdapter {
     try {
       csprojContent = await readFile(csprojPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -227,14 +230,18 @@ export class DotNetAdapter implements EcosystemAdapter {
       join(root, 'project.assets.json'),
     ];
     let lockVersions = new Map<string, string>();
+    let nodes: LockNode[] = [];
     let lockEv: Evidence | undefined;
     for (const candidate of assetsCandidates) {
+      options.signal?.throwIfAborted();
       try {
         const assetsContent = await readFile(candidate, 'utf-8');
         lockVersions = parseProjectAssetsJson(assetsContent);
+        if (options.includeTransitive) nodes = nugetNodes(assetsContent);
         lockEv = lockfileEvidence(candidate);
         break;
       } catch {
+        options.signal?.throwIfAborted();
         // Try the next known location.
       }
     }
@@ -248,17 +255,22 @@ export class DotNetAdapter implements EcosystemAdapter {
         join(root, 'packages.lock.json'),
       ];
       for (const candidate of nugetLockCandidates) {
+        options.signal?.throwIfAborted();
         try {
-          lockVersions = parseNuGetPackagesLock(await readFile(candidate, 'utf-8'));
+          const lockText = await readFile(candidate, 'utf-8');
+          lockVersions = parseNuGetPackagesLock(lockText);
+          if (options.includeTransitive) nodes = nugetNodes(lockText);
           lockEv = lockfileEvidence(candidate);
           break;
         } catch {
+          options.signal?.throwIfAborted();
           // Try the next known location.
         }
       }
     }
 
     for (const ref of refs) {
+      options.signal?.throwIfAborted();
       if (seen.has(ref.name)) continue;
       seen.add(ref.name);
 
@@ -303,7 +315,10 @@ export class DotNetAdapter implements EcosystemAdapter {
       });
     }
 
-    return observations;
+    options.signal?.throwIfAborted();
+    return options.includeTransitive && lockEv
+      ? connectLock(observations, nodes, lockEv)
+      : observations;
   }
 }
 

@@ -113,6 +113,7 @@ const RESEARCH_JSON_SCHEMA: Record<string, unknown> = {
         type: 'object',
         additionalProperties: false,
         properties: {
+          candidateId: { type: 'string', description: 'Exact candidate ID from input' },
           package: { type: 'string', description: 'Exact package name from the input list.' },
           severity: { type: 'string', enum: ['info', 'low', 'medium', 'high', 'critical'] },
           action: {
@@ -132,7 +133,7 @@ const RESEARCH_JSON_SCHEMA: Record<string, unknown> = {
           breakingRisk: { type: 'string' },
           sources: { type: 'array', items: { type: 'string' } },
         },
-        required: ['package', 'severity', 'action', 'confidence', 'rationale'],
+        required: ['candidateId', 'package', 'severity', 'action', 'confidence', 'rationale'],
       },
     },
   },
@@ -215,7 +216,7 @@ function buildPrompt(
 ): string {
   const blocks = entries.map(({ candidate, sources }, i) =>
     [
-      `${i + 1}. ${candidate.dependency.name}`,
+      `${i + 1}. ${candidate.dependency.name} (candidateId: c${i + 1})`,
       `   ${describeDependency(candidate.dependency)}`,
       '   Web search results:',
       renderSources(sources),
@@ -229,7 +230,7 @@ function buildPrompt(
     ...blocks,
     '',
     'Return JSON shaped exactly as:',
-    '{"findings":[{"package":"exact-name-from-the-list","severity":"medium","action":"upgrade_major",' +
+    '{"findings":[{"candidateId":"c1","package":"exact-name-from-the-list","severity":"medium","action":"upgrade_major",' +
       '"confidence":0.7,"rationale":"one or two sentences","breakingRisk":"optional short note",' +
       '"sources":["https://…"]}]}',
     '',
@@ -282,8 +283,14 @@ function toFinding(
 
   // Anti-hallucination gate: a finding for a package we did not ask about is
   // discarded outright. The model does not get to expand the inventory.
-  const entry = byName.get(name);
-  if (!entry) return null;
+  const key =
+    raw.candidateId === undefined
+      ? `name:${name}`
+      : typeof raw.candidateId === 'string'
+        ? `id:${raw.candidateId}`
+        : '';
+  const entry = byName.get(key);
+  if (!entry || entry.candidate.dependency.name !== name) return null;
 
   const rationale = optionalString(raw.rationale);
   if (!rationale) return null;
@@ -298,6 +305,7 @@ function toFinding(
   const breakingRisk = optionalString(raw.breakingRisk);
 
   return {
+    origin: 'research',
     id: `research-${entry.candidate.dependency.id}-${cluster}`,
     dependencyId: entry.candidate.dependency.id,
     type: FINDING_TYPE_BY_CLUSTER[cluster],
@@ -393,7 +401,16 @@ export function createResearcher(options: CreateResearcherOptions): TechStackRes
             candidate,
             sources: sources[i] ?? [],
           }));
-          const byName = new Map(entries.map((entry) => [entry.candidate.dependency.name, entry]));
+          const byName = new Map<string, (typeof entries)[number]>();
+          const seenNames = new Set<string>();
+          entries.forEach((entry, index) => {
+            byName.set(`id:c${index + 1}`, entry);
+            // Legacy model output is safe only when the name identifies one candidate.
+            const key = `name:${entry.candidate.dependency.name}`;
+            if (seenNames.has(key)) byName.delete(key);
+            else byName.set(key, entry);
+            seenNames.add(key);
+          });
 
           const text = await options.llm({
             system: SYSTEM_BY_CLUSTER[cluster],
@@ -408,6 +425,7 @@ export function createResearcher(options: CreateResearcherOptions): TechStackRes
             ...parseFindings(parseResearchJson(text), cluster, byName, now().toISOString()),
           );
         } catch {
+          opts.onIncomplete?.();
           // This cluster contributed nothing. The others still run, and the
           // deterministic findings from `enrich()` are untouched.
         }

@@ -158,6 +158,7 @@ export class SwiftAdapter implements EcosystemAdapter {
     if (options.includeTransitive) {
       for (const [identity] of pins) add(identity, undefined, 'git', false);
     }
+    options.signal?.throwIfAborted();
     return observations;
   }
 }

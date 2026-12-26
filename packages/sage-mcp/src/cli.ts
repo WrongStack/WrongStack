@@ -184,7 +184,10 @@ export function parseArgs(
         if (next === undefined) break;
         const port = Number(next);
         if (Number.isInteger(port) && port >= 0 && port <= 65_535) out.httpPort = port;
-        else warn('mcp_cli_invalid_port', `--port ${next} is not a valid port; using 0.`);
+        else {
+          out.httpPort = 0;
+          warn('mcp_cli_invalid_port', `--port ${next} is not a valid port; using 0.`);
+        }
         break;
       }
       case '--host': {
@@ -280,9 +283,17 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
 
   const projectRoot = canonicalProjectRoot(args.projectRoot);
-  const storageDirectory = args.storageDirectory
-    ? projectRelativeStorageDirectory(projectRoot, args.storageDirectory)
-    : undefined;
+  let storageDirectory: string | undefined;
+  if (args.storageDirectory) {
+    try {
+      storageDirectory = projectRelativeStorageDirectory(projectRoot, args.storageDirectory);
+    } catch (err) {
+      process.stderr.write(
+        `${SERVER_INFO.name}: ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+      return 2;
+    }
+  }
   const port = new ProjectSageMemoryPort({
     projectRoot,
     ...(storageDirectory ? { directory: storageDirectory } : {}),

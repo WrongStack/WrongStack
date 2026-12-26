@@ -161,7 +161,10 @@ export function parseArgs(
         if (next === undefined) break;
         const port = Number(next);
         if (Number.isInteger(port) && port >= 0 && port <= 65_535) parsed.httpPort = port;
-        else warn('mcp_cli_invalid_port', `--port ${next} is not a valid port; using 0.`);
+        else {
+          parsed.httpPort = 0;
+          warn('mcp_cli_invalid_port', `--port ${next} is not a valid port; using 0.`);
+        }
         break;
       }
       case '--host': {

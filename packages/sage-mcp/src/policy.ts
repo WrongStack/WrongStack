@@ -67,6 +67,19 @@ export function proposalOnlyCandidatesTool(tool: Tool, origin?: string | undefin
       enum: [...PROPOSAL_SCOPES],
     };
   }
+  const validateProposal = (input: Record<string, unknown>): string[] => {
+    const action = input['action'];
+    if (!(PROPOSAL_ACTIONS as readonly unknown[]).includes(action)) {
+      return [`action "${String(action)}" is not available over MCP; use list or propose.`];
+    }
+    const scope = input['scope'];
+    if (scope !== undefined && !(PROPOSAL_SCOPES as readonly unknown[]).includes(scope)) {
+      return [
+        `scope "${String(scope)}" is not available for MCP proposals; use project, file, symbol, or user.`,
+      ];
+    }
+    return [];
+  };
   const inner = tool as Tool<Record<string, unknown>, unknown>;
   const narrowed: Tool<Record<string, unknown>, unknown> = {
     ...inner,
@@ -74,18 +87,15 @@ export function proposalOnlyCandidatesTool(tool: Tool, origin?: string | undefin
       'List pending memory candidates, or propose a new one for WrongStack review. A proposal is not a memory until a reviewer accepts it in WrongStack.',
     inputSchema: { ...tool.inputSchema, properties } as Tool['inputSchema'],
     validate(input) {
-      const action = input['action'];
-      if (!(PROPOSAL_ACTIONS as readonly unknown[]).includes(action)) {
-        return [`action "${String(action)}" is not available over MCP; use list or propose.`];
-      }
-      if (input['scope'] === 'session') {
-        return [
-          'scope "session" is not available for MCP proposals; use project, file, symbol, or user.',
-        ];
-      }
+      const errors = validateProposal(input);
+      if (errors.length > 0) return errors;
       return inner.validate ? inner.validate(input) : [];
     },
     execute(input, ctx, opts) {
+      const errors = validateProposal(input);
+      if (errors.length > 0) {
+        return Promise.reject(new Error(errors[0]));
+      }
       const normalizedOrigin = typeof origin === 'string' ? origin.trim() : '';
       if (input['action'] !== 'propose' || !normalizedOrigin)
         return inner.execute(input, ctx, opts);
@@ -109,11 +119,11 @@ export function selectAllowedTools(
   const allowed: SageMcpAllowedTool[] = [];
   for (const tool of tools) {
     if (tool.permission === 'deny') continue;
+    if (tool.riskTier === 'destructive') continue;
     if (tool.name === 'memory_candidates' && opts.proposals === true && opts.writable !== true) {
       allowed.push({ name: tool.name, tool: proposalOnlyCandidatesTool(tool, opts.origin) });
       continue;
     }
-    if (tool.riskTier === 'destructive') continue;
     if (tool.permission === 'auto') {
       if (tool.riskTier === 'safe' || opts.writable === true) {
         allowed.push({ name: tool.name, tool });

@@ -28,6 +28,7 @@ import type { InventoryOptions } from './interface.js';
  * keep older direct callers working.
  */
 export function workspaceRoot(workspace: Workspace, options: InventoryOptions): string {
+  options.signal?.throwIfAborted();
   const relative = workspace.relativeRoot || '.';
   return options.projectRoot ? resolve(options.projectRoot, relative) : resolve(relative);
 }

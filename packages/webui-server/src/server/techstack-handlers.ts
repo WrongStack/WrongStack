@@ -673,6 +673,7 @@ export async function handleTechStackRemediationApply(
   }
   const result = await applyPlan(plan, {
     dryRun: false,
+    projectRoot: deps.projectRoot,
     approve: (item) =>
       approved.has(`${item.workspaceId}:${item.ecosystem}:${item.dependencyName}:${item.action}`),
     execute: (operation) => {

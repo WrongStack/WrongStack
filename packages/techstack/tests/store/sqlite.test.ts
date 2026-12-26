@@ -515,7 +515,7 @@ describe('TechStackStore', () => {
 
     const stmt = findStatement('UPDATE outbox SET status');
     // Should be the second prepare (deliverOutbox)
-    expect(stmt!.run).toHaveBeenCalledWith('del-1');
+    expect(stmt!.run).toHaveBeenCalledWith('del-1', null, null);
   });
 
   it('marks outbox as failed', () => {
@@ -523,7 +523,7 @@ describe('TechStackStore', () => {
 
     const stmt = findStatement('UPDATE outbox SET status');
     // Use lastStatement since failOutbox prepares one statement
-    expect(stmt!.run).toHaveBeenCalledWith('del-1');
+    expect(stmt!.run).toHaveBeenCalledWith('del-1', null, null);
   });
 
   it('lists outbox entries by status', () => {

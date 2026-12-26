@@ -218,16 +218,18 @@ export function credentialOptions(
   }
   const capabilities = options['capabilities'];
   if (capabilities !== undefined) {
-    if (
-      !Array.isArray(capabilities) ||
-      capabilities.length === 0 ||
-      capabilities.some(
-        (capability) =>
-          typeof capability !== 'string' ||
-          !MAILBOX_CAPABILITIES.includes(capability as (typeof MAILBOX_CAPABILITIES)[number]),
-      )
-    ) {
+    if (!Array.isArray(capabilities) || capabilities.length === 0) {
       throw new Error('credentialOptions.capabilities contains an unsupported capability');
+    }
+    for (let i = 0; i < capabilities.length; i++) {
+      const capability = capabilities[i];
+      if (
+        !(i in capabilities) ||
+        typeof capability !== 'string' ||
+        !MAILBOX_CAPABILITIES.includes(capability as (typeof MAILBOX_CAPABILITIES)[number])
+      ) {
+        throw new Error('credentialOptions.capabilities contains an unsupported capability');
+      }
     }
     result['capabilities'] = [...new Set(capabilities)];
   }

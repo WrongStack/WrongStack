@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS outbox (
   delivered_at TEXT
 );
 
+CREATE INDEX IF NOT EXISTS idx_snapshots_latest ON snapshots(project_id,created_at);
+CREATE INDEX IF NOT EXISTS idx_jobs_latest ON jobs(project_id,created_at);
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox(status);
 
 CREATE TABLE IF NOT EXISTS research_cache (

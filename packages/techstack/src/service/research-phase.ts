@@ -16,23 +16,33 @@ export async function runResearchPhase(
   snapshot: Snapshot,
   options: ResearchPhaseOptions = {},
 ): Promise<Snapshot> {
-  if (!options.researcher || options.signal?.aborted) return snapshot;
+  if (options.signal?.aborted) return snapshot;
+  if (!options.researcher) return { ...snapshot, researchOutcome: 'unavailable' };
   const candidates = triageCandidates(snapshot.dependencies, { limit: options.researchLimit });
-  if (candidates.length === 0) return snapshot;
+  if (!candidates.length) return { ...snapshot, researchOutcome: 'empty' };
+  let partial = false;
   options.onProgress?.('researching', 0, candidates.length);
   let findings: readonly Finding[];
   try {
     findings = await options.researcher.research(candidates, {
       signal: options.signal,
+      onIncomplete: () => {
+        partial = true;
+      },
       onProgress: (completed, total) => options.onProgress?.('researching', completed, total),
       onPartial: options.onPartial,
     });
   } catch {
-    return snapshot;
+    return options.signal?.aborted ? snapshot : { ...snapshot, researchOutcome: 'failed' };
   }
   if (options.signal?.aborted) return snapshot;
   options.onProgress?.('synthesizing', 1, 1);
-  return findings.length
-    ? { ...snapshot, findings: [...snapshot.findings, ...findings] }
-    : snapshot;
+  return {
+    ...snapshot,
+    researchOutcome: partial ? 'partial' : 'completed',
+    findings: [
+      ...snapshot.findings,
+      ...findings.map((f) => ({ ...f, origin: 'research' as const })),
+    ],
+  };
 }

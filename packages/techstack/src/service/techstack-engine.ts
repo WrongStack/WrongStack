@@ -5,6 +5,7 @@ import type { TechStackStore } from '../store/sqlite.js';
 import type { Snapshot, TechStackJob, TechStackJobProgress, TechStackJobStatus } from '../types.js';
 import { type EnrichOptions, runEnrichPhase } from './enrich-phase.js';
 import { runInventoryPhase } from './inventory-phase.js';
+import { applyProjectPolicy } from './policy-phase.js';
 import { generateReport, type ReportFormat } from './report-generator.js';
 import { type ResearchPhaseOptions, runResearchPhase } from './research-phase.js';
 
@@ -22,7 +23,10 @@ export type { ReportFormat } from './report-generator.js';
  */
 export type AnalyzeDepth = 'inventory' | 'enrich' | 'full';
 
-export interface AnalyzeOptions {
+import type { CatalogEvidence } from '../registry/releases.js';
+import { type NativeResolutionOptions, verifyParentUpgrades } from './native-resolution.js';
+export interface AnalyzeOptions extends CatalogEvidence {
+  readonly nativeResolution?: NativeResolutionOptions;
   readonly targetRoot: string;
   readonly sessionId?: string | undefined;
   readonly requestedBy?: string | undefined;
@@ -66,9 +70,12 @@ export class TechStackEngine {
     targetRoot: string,
     _jobId?: string,
     onProgress?: (phase: string, completed: number, total: number) => void,
-    options: InventoryOptions = {},
+    options: InventoryOptions & { publish?: boolean } = {},
   ): Promise<Snapshot> {
-    return runInventoryPhase(this.store, projectId, targetRoot, { ...options, onProgress });
+    return runInventoryPhase(this.store, projectId, targetRoot, {
+      ...options,
+      onProgress,
+    });
   }
 
   enrich(snapshot: Snapshot, options: EnrichOptions = {}): Promise<Snapshot> {
@@ -122,19 +129,31 @@ export class TechStackEngine {
           throwIfAborted();
           updateJob(phase as TechStackJobStatus, { phase, completed, total });
         },
-        { includeTransitive: options.includeTransitive, signal: options.signal },
+        { includeTransitive: options.includeTransitive, signal: options.signal, publish: false },
       );
       throwIfAborted();
-      if (depth === 'inventory') {
-        this.store.saveSnapshot(snapshot);
-        updateJob('completed', { phase: 'completed', completed: 1, total: 1 });
-        return {
-          snapshot,
-          job: { ...job, status: 'completed', completedAt: new Date().toISOString() },
-        };
+      if (depth !== 'inventory') {
+        updateJob('enriching', { phase: 'enriching', completed: 0, total: 1 });
+        snapshot = await this.enrich(snapshot, {
+          online: true,
+          signal: options.signal,
+          runtimes: options.runtimes,
+          releaseCatalogs: options.releaseCatalogs,
+          sourceAssessments: options.sourceAssessments,
+        });
+        throwIfAborted();
       }
-      updateJob('enriching', { phase: 'enriching', completed: 0, total: 1 });
-      snapshot = await this.enrich(snapshot, { online: true, signal: options.signal });
+      snapshot = await applyProjectPolicy({ ...snapshot, depth, jobId });
+      if (options.nativeResolution && depth !== 'inventory') {
+        snapshot = await verifyParentUpgrades(
+          snapshot,
+          {
+            ...options.nativeResolution,
+            targetNode: options.runtimes?.node ?? options.nativeResolution.targetNode,
+          },
+          options.signal,
+        );
+      }
       throwIfAborted();
       if (depth === 'full') {
         snapshot = await this.research(snapshot, {
@@ -146,18 +165,39 @@ export class TechStackEngine {
         });
         throwIfAborted();
       }
-      this.store.saveSnapshot(snapshot);
-      updateJob('completed', { phase: 'completed', completed: 1, total: 1 });
-      return {
-        snapshot,
-        job: { ...job, status: 'completed', completedAt: new Date().toISOString() },
+      const progress = { phase: 'completed', completed: 1, total: 1 };
+      const completed: TechStackJob = {
+        ...job,
+        status: 'completed',
+        fingerprint: snapshot.fingerprint,
+        progress,
+        completedAt: new Date().toISOString(),
       };
+      if (this.store.finishAnalysis)
+        this.store.finishAnalysis(snapshot, completed, options.autoDeliver === true);
+      else {
+        this.store.saveSnapshot(snapshot);
+        this.store.saveJob(completed);
+        this.store.updateJobStatus(jobId, 'completed', progress);
+      }
+      try {
+        options.onProgress?.('completed', 1, 1);
+      } catch {
+        /* Observer failure cannot undo publication. */
+      }
+      return { snapshot, job: completed };
     } catch (error) {
       updateJob(
         options.signal?.aborted || (error instanceof DOMException && error.name === 'AbortError')
           ? 'cancelled'
           : 'failed',
       );
+      const failed = this.store.getJob?.(jobId);
+      if (failed)
+        this.store.saveJob({
+          ...failed,
+          error: error instanceof Error ? error.message : 'Analysis failed',
+        });
       throw error;
     }
   }

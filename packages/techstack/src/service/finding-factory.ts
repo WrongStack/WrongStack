@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { OsvAdvisory } from '../advisory/osv.js';
 import type { DependencyObservation, Finding } from '../types.js';
 
@@ -5,18 +6,24 @@ export function computeDependencyFingerprint(
   dependencies: readonly DependencyObservation[],
 ): string {
   const parts = dependencies
-    .map(
-      (dependency) =>
-        `${dependency.name}@${dependency.locked ?? dependency.installed ?? dependency.requested ?? 'unknown'}`,
+    .map((d) =>
+      JSON.stringify([
+        d.workspaceId,
+        d.ecosystem,
+        d.name,
+        d.manifestKey,
+        d.scope,
+        d.direct,
+        d.sourceType,
+        d.requested,
+        d.locked,
+        d.installed,
+        d.purl,
+        d.parentIds,
+      ]),
     )
-    .sort()
-    .join(',');
-  let hash = 0;
-  for (let index = 0; index < parts.length; index++) {
-    hash = (hash << 5) - hash + parts.charCodeAt(index);
-    hash |= 0;
-  }
-  return `ts-${Math.abs(hash).toString(36)}`;
+    .sort();
+  return `ts-v2-${createHash('sha256').update(JSON.stringify(parts)).digest('hex')}`;
 }
 
 const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
@@ -74,7 +81,7 @@ export function createFindingForStatus(dependencyId: string, status: string): Fi
         id: `finding-${dependencyId}-vuln`,
         type: 'vulnerability',
         severity: 'high',
-        action: 'upgrade_patch',
+        action: 'investigate',
         rationale: 'Known security advisory found for this package',
       };
     case 'deprecated':

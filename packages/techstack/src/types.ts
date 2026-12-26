@@ -83,6 +83,29 @@ export interface Workspace {
 // ── Dependency observation ──────────────────────────────────────────────
 
 export interface DependencyObservation {
+  readonly advisory?: 'affected' | 'clear' | 'unchecked' | 'failed';
+  readonly registryOutcome?: 'available' | 'unresolved' | 'failed';
+  readonly manifestKey?: string;
+  readonly policyBlock?: string;
+  readonly correctiveVersion?: string | undefined;
+  readonly frameworks?: readonly string[];
+  readonly parentCorrections?: readonly {
+    readonly parentId: string;
+    readonly parentVersion: string;
+    readonly childVersion: string;
+    readonly resolution?:
+      | { readonly state: 'unsupported' | 'unverified' | 'budget' }
+      | {
+          readonly state: 'verified' | 'other-versions';
+          readonly packages: number;
+          readonly copies: readonly string[];
+          readonly node: string;
+          readonly npm?: string;
+          readonly manager?: 'npm' | 'pnpm' | 'yarn' | 'bun';
+          readonly managerVersion?: string;
+        };
+  }[];
+  readonly parentIds?: readonly string[];
   readonly id: string;
   readonly workspaceId: string;
   /** Package URL (PURL) if resolvable; undefined for path/git/system deps. */
@@ -115,6 +138,7 @@ export interface DependencyObservation {
 // ── Finding ─────────────────────────────────────────────────────────────
 
 export interface Finding {
+  readonly origin?: 'policy' | 'research' | 'enrichment';
   readonly id: string;
   readonly dependencyId: string;
   readonly type:
@@ -144,10 +168,19 @@ export interface Finding {
 // ── Snapshot ────────────────────────────────────────────────────────────
 
 export interface Snapshot {
+  readonly depth?: TechStackJobDepth;
+  readonly jobId?: string;
+  readonly diagnostics?: readonly string[];
+  readonly policy?: {
+    readonly state: 'loaded' | 'absent' | 'malformed';
+    readonly source?: string;
+    readonly digest?: string;
+  };
+  readonly researchOutcome?: 'unavailable' | 'empty' | 'completed' | 'partial' | 'failed';
   readonly id: string;
   readonly projectId: string;
   readonly targetRoot: string;
-  /** Hash of manifest+lockfile contents + adapter version — used for dedup. */
+  /** Versioned inventory fingerprint — used for dedup. */
   readonly fingerprint: string;
   readonly createdAt: string;
   readonly workspaces: readonly Workspace[];

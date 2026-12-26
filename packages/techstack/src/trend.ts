@@ -25,6 +25,19 @@ export interface TrendReport {
   readonly dependencies: readonly DependencyTrend[];
   readonly vulnerabilityHalfLifeMs?: number | undefined;
   readonly points: ReadonlyArray<{
+    readonly checked?: number;
+    readonly registryChecked?: number;
+    readonly licensed?: number;
+    readonly blocked?: number;
+    readonly outstanding?: number;
+    readonly confirmedResolved?: number;
+    readonly introduced?: number;
+    readonly removed?: number;
+    readonly licenseChanges?: number;
+    readonly coverage?: string;
+    readonly depth?: string | undefined;
+    readonly policy?: string | undefined;
+    readonly research?: string | undefined;
     readonly snapshotId: string;
     readonly createdAt: string;
     readonly dependencies: number;
@@ -101,9 +114,20 @@ export class TrendStore {
     >();
     const vulnerabilityDurations: number[] = [];
     const openVulnerabilities = new Map<string, number>();
+    const points: TrendReport['points'][number][] = [];
+    let previous: Map<string, Set<string>> | undefined;
     for (const snapshot of snapshots) {
+      const licenses = new Map<string, Set<string>>();
+      let checked = 0,
+        registryChecked = 0,
+        licensed = 0,
+        blocked = 0,
+        outdated = 0,
+        vulnerableCount = 0,
+        confirmedResolved = 0;
       const at = parseTimestamp(snapshot.createdAt);
       const active = new Set<string>();
+      const uncertain = new Set<string>();
       const vulnerableKeys = new Set<string>();
       const perSnapshot = new Map<
         string,
@@ -123,7 +147,22 @@ export class TrendStore {
             ? JSON.stringify([packageKey, dependency.workspaceId])
             : packageKey;
         active.add(key);
-        const vulnerable = dependency.status === 'vulnerable';
+        const ids = licenses.get(key) ?? new Set<string>();
+        if (dependency.license) {
+          licensed++;
+          ids.add(dependency.license);
+        }
+        licenses.set(key, ids);
+        if (dependency.registryOutcome === 'available') registryChecked++;
+        if (dependency.policyBlock) blocked++;
+        if (dependency.status.startsWith('update_available')) outdated++;
+        const vulnerable = dependency.advisory === 'affected' || dependency.status === 'vulnerable';
+        if (vulnerable) vulnerableCount++;
+        if (vulnerable || dependency.advisory === 'clear') checked++;
+        const clear =
+          dependency.advisory === 'clear' ||
+          (!dependency.advisory && !snapshot.depth && dependency.status === 'current');
+        if (!clear || snapshot.depth === 'inventory') uncertain.add(key);
         const ver = dependency.locked ?? dependency.installed ?? dependency.requested;
         const entry = perSnapshot.get(key) ?? {
           versions: new Set<string>(),
@@ -161,19 +200,56 @@ export class TrendStore {
       for (const key of active) {
         const vulnerable = vulnerableKeys.has(key);
         if (vulnerable && !openVulnerabilities.has(key)) openVulnerabilities.set(key, at);
-        if (!vulnerable && openVulnerabilities.has(key)) {
+        if (!vulnerable && !uncertain.has(key) && openVulnerabilities.has(key)) {
           const openedAt = openVulnerabilities.get(key);
           if (openedAt !== undefined) vulnerabilityDurations.push(Math.max(0, at - openedAt));
+          confirmedResolved++;
           openVulnerabilities.delete(key);
         }
       }
       for (const key of openVulnerabilities.keys()) {
-        if (!active.has(key)) {
+        if (!active.has(key) && snapshot.coverage === 'full' && !snapshot.depth) {
           const openedAt = openVulnerabilities.get(key);
           if (openedAt !== undefined) vulnerabilityDurations.push(Math.max(0, at - openedAt));
           openVulnerabilities.delete(key);
         }
       }
+      const comparable = previous && snapshot.coverage === 'full';
+      let introduced = 0,
+        removed = 0,
+        licenseChanges = 0;
+      if (previous && comparable) {
+        for (const [key, ids] of licenses) {
+          const past = previous.get(key);
+          if (!past) introduced++;
+          else if (
+            ids.size &&
+            past.size &&
+            (ids.size !== past.size || [...ids].some((id) => !past.has(id)))
+          )
+            licenseChanges++;
+        }
+        for (const key of previous.keys()) if (!licenses.has(key)) removed++;
+      }
+      points.push({
+        snapshotId: snapshot.id,
+        createdAt: snapshot.createdAt,
+        dependencies: snapshot.dependencies.length,
+        coverage: snapshot.coverage,
+        depth: snapshot.depth,
+        policy: snapshot.policy?.state,
+        research: snapshot.researchOutcome,
+        checked,
+        registryChecked,
+        licensed,
+        blocked,
+        outdated,
+        vulnerable: vulnerableCount,
+        confirmedResolved,
+        outstanding: openVulnerabilities.size,
+        ...(comparable ? { introduced, removed, licenseChanges } : {}),
+      });
+      previous = snapshot.coverage === 'full' ? licenses : undefined;
     }
     const dependencies: DependencyTrend[] = [];
     for (const [key, history] of versionHistory) {
@@ -213,16 +289,7 @@ export class TrendStore {
       snapshots: snapshots.length,
       dependencies,
       ...(halfLife !== undefined ? { vulnerabilityHalfLifeMs: halfLife } : {}),
-      points: snapshots.map((snapshot) => ({
-        snapshotId: snapshot.id,
-        createdAt: snapshot.createdAt,
-        dependencies: snapshot.dependencies.length,
-        outdated: snapshot.dependencies.filter((dependency) =>
-          dependency.status.startsWith('update_available'),
-        ).length,
-        vulnerable: snapshot.dependencies.filter((dependency) => dependency.status === 'vulnerable')
-          .length,
-      })),
+      points,
     };
   }
 }

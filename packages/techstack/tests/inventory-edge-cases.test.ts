@@ -34,13 +34,9 @@ describe('techstack edge cases', () => {
         } as never,
         { projectRoot: dir } as never,
       );
-      const names = (inv as Array<{ name: string; locked?: string }>).map((d) =>
-        d.name.toLowerCase(),
-      );
+      const names = inv.map((d) => d.name.toLowerCase());
       expect(names).toContain('ruff');
-      const django = (inv as Array<{ name: string; locked?: string }>).find(
-        (d) => d.name.toLowerCase() === 'django',
-      );
+      const django = inv.find((d) => d.name.toLowerCase() === 'django');
       expect(django?.locked).toBe('4.2.0');
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -63,6 +59,7 @@ describe('techstack edge cases', () => {
         id: 'ws-1',
         root: 'D:\\repo\\apps\\web',
         language: 'typescript',
+        capabilities: [],
         manifests: [],
         evidence: [],
         confidence: 1,
@@ -92,7 +89,7 @@ describe('techstack edge cases', () => {
         } as never,
         { projectRoot: dir } as never,
       );
-      const names = (inv as Array<{ name: string }>).map((d) => d.name);
+      const names = inv.map((d) => d.name);
       expect(names).not.toContain('bad');
       expect(names).toContain('good');
     } finally {
@@ -120,7 +117,7 @@ describe('techstack edge cases', () => {
         } as never,
         { projectRoot: dir } as never,
       );
-      const names = (inv as Array<{ name: string }>).map((d) => d.name);
+      const names = inv.map((d) => d.name);
       expect(names.sort()).toEqual(['jason', 'mox', 'phoenix']);
       writeFileSync(
         join(dir, 'mix.exs'),
@@ -138,7 +135,7 @@ describe('techstack edge cases', () => {
         } as never,
         { projectRoot: dir } as never,
       );
-      expect((inline as Array<{ name: string }>).map((d) => d.name)).toEqual(['plug', 'cowboy']);
+      expect(inline.map((d) => d.name)).toEqual(['plug', 'cowboy']);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

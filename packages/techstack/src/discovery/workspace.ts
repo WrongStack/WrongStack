@@ -200,7 +200,31 @@ export async function discoverWorkspaces(
       a.id.localeCompare(b.id)
     );
   });
-  return mapped;
+  // JS and TS detection can report the same package.json with distinct language IDs.
+  const npmRoots = new Map<string, Workspace>();
+  for (const workspace of mapped) {
+    if (workspace.ecosystem !== 'npm') continue;
+    const prior = npmRoots.get(workspace.relativeRoot);
+    npmRoots.set(
+      workspace.relativeRoot,
+      prior
+        ? {
+            ...prior,
+            manifests: [...new Set([...prior.manifests, ...workspace.manifests])].sort(),
+            lockfiles: [...new Set([...prior.lockfiles, ...workspace.lockfiles])].sort(),
+            confidence: Math.max(prior.confidence, workspace.confidence),
+            ...(!prior.packageManager && workspace.packageManager
+              ? { packageManager: workspace.packageManager }
+              : {}),
+          }
+        : workspace,
+    );
+  }
+  return mapped.flatMap((workspace) => {
+    if (workspace.ecosystem !== 'npm') return [workspace];
+    const merged = npmRoots.get(workspace.relativeRoot);
+    return merged?.id === workspace.id ? [merged] : [];
+  });
 }
 
 /**

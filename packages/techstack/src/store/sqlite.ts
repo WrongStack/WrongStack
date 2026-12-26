@@ -150,6 +150,20 @@ export class TechStackStore {
     );
   }
 
+  /** Publish only after all async phases finish. No network work inside this transaction. */
+  finishAnalysis(snapshot: Snapshot, job: TechStackJob, deliver: boolean): void {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.saveSnapshot(snapshot);
+      this.saveJob(job);
+      if (deliver && job.sessionId) this.createOutbox(job.id, snapshot.id, job.sessionId);
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   /** Get a snapshot by project ID (latest). */
   getSnapshot(projectId: string): Snapshot | undefined {
     const stmt = this.stmt(`
@@ -284,31 +298,52 @@ export class TechStackStore {
   }
 
   /** Claim an outbox entry (atomic CAS). */
-  claimOutbox(deliveryId: string, sessionId: string): boolean {
+  claimOutbox(deliveryId: string, sessionId: string, expectedAttempts?: number): boolean {
     const stmt = this.stmt(`
       UPDATE outbox
       SET status = 'claimed', claimed_at = datetime('now'), attempts = attempts + 1
-      WHERE delivery_id = ? AND session_id = ? AND status = 'pending'
+      WHERE delivery_id = ? AND session_id = ? AND status = 'pending' AND (? IS NULL OR attempts=?)
     `);
-    const result = stmt.run(deliveryId, sessionId);
+    const result = stmt.run(
+      deliveryId,
+      sessionId,
+      expectedAttempts ?? null,
+      expectedAttempts ?? null,
+    );
     return result.changes > 0;
   }
 
-  /** Mark an outbox entry as delivered. */
-  deliverOutbox(deliveryId: string): void {
-    const stmt = this.stmt(`
-      UPDATE outbox SET status = 'delivered', delivered_at = datetime('now')
-      WHERE delivery_id = ?
-    `);
-    stmt.run(deliveryId);
+  pendingDelivery(id: string): DeliveryOutbox | undefined {
+    const row = this.stmt("SELECT * FROM outbox WHERE status='pending' AND delivery_id=?").get(id);
+    return row ? this.rowToOutbox(row) : undefined;
   }
 
-  /** Mark an outbox entry as failed. */
-  failOutbox(deliveryId: string): void {
-    const stmt = this.stmt(`
-      UPDATE outbox SET status = 'failed' WHERE delivery_id = ?
-    `);
-    stmt.run(deliveryId);
+  /** A receiver must deduplicate by report/session across crash retries. */
+  recoverDeliveries(sessionId: string, now = new Date()): void {
+    this.stmt(`UPDATE outbox SET status=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END
+      WHERE session_id=? AND ((status='claimed' AND claimed_at<=datetime(?,'-5 minutes'))
+      OR (status='failed' AND attempts<3 AND claimed_at<=datetime(?,'-1 minute')))`).run(
+      sessionId,
+      now.toISOString(),
+      now.toISOString(),
+    );
+  }
+
+  deliverOutbox(deliveryId: string, attempt?: number): boolean {
+    return (
+      this.stmt(`UPDATE outbox SET status='delivered',delivered_at=datetime('now')
+      WHERE delivery_id=? AND (? IS NULL OR (status='claimed' AND attempts=?))`).run(
+        deliveryId,
+        attempt ?? null,
+        attempt ?? null,
+      ).changes > 0
+    );
+  }
+
+  failOutbox(deliveryId: string, attempt?: number): void {
+    this.stmt(
+      `UPDATE outbox SET status='failed' WHERE delivery_id=? AND (? IS NULL OR (status='claimed' AND attempts=?))`,
+    ).run(deliveryId, attempt ?? null, attempt ?? null);
   }
 
   /** List outbox entries by status. */

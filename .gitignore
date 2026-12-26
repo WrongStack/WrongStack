@@ -306,3 +306,4 @@ acp-sessions/
 .playwright-mcp/
 
 *.bun-build
+audit-f*.ts

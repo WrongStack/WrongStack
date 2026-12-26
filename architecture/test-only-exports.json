@@ -1657,16 +1657,12 @@
     "packages/techstack/src/policy/resolver.ts": [
       "findRuleMatches",
       "matchesSelector",
-      "RangeParseError",
-      "resolveDependencies",
-      "resolveDependency"
+      "RangeParseError"
     ],
     "packages/techstack/src/policy/rulebook.ts": [
       "asIsoDateTime",
       "asVersionRange",
-      "defaultRulebookFileSystem",
-      "loadRulebook",
-      "validateRulebook"
+      "defaultRulebookFileSystem"
     ],
     "packages/techstack/src/registry/client.ts": [
       "parseNpmPackument"

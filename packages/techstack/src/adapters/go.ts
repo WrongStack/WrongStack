@@ -216,6 +216,7 @@ export class GoAdapter implements EcosystemAdapter {
     try {
       goModContent = readFileSync(fullManifestPath, 'utf-8');
     } catch {
+      options.signal?.throwIfAborted();
       return [];
     }
 
@@ -235,10 +236,12 @@ export class GoAdapter implements EcosystemAdapter {
       lockVersions = parseGoSum(sumContent);
       lockEv = lockfileEvidence(goSumPath);
     } catch {
+      options.signal?.throwIfAborted();
       // No go.sum
     }
 
     for (const req of requires) {
+      options.signal?.throwIfAborted();
       if (seen.has(req.modulePath)) continue;
       seen.add(req.modulePath);
 
@@ -307,6 +310,7 @@ export class GoAdapter implements EcosystemAdapter {
       });
     }
 
+    options.signal?.throwIfAborted();
     return observations;
   }
 }

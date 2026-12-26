@@ -138,9 +138,12 @@ export function parseArgs(
       case '--port': {
         const next = value();
         if (next === undefined) break;
-        const port = Number(next);
+        const port = /^\d+$/.test(next) ? Number(next) : Number.NaN;
         if (Number.isInteger(port) && port >= 0 && port <= 65_535) parsed.httpPort = port;
-        else warn('mcp_cli_invalid_port', `--port ${next} is not a valid port; using 0.`);
+        else {
+          parsed.httpPort = 0;
+          warn('mcp_cli_invalid_port', `--port ${next} is not a valid port; using 0.`);
+        }
         break;
       }
       case '--host': {
@@ -153,7 +156,8 @@ export function parseArgs(
         if (next !== undefined) {
           parsed.httpToken = next;
           parsed.tokenMissing = false;
-        } else if (parsed.httpToken === undefined) {
+        } else {
+          parsed.httpToken = undefined;
           parsed.tokenMissing = true;
         }
         break;
@@ -192,6 +196,10 @@ export function parseArgs(
 
 export async function main(argv = process.argv.slice(2)): Promise<number> {
   const args = parseArgs(argv);
+  if (args.help) {
+    printHelp(process.stdout);
+    return 0;
+  }
   // A trailing `--token` with no value used to be ignored, binding HTTP with
   // no auth at all although the operator asked for one (as 50b70bd64 refuses
   // for `wstack mcp serve`).
@@ -200,10 +208,6 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       `${SERVER_INFO.name}: --token requires a value (or set ${HTTP_TOKEN_ENV}).\n`,
     );
     return 2;
-  }
-  if (args.help) {
-    printHelp(process.stdout);
-    return 0;
   }
   if (!args.projectRoot) {
     process.stderr.write(`${SERVER_INFO.name}: --project-root is required\n`);

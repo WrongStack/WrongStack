@@ -29,6 +29,38 @@ function request(
 }
 
 describe('ACP TrustBoundary adapter', () => {
+  it('sends registered MCP execute titles to the boundary and honors its denial', async () => {
+    const evaluate = vi.fn(
+      async (): Promise<TrustBoundaryDecision> => ({
+        kind: 'deny',
+        reason: 'policy deny',
+      }),
+    );
+    const options = { boundary: { evaluate }, registeredMcpServers: ['github'] };
+    const req = request({}, 'execute');
+    req.toolCall.title = 'github/create_issue';
+    const policy = makeTrustBoundaryPermissionPolicy(options);
+    await expect(policy(req)).resolves.toEqual({ outcome: 'selected', optionId: 'reject' });
+    expect(evaluate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        capability: 'mcp.tool.call',
+        subject: expect.objectContaining({ kind: 'resource', id: 'mcp__github__create_issue' }),
+      }),
+    );
+    expect(toTrustBoundaryRequest(req, options).subject.id).toBe('mcp__github__create_issue');
+  });
+
+  it('rejects unknown title-only servers before evaluation', async () => {
+    const evaluate = vi.fn();
+    const options = { boundary: { evaluate }, registeredMcpServers: ['github'] };
+    const req = request({}, 'execute');
+    req.toolCall.title = 'unknown/create_issue';
+    await expect(makeTrustBoundaryPermissionPolicy(options)(req)).resolves.toMatchObject({
+      optionId: 'reject',
+    });
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
   it('maps filesystem callbacks to a scoped semantic request', () => {
     expect(
       toTrustBoundaryRequest(request({ path: '/project/file.ts', sessionId: 'session-1' }), {
