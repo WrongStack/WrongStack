@@ -162,7 +162,7 @@ export async function recordCompletionRefusal(
   if (settled.parked) {
     await emitKanbanEvent(
       projectRoot,
-      createKanbanEvent(boardId, updated.result, 'task.completion.parked', {
+      createKanbanEvent(updated.board.id, updated.result, 'task.completion.parked', {
         ...input.eventContext,
         after: {
           attempts: settled.attempts,

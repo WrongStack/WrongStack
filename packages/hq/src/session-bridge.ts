@@ -402,6 +402,7 @@ export function startSessionTelemetryBridge(opts: SessionTelemetryBridgeOptions)
     // survives the stale-snapshot eviction.
     publishSnapshot(Date.now() - lastPublishedAtMs >= KEEPALIVE_REPUBLISH_MS);
   }, opts.snapshotIntervalMs ?? 2500);
+  let watchTimer: ReturnType<typeof setTimeout> | undefined;
   snapshotTimer.unref?.();
 
   // ── Transcript tail (only when no direct writer subscription) ──────────────
@@ -425,10 +426,12 @@ export function startSessionTelemetryBridge(opts: SessionTelemetryBridgeOptions)
         const nextWatcher = fs.watch(sessionFile, () => {
           if (watchPending || disposed) return;
           watchPending = true;
-          setTimeout(() => {
+          watchTimer = setTimeout(() => {
+            watchTimer = undefined;
             watchPending = false;
-            void tail();
+            if (!disposed) void tail();
           }, 25);
+          watchTimer.unref?.();
         });
         // fs.watch surfaces transient failures (EPERM/ENOENT on rename/delete,
         // common on Windows) as async 'error' events — swallow them so they
@@ -559,6 +562,10 @@ export function startSessionTelemetryBridge(opts: SessionTelemetryBridgeOptions)
     }
     offAgents?.();
     offReconnect();
+    if (watchTimer) {
+      clearTimeout(watchTimer);
+      watchTimer = undefined;
+    }
     if (watcher) {
       try {
         watcher.close();

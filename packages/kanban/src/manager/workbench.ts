@@ -211,7 +211,9 @@ function buildAlerts(active: KanbanSearchResult[], nowMs: number): KanbanWorkben
     }
     if (
       (result.task.status === 'failed' || assignment?.status === 'failed') &&
-      (assignment?.attempt ?? 0) < (assignment?.maxAttempts ?? 1)
+      assignment !== undefined &&
+      assignment.maxAttempts !== undefined &&
+      (assignment.attempt ?? 0) < assignment.maxAttempts
     ) {
       alerts.push(
         taskAlert(

@@ -71,6 +71,7 @@ const HQ_PROJECT_STATE_EVENT_TYPES = new Set(['kanban.snapshot', 'sage.snapshot'
 const SENSITIVE_KEYS = new Set([
   'authorization',
   'cookie',
+  'set-cookie',
   'password',
   'passwd',
   'pwd',
@@ -82,6 +83,7 @@ const SENSITIVE_KEYS = new Set([
   'apikey',
   'clientSecret',
   'privateKey',
+  'private_key',
   // HQ key vault material: a sealed credential, a vault passphrase and the
   // device / HQ private keys must never reach telemetry, even by accident.
   'passphrase',
@@ -287,7 +289,8 @@ function visitValue(
   if (typeof value === 'string') {
     if (key !== undefined && isPathKey(key)) {
       const redactedPath = redactPath(value, options.projectRoot, options.policy);
-      return { value: redactedPath, redacted: redactedPath !== value };
+      const scrubbedPath = defaultScrubber.scrub(redactedPath);
+      return { value: scrubbedPath, redacted: scrubbedPath !== value };
     }
 
     if (
@@ -306,6 +309,15 @@ function visitValue(
   }
 
   if (value === null || typeof value !== 'object') return { value, redacted: false };
+
+  if (
+    !options.preserveRawContentKeys &&
+    !options.policy.rawContent &&
+    key !== undefined &&
+    isRawContentKey(key)
+  ) {
+    return { value: RAW_CONTENT_REPLACEMENT, redacted: true };
+  }
 
   if (options.seen.has(value)) return { value: '[REDACTED:hq_circular]', redacted: true };
   options.seen.add(value);

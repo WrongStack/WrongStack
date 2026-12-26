@@ -103,10 +103,17 @@ function noteMemory(value: unknown): KanbanNote {
   };
 }
 
-function taskMemory(entityId: string, board: KanbanBoard, value: Portable, existing?: KanbanTask): KanbanTask {
+function taskMemory(
+  entityId: string,
+  board: KanbanBoard,
+  value: Portable,
+  existing?: KanbanTask,
+): KanbanTask {
   const source = (value ?? {}) as Portable;
   const now = new Date().toISOString();
-  const notes = Array.isArray(source['notes']) ? (source['notes'] as unknown[]).map(noteMemory) : [];
+  const notes = Array.isArray(source['notes'])
+    ? (source['notes'] as unknown[]).map(noteMemory)
+    : [];
   const dependsOn = Array.isArray(source['dependsOn']) ? (source['dependsOn'] as string[]) : [];
   return {
     ...(existing ?? {
@@ -197,7 +204,10 @@ WHERE json_valid(payload) AND json_extract(payload,'$.kind')='project';`,
       if (typeof value['columnId'] !== 'string' || typeof value['status'] !== 'string')
         throw new Error(`Record ${id} carries an invalid column or status`);
       const notes = value['notes'];
-      if (!Array.isArray(notes) || !notes.every((note) => typeof (note as Portable)['id'] === 'string'))
+      if (
+        !Array.isArray(notes) ||
+        !notes.every((note) => typeof (note as Portable)['id'] === 'string')
+      )
         throw new Error(`Record ${id} carries invalid notes`);
     },
     apply(entityId, merged: MergeResult, _origin: 'merge' | 'resolution') {
@@ -206,6 +216,7 @@ WHERE json_valid(payload) AND json_extract(payload,'$.kind')='project';`,
       if (!merged.value) {
         // Tombstone. A missing board already carried its tasks away.
         if (taskId === undefined) {
+          host.db.prepare('DELETE FROM kanban_events WHERE board_id=?').run(boardId);
           host.db.prepare('DELETE FROM kanban_boards WHERE id=?').run(boardId);
           return 'applied';
         }

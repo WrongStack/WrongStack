@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { atomicWrite } from '@wrongstack/core/utils';
 import { restrictDirPermissions } from '@wrongstack/core/security';
+import { atomicWrite } from '@wrongstack/core/utils';
 import {
   type HqKanbanSnapshotPayload,
   isHqKanbanSnapshotPayload,
@@ -11,6 +11,8 @@ import {
 import { BestEffortLatestQueue } from './write-queues.js';
 
 export const MAX_HQ_KANBAN_CACHE_PROJECTS = 32;
+
+class CorruptKanbanSnapshotError extends Error {}
 
 export class HqKanbanStore {
   private readonly dirPath: string;
@@ -54,14 +56,34 @@ export class HqKanbanStore {
     let snapshot: unknown;
     try {
       snapshot = JSON.parse(content.replace(/^\uFEFF/, ''));
-    } catch {
-      return emptyKanbanSnapshot(projectId);
+    } catch (error) {
+      throw new CorruptKanbanSnapshotError(
+        `HQ kanban store for project "${projectId}" is corrupt and cannot be parsed`,
+        { cause: error },
+      );
     }
     if (!isStoredKanbanSnapshot(snapshot) || snapshot.projectId !== projectId) {
-      return emptyKanbanSnapshot(projectId);
+      throw new CorruptKanbanSnapshotError(
+        `HQ kanban store for project "${projectId}" has an invalid snapshot shape`,
+      );
     }
     this.setCached(projectId, snapshot);
     return structuredClone(snapshot);
+  }
+
+  /**
+   * A file that can never be read again would refuse every later merge, so it
+   * is set aside, not overwritten: the boards go on and nothing is lost.
+   */
+  private async loadForMerge(projectId: string): Promise<HqKanbanSnapshotPayload> {
+    try {
+      return await this.loadStored(projectId);
+    } catch (error) {
+      if (!(error instanceof CorruptKanbanSnapshotError)) throw error;
+      const file = this.filePath(projectId);
+      await fs.rename(file, `${file}.corrupt-${Date.now()}`);
+      return emptyKanbanSnapshot(projectId);
+    }
   }
 
   /** Merge by revision, then timestamp. HQ never lets a stale writer win. */
@@ -91,7 +113,7 @@ export class HqKanbanStore {
   }
 
   private async mergeNow(incoming: HqKanbanSnapshotPayload): Promise<HqKanbanSnapshotPayload> {
-    const current = await this.loadStored(incoming.projectId);
+    const current = await this.loadForMerge(incoming.projectId);
     const records = new Map<
       string,
       HqKanbanSnapshotPayload['boards'][number] | HqKanbanSnapshotPayload['tombstones'][number]

@@ -3,8 +3,6 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { loadRuntimeDatabaseSync, syncRecords } from '@wrongstack/persistence';
-import { kanbanRecordAdapter } from './record-adapter.js';
-
 import { STALE_WRITE_PREFIX, StaleWriteError } from '../manager/lifecycle-error.js';
 import {
   assertValidBoardId,
@@ -18,6 +16,7 @@ import type { KanbanStorageBackend } from '../storage-backend.js';
 import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types.js';
 import { runInsideStorageTransaction } from './kanban-storage-transaction.js';
 import type { KanbanWorkflowCommand, KanbanWorkflowState } from './protocol.js';
+import { kanbanRecordAdapter } from './record-adapter.js';
 import { initializeKanbanSchema, migrateLegacyKanbanFiles } from './sqlite-schema-migration.js';
 
 export const KANBAN_SQLITE_FILE = '_kanban.sqlite';
@@ -599,6 +598,7 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
 
   private writeBoardUnlocked(board: KanbanBoard, expectedRevision?: number): boolean {
     const normalized = normalizeBoard(board);
+    assertValidBoardId(normalized.id);
     const current = this.db
       .prepare('SELECT revision FROM kanban_boards WHERE id = ?')
       .get(normalized.id) as { revision: number } | undefined;

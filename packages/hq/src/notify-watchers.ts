@@ -174,7 +174,7 @@ export class HqPendingRequestWatch {
         severity: risky ? 'error' : 'warn',
         title: `Approval waiting: ${tool} on ${origin.hostname}`,
         body: `${origin.projectName} — ${risky ? 'a destructive call' : 'a tool call'} is waiting for a decision.`,
-        dedupeKey: `approval:${payload.toolUseId}`,
+        dedupeKey: `${event.clientId}|approval:${payload.toolUseId}`,
         path: '/inbox/',
         ...(origin.machineKey !== undefined ? { machineKey: origin.machineKey } : {}),
       });
@@ -189,7 +189,7 @@ export class HqPendingRequestWatch {
         severity: 'warn',
         title: `Question waiting on ${origin.hostname}`,
         body: `${origin.projectName} — ${title}`,
-        dedupeKey: `question:${request.id}`,
+        dedupeKey: `${event.clientId}|question:${request.id}`,
         path: '/inbox/',
         ...(origin.machineKey !== undefined ? { machineKey: origin.machineKey } : {}),
       });

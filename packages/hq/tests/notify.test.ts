@@ -490,7 +490,7 @@ describe('HqPendingRequestWatch', () => {
     watch.observe(from('c3', 'approval.requested', { toolUseId: 'y', toolName: 'bash' }), origin);
     expect(watch.size()).toBe(102);
     vi.advanceTimersByTime(1_000);
-    expect(emitted).toContain('approval:x');
-    expect(emitted).toContain('approval:y');
+    expect(emitted).toContain('c1|approval:x');
+    expect(emitted).toContain('c3|approval:y');
   });
 });

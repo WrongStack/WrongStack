@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:48:11.091Z",
+  "generatedAt": "2026-12-26T03:50:48.348Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7090,
-    "testFiles": 7253,
-    "sourceLines": 1464299,
+    "testFiles": 7257,
+    "sourceLines": 1464387,
     "workspaceEdges": 274,
     "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
@@ -515,7 +515,7 @@
       "name": "@wrongstack/governance",
       "dir": "packages/governance",
       "sourceFiles": 45,
-      "testFiles": 48,
+      "testFiles": 49,
       "workspaceDependencies": [
         "@wrongstack/persistence"
       ],
@@ -528,7 +528,7 @@
         {
           "path": "packages/governance/tsconfig.test.json",
           "error": null,
-          "testFiles": 48
+          "testFiles": 49
         }
       ]
     },
@@ -536,7 +536,7 @@
       "name": "@wrongstack/hq",
       "dir": "packages/hq",
       "sourceFiles": 93,
-      "testFiles": 98,
+      "testFiles": 99,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -552,7 +552,7 @@
         {
           "path": "packages/hq/tsconfig.test.json",
           "error": null,
-          "testFiles": 98
+          "testFiles": 99
         }
       ]
     },
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 115,
-      "testFiles": 147,
+      "testFiles": 149,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 147
+          "testFiles": 149
         }
       ]
     },
@@ -19612,6 +19612,12 @@
         ]
       },
       {
+        "file": "packages/governance/tests/audit-f3453-f3455.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/governance/tests/autonomy-invalid-tier.test.ts",
         "projects": [
           "root-node"
@@ -20716,6 +20722,12 @@
         ]
       },
       {
+        "file": "packages/hq/tests/audit-f3500-f3502.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq/tests/auth-audit.test.ts",
         "projects": [
           "root-node"
@@ -21335,6 +21347,18 @@
       },
       {
         "file": "packages/kanban/tests/atomicity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/audit-f3468-f3469.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/audit-f3470-f3471.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46572,6 +46596,11 @@
       "file": "packages/goal/src/phase-orchestrator.ts",
       "lines": 756,
       "relativeImports": 11
+    },
+    {
+      "file": "packages/governance/src/event-store.ts",
+      "lines": 733,
+      "relativeImports": 8
     },
     {
       "file": "packages/hq/src/commands.ts",

@@ -538,6 +538,19 @@ export class SqliteGovernanceEventStore implements GovernanceEventStore {
         ON governance_observations (project_id, task_id, sequence);
 
 
+      CREATE TRIGGER IF NOT EXISTS governance_events_no_replace
+      BEFORE INSERT ON governance_events
+      WHEN EXISTS (
+        SELECT 1 FROM governance_events
+        WHERE sequence = NEW.sequence
+           OR event_id = NEW.event_id
+           OR command_id = NEW.command_id
+           OR (task_id = NEW.task_id AND revision = NEW.revision)
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'governance_events is append-only');
+      END;
+
       CREATE TRIGGER IF NOT EXISTS governance_events_no_update
       BEFORE UPDATE ON governance_events
       BEGIN
@@ -550,6 +563,16 @@ export class SqliteGovernanceEventStore implements GovernanceEventStore {
         SELECT RAISE(ABORT, 'governance_events is append-only');
       END;
 
+      CREATE TRIGGER IF NOT EXISTS governance_receipts_no_replace
+      BEFORE INSERT ON governance_command_receipts
+      WHEN EXISTS (
+        SELECT 1 FROM governance_command_receipts
+        WHERE command_id = NEW.command_id
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'governance_command_receipts is append-only');
+      END;
+
       CREATE TRIGGER IF NOT EXISTS governance_receipts_no_update
       BEFORE UPDATE ON governance_command_receipts
       BEGIN
@@ -560,6 +583,17 @@ export class SqliteGovernanceEventStore implements GovernanceEventStore {
       BEFORE DELETE ON governance_command_receipts
       BEGIN
         SELECT RAISE(ABORT, 'governance_command_receipts is append-only');
+      END;
+
+      CREATE TRIGGER IF NOT EXISTS governance_observations_no_replace
+      BEFORE INSERT ON governance_observations
+      WHEN EXISTS (
+        SELECT 1 FROM governance_observations
+        WHERE sequence = NEW.sequence
+           OR observation_id = NEW.observation_id
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'governance_observations is append-only');
       END;
 
       CREATE TRIGGER IF NOT EXISTS governance_observations_no_update

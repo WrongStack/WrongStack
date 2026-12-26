@@ -150,6 +150,10 @@
       "lines": 756,
       "relativeImports": 11
     },
+    "packages/governance/src/event-store.ts": {
+      "lines": 733,
+      "relativeImports": 8
+    },
     "packages/hq/src/commands.ts": {
       "lines": 708,
       "relativeImports": 4
