@@ -15,18 +15,24 @@ const permissions = vi.hoisted(() => ({
   cleaningUp: false,
 }));
 
-vi.mock('../../core/src/security/file-permissions.js', () => ({
-  restrictFilePermissions: async (_file: string, options?: { label?: string }) => {
-    if (options?.label !== 'mailbox-server-metadata') return;
-    permissions.entered = true;
-    permissions.onEnter?.();
-    // A failed startup observation must not strand a later ACL invocation.
-    if (permissions.cleaningUp) return;
-    await new Promise<void>((resolve) => {
-      permissions.release = resolve;
-    });
-  },
-}));
+// The metadata write restricts the file as its last step; hold it there.
+vi.mock('../../core/src/utils/atomic-write.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../core/src/utils/atomic-write.js')>();
+  return {
+    ...actual,
+    atomicWrite: async (...args: Parameters<typeof actual.atomicWrite>) => {
+      await actual.atomicWrite(...args);
+      if (!args[0].endsWith('.mailbox-server.json')) return;
+      permissions.entered = true;
+      permissions.onEnter?.();
+      // A failed startup observation must not strand a later ACL invocation.
+      if (permissions.cleaningUp) return;
+      await new Promise<void>((resolve) => {
+        permissions.release = resolve;
+      });
+    },
+  };
+});
 
 it('starts the idle countdown only after metadata permissions are ready', async () => {
   const temp = await makeTempRoot('mailbox-startup-idle');

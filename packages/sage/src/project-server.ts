@@ -5,7 +5,6 @@ import * as fsPromises from 'node:fs/promises';
 import * as net from 'node:net';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
-import { restrictFilePermissions } from '@wrongstack/core/security';
 import {
   atomicWrite,
   canonicalProjectRoot,
@@ -382,19 +381,16 @@ async function writeMetadata(): Promise<void> {
   // window concludes there is no daemon and spawns a second one, breaking the
   // one-daemon-per-project invariant. `atomicWrite` replaces in place with a
   // bounded rename retry and never unlinks the destination first.
-  await atomicWrite(metadataPath, `${JSON.stringify(serverMetadata, null, 2)}\n`, {
-    mode: 0o600,
-  });
   // `mode: 0o600` is honored on POSIX but ignored by Node on Windows, where
   // the file inherits the parent directory's ACLs instead — and the IPC
   // endpoint excludes nobody on Windows either, so a readable metadata file
   // hands this daemon's per-process token to any local account. That matters
   // more here than anywhere: WS-028 was this daemon handing its credential to
-  // the caller it meant to refuse. Strips inherited ACEs, grants the owner
-  // alone.
-  await restrictFilePermissions(metadataPath, {
-    label: 'sage-server-metadata',
-    warn: (message) => process.stderr.write(`${message}\n`),
+  // the caller it meant to refuse. For this mode atomicWrite strips inherited
+  // ACEs and grants the owner alone.
+  await atomicWrite(metadataPath, `${JSON.stringify(serverMetadata, null, 2)}\n`, {
+    mode: 0o600,
+    onPermissionWarning: (message) => void process.stderr.write(`${message}\n`),
   });
 }
 

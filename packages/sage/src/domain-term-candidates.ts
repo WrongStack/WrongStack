@@ -444,6 +444,10 @@ export function normalizeTerm(term: string): string {
     .trim();
 }
 
+const TIMESTAMP_LINE = /^Last regenerated: .*$/m;
+/** Mirrors this process made owner-only. Writing in place keeps the ACL of the file. */
+const hardenedMirrors = new Set<string>();
+
 /**
  * Render the `<projectRoot>/.wrongstack/domain-terms.md` file from
  * the supplied in-memory `ExtractedTerm[]` and return its absolute
@@ -454,6 +458,9 @@ export function normalizeTerm(term: string): string {
  * Sort: confidence desc, then term asc (deterministic, not driven
  * by persisted timestamps since the mirror is regenerated from
  * in-memory state on every call).
+ *
+ * This runs several times a turn, mostly with the same terms. An unchanged
+ * glossary is left alone, timestamp included.
  */
 export async function renderDomainTermsMarkdown(
   projectRoot: string,
@@ -489,9 +496,16 @@ export async function renderDomainTermsMarkdown(
     }
     lines.push('');
   }
-  await fs.writeFile(filePath, lines.join('\n'), { encoding: 'utf8', mode: 0o600 });
+  const body = lines.join('\n');
+  const current = await fs.readFile(filePath, 'utf8').catch(() => undefined);
+  if (current?.replace(TIMESTAMP_LINE, '') !== body.replace(TIMESTAMP_LINE, '')) {
+    await fs.writeFile(filePath, body, { encoding: 'utf8', mode: 0o600 });
+  }
   // F98 (WS-045): the glossary is learned project content; the write had NO
-  // mode and 0o600 is a Windows no-op. Harden (best-effort).
-  await restrictFilePermissions(filePath, { label: 'domain-terms' });
+  // mode and 0o600 is a Windows no-op. Harden (best-effort), once per file.
+  if (current === undefined || !hardenedMirrors.has(filePath)) {
+    hardenedMirrors.add(filePath);
+    await restrictFilePermissions(filePath, { label: 'domain-terms' });
+  }
   return filePath;
 }

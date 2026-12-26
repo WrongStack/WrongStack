@@ -9,7 +9,6 @@ import {
   projectDataDir,
 } from '@wrongstack/persistence';
 import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/primitives';
-import { restrictFilePermissions } from '../security/file-permissions.js';
 import { atomicWrite } from '../utils/atomic-write.js';
 import { useDaemonPerfDefaults } from '../utils/perf-profile.js';
 import { canonicalProjectRoot } from '../utils/wstack-paths.js';
@@ -488,8 +487,11 @@ const metadataGuard = createProjectMetadataReasserter({
 async function writeMetadata(): Promise<void> {
   await fsp.mkdir(parsed.projectDir, { recursive: true, mode: 0o700 });
   const metadata: SessionCatalogMetadata = { ...serverInfo, authToken };
-  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
-  await restrictFilePermissions(metadataPath, { label: 'session-catalog-metadata' });
+  // Owner-only on Windows too: for this mode atomicWrite strips inherited ACEs.
+  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, {
+    mode: 0o600,
+    onPermissionWarning: (message) => void process.stderr.write(`${message}\n`),
+  });
 }
 
 async function removeOwnedMetadata(): Promise<void> {

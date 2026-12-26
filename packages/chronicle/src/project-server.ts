@@ -10,7 +10,6 @@ import { randomBytes } from 'node:crypto';
 import * as fsp from 'node:fs/promises';
 import * as net from 'node:net';
 import * as path from 'node:path';
-import { restrictFilePermissions } from '@wrongstack/core/security';
 import {
   atomicWrite,
   startSharedHeapWatchdog,
@@ -523,15 +522,14 @@ async function writeMetadata(): Promise<void> {
   // window concludes there is no daemon and spawns a second one, breaking the
   // one-daemon-per-project invariant. `atomicWrite` replaces in place with a
   // bounded rename retry and never unlinks the destination first.
-  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
   // `mode: 0o600` is honored on POSIX but ignored by Node on Windows, where
   // the file inherits the parent directory's ACLs instead — and the IPC
   // endpoint excludes nobody on Windows either, so a readable metadata file
-  // hands this daemon's per-process token to any local account. Strips
-  // inherited ACEs and grants the owner alone.
-  await restrictFilePermissions(metadataPath, {
-    label: 'chronicle-server-metadata',
-    warn: (message) => process.stderr.write(`${message}\n`),
+  // hands this daemon's per-process token to any local account. For
+  // this mode atomicWrite strips inherited ACEs and grants the owner alone.
+  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, {
+    mode: 0o600,
+    onPermissionWarning: (message) => void process.stderr.write(`${message}\n`),
   });
 }
 

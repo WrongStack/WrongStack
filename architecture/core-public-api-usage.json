@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 331,
+      "files": 327,
       "typeOnly": 33,
-      "runtimeOrMixed": 301
+      "runtimeOrMixed": 297
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -8387,12 +8387,6 @@
     },
     {
       "specifier": "@wrongstack/core/security",
-      "file": "packages/chronicle/src/project-server.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
       "file": "packages/chronicle/src/session-wiring.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9065,12 +9059,6 @@
     },
     {
       "specifier": "@wrongstack/core/security",
-      "file": "packages/codebase/src/project-server-lifecycle.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
       "file": "packages/coordination/src/agent-monitor.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -9168,12 +9156,6 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/coordination/src/mail-tools.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
-      "file": "packages/coordination/src/mailbox-project-server.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -9624,12 +9606,6 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/sage/src/domain-term-candidates.ts",
-      "typeOnly": 0,
-      "runtimeOrMixed": 1
-    },
-    {
-      "specifier": "@wrongstack/core/security",
-      "file": "packages/sage/src/project-server.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

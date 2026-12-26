@@ -52,6 +52,27 @@ async function writeMany(dir: string, count: number, mode = 0o600) {
   }
 }
 
+describe('a single owner-only file', () => {
+  it('is restricted by one icacls call, and a failure reaches the caller', async () => {
+    const { atomicWrite } = createPersistencePrimitives();
+    const file = path.join(base, 'server.json');
+    const warnings: string[] = [];
+    const opts = { mode: 0o600, onPermissionWarning: (text: string) => void warnings.push(text) };
+    await atomicWrite(file, '{}', opts);
+    expect(fileCalls()).toEqual([
+      [file, '/inheritance:r', '/grant:r', expect.stringMatching(/:\(F\)$/)],
+    ]);
+    expect(warnings).toEqual([]);
+
+    _filePermOps.execFileAsync = async () => {
+      throw new Error('icacls: access denied');
+    };
+    await atomicWrite(file, '{"next":1}', opts);
+    expect(await fs.readFile(file, 'utf8')).toBe('{"next":1}');
+    expect(warnings).toEqual([expect.stringContaining('access denied')]);
+  });
+});
+
 describe('owner-only directory cache', () => {
   it('hardens an eligible .wrongstack leaf once and skips per-file icacls', async () => {
     await writeMany(path.join(base, '.wrongstack', 'store'), 5);

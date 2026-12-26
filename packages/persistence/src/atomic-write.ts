@@ -37,6 +37,12 @@ function siblingPathFor(targetPath: string, prefix: string, suffix: string): str
 export interface AtomicWriteOptions {
   mode?: number | undefined;
   encoding?: BufferEncoding | undefined;
+  /**
+   * Told when an owner-only `mode` could not be enforced on Windows. The write
+   * itself still succeeds. Use it instead of a second `restrictFilePermissions`
+   * on the same file, which starts `icacls` again for nothing.
+   */
+  onPermissionWarning?: ((message: string) => void) | undefined;
 }
 
 export interface FileLockOptions {
@@ -246,7 +252,9 @@ export function createPersistencePrimitives(
       (mode & 0o077) === 0 &&
       !dirIsOwnerOnly
     ) {
-      await restrictFilePermissions(targetPath, { warn: () => undefined }).catch(() => undefined);
+      await restrictFilePermissions(targetPath, {
+        warn: opts.onPermissionWarning ?? (() => undefined),
+      }).catch(() => undefined);
     }
   }
 

@@ -12,7 +12,6 @@ import * as fsPromises from 'node:fs/promises';
 import * as net from 'node:net';
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel/events';
-import { restrictFilePermissions } from '@wrongstack/core/security';
 import {
   atomicWrite,
   startSharedHeapWatchdog,
@@ -380,7 +379,7 @@ async function writeMetadata(): Promise<void> {
   // file would instead inherit the `projectDir` ACLs. The IPC endpoint offers
   // no exclusion on Windows either (see WS-027 above), so a world-readable
   // `projectDir` used to mean any local user could read this file, lift the
-  // token, and bypass WS-027 entirely. `restrictFilePermissions` closes that:
+  // token, and bypass WS-027 entirely. `atomicWrite` closes that for this mode:
   // on Windows it strips inherited ACEs and grants full control to the owner
   // alone (`icacls /inheritance:r /grant:r <user>:(F)`), on POSIX it re-applies
   // the same 0600 the write already requested.
@@ -401,12 +400,11 @@ async function writeMetadata(): Promise<void> {
   // `atomicWrite` replaces in place with a bounded rename retry (~4s of
   // backoff over the transient Windows codes) and never unlinks the
   // destination first, so the file is present at every instant.
-  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
-  await restrictFilePermissions(metadataPath, {
-    label: 'mailbox-server-metadata',
+  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, {
+    mode: 0o600,
     // stdio is 'ignore' for this detached process; stderr is where its other
     // diagnostics go, so a failed hardening is at least consistent with them.
-    warn: (message) => process.stderr.write(`${message}\n`),
+    onPermissionWarning: (message) => void process.stderr.write(`${message}\n`),
   });
 }
 

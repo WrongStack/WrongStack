@@ -18,16 +18,16 @@ const startup = vi.hoisted(() => ({
   ready: Promise.resolve(),
 }));
 
-vi.mock('../src/security/file-permissions.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/security/file-permissions.js')>();
+vi.mock('../src/utils/atomic-write.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/utils/atomic-write.js')>();
   return {
     ...actual,
-    restrictFilePermissions: async (...args: Parameters<typeof actual.restrictFilePermissions>) => {
-      if (args[1]?.label === 'session-catalog-metadata') {
+    atomicWrite: async (...args: Parameters<typeof actual.atomicWrite>) => {
+      await actual.atomicWrite(...args);
+      if (args[0].endsWith('.session-catalog-server.json')) {
         startup.entered();
         await startup.ready;
       }
-      await actual.restrictFilePermissions(...args);
     },
   };
 });

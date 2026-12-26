@@ -1,7 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import process from 'node:process';
-import { restrictFilePermissions } from '@wrongstack/core/security';
 import { atomicWrite } from '@wrongstack/persistence';
 import { removePathSync } from '@wrongstack/primitives';
 import type { ProjectIndexServerMetadata } from './project-server-protocol.js';
@@ -43,11 +42,10 @@ export async function writeProjectServerMetadata(
   fs.mkdirSync(path.dirname(metadataPath), { recursive: true });
   // The token lives ONLY in this owner-only file, never on the wire (WS-027).
   // WS-059: atomicWrite replaces in place with bounded retry and never unlinks
-  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
-  // Restrict file permissions on POSIX and Windows (strips inherited ACEs)
-  await restrictFilePermissions(metadataPath, {
-    label: 'codebase-index-metadata',
-    warn: (message: string) => process.stderr.write(`${message}\n`),
+  // the file. For this mode it also strips inherited ACEs on Windows.
+  await atomicWrite(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, {
+    mode: 0o600,
+    onPermissionWarning: (message) => void process.stderr.write(`${message}\n`),
   });
 }
 

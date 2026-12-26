@@ -35,7 +35,7 @@
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server.ts": {
-      "lines": 728,
+      "lines": 726,
       "relativeImports": 17
     },
     "packages/cli/src/boot/tui-session-resume.ts": {

@@ -1,8 +1,8 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { _filePermOps } from '@wrongstack/persistence';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderDomainTermsMarkdown } from '../src/domain-term-candidates.js';
 
 /**
@@ -48,5 +48,22 @@ describe('domain glossary owner-only hardening (F98)', () => {
     expect(targets, 'glossary is hardened').toContain(
       path.join(dir, '.wrongstack', 'domain-terms.md'),
     );
+  });
+
+  it('leaves an unchanged glossary alone and hardens a file once, or again when it is new', async () => {
+    const render = (term: string) =>
+      renderDomainTermsMarkdown(dir, [{ term, definition: 'd', confidence: 0.9 }] as never);
+    const file = await render('One');
+    const old = (await fs.readFile(file, 'utf8')).replace(/regenerated: .*/, 'regenerated: before');
+    await fs.writeFile(file, old);
+    await render('One');
+    expect(await fs.readFile(file, 'utf8')).toBe(old);
+    await render('Two');
+    expect(await fs.readFile(file, 'utf8')).toContain('`Two`');
+    expect(icaclsCalls).toHaveLength(1);
+
+    await fs.rm(file);
+    await render('Two');
+    expect(icaclsCalls).toHaveLength(2);
   });
 });

@@ -1215,7 +1215,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "project-scoped ownership and catalog subsystem",
       "sourceFiles": 20,
-      "sourceLines": 5859
+      "sourceLines": 5861
     },
     {
       "directory": "skills",

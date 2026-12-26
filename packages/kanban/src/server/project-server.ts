@@ -23,7 +23,6 @@ import {
   createProjectMetadataReasserter,
   isStandaloneBinary,
   type ProjectMetadataReasserter,
-  restrictFilePermissions,
 } from '@wrongstack/persistence';
 import { timingSafeTokenEqual, WRONGSTACK_RUNTIME_VERSION } from '@wrongstack/primitives';
 import { KANBAN_DOMAIN_OPERATIONS } from '../domain-operations.js';
@@ -165,15 +164,14 @@ async function writeServerMetadata(): Promise<void> {
   // transient Windows codes and never unlinks the destination first, so the
   // file is present at every instant. The mailbox, chronicle and SAGE daemons
   // were all moved onto it for exactly this reason; this one was missed.
-  await atomicWrite(target, `${JSON.stringify(metadata, null, 2)}\n`, { mode: 0o600 });
   // `mode: 0o600` is honored on POSIX but ignored by Node on Windows, where
   // the file inherits the parent directory's ACLs instead — and the IPC
   // endpoint excludes nobody on Windows either, so a readable metadata file
-  // hands this daemon's per-process token to any local account. Strips
-  // inherited ACEs and grants the owner alone.
-  await restrictFilePermissions(target, {
-    label: 'kanban-server-metadata',
-    warn: (message: string) => process.stderr.write(`${message}\n`),
+  // hands this daemon's per-process token to any local account. For
+  // this mode atomicWrite strips inherited ACEs and grants the owner alone.
+  await atomicWrite(target, `${JSON.stringify(metadata, null, 2)}\n`, {
+    mode: 0o600,
+    onPermissionWarning: (message) => void process.stderr.write(`${message}\n`),
   });
 }
 let stopping = false;
