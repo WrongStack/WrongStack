@@ -124,6 +124,11 @@ function createSecret(file: string): string | null | undefined {
         fs.linkSync(tmp, file);
       } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+        // Existing file is corrupt/empty (failed SECRET_RE): atomically replace it
+        // rather than permanently downgrading this user to the predictable public key.
+        if (readSecret(file) === null) {
+          fs.renameSync(tmp, file);
+        }
       }
     } finally {
       fs.rmSync(tmp, { force: true });

@@ -222,7 +222,12 @@ export function syncRecords(
       append(op, false);
     } catch (error) {
       if (error instanceof MissingParentError)
-        db.prepare('INSERT INTO ps_waiting VALUES(?,?,?,?)').run(op.opId, op.replicaId, op.seq, JSON.stringify(op));
+        db.prepare('INSERT OR IGNORE INTO ps_waiting VALUES(?,?,?,?)').run(
+          op.opId,
+          op.replicaId,
+          op.seq,
+          JSON.stringify(op),
+        );
       else throw error;
     }
   }

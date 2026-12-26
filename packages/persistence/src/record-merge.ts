@@ -89,9 +89,19 @@ export function mergeVersions(events: RecordOp[]): MergeResult {
       ) {
         next = [...new Set(changes.flat())].sort();
       } else if (field === 'notes' && Array.isArray(original)) {
+        const isNote = (value: unknown): value is { id: string } =>
+          typeof value === 'object' &&
+          value !== null &&
+          !Array.isArray(value) &&
+          typeof (value as { id?: unknown }).id === 'string';
+        if (!original.every(isNote)) return conflict(heads);
         const notes = new Map(original.map((note) => [note.id, note]));
         for (const list of changes) {
-          if (!Array.isArray(list) || !original.every((note) => list.some((item) => same(note, item))))
+          if (
+            !Array.isArray(list) ||
+            !list.every(isNote) ||
+            !original.every((note) => list.some((item) => same(note, item)))
+          )
             return conflict(heads);
           for (const note of list) {
             if (notes.has(note.id) && !same(notes.get(note.id), note)) return conflict(heads);

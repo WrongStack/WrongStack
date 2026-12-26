@@ -130,7 +130,7 @@ export function installPluginToolQuiescence(
     }
   } else if (typeof toolRegistry?.listWithOwner === 'function') {
     for (const entry of toolRegistry.listWithOwner()) {
-      instrumentTool(entry.tool);
+      entry.tool = instrumentTool(entry.tool);
     }
   }
 

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { treeKill } from '@wrongstack/core/utils/tree-kill';
 import { resolveExecInvocation } from '@wrongstack/plugins/runtime';
@@ -227,7 +227,7 @@ export async function installPluginPackage(
 
 function isManagedInstallPath(installRoot: string, candidatePath: string): boolean {
   const rel = relative(resolve(installRoot), resolve(candidatePath));
-  return rel !== '' && !rel.startsWith('..') && rel !== candidatePath;
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 function resolveManagedInstalledTargets(

@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `/kanban` also lists SDD and Goal runs that have no board, with their state, progress and what waits for you.
 
+### Changed
+
+- Goal: commits on the Goal branch name the phase, the goal and the finished tasks instead of a random id.
+
 ### Fixed
 
 - SDD: when a failed task is split into smaller ones, its unfinished work is no longer merged into your project.
@@ -30,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HQ: behind a proxy, a client can no longer claim an HTTPS connection to use the vault, and messages that arrive in pieces are read.
 - MCP: a redirect to another site no longer receives the session id or cookies, and a redirected POST follows the HTTP rules.
 - Fleet: the number of running tasks stays right when the start of a task fails, and a run whose last task was replaced ends.
+- `/next` no longer offers lines of JSON, code or an acknowledgement as next steps.
+- HQ: a refused connection no longer keeps an expired or revoked session alive.
+- MCP: removing a server also closes its connection, and refused HTTP answers no longer keep one open.
+- `/security scan`: an answer with thousands of brackets no longer stalls the scan, and a cut file no longer ends in half a character.
+- Plugins: a package folder whose name starts with two dots is recognised as installed by WrongStack.
+- Shared records: a note without an id becomes a conflict instead of an error, and an operation that still waits for its parent can arrive twice.
 - Code index and mailbox: their services no longer drop every healthy connection when the computer wakes up.
 - Code index: cancelling one index run no longer makes search report an error to everyone else.
 - Code index: a client that reconnects no longer shows the state of the old connection.
