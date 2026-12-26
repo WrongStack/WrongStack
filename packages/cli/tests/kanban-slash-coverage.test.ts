@@ -32,6 +32,7 @@ vi.mock('@wrongstack/kanban', () => ({
     { id: 'done', name: 'Done' },
   ],
   listBoards: mockListBoards,
+  listKanbanWorkflowStates: vi.fn(async () => []),
   createBoard: mockCreateBoard,
   getBoard: mockGetBoard,
   removeBoard: mockRemoveBoard,
@@ -71,7 +72,7 @@ vi.mock('@wrongstack/kanban', () => ({
   getKanbanBoardById: vi.fn(async () => null),
 }));
 
-vi.mock('@wrongstack/sdd', () => ({ TaskGraphStore: vi.fn() }));
+vi.mock('@wrongstack/sdd', () => ({ TaskGraphStore: vi.fn(), isRunOrphaned: () => false }));
 
 vi.mock('../src/slash-commands/kanban-format.js', () => ({
   HEADING: (s: string) => s,

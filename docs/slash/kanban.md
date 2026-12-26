@@ -19,6 +19,10 @@
 /kanban prune [days] [--all] [--yes]
 ```
 
+`/kanban` alone lists the boards. Below them it lists SDD and Goal runs that have
+no board of their own: state, finished tasks, and what waits for your review. It
+only reads these runs; use `/sdd` and `/goals` to work on them.
+
 `queue` is an alias for `snapshot`. `prune` clears accumulated run-mirror
 boards: it keeps anything touched within `days` (default 7), skips boards with
 unfinished work unless `--all` is given, and is a **dry run** until `--yes`

@@ -25,6 +25,7 @@ import {
   formatKanbanSnapshot,
 } from './kanban-format.js';
 import { KANBAN_COMMAND_HELP } from './kanban-help.js';
+import { describeRuns } from './kanban-runs.js';
 import { handleTaskSubcommand } from './kanban-task-subcommands.js';
 
 export function buildKanbanCommand(opts: SlashCommandContext): SlashCommand {
@@ -49,7 +50,8 @@ export function buildKanbanCommand(opts: SlashCommandContext): SlashCommand {
       // ── No args — list boards ──────────────────────────────────────
       if (!cmd) {
         const boards = await listBoards(projectRoot);
-        return { message: formatBoardList(boards) };
+        const runs = await describeRuns(projectRoot, opts.paths?.projectAutophase, boards);
+        return { message: [formatBoardList(boards), runs].filter(Boolean).join('\n\n') };
       }
 
       // ── open TUI panel ─────────────────────────────────────────────

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `/kanban` also lists SDD and Goal runs that have no board, with their state, progress and what waits for you.
+
 ### Fixed
 
 - SDD: when a failed task is split into smaller ones, its unfinished work is no longer merged into your project.

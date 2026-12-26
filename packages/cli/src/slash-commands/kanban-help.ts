@@ -1,6 +1,6 @@
 export const KANBAN_COMMAND_HELP = [
   'Usage:',
-  '  /kanban                        List all kanban boards',
+  '  /kanban                        List all kanban boards, SDD and Goal runs',
   '  /kanban open                   Open the TUI kanban panel',
   '  /kanban create <title>         Create a new board',
   '  /kanban duplicate <boardId> [title]  Duplicate a board',

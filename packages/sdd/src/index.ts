@@ -79,6 +79,7 @@ export {
   evaluateTaskGraphRequirementCoverage,
   type TaskGraphRequirementCoverage,
 } from './requirement-coverage.js';
+export { currentRunOwner, isRunOrphaned } from './run-owner.js';
 export {
   type SddBoardPersistence,
   SddBoardProjector,
