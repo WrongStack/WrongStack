@@ -190,7 +190,7 @@ export const PATTERNS: Pattern[] = [
     // `{{secret}}`, an already-masked `***`, the literal word `password`) are
     // not credentials and are left intact. Groups: 1=user, 2=password.
     regex:
-      /(?<=[A-Za-z0-9+.-]):\/\/([^\s/:@"'`]{0,256}):(?!(?:[Pp]ass(?:word|wd)?|PASSWORD|[Pp]wd|[Ss]ecret|[Tt]oken)@)([^\s/@"'`$<{*][^\s/@"'`]{0,255})(?=@)/g,
+      /(?<=[A-Za-z0-9+.-]):\/\/([^\s/:@"'`]{0,256}):(?!(?:[Pp]ass(?:word|wd)?|PASSWORD|[Pp]wd|[Ss]ecret|[Tt]oken)@)([^\s/@"'`$<{*][^\s/@"'`]{0,4096})(?=@)/g,
     anchor: '://',
   },
   {
@@ -312,7 +312,9 @@ export const PATTERNS: Pattern[] = [
       // The prefix is optional and any length: `DB_PASSWORD`, `GH_TOKEN`, `X_KEY` and a
       // bare `PASSWORD=` are as much credentials as `APP_PASSWORD`; a 4-character
       // minimum before the credential word masked some of them and not others.
-      /(^|\s)((?:[A-Z_][A-Z0-9_]*)?(?:KEY|TOKEN|SECRET|PASSWORD|PWD|PASSPHRASE))\s*[:=]\s*['"]?([A-Za-z0-9_/+=.-]{20,512})['"]?(?=\s|$|[;&|])/g,
+      // A `,` or `}` ends a quoted value or one after `=`. After `KEY: value` it does
+      // not: that is source code (`API_KEY: process.env.SERVICE_API_KEY,`), not a dump.
+      /(^|[\s,{])((?:[A-Z_][A-Z0-9_]*)?(?:KEY|TOKEN|SECRET|PASSWORD|PWD|PASSPHRASE))\s*[:=]\s*['"]?([A-Za-z0-9_/+=.-]{20,512})['"]?(?=\s|$|[;&|]|(?<=['"]|=[A-Za-z0-9_/+=.-]{20,512})[,}])/g,
     anchor: ['KEY', 'TOKEN', 'SECRET', 'PASSWORD', 'PWD', 'PASSPHRASE'],
   },
   {

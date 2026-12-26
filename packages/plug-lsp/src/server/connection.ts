@@ -130,7 +130,8 @@ export class Connection {
     this.stdout.off('data', this.onStdoutData);
     this.stdout.off('close', this.onStdoutClose);
     this.stdout.off('error', this.onStdoutError);
-    this.stdin.off('error', this.onStdinError);
+    // Keep this.onStdinError attached so an async EPIPE on an in-flight
+    // write after close() does not become an uncaught process error.
     this.headerBuffer = EMPTY;
     this.bodyParts = [];
     this.bodyReceived = 0;
@@ -177,7 +178,7 @@ export class Connection {
         if (sep === -1) break;
         const header = this.headerBuffer.subarray(0, sep).toString('ascii');
         const after = this.headerBuffer.subarray(sep + 4);
-        const match = /Content-Length:\s*(\d+)/i.exec(header);
+        const match = /(?:^|\r\n)Content-Length:[ \t]*(\d+)[ \t]*(?:\r\n|$)/i.exec(header);
         if (!match) {
           this.headerBuffer = after;
           continue;

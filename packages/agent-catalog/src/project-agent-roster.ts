@@ -43,7 +43,9 @@ export function applyProjectAgentConfig(
         ? undefined
         : [...new Set([...base.tools, ...projectConfig.tools])]
       : [...projectConfig.tools];
-    result.capabilities = inferRuntimeCapabilities(result.tools ?? []);
+    if (result.tools !== undefined) {
+      result.capabilities = inferRuntimeCapabilities(result.tools);
+    }
   }
   if (projectConfig.skillNames !== undefined) result.skillNames = [...projectConfig.skillNames];
   if (projectConfig.dispatch !== undefined) {

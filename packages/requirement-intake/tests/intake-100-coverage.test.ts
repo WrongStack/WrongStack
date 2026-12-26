@@ -965,8 +965,22 @@ describe('Requirement Intake 100% Coverage Suite', () => {
       });
 
       await suggService.generateSuggestions(created.record.id, ctx);
-      const reloaded = await store.load(created.record.id);
+      let reloaded = await store.load(created.record.id);
       expect(reloaded!.llmSuggestions).toHaveLength(MAX_SUGGESTIONS);
+      // The new one is kept; the oldest pending one made room for it.
+      expect(reloaded!.llmSuggestions.at(-1)?.value).toBe('Title overflow');
+      expect(reloaded!.llmSuggestions[0]?.id).toBe('sugg_existing_1');
+
+      // An answered one goes before any that still waits.
+      await store.update(created.record.id, {}, (next) => {
+        next.llmSuggestions[5]!.status = 'accepted';
+      });
+      await suggService.generateSuggestions(created.record.id, ctx);
+      reloaded = await store.load(created.record.id);
+      const ids = reloaded!.llmSuggestions.map((s) => s.id);
+      expect(ids).toHaveLength(MAX_SUGGESTIONS);
+      expect(ids).toContain('sugg_existing_1');
+      expect(ids).not.toContain('sugg_existing_6');
     });
 
     it('handles suggestions without questions and emits RequirementIntakeUpdated', async () => {

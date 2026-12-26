@@ -169,7 +169,7 @@ const HTTP_AUTH_TOKEN = "[!#$%&'*+.^_`|~0-9A-Za-z-]+";
 const HTTP_AUTH_PARAM_VALUE = String.raw`(?:"(?:[^"\\\r\n]|\\[^\r\n])*"|[^\s"',]+)`;
 const HTTP_AUTH_PARAM = `${HTTP_AUTH_TOKEN}[ \\t]*=[ \\t]*${HTTP_AUTH_PARAM_VALUE}`;
 const AUTHORIZATION_HEADER_PATTERN = new RegExp(
-  String.raw`\bAuthorization\s*:\s*(?:${HTTP_AUTH_TOKEN}\s+)?(?:${HTTP_AUTH_PARAM}(?:[ \t]*,[ \t]*${HTTP_AUTH_PARAM})*|[^\s"',]+)`,
+  String.raw`\bAuthorization\s*:\s*(?:${HTTP_AUTH_TOKEN}\s+)?(?:${HTTP_AUTH_PARAM}(?:[ \t]*,[ \t]*${HTTP_AUTH_PARAM})*|"(?:[^"\\\r\n]|\\[^\r\n])*"|[^\s"']+)`,
   'gi',
 );
 /**
@@ -211,8 +211,10 @@ const URL_USERINFO_TOKEN_PATTERN =
  */
 // Commas are credential data, not delimiters within a user:password argument.
 // The single-quoted branch keeps `''` pairs (see SINGLE_QUOTED).
+// The user part stops at the first colon: a name that may hold colons too made an
+// unterminated `-u "a:a:a…` quadratic (3 s for 200 KB).
 const USER_CREDENTIAL_PATTERN =
-  /(?<![-\w])(?:-u|--(?:[\w-]+-)?user)(?:[=\s]+)?(?:"[^"\n]*:[^"\n]*"|'(?:[^'\n:]|'')*:(?:[^'\n]|'')*'|[^\s"']*:[^\s]+)/g;
+  /(?<![-\w])(?:-u|--(?:[\w-]+-)?user)(?:[=\s]+)?(?:"(?:[^"\\\n:]|\\[^\n:]|\\(?=:))*:(?:[^"\\\n]|\\[^\n])*"|'(?:[^'\n:]|'')*:(?:[^'\n]|'')*'|[^\s"']*:[^\s]+)/g;
 
 /**
  * Shared: a JSON field holding a secret (`curl -d '{"password":"…"}'`,
@@ -224,8 +226,10 @@ const USER_CREDENTIAL_PATTERN =
  * The bare-value class excludes `[` so a second pass leaves `[REDACTED]` alone.
  */
 // Each quoted branch must end on its own delimiter, not on a quote inside the value.
+// `\"…\"` is JSON inside a shell string: there an escaped quote ENDS the value, and
+// only `\\\"` is part of it. Reading on would swallow the fields after the secret.
 const JSON_SECRET_FIELD_PATTERN =
-  /(?<=["'][\w-]*(?:password|passwd|pwd|secret|token|api[-_]?key|auth|credential|private[-_]?key|access[-_]?key|bearer|jwt|passphrase)\\?["']\s*):\s*(?:\\?"(?:[^"\\\n]|\\[^"\n])*\\?"|\\?'(?:[^'\\\n]|\\[^'\n])*\\?'|[^\s,{}[\]"'\\]+)/gi;
+  /(?<=["'][\w-]*(?:password|passwd|pwd|secret|token|api[-_]?key|auth|credential|private[-_]?key|access[-_]?key|bearer|jwt|passphrase)\\?["']\s*):\s*(?:\\"(?:[^"\\]|\\\\\\"|\\[^"])*\\"|"(?:[^"\\]|\\[\s\S])*"|\\'(?:[^'\\]|\\\\\\'|\\[^'])*\\'|'(?:[^'\\]|\\[\s\S])*'|[^\s,{}[\]"'\\]+)/gi;
 
 /**
  * Secret keywords are matched as the FINAL hyphen-separated segment of a

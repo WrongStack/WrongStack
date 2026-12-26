@@ -198,7 +198,7 @@ export function listProjectAgentRoles(projectRoot?: string): string[] {
       // The shared project-wide learning buffer is a pseudo-role, not a role:
       // exclude it so it can never become roster-reachable or appear in the
       // leader menu, dispatch, or conflict detection.
-      if (name === SHARED_LEARNED_ROLE) return false;
+      if (name.toLowerCase() === SHARED_LEARNED_ROLE.toLowerCase()) return false;
       if (!isProjectAgentRoleName(name)) return false;
       const sub = path.join(dir, name);
       try {

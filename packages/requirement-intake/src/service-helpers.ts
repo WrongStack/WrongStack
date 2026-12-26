@@ -278,6 +278,12 @@ export function applySuggestionProposal(
         record.fieldSources.priority = 'llm';
         if (value !== 'unspecified') {
           markQuestionAnswered(record, 'priority', value);
+        } else {
+          const q = record.questions.find((item) => item.field === 'priority');
+          if (q) {
+            q.status = 'unanswered';
+            delete q.answer;
+          }
         }
       }
       break;

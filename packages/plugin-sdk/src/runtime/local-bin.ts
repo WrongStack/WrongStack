@@ -273,7 +273,11 @@ export function resolveNodeBin(
     const relativeBin =
       typeof packageJson.bin === 'string'
         ? packageJson.bin
-        : (packageJson.bin?.[binName] ?? Object.values(packageJson.bin ?? {})[0]);
+        : packageJson.bin && typeof packageJson.bin === 'object'
+          ? Object.hasOwn(packageJson.bin, binName)
+            ? packageJson.bin[binName]
+            : Object.values(packageJson.bin)[0]
+          : undefined;
     if (relativeBin && !isAbsolute(relativeBin)) {
       const packageDir = dirname(packagePath);
       const entry = resolve(packageDir, relativeBin);

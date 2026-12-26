@@ -40,8 +40,8 @@ import {
   type StructuredLearnedEntry,
 } from './project-agent-learning-structured.js';
 import {
-  LEARNED_PROJECT_TAG,
   assertProjectAgentRole,
+  LEARNED_PROJECT_TAG,
   readRoleFileForUpdate,
   roleDir,
   writeTextAtomically,
@@ -443,7 +443,9 @@ export function captureLearnedFromAgentOutputDetailed(
   const newContent = renderLearnedInstructions(normalizedRole, structuredEntries, nowIso);
 
   writeTextAtomically(path.join(roleDir(normalizedRole, projectRoot), 'learned.md'), newContent);
-  recordCaptureAttempt(key, now.getTime());
+  for (let i = 0; i < captured; i++) {
+    recordCaptureAttempt(key, now.getTime());
+  }
   for (const skill of new Set(routedSkills)) {
     try {
       recordSkillLearned(normalizedRole, skill, projectRoot);

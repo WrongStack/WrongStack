@@ -127,11 +127,13 @@ export function mapDetectedWorkspace(
 ): Workspace | undefined {
   const ecosystem = ecosystemForWorkspace(detected);
   if (!ecosystem) return undefined;
+  const normalizedRoot = projectRoot.replace(/[\\/]+$/, '');
   const relativeRoot =
-    detected.root === projectRoot
+    detected.root === normalizedRoot || detected.root === projectRoot
       ? '.'
-      : detected.root.startsWith(`${projectRoot}/`) || detected.root.startsWith(`${projectRoot}\\`)
-        ? detected.root.slice(projectRoot.length + 1)
+      : detected.root.startsWith(`${normalizedRoot}/`) ||
+          detected.root.startsWith(`${normalizedRoot}\\`)
+        ? detected.root.slice(normalizedRoot.length + 1)
         : detected.root;
   const lockfiles = extractLockfiles(detected.evidence);
   return {

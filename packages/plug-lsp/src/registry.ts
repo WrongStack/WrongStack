@@ -332,6 +332,7 @@ export class LSPRegistry {
         });
       /* v8 ignore stop */
     }, nextReconnectDelay(attempt));
+    timer.unref?.();
     this.reconnectTimers.set(server.name, timer);
   }
 }

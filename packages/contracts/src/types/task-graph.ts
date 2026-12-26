@@ -184,6 +184,9 @@ export function topologicalSort(graph: TaskGraph): string[] {
   for (const rootId of graph.rootNodes) {
     visit(rootId);
   }
+  for (const nodeId of graph.nodes.keys()) {
+    visit(nodeId);
+  }
 
   return result;
 }

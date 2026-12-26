@@ -456,7 +456,7 @@ export function worktreeTimelineTicks(start: number, end: number, maxTicks = 5):
   while (marks(step) > tickLimit) step += 86_400_000;
   const ticks: number[] = [];
   for (let t = Math.ceil(start / step) * step; t <= end; t += step) ticks.push(t);
-  return ticks;
+  return ticks.length > 0 ? ticks : [start];
 }
 
 /** Compact duration: `850ms`, `42s`, `3m 05s`, `1h 02m`. */

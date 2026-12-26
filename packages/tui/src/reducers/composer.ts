@@ -167,7 +167,7 @@ export function reduceComposer(state: State, action: ComposerAction): State {
     case 'slashPickerMove': {
       const n = state.slashPicker.matches.length;
       if (n === 0) return state;
-      const next = (state.slashPicker.selected + action.delta + n) % n;
+      const next = (((state.slashPicker.selected + action.delta) % n) + n) % n;
       return { ...state, slashPicker: { ...state.slashPicker, selected: next } };
     }
     case 'historyPush': {

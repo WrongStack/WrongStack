@@ -174,7 +174,15 @@ function formatContext(ctx: Record<string, unknown>): string {
     // usage contract), not a fact about the failure.
     .filter(([k, v]) => v !== undefined && k !== 'contract')
     .slice(0, 3)
-    .map(([k, v]) => `${k}=${String(v)}`);
+    .map(([k, v]) => {
+      let text: string;
+      try {
+        text = String(v);
+      } catch {
+        text = '[unstringifiable]';
+      }
+      return `${k}=${text}`;
+    });
   return parts.length > 0 ? `[${parts.join(' ')}]` : '';
 }
 
@@ -459,9 +467,12 @@ export class PartialWriteError extends WrongStackError {
 export function hasModifiedPaths(err: unknown): err is PartialWriteError {
   if (err instanceof PartialWriteError) return true;
   if (typeof err !== 'object' || err === null) return false;
+  if (!(err instanceof Error)) return false;
   const paths = (err as { modifiedPaths?: unknown }).modifiedPaths;
   return (
-    Array.isArray(paths) && paths.every((value) => typeof value === 'string' && value.length > 0)
+    Array.isArray(paths) &&
+    paths.length > 0 &&
+    paths.every((value) => typeof value === 'string' && value.length > 0)
   );
 }
 

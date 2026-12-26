@@ -16,11 +16,16 @@ const END = '[201~';
 
 interface PasteOverflowState {
   readonly overflow: true;
+  /** The last characters read: the end marker may be split between two reads. */
+  readonly tail: string;
 }
 
 export type PasteAccumState = string | PasteOverflowState | null;
 
-const OVERFLOW_STATE: PasteOverflowState = Object.freeze({ overflow: true });
+const overflowState = (read: string): PasteOverflowState => ({
+  overflow: true,
+  tail: read.slice(-(END.length - 1)),
+});
 // First match only: a paste body may legally contain the marker spellings
 // (docs, logs, tests). Global replace used to delete those too.
 const BEGIN_RE = /\x1b?\[200~/;
@@ -45,8 +50,8 @@ const ANSI_RE = new RegExp(
     '\\x1b\\][^\\x07\\x1b]*(?:\\x07|\\x1b\\\\)',
     // DCS: ESC P … ST (\x1b\\)
     '\\x1bP[^\\x1b]*(?:\\x1b\\\\)',
-    // SOS / PM: ESC X / ESC ^
-    '\\x1b[XP][^\\x1b]*(?:\\x1b\\\\)',
+    // SOS / PM / APC: ESC X / ESC ^ / ESC _
+    '\\x1b[X^_][^\\x1b]*(?:\\x1b\\\\)',
     // Standalone ESC — guard only
     '\\x1b',
   ].join('|'),
@@ -62,7 +67,7 @@ const ANSI_RE = new RegExp(
  * matched: those stay ordinary keys.
  */
 const TRAILING_INCOMPLETE_ANSI_RE =
-  /\x1b(?:\[[\x30-\x3f]*[\x20-\x2f]*|\][^\x07\x1b]*|[PX^][^\x1b]*)?$/;
+  /\x1b(?:\[[\x30-\x3f]*[\x20-\x2f]*|\][^\x07\x1b]*|[PX^_][^\x1b]*)?$/;
 
 function isMarkerPrefix(input: string): boolean {
   if (input.length < 2) return false;
@@ -92,8 +97,9 @@ interface PasteFeedResult {
  */
 export function feedPaste(accum: PasteAccumState, input: string): PasteFeedResult | null {
   if (accum !== null && typeof accum !== 'string') {
-    if (input.includes(END)) return { accum: null, complete: null };
-    return { accum: OVERFLOW_STATE, complete: null };
+    const read = `${accum.tail}${input}`;
+    if (read.includes(END)) return { accum: null, complete: null };
+    return { accum: overflowState(read), complete: null };
   }
   if (accum === null && !input.includes(BEGIN)) {
     // If input starts with '[' but is not a paste marker, it may be a partial
@@ -146,7 +152,7 @@ export function feedPaste(accum: PasteAccumState, input: string): PasteFeedResul
     : working.replace(ANSI_RE, '');
   if (stripped.length > MAX_PASTE_CHARS) {
     return {
-      accum: closed ? null : OVERFLOW_STATE,
+      accum: closed ? null : overflowState(input),
       complete: null,
       error: `Paste rejected: exceeds ${MAX_PASTE_CHARS.toLocaleString()} characters.`,
     };

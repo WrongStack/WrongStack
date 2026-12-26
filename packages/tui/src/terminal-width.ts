@@ -31,6 +31,8 @@ const ANSI_CONTROL_STRING_RE = new RegExp(
   `\\x1b[P^_X][^\\x1b]{0,${MAX_STRING_BODY}}\\x1b\\\\`,
   'g',
 );
+/** 8-bit forms of the escape introducers (`\x9b` is CSI); some terminals obey them. */
+const ANSI_C1_RE = /[\x80-\x9f]/g;
 const ANSI_ESCAPE_RE = /\x1b[ -/]*[@-~]/g;
 /**
  * Unicode bidi and zero-width formatting controls — the "Trojan Source" class.
@@ -67,11 +69,16 @@ const LIGATURE_PAIRS = new Set(['->', '<-', '=>', '<=', '>=', '!=', '==', '~>', 
 const LIGATURE_SEPARATOR = ' ';
 
 export function stripAnsi(value: string): string {
+  // Order matters: a removed character must not join its neighbours into a new
+  // sequence. C1 goes first (`ESC \x80 [31m`), and no ESC is left at the end
+  // (`ESC ESC c c` would become `ESC c`, a full terminal reset).
   return value
+    .replace(ANSI_C1_RE, '')
     .replace(ANSI_OSC_RE, '')
     .replace(ANSI_CONTROL_STRING_RE, '')
     .replace(ANSI_RE, '')
-    .replace(ANSI_ESCAPE_RE, '');
+    .replace(ANSI_ESCAPE_RE, '')
+    .replaceAll('\x1b', '');
 }
 
 /**
@@ -132,11 +139,23 @@ export function displayWidth(value: string): number {
   return stringWidth(value);
 }
 
+/** As much of the ellipsis as the width allows. */
+function fitEllipsis(ellipsis: string, maxWidth: number): string {
+  let out = '';
+  let used = 0;
+  for (const { segment } of GRAPHEME_SEGMENTER.segment(ellipsis)) {
+    used += displayWidth(segment);
+    if (used > maxWidth) break;
+    out += segment;
+  }
+  return out;
+}
+
 export function truncateDisplay(value: string, maxWidth: number, ellipsis = '…'): string {
   if (maxWidth <= 0) return '';
   if (displayWidth(value) <= maxWidth) return value;
   const ellipsisWidth = displayWidth(ellipsis);
-  if (ellipsisWidth >= maxWidth) return ellipsis;
+  if (ellipsisWidth >= maxWidth) return fitEllipsis(ellipsis, maxWidth);
   let out = '';
   let used = 0;
   for (const { segment } of GRAPHEME_SEGMENTER.segment(value)) {
@@ -152,7 +171,7 @@ export function truncateDisplayStart(value: string, maxWidth: number, ellipsis =
   if (maxWidth <= 0) return '';
   if (displayWidth(value) <= maxWidth) return value;
   const ellipsisWidth = displayWidth(ellipsis);
-  if (ellipsisWidth >= maxWidth) return ellipsis;
+  if (ellipsisWidth >= maxWidth) return fitEllipsis(ellipsis, maxWidth);
   // Search context can be a whole tool-result line. Walk only the visible
   // suffix instead of materializing a segment object for every character.
   const segments = GRAPHEME_SEGMENTER.segment(value);

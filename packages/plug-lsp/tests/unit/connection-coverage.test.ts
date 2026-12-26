@@ -139,7 +139,8 @@ describe('Connection protocol completion coverage', () => {
     expect(stdout.listenerCount('data')).toBe(0);
     expect(stdout.listenerCount('close')).toBe(0);
     expect(stdout.listenerCount('error')).toBe(0);
-    expect(stdin.listenerCount('error')).toBe(0);
+    // Stays: a write that was under way may still fail after the close.
+    expect(stdin.listenerCount('error')).toBe(1);
     connection.close();
     expect(closed).toHaveBeenCalledOnce();
     unsubscribe();

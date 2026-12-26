@@ -58,6 +58,8 @@ const ANSI_CONTROL_STRING_RE = new RegExp(
  * a full terminal reset) being the dangerous one.
  */
 const ANSI_ESCAPE_RE = /\x1b[ -/]*[@-~]/g;
+/** 8-bit forms of the escape introducers (`\x9b` is CSI); some terminals obey them. */
+const ANSI_C1_RE = /[\x80-\x9f]/g;
 
 /**
  * Bidirectional and zero-width formatting controls. These are legal characters
@@ -84,11 +86,16 @@ const BIDI_AND_ZERO_WIDTH_RE = /[\p{Bidi_Control}\p{Default_Ignorable_Code_Point
  * DCS bodies in command output, WebUI command results, and width math.
  */
 export function stripTerminalEscapes(value: string): string {
+  // Order matters: a removed character must not join its neighbours into a new
+  // sequence. C1 goes first (`ESC \x80 [31m`), and no ESC is left at the end
+  // (`ESC ESC c c` would become `ESC c`, a full terminal reset).
   return value
+    .replace(ANSI_C1_RE, '')
     .replace(ANSI_OSC_RE, '')
     .replace(ANSI_CONTROL_STRING_RE, '')
     .replace(ANSI_RE, '')
-    .replace(ANSI_ESCAPE_RE, '');
+    .replace(ANSI_ESCAPE_RE, '')
+    .replaceAll('\x1b', '');
 }
 
 /**

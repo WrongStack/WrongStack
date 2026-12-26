@@ -253,7 +253,7 @@ describe('plugin entry', () => {
     expect(promptContributors).toHaveLength(0);
     expect(hooks.list('PostToolUse')).toHaveLength(0);
     expect(await plugin.health?.()).toMatchObject({ ok: false });
-    await fs.rm(root, { recursive: true, force: true });
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it('keeps agent tools and prompt guidance disabled when no LSP server exists', async () => {

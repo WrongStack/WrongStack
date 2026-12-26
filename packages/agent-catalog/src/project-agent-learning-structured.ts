@@ -539,9 +539,11 @@ export function renderLearnedInstructions(
           ? [`skipped=${control.skipped}`, `skippedWins=${control.skippedWins}`]
           : []),
       ].join('; ');
+      const safeWhat = entry.what.replace(/<!--\s*learned-stamp:[\s\S]*?-->/gi, '').trim();
+      const safeWhy = entry.why.replace(/<!--\s*learned-stamp:[\s\S]*?-->/gi, '').trim();
       sections.push(`<!-- learned-stamp: ${attributes} -->`);
-      sections.push(`- **${entry.what}**`);
-      sections.push(`  - *Why:* ${entry.why}`);
+      sections.push(`- **${safeWhat}**`);
+      sections.push(`  - *Why:* ${safeWhy}`);
       // `entry.how` holds bare anchors, one per line. The label is applied
       // exactly once, here, so a parse→render round-trip is a fixed point.
       for (const line of entry.how.split('\n').map(cleanHowLine).filter(Boolean)) {

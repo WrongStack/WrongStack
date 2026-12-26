@@ -85,7 +85,7 @@ describe('feedPaste', () => {
     expect(overflow?.error).toContain('exceeds');
     const swallowed = feedPaste(overflow?.accum ?? null, 'ordinary-looking text');
     expect(swallowed?.complete).toBeNull();
-    expect(swallowed?.accum).toEqual({ overflow: true });
+    expect(swallowed?.accum).toMatchObject({ overflow: true });
     expect(typeof swallowed?.accum).not.toBe('string');
     expect(feedPaste(swallowed?.accum ?? null, END)).toEqual({ accum: null, complete: null });
   });

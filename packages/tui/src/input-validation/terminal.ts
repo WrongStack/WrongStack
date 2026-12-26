@@ -1,6 +1,6 @@
-import type { ValidationResult } from './result.js';
-import { MAX_PASTE_CHARS, MAX_PASTE_FRAGMENT_CHARS } from './limits.js';
 import { ALLOWED_MOUSE_BUTTONS, ALLOWED_MOUSE_KINDS } from './allow-lists.js';
+import { MAX_PASTE_CHARS, MAX_PASTE_FRAGMENT_CHARS } from './limits.js';
+import type { ValidationResult } from './result.js';
 
 /**
  * Validate a keyboard input fragment from stdin.
@@ -28,7 +28,7 @@ export function validateStdinFragment(data: Buffer | string): ValidationResult<s
   // Escape is handled specially by the ESC-buffering logic, so bare \x1b
   // is allowed (it's the start of a multi-byte sequence or a standalone Esc).
   const KNOWN_ANCHORED =
-    /^(?:\x1b(?:\[[\d;]*[A-DHFR]|\[\[\w+\]|\[[\d;]*[a-z]|O[A-Za-z]|\[[0-9]{1,2}[~]|\[<[\d;]+[Mm])|[ -~]|[\x80-\uFFFF]|[\t\n])+$/;
+    /^(?:\x1b(?:\[[\d;]*[A-DHFR]|\[\[\w+\]|\[[\d;]*[a-z]|O[A-Za-z]|\[[0-9]{1,2}[~]|\[<[\d;]+[Mm])|[ -~]|[\xA0-\uFFFF]|[\t\n])+$/;
 
   // If it matches known patterns, pass.
   if (KNOWN_ANCHORED.test(s)) return { valid: true, value: s };
@@ -45,13 +45,20 @@ export function validateStdinFragment(data: Buffer | string): ValidationResult<s
     }
   }
 
+  // Reject C1 control chars (0x80-0x9f) that terminals interpret as 8-bit
+  // CSI/OSC/DCS/ST/PM/APC introducers.
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code >= 0x80 && code <= 0x9f) {
+      return {
+        valid: false,
+        error: `stdin: C1 control char 0x${code.toString(16)} at position ${i} is not on the allow-list.`,
+      };
+    }
+  }
+
   // Reject fragments with orphaned ESC bytes that don't form a known sequence
-  // (a standalone ESC not followed by a valid CSI/SS3 sequence or not being
-  // the terminal byte — but since we split on boundaries, a bare ESC at end
-  // is handled by the 10ms timer in input.tsx).
-  const escIndex = s.indexOf('\x1b');
-  if (escIndex >= 0 && escIndex < s.length - 1) {
-    // ESC followed by something: check it's a valid CSI/SS3/OSC start
+  for (let escIndex = s.indexOf('\x1b'); escIndex >= 0 && escIndex < s.length - 1; ) {
     const next = s[escIndex + 1] as string;
     if (next !== '[' && next !== 'O' && next !== ']' && next !== 'P' && next !== 'X') {
       return {
@@ -59,6 +66,7 @@ export function validateStdinFragment(data: Buffer | string): ValidationResult<s
         error: `stdin: escape byte followed by unexpected 0x${next.charCodeAt(0).toString(16)} at position ${escIndex + 1}.`,
       };
     }
+    escIndex = s.indexOf('\x1b', escIndex + 2);
   }
 
   return { valid: true, value: s };

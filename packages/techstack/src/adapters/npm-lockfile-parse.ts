@@ -197,7 +197,9 @@ export function parseNpmLockVersions(lockContent: string): {
     // dependency and an install path never becomes a package name.
     const packages = lock.packages ?? {};
     for (const key of Object.keys(packages)) {
-      const pkgInfo = packages[key] as { version?: string; link?: boolean; name?: string };
+      const rawPkg = packages[key];
+      if (!rawPkg || typeof rawPkg !== 'object') continue;
+      const pkgInfo = rawPkg as { version?: string; link?: boolean; name?: string };
       const marker = key.lastIndexOf('node_modules/');
       if (pkgInfo.link === true && marker >= 0) links.add(key);
       // A `link: true` install (a `file:` dep or a workspace) points at a LOCAL

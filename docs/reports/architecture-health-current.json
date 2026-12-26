@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T09:36:28.436Z",
+  "generatedAt": "2026-12-26T10:09:54.045Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7092,
-    "testFiles": 7271,
-    "sourceLines": 1465236,
+    "testFiles": 7279,
+    "sourceLines": 1465377,
     "workspaceEdges": 274,
     "moduleEdges": 21062,
     "nonCommandSlashImports": 0,
@@ -117,7 +117,7 @@
       "name": "@wrongstack/agent-catalog",
       "dir": "packages/agent-catalog",
       "sourceFiles": 46,
-      "testFiles": 26,
+      "testFiles": 27,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/persistence",
@@ -132,7 +132,7 @@
         {
           "path": "packages/agent-catalog/tsconfig.test.json",
           "error": null,
-          "testFiles": 26
+          "testFiles": 27
         }
       ]
     },
@@ -356,7 +356,7 @@
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
       "sourceFiles": 140,
-      "testFiles": 19,
+      "testFiles": 20,
       "workspaceDependencies": [
         "@wrongstack/kanban",
         "@wrongstack/primitives"
@@ -370,7 +370,7 @@
         {
           "path": "packages/contracts/tsconfig.test.json",
           "error": null,
-          "testFiles": 19
+          "testFiles": 20
         }
       ]
     },
@@ -718,7 +718,7 @@
       "name": "@wrongstack/plug-lsp",
       "dir": "packages/plug-lsp",
       "sourceFiles": 52,
-      "testFiles": 76,
+      "testFiles": 77,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -733,7 +733,7 @@
         {
           "path": "packages/plug-lsp/tsconfig.test.json",
           "error": null,
-          "testFiles": 76
+          "testFiles": 77
         }
       ]
     },
@@ -741,7 +741,7 @@
       "name": "@wrongstack/plugin-sdk",
       "dir": "packages/plugin-sdk",
       "sourceFiles": 14,
-      "testFiles": 20,
+      "testFiles": 21,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -756,7 +756,7 @@
         {
           "path": "packages/plugin-sdk/tsconfig.test.json",
           "error": null,
-          "testFiles": 20
+          "testFiles": 21
         }
       ]
     },
@@ -790,7 +790,7 @@
       "name": "@wrongstack/primitives",
       "dir": "packages/primitives",
       "sourceFiles": 28,
-      "testFiles": 62,
+      "testFiles": 63,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -801,7 +801,7 @@
         {
           "path": "packages/primitives/tsconfig.test.json",
           "error": null,
-          "testFiles": 62
+          "testFiles": 63
         }
       ]
     },
@@ -858,7 +858,7 @@
       "name": "@wrongstack/requirement-intake",
       "dir": "packages/requirement-intake",
       "sourceFiles": 19,
-      "testFiles": 27,
+      "testFiles": 28,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -871,7 +871,7 @@
         {
           "path": "packages/requirement-intake/tsconfig.test.json",
           "error": null,
-          "testFiles": 27
+          "testFiles": 28
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 55,
-      "testFiles": 78,
+      "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 78
+          "testFiles": 79
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 525,
-      "testFiles": 534,
+      "testFiles": 535,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 534
+          "testFiles": 535
         }
       ]
     },
@@ -4907,6 +4907,12 @@
       },
       {
         "file": "packages/agent-catalog/tests/project-agent-directive-outcome.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/agent-catalog/tests/project-agent-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11747,6 +11753,12 @@
       },
       {
         "file": "packages/contracts/tests/container-reentrant-decorate.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/contracts/tests/contract-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]
@@ -23788,6 +23800,12 @@
         ]
       },
       {
+        "file": "packages/plug-lsp/tests/unit/connection-edge-cases.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plug-lsp/tests/unit/connection-response-id.test.ts",
         "projects": [
           "root-node"
@@ -24143,6 +24161,12 @@
       },
       {
         "file": "packages/plugin-sdk/tests/runtime-contracts.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plugin-sdk/tests/runtime-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]
@@ -25391,6 +25415,12 @@
       },
       {
         "file": "packages/primitives/tests/primitives-runtime-version-nonstring.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/primitives/tests/redact-quoted-secrets.test.ts",
         "projects": [
           "root-node"
         ]
@@ -27293,6 +27323,12 @@
       },
       {
         "file": "packages/requirement-intake/tests/intake-100-coverage.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/requirement-intake/tests/intake-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30545,6 +30581,12 @@
       },
       {
         "file": "packages/techstack/tests/inventory-cancellation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/inventory-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]
@@ -36431,6 +36473,12 @@
       },
       {
         "file": "packages/tui/tests/sync-stdout-and-graphics.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/terminal-input-edge-cases.test.ts",
         "projects": [
           "root-node"
         ]

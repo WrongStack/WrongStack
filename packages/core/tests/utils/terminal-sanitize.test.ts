@@ -17,6 +17,7 @@ import { describe, expect, it } from 'vitest';
 import {
   sanitizeTerminalPreview,
   sanitizeTerminalText,
+  stripTerminalEscapes,
 } from '../../src/utils/terminal-sanitize.js';
 
 const ESC = String.fromCharCode(27);
@@ -143,5 +144,19 @@ describe('sanitizeTerminalPreview', () => {
     expect(result.text).toHaveLength(10);
     expect(result.truncated).toBe(true);
     expect(result.sanitizedLength).toBe(50);
+  });
+});
+
+describe('stripTerminalEscapes', () => {
+  it('leaves no sequence behind that its own removals put together', () => {
+    // Nothing that is removed may join its neighbours into a new sequence.
+    for (const split of [
+      '\x1b\x80[31m',
+      '\x1b\x80]52;c;AAAA\x07',
+      '\x1b\x1bcc',
+      '\x1b\x1b\x1bccc',
+      'a\x1b',
+    ])
+      expect(/[\x1b\x80-\x9f]/.test(stripTerminalEscapes(split))).toBe(false);
   });
 });

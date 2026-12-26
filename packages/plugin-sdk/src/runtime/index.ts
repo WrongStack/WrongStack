@@ -199,7 +199,13 @@ function safeSplit(command: string): string[] | null {
 }
 
 function withinProjectPath(projectRoot: string, candidate: string): boolean {
-  if (candidate.length === 0 || candidate.length > 4096) return false;
+  if (
+    candidate.length === 0 ||
+    candidate.includes('\0') ||
+    Buffer.byteLength(candidate, 'utf8') > 4096
+  ) {
+    return false;
+  }
   if (hasLeadingDash(candidate)) return false;
   const resolved = isAbsolute(candidate) ? resolve(candidate) : resolve(projectRoot, candidate);
   const rel = relative(projectRoot, resolved);
@@ -445,129 +451,145 @@ export function runRunnerCommand(argv: readonly string[], options: RunOptions): 
       return;
     }
     options.signal?.addEventListener('abort', onAbort, { once: true });
-    const child = execFile(
-      invocation.cmd,
-      invocation.args,
-      {
-        cwd: resolvedCwd,
-        // H-8 (security report VF-09): plugin subprocesses inherit the FULL
-        // environment by default — every provider API key and the vault
-        // passphrase were visible to any plugin exec(). Route through the
-        // shared allowlist + secret-strip child env (operators can widen it
-        // deliberately via WRONGSTACK_CHILD_ENV_PASSTHROUGH).
-        env: buildChildEnv(),
-        maxBuffer: MAX_BUFFER_BYTES,
-        // execFile defaults `encoding` to 'utf8', which makes the
-        // stdout/stderr `data` events emit *strings*. The chunk arrays
-        // below are typed Buffer[] and every consumer runs them through
-        // Buffer.concat(...).toString('utf8'), which throws
-        // ERR_INVALID_ARG_TYPE on any non-empty string output. Pin the
-        // streams to buffers so the declared contract holds (regression:
-        // runRunnerCommand crashed on any child that actually wrote
-        // output; only the maxBuffer fixture exercised this path).
-        encoding: 'buffer',
-        windowsHide: true,
-        shell: false,
-        ...(invocation.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
-      },
-      (err) => {
-        clearTimeout(timer);
-        // Drop the abort listener on every completion path. Without this, a
-        // caller reusing one signal across many exec() calls leaks a listener
-        // per call (the { once } only fires on abort, not normal completion).
-        options.signal?.removeEventListener('abort', onAbort);
-        if (timedOut) {
-          resolvePromise({
-            code: null,
-            stdout: Buffer.concat(stdoutChunks).toString('utf8'),
-            stderr: Buffer.concat(stderrChunks).toString('utf8'),
-            timedOut: true,
-            spawnError: false,
-          });
-          return;
-        }
-        // execFile's own 'error' handler runs this callback BEFORE the
-        // listener below sets `spawnErrored`, so read the code off `err` too —
-        // a missing binary reported {code: 1, spawnError: false}.
-        const errCode = (err as NodeJS.ErrnoException | null)?.code;
-        if (spawnErrored || errCode === 'ENOENT' || errCode === 'EPERM' || errCode === 'EACCES') {
-          resolvePromise({
-            code: 127,
-            stdout: Buffer.concat(stdoutChunks).toString('utf8'),
-            stderr: Buffer.concat(stderrChunks).toString('utf8'),
-            timedOut: false,
-            spawnError: true,
-          });
-          return;
-        }
-        if (err) {
-          const anyErr = err as NodeJS.ErrnoException & {
-            stdout?: Buffer | string;
-            stderr?: Buffer | string;
-            code?: number | string;
-            killed?: boolean;
-            signal?: string;
-          };
-          // execFile kills the child via SIGTERM in three distinct
-          // cases — its built-in `timeout` option, maxBuffer overflow
-          // (stderr/exec_buffer exceeded the 16 MiB cap), and an
-          // external SIGTERM from the parent process. All three
-          // produce an err shape with `killed: true` and
-          // `signal: 'SIGTERM'`. The `signal === 'SIGTERM'` shape is
-          // not enough on its own: only the elapsed-time + maxBuffer
-          // disambiguation distinguishes the three. The 'exit'
-          // event handler may set timedOut=true, but the callback
-          // often fires first or concurrently, so the flag is
-          // unreliable here — we derive the timeout answer from the
-          // err shape directly. This is the structural fix for the
-          // confirmed `timedOut` bug at line 347 (see
-          // mem_01KXXKN8WYPCB6C2FJN61H823M).
-          if (
-            (anyErr.killed === true || anyErr.signal === 'SIGTERM') &&
-            // maxBuffer overflow must NOT be misreported as a timeout
-            // — it's a real failure (the child wrote too much) and
-            // downstream callers (type-gate/index.ts:227) return
-            // null on timedOut=true, which would silently swallow
-            // maxBuffer overflow into a confusing empty-output
-            // result. Skip the timeout resolve when the err shape
-            // names maxBuffer explicitly.
-            !/maxBuffer length exceeded/i.test(anyErr.message ?? '') &&
-            // And only count it as a timeout if the wall clock has
-            // actually elapsed past the budget. External SIGTERMs and
-            // races against the exit handler don't satisfy this.
-            Date.now() - start >= options.timeoutMs
-          ) {
+    let child: ReturnType<typeof execFile>;
+    try {
+      child = execFile(
+        invocation.cmd,
+        invocation.args,
+        {
+          cwd: resolvedCwd,
+          // H-8 (security report VF-09): plugin subprocesses inherit the FULL
+          // environment by default — every provider API key and the vault
+          // passphrase were visible to any plugin exec(). Route through the
+          // shared allowlist + secret-strip child env (operators can widen it
+          // deliberately via WRONGSTACK_CHILD_ENV_PASSTHROUGH).
+          env: buildChildEnv(),
+          maxBuffer: MAX_BUFFER_BYTES,
+          // execFile defaults `encoding` to 'utf8', which makes the
+          // stdout/stderr `data` events emit *strings*. The chunk arrays
+          // below are typed Buffer[] and every consumer runs them through
+          // Buffer.concat(...).toString('utf8'), which throws
+          // ERR_INVALID_ARG_TYPE on any non-empty string output. Pin the
+          // streams to buffers so the declared contract holds (regression:
+          // runRunnerCommand crashed on any child that actually wrote
+          // output; only the maxBuffer fixture exercised this path).
+          encoding: 'buffer',
+          windowsHide: true,
+          shell: false,
+          ...(invocation.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
+        },
+        (err) => {
+          clearTimeout(timer);
+          // Drop the abort listener on every completion path. Without this, a
+          // caller reusing one signal across many exec() calls leaks a listener
+          // per call (the { once } only fires on abort, not normal completion).
+          options.signal?.removeEventListener('abort', onAbort);
+          if (timedOut) {
             resolvePromise({
               code: null,
-              stdout: Buffer.concat(stdoutChunks).toString('utf-8'),
-              stderr: Buffer.concat(stderrChunks).toString('utf-8'),
+              stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+              stderr: Buffer.concat(stderrChunks).toString('utf8'),
               timedOut: true,
               spawnError: false,
             });
             return;
           }
-          const code = typeof anyErr.code === 'number' ? anyErr.code : 1;
+          // execFile's own 'error' handler runs this callback BEFORE the
+          // listener below sets `spawnErrored`, so read the code off `err` too —
+          // a missing binary reported {code: 1, spawnError: false}.
+          const errCode = (err as NodeJS.ErrnoException | null)?.code;
+          if (spawnErrored || errCode === 'ENOENT' || errCode === 'EPERM' || errCode === 'EACCES') {
+            resolvePromise({
+              code: 127,
+              stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+              stderr: Buffer.concat(stderrChunks).toString('utf8'),
+              timedOut: false,
+              spawnError: true,
+            });
+            return;
+          }
+          if (err) {
+            const anyErr = err as NodeJS.ErrnoException & {
+              stdout?: Buffer | string;
+              stderr?: Buffer | string;
+              code?: number | string;
+              killed?: boolean;
+              signal?: string;
+            };
+            // execFile kills the child via SIGTERM in three distinct
+            // cases — its built-in `timeout` option, maxBuffer overflow
+            // (stderr/exec_buffer exceeded the 16 MiB cap), and an
+            // external SIGTERM from the parent process. All three
+            // produce an err shape with `killed: true` and
+            // `signal: 'SIGTERM'`. The `signal === 'SIGTERM'` shape is
+            // not enough on its own: only the elapsed-time + maxBuffer
+            // disambiguation distinguishes the three. The 'exit'
+            // event handler may set timedOut=true, but the callback
+            // often fires first or concurrently, so the flag is
+            // unreliable here — we derive the timeout answer from the
+            // err shape directly. This is the structural fix for the
+            // confirmed `timedOut` bug at line 347 (see
+            // mem_01KXXKN8WYPCB6C2FJN61H823M).
+            if (
+              (anyErr.killed === true || anyErr.signal === 'SIGTERM') &&
+              // maxBuffer overflow must NOT be misreported as a timeout
+              // — it's a real failure (the child wrote too much) and
+              // downstream callers (type-gate/index.ts:227) return
+              // null on timedOut=true, which would silently swallow
+              // maxBuffer overflow into a confusing empty-output
+              // result. Skip the timeout resolve when the err shape
+              // names maxBuffer explicitly.
+              !/maxBuffer length exceeded/i.test(anyErr.message ?? '') &&
+              // And only count it as a timeout if the wall clock has
+              // actually elapsed past the budget. External SIGTERMs and
+              // races against the exit handler don't satisfy this.
+              Date.now() - start >= options.timeoutMs
+            ) {
+              resolvePromise({
+                code: null,
+                stdout: Buffer.concat(stdoutChunks).toString('utf-8'),
+                stderr: Buffer.concat(stderrChunks).toString('utf-8'),
+                timedOut: true,
+                spawnError: false,
+              });
+              return;
+            }
+            const code = typeof anyErr.code === 'number' ? anyErr.code : 1;
+            resolvePromise({
+              code,
+              stdout: Buffer.concat(stdoutChunks).toString('utf-8'),
+              stderr: Buffer.concat(stderrChunks).toString('utf-8'),
+              timedOut: false,
+              spawnError: false,
+            });
+            return;
+          }
           resolvePromise({
-            code,
-            stdout: Buffer.concat(stdoutChunks).toString('utf-8'),
-            stderr: Buffer.concat(stderrChunks).toString('utf-8'),
+            code: 0,
+            stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+            stderr: Buffer.concat(stderrChunks).toString('utf8'),
             timedOut: false,
             spawnError: false,
           });
-          return;
-        }
-        resolvePromise({
-          code: 0,
-          stdout: Buffer.concat(stdoutChunks).toString('utf8'),
-          stderr: Buffer.concat(stderrChunks).toString('utf8'),
-          timedOut: false,
-          spawnError: false,
-        });
-      },
-    );
+        },
+      );
+    } catch (err) {
+      options.signal?.removeEventListener('abort', onAbort);
+      resolvePromise({
+        code: null,
+        stdout: '',
+        stderr: `runtime helper: ${err instanceof Error ? err.message : String(err)}`,
+        timedOut: false,
+        spawnError: true,
+      });
+      return;
+    }
     spawned = child;
-    // Node clamps delays above 2^31-1 ms to 1 ms, which would kill at once.
-    const timer = setTimeout(onAbort, Math.min(options.timeoutMs, 2_147_483_647));
+    // Node clamps delays above 2^31-1 ms to 1 ms, which would kill at once, and
+    // so does NaN: that is no limit at all. A spent budget (0 or less) still ends.
+    const timer = Number.isNaN(options.timeoutMs)
+      ? undefined
+      : setTimeout(onAbort, Math.min(options.timeoutMs, 2_147_483_647));
     if (options.signal?.aborted) onAbort();
     // When execFile kills the child due to its built-in timeout, the
     // 'exit' event fires with a non-null signal before the callback.

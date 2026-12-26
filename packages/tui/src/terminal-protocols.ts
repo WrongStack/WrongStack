@@ -63,10 +63,13 @@ export function encodeOsc7501Status(opts: Osc7501StatusOptions): string {
   if (opts.msg !== undefined) {
     const trimmed = opts.msg.replace(/[\r\n]+/g, ' ').trim();
     if (trimmed.length > 0) {
+      let clipEnd = MAX_OSC7501_MSG_CHARS - 1;
+      if (trimmed.length > MAX_OSC7501_MSG_CHARS) {
+        const last = trimmed.charCodeAt(clipEnd - 1);
+        if (last >= 0xd800 && last <= 0xdbff) clipEnd--;
+      }
       const clipped =
-        trimmed.length > MAX_OSC7501_MSG_CHARS
-          ? `${trimmed.slice(0, MAX_OSC7501_MSG_CHARS - 1)}…`
-          : trimmed;
+        trimmed.length > MAX_OSC7501_MSG_CHARS ? `${trimmed.slice(0, clipEnd)}…` : trimmed;
       fields.push(`msg=${Buffer.from(clipped, 'utf8').toString('base64')}`);
     }
   }

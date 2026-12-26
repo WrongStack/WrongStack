@@ -425,8 +425,8 @@ export class ScopedEventBus extends EventBus {
     const unsub = super.on(event, fn);
     this.registrations.set(key, { event, fn, unsub });
     return () => {
-      this.registrations.delete(key);
-      unsub();
+      if (!this.registrations.delete(key)) return;
+      super.off(event, fn);
     };
   }
 

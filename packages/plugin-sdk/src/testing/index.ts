@@ -356,8 +356,10 @@ export async function createPluginTestHarness(
       async callTool(
         name: string,
         input: Record<string, unknown> = {},
+        opts?: { signal?: AbortSignal | undefined },
       ): Promise<{ content: string; isError: boolean }> {
         assertOpen();
+        opts?.signal?.throwIfAborted();
         directToolCallSeq += 1;
         if (!ctx.nestedToolCall) {
           throw new Error('Agent tool gate (ctx.nestedToolCall) is not attached.');
@@ -367,6 +369,7 @@ export async function createPluginTestHarness(
           input,
           parentToolUseId: 'harness_direct',
           index: directToolCallSeq,
+          ...(opts?.signal ? { signal: opts.signal } : {}),
         });
         return {
           content: result.content,

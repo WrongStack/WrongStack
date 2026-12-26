@@ -109,7 +109,8 @@ function scanTomlArray(text: string): string[] {
 }
 
 function extractTomlArray(sectionLines: string[], key: string): string[] {
-  const keyRe = new RegExp(`^${key}\\s*=\\s*\\[`);
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const keyRe = new RegExp(`^${escaped}\\s*=\\s*\\[`);
   const start = sectionLines.findIndex((line) => keyRe.test(line.trim()));
   if (start < 0) return [];
   const first = sectionLines[start]!.trim();
@@ -328,7 +329,7 @@ function parsePipfileDeps(
 
 function parseRequirementsLockVersions(content: string): Map<string, string> {
   const versions = new Map<string, string>();
-  for (const raw of content.split('\n')) {
+  for (const raw of content.replace(/\\\r?\n/g, ' ').split('\n')) {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('-')) continue;
     // Extras sit between the name and the pin (`Django[argon2]==4.2.0`).

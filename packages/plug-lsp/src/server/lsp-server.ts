@@ -31,7 +31,7 @@ import type {
 import type { ServerConfig, ServerState } from '../types.js';
 import { LSPError, LSPErrorCode } from '../types.js';
 import { resolveSpawnCommand, safeSpawn } from '../utils/safe-spawn.js';
-import { pathToUri, uriKey, uriToPath } from '../utils/uri.js';
+import { pathToUri, uriKey, uriToPathOrUri } from '../utils/uri.js';
 import { Connection } from './connection.js';
 import { initializeServer } from './initialize.js';
 import { canTransition } from './lifecycle.js';
@@ -202,7 +202,7 @@ export class LSPServer {
       if (!p?.uri || !Array.isArray(p.diagnostics)) return;
       if (!this.setDiagnostics(p.uri, p.diagnostics, p.version)) return;
       this.ctx.events.emit('lsp.diagnostics.updated', {
-        path: p.uri.startsWith('file:') ? uriToPath(p.uri) : p.uri,
+        path: p.uri.startsWith('file:') ? uriToPathOrUri(p.uri) : p.uri,
         count: p.diagnostics.length,
       });
     });

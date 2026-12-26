@@ -42,9 +42,18 @@ function parseMixExsDeps(content: string): Array<{
     .split('\n')
     .map((line) => stripInlineComment(line))
     .join('\n');
+  // Only what declares dependencies: `deps/0` and its helpers (`dev_deps/0`), up to
+  // the next function, or a list written directly in `project/0`. Tuples of
+  // `application/0` such as `{:logger, :optional}` are not Hex packages.
+  const depsBlock = [
+    ...live.matchAll(/\bdefp?\s+\w*deps\b[\s\S]*?(?=\bdefp?\s|$(?![\s\S]))/g),
+    ...live.matchAll(/\bdeps:\s*\[(?:[^[\]]|\[[^[\]]*\])*\]/g),
+  ]
+    .map((match) => match[0])
+    .join('\n');
   // Match: {:name, "version"} or {:name, "~> x.y"} or {:name, github: "..."} or {:name, path: "..."}
   const depRegex = /\{:(\w+),\s*([^}]+)\}/g;
-  for (const match of live.matchAll(depRegex)) {
+  for (const match of depsBlock.matchAll(depRegex)) {
     const name = match[1];
     const value = match[2];
     if (!name || !value) continue;

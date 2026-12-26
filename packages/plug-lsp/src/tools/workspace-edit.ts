@@ -204,6 +204,12 @@ function offsetOf(
   text: string,
   lineStarts: number[],
 ): number {
+  if (!Number.isFinite(pos.line) || !Number.isFinite(pos.character)) {
+    throw new LSPError(
+      LSPErrorCode.ApplyEditFailed,
+      'Refusing to apply workspace edit with non-finite text edit position',
+    );
+  }
   if (pos.line >= lineStarts.length) return text.length;
   const line = Math.max(0, pos.line);
   const lineStart = lineStarts[line]!;

@@ -159,9 +159,11 @@ const MAX_RETAINED_INPUT_ITEMS = 64;
  */
 export function pruneToolInput(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') {
-    return value.length > MAX_RETAINED_INPUT_CHARS
-      ? `${value.slice(0, MAX_RETAINED_INPUT_CHARS)}… [truncated, ${value.length} chars — full payload in session log]`
-      : value;
+    if (value.length <= MAX_RETAINED_INPUT_CHARS) return value;
+    let end = MAX_RETAINED_INPUT_CHARS;
+    const last = value.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff) end--;
+    return `${value.slice(0, end)}… [truncated, ${value.length} chars — full payload in session log]`;
   }
   if (value === null || typeof value !== 'object') return value;
   if (depth >= MAX_RETAINED_INPUT_DEPTH) return '[pruned: too deep]';

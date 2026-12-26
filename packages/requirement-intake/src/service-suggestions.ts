@@ -99,7 +99,17 @@ export async function generateSuggestions(
     }
     next.llmSuggestions.push(...proposals);
     if (next.llmSuggestions.length > MAX_SUGGESTIONS) {
-      next.llmSuggestions = next.llmSuggestions.slice(next.llmSuggestions.length - MAX_SUGGESTIONS);
+      // Make room for the new batch: answered suggestions go first, then the
+      // oldest pending ones. The batch itself is what the person asked for.
+      const batch = proposals.slice(0, MAX_SUGGESTIONS);
+      const earlier = next.llmSuggestions.slice(0, -proposals.length);
+      let excess = earlier.length + batch.length - MAX_SUGGESTIONS;
+      const kept = earlier.filter((suggestion) => {
+        if (excess <= 0 || suggestion.status === 'pending') return true;
+        excess--;
+        return false;
+      });
+      next.llmSuggestions = [...kept.slice(Math.max(0, excess)), ...batch];
     }
   });
 

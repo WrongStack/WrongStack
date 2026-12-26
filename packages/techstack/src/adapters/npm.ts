@@ -292,6 +292,7 @@ export class NpmAdapter implements EcosystemAdapter {
       const scope = scopeForSection(section.name);
 
       for (const [key, manifestSpec] of Object.entries(section.deps)) {
+        if (typeof manifestSpec !== 'string') continue;
         const dedupKey = `${key}`;
         if (seen.has(dedupKey)) continue;
         seen.add(dedupKey);
