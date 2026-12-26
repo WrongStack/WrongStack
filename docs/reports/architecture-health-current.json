@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T01:29:57.452Z",
+  "generatedAt": "2026-12-26T01:43:39.211Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7089,
-    "testFiles": 7239,
-    "sourceLines": 1464091,
+    "testFiles": 7240,
+    "sourceLines": 1464101,
     "workspaceEdges": 274,
     "moduleEdges": 21054,
     "nonCommandSlashImports": 0,
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 261,
+      "testFiles": 262,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 261
+          "testFiles": 262
         }
       ]
     },
@@ -11885,6 +11885,12 @@
       },
       {
         "file": "packages/coordination/tests/agent-subagent-runner.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/audit-f3431-f3433.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46401,7 +46407,7 @@
     },
     {
       "file": "packages/coordination/src/multi-agent-coordinator.ts",
-      "lines": 761,
+      "lines": 771,
       "relativeImports": 13
     },
     {
@@ -47117,6 +47123,11 @@
       "relativeImports": 14
     },
     {
+      "file": "packages/coordination/src/multi-agent-coordinator.ts",
+      "lines": 771,
+      "relativeImports": 13
+    },
+    {
       "file": "packages/codebase/src/background-indexer.ts",
       "lines": 770,
       "relativeImports": 18
@@ -47154,11 +47165,6 @@
     {
       "file": "packages/tools/src/read.ts",
       "lines": 763,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/tui/src/reducers/panel-pickers.ts",
-      "lines": 762,
       "relativeImports": 5
     }
   ],

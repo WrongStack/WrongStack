@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T01:29:57.452Z
+**Generated:** 2026-12-26T01:43:39.211Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7089 |
-| Production source lines | 1464091 |
-| Test files | 7239 |
+| Production source lines | 1464101 |
+| Test files | 7240 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21054 |
 | Non-command slash imports | 0 |
@@ -38,7 +38,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/codebase | 117 | 37 | @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/codebase-index-mcp | 6 | 7 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/tools |
 | @wrongstack/contracts | 140 | 19 | @wrongstack/kanban, @wrongstack/primitives |
-| @wrongstack/coordination | 198 | 261 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
+| @wrongstack/coordination | 198 | 262 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/core | 676 | 923 | @wrongstack/agent-catalog, @wrongstack/contracts, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/desktop-v2 | 633 | 450 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/webui-protocol, @wrongstack/webui-server |
 | @wrongstack/fleet | 66 | 57 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/codebase-index-mcp, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban-mcp, @wrongstack/mailbox-mcp, @wrongstack/mcp, @wrongstack/providers, @wrongstack/requirement-intake-mcp, @wrongstack/sage, @wrongstack/sage-mcp, @wrongstack/sdd, @wrongstack/toolflow, @wrongstack/worktree |
@@ -135,6 +135,7 @@ None.
 | 781 | `packages/builtin-plugins/src/auto-review-plugin.ts` |
 | 778 | `apps/desktop-v2/src/ProjectGoals.tsx` |
 | 772 | `packages/coordination/src/sqlite-mailbox.ts` |
+| 771 | `packages/coordination/src/multi-agent-coordinator.ts` |
 | 770 | `packages/codebase/src/background-indexer.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
 | 767 | `packages/webui-server/src/server/http-server.ts` |
@@ -143,7 +144,6 @@ None.
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 | 763 | `packages/tools/src/read.ts` |
-| 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 
 ## Exports only tests reference
 

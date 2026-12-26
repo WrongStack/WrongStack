@@ -79,7 +79,7 @@
       "relativeImports": 5
     },
     "packages/coordination/src/multi-agent-coordinator.ts": {
-      "lines": 761,
+      "lines": 771,
       "relativeImports": 13
     },
     "packages/coordination/src/parallel-eternal-engine.ts": {

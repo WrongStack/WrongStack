@@ -579,6 +579,15 @@ export class DefaultMultiAgentCoordinator extends EventEmitter implements MultiA
   private async runDispatched(subagentId: string, task: TaskSpec): Promise<void> {
     const subagent = this.subagents.get(subagentId);
     if (!subagent) return;
+    // Count inFlight before any emitting/budget setup that can throw so the
+    // `.catch()` handler and the terminated-before-start guard always pair
+    // cleanly with a matching increment.
+    if (this.runner) {
+      this.inFlight++;
+      if (subagent.config.sealed) {
+        this.sealedInFlightTasks.add(task.id);
+      }
+    }
     // Final race guard: refuse a task whose subagent was stopped between
     // dispatch and here (see createTerminatedBeforeStartResult).
     if (this.terminating.has(subagentId) || subagent.status === 'stopped') {
@@ -628,12 +637,6 @@ export class DefaultMultiAgentCoordinator extends EventEmitter implements MultiA
       return;
     }
 
-    // Only count inFlight when we actually own the execution lifecycle.
-    this.inFlight++;
-    if (subagent.config.sealed) {
-      this.sealedInFlightTasks.add(task.id);
-    }
-
     const result = await executeSubagentTask({
       runner: this.runner,
       task,
@@ -669,6 +672,7 @@ export class DefaultMultiAgentCoordinator extends EventEmitter implements MultiA
   private settleDisplacedCompletion(result: TaskResult): void {
     this.sealedInFlightTasks.delete(result.taskId);
     this.pushCompletedResult(result);
+    this.totalIterations += result.iterations;
     if (this.inFlight > 0) this.inFlight -= 1;
     else {
       this.emit('warning', {
@@ -683,6 +687,12 @@ export class DefaultMultiAgentCoordinator extends EventEmitter implements MultiA
     });
     this.tryDispatchNext();
     this.emitCoordinatorStats();
+    if (this.isDone()) {
+      this.emit('done', {
+        results: this.completedResults,
+        totalIterations: this.totalIterations,
+      });
+    }
   }
 
   private recordCompletion(result: TaskResult): void {
