@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T02:37:33.999Z
+**Generated:** 2026-12-26T02:40:15.755Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7090 |
-| Production source lines | 1464189 |
-| Test files | 7245 |
+| Production source lines | 1464211 |
+| Test files | 7246 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21057 |
 | Non-command slash imports | 0 |
@@ -64,7 +64,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/sage | 184 | 219 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/hq, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/tools, @wrongstack/wrongmemory-client |
 | @wrongstack/sage-mcp | 7 | 8 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/sage |
 | @wrongstack/sdd | 53 | 82 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/requirement-intake, @wrongstack/worktree |
-| @wrongstack/security-scanner | 22 | 48 | @wrongstack/contracts, @wrongstack/core |
+| @wrongstack/security-scanner | 22 | 49 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/techstack | 55 | 78 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 58 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
 | @wrongstack/toolflow | 7 | 6 | @wrongstack/contracts |

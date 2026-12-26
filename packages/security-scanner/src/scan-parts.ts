@@ -32,7 +32,12 @@ export async function readScanText(file: string, depth: ScanDepth): Promise<Scan
   const limit = FILE_CHARS[depth];
   const head = await readFileHead(file, limit + 2);
   const cut = head.length > limit;
-  let text = scrubber.scrub(cut ? head.slice(0, limit) : head);
+  let end = limit;
+  if (cut && end > 0) {
+    const last = head.charCodeAt(end - 1);
+    if (last >= 0xd800 && last <= 0xdbff) end--;
+  }
+  let text = scrubber.scrub(cut ? head.slice(0, end) : head);
   if (basename(file).startsWith('.env')) text = text.replace(ENV_SECRET, '$1[REDACTED:env_secret]');
   const parts: string[] = [];
   let part = '';
@@ -48,7 +53,7 @@ export async function readScanText(file: string, depth: ScanDepth): Promise<Scan
     }
   }
   parts.push(part);
-  return { parts, cutAt: cut ? limit : undefined };
+  return { parts, cutAt: cut ? end : undefined };
 }
 
 /** Joins blocks into requests of at most {@link REQUEST_CHARS}, in order. */

@@ -91,51 +91,63 @@ function extractBalanced(text: string, container: JsonContainer): string | null 
 
   let firstBalanced: string | null = null;
 
+  // Where the bracket opened at each position closes, or -1. Strings are read
+  // from that bracket on, so a lone quote in the prose before it (`5" pipe`)
+  // does not hide the JSON. One pass answers for every bracket it meets outside
+  // a string; only brackets it saw inside one need another pass.
+  const matchEnd = new Int32Array(text.length).fill(-1);
+  const answered = new Uint8Array(text.length);
+  for (let from = 0; from < text.length; from++) {
+    if (text[from] !== opening || answered[from]) continue;
+    const stack: number[] = [];
+    let inStr = false;
+    let esc = false;
+    for (let index = from; index < text.length; index++) {
+      const char = text[index];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (char === '\\') esc = true;
+        else if (char === '"') inStr = false;
+      } else if (char === '"') {
+        inStr = true;
+      } else if (char === opening) {
+        stack.push(index);
+        answered[index] = 1;
+      } else if (char === closing) {
+        const start = stack.pop();
+        if (start !== undefined) matchEnd[start] = index;
+      }
+    }
+  }
+
   const findCandidate = (ignoreInsideString: boolean): string | null => {
     let best: { raw: string; hasObject: boolean; length: number } | null = null;
 
     for (let start = 0; start < text.length; start++) {
-      if ((!ignoreInsideString && insideString[start]) || text[start] !== opening) continue;
-
-      let depth = 0;
-      let inStr = false;
-      let esc = false;
-      for (let index = start; index < text.length; index++) {
-        const char = text[index];
-        if (inStr) {
-          if (esc) esc = false;
-          else if (char === '\\') esc = true;
-          else if (char === '"') inStr = false;
-          continue;
-        }
-        if (char === '"') {
-          inStr = true;
-        } else if (char === opening) {
-          depth++;
-        } else if (char === closing) {
-          depth--;
-          if (depth === 0) {
-            const candidate = text.slice(start, index + 1);
-            const parsed = parseJsonContainer(candidate, container);
-            if (parsed) {
-              const current = {
-                raw: candidate,
-                hasObject: parsed.hasObject,
-                length: candidate.length,
-              };
-              if (
-                !best ||
-                (current.hasObject && !best.hasObject) ||
-                (current.hasObject === best.hasObject && current.length > best.length)
-              ) {
-                best = current;
-              }
-            }
-            if (firstBalanced === null) {
-              firstBalanced = candidate;
-            }
-            break;
-          }
+      if (!ignoreInsideString && insideString[start]) continue;
+      const end = matchEnd[start];
+      if (end === undefined || end === -1) continue;
+      const length = end - start + 1;
+      const candidate = text.slice(start, end + 1);
+      if (firstBalanced === null) {
+        firstBalanced = candidate;
+      }
+      if (best?.hasObject && length <= best.length) continue;
+      // A non-empty JSON object must contain a `:` key/value separator.
+      if (container === 'object' && length > 2 && !candidate.includes(':')) continue;
+      const parsed = parseJsonContainer(candidate, container);
+      if (parsed) {
+        const current = {
+          raw: candidate,
+          hasObject: parsed.hasObject,
+          length,
+        };
+        if (
+          !best ||
+          (current.hasObject && !best.hasObject) ||
+          (current.hasObject === best.hasObject && current.length > best.length)
+        ) {
+          best = current;
         }
       }
     }

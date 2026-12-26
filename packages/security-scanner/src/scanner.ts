@@ -200,11 +200,16 @@ export class SecurityScanner {
           // per-file tool. Reset here so each line gets a fresh search.
           regex.lastIndex = 0;
 
-          if (regex.test(line)) {
+          const match = regex.exec(line);
+          if (match) {
             // Check false positive markers before latching matchedLines so a
             // false-positive match on an earlier regex does not mask a later
-            // regex on the same line.
-            if (this.isFalsePositive(line, pattern.falsePositiveMarkers)) {
+            // regex on the same line. For secrets, evaluate markers against the
+            // matched token so trailing comments like `// test` do not suppress
+            // real credentials.
+            const fpTarget =
+              this.getCategoryFromPattern(pattern) === 'secrets' ? match[0] : line;
+            if (this.isFalsePositive(fpTarget, pattern.falsePositiveMarkers)) {
               continue;
             }
             matchedLines.add(lineNum);
