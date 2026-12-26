@@ -461,6 +461,7 @@ describe('default mode end-to-end', () => {
 });
 
 const { detectSecretsGuarded } = await import('../src/prompt-firewall/index.js');
+const { createScanDeadline } = await import('../src/prompt-firewall/secret-detection.js');
 
 describe('issue #362 residuals: guarded scan + response budget', () => {
   const probe = vi.mocked(withReDoSGuard);
@@ -497,6 +498,35 @@ describe('issue #362 residuals: guarded scan + response budget', () => {
     expect((status.counters as { timeoutCount: number }).timeoutCount).toBe(1);
     expect(status.skippedPatterns).toEqual(['github-token']);
     expect(status.responseTruncated).toBe(false);
+  });
+
+  it('masks a secret whose pattern ran out of time once on a busy machine', async () => {
+    // The combined probe and the first try of the pattern time out, the second try does not.
+    let tries = 0;
+    probe.mockImplementation((re: RegExp, input: string) =>
+      re.source.includes('ghp_') && ++tries <= 2
+        ? Promise.resolve({ timedOut: true, match: null })
+        : inlineProbe(re, input),
+    );
+    const api = setup({ enabled: true, mode: 'redact' });
+    const inner = vi.fn().mockResolvedValue(resp('ok'));
+    await api._wrap!(null, req(`use ${GH_TOKEN} now`), inner);
+    expect(JSON.stringify(inner.mock.calls[0]![1])).not.toContain(GH_TOKEN);
+    expect(api.log.warn).not.toHaveBeenCalledWith(
+      'prompt-firewall: ReDoS budget exceeded, patterns skipped',
+      expect.anything(),
+    );
+  });
+
+  it('gives a long conversation more time to be scanned', async () => {
+    const perf = await import('node:perf_hooks');
+    const spy = vi.spyOn(perf.performance, 'now').mockReturnValue(1_000);
+    try {
+      expect(createScanDeadline().deadline).toBe(1_250);
+      expect(createScanDeadline(4_000_000).deadline).toBe(2_250);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('the skip set is refreshed per request — no stale skips after a clean probe', async () => {
@@ -642,9 +672,9 @@ describe('issue #362 residuals: guarded scan + response budget', () => {
     const long = 'x'.repeat(250_000); // spans 3+ windows
     await detectSecretsGuarded(long, []);
     // Exactly one combined probe + one probe per distinct kind in that
-    // single window — no further window probes after the skip set is
-    // complete.
-    expect(probe.mock.calls.length).toBe(1 + distinctKinds);
+    // single window, and the three second tries of a request — no further
+    // window probes after the skip set is complete.
+    expect(probe.mock.calls.length).toBe(1 + distinctKinds + 3);
   });
 
   // ---- issue #370: cumulative scan-pass budget ----

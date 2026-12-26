@@ -101,6 +101,15 @@ export interface ScanSkip {
 export const PATTERN_BUDGET_MS = 250;
 
 /**
+ * A pattern that ran out of time is tried once more before it is skipped. On a
+ * busy machine the worker may simply not have been scheduled; a pathological
+ * match is still running after this too. The number of tries is limited for a
+ * whole request, so hostile text costs at most three more seconds.
+ */
+const SECOND_TRY_BUDGET_MS = 1_000;
+const MAX_SECOND_TRIES = 3;
+
+/**
  * Probe window size. The probe decides "can this regex run without
  * exploding" per window; 100 KB keeps each worker round-trip bounded
  * while the windowed walk (with overlap) still covers the entire input.
@@ -126,6 +135,14 @@ export const GUARD_PROBE_OVERLAP = 4_096;
 export const SCAN_PASS_BUDGET_MS = 250;
 
 /**
+ * More time for a longer text: 1 ms for each 4,000 characters. All patterns
+ * over 4 million characters take about 150 ms, so a flat budget was used up
+ * when other programs kept the CPU busy, and the secrets of the last patterns
+ * (AWS keys, plain password assignments) went out unmasked.
+ */
+const SCAN_CHARS_PER_MS = 4_000;
+
+/**
  * Mutable deadline shared across one scan pass. `tripped` collects the
  * kinds that blew the budget mid-pass; the caller merges them into the
  * visible skip surface (status + counters + warn log).
@@ -135,9 +152,10 @@ export interface ScanDeadline {
   tripped: Set<string>;
 }
 
-/** Create a fresh deadline for one scan pass (performance.now-based). */
-export function createScanDeadline(): ScanDeadline {
-  return { deadline: performance.now() + SCAN_PASS_BUDGET_MS, tripped: new Set<string>() };
+/** Create a fresh deadline for one scan pass over `chars` characters (performance.now-based). */
+export function createScanDeadline(chars = 0): ScanDeadline {
+  const budget = SCAN_PASS_BUDGET_MS + chars / SCAN_CHARS_PER_MS;
+  return { deadline: performance.now() + budget, tripped: new Set<string>() };
 }
 
 // ---------------------------------------------------------------------------
@@ -379,6 +397,7 @@ export const DISTINCT_PATTERN_KINDS = new Set(PATTERNS.map((p) => p.kind)).size;
  */
 export async function probeTimedOutPatterns(text: string): Promise<Set<string>> {
   const timedOut = new Set<string>();
+  let secondTries = MAX_SECOND_TRIES;
   if (text.length === 0) return timedOut;
 
   const probeWindow = (offset: number): Promise<void> => {
@@ -388,7 +407,11 @@ export async function probeTimedOutPatterns(text: string): Promise<Set<string>> 
       if (!combinedResult.timedOut) return;
       for (const p of PATTERNS) {
         if (timedOut.has(p.kind)) continue;
-        const result = await withReDoSGuard(p.re, window, PATTERN_BUDGET_MS);
+        let result = await withReDoSGuard(p.re, window, PATTERN_BUDGET_MS);
+        if (result.timedOut && secondTries > 0) {
+          secondTries -= 1;
+          result = await withReDoSGuard(p.re, window, SECOND_TRY_BUDGET_MS);
+        }
         if (result.timedOut) timedOut.add(p.kind);
       }
     });
@@ -417,7 +440,7 @@ export async function detectSecretsGuarded(
   // Cumulative scan-pass budget (issue #370): the count loop itself runs
   // under a deadline, not just the probe's single exec. Tripped kinds join
   // the probe's skip set — same fail-open surfacing either way.
-  const deadline = createScanDeadline();
+  const deadline = createScanDeadline(text.length);
   const counts = new Map<string, number>();
   for (const p of PATTERNS) {
     if (!timedOut.has(p.kind)) countMatches(p, text, allow, counts, deadline);

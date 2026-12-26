@@ -322,7 +322,7 @@ const plugin: Plugin = {
             }
             if (cfg.mode === 'redact') {
               const counter = { n: 0 };
-              const deadline = createScanDeadline();
+              const deadline = createScanDeadline(requestText.length);
               const redactedReq = redactDeep(
                 req,
                 cfg.allow,

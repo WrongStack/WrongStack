@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `prompt-firewall`: on a busy computer, secrets in a long conversation are masked as well. A pattern that ran out of time was skipped at once, and the last ones on the list (AWS keys, plain password assignments) were skipped first.
 - Running sessions no longer lose their background services because one wrong read of the connection key made WrongStack replace it. The key is read a second time in another way before it counts as damaged.
 - WebUI and VibeUI: after a message with large pictures, a window that loses its connection for a moment catches up with the running answer again. The pictures used to push it out of the list of missed updates.
 - Windows: a secret file no longer inherits the access that its folder gives to another account, for example a sandbox group.
