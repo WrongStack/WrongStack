@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - WebUI: text and thinking keep their order while an answer streams, and a queued message that is sent again is reported as queued.
 - WebUI server: malformed `Host` and `Origin` headers are refused.
 - HQ: behind a proxy, a client can no longer claim an HTTPS connection to use the vault, and messages that arrive in pieces are read.
+- HQ: an operator who signed in can assign a card again that a person had closed. Without a sign-in it is still refused.
 - MCP: a redirect to another site no longer receives the session id or cookies, and a redirected POST follows the HTTP rules.
 - Fleet: the number of running tasks stays right when the start of a task fails, and a run whose last task was replaced ends.
 - `/next` no longer offers lines of JSON, code or an acknowledgement as next steps.
@@ -43,6 +44,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `/security scan`: a secret followed by a comment such as `// test` is reported, and so are secrets with special characters.
 - Lint, format and test tools refuse files that lead out of the project through a link.
 - Sandbox: `exec` in a container gets its folders without stray quotes, and a command line keeps `$(…)` as text on Linux and macOS.
+- Secrets are masked in more places: quoted `Authorization` values, long passwords in URLs, passwords with a quote inside, and `KEY=value` pairs between commas or braces.
+- TUI: a paste that is too large ends also when its end marker arrives in two pieces, and 8-bit escape characters are removed from shown text.
+- Text shown in a terminal can no longer hide an escape sequence that comes together only after the visible ones are removed.
+- LSP: a language server that exits while a message is sent no longer brings the session down, and an edit without a valid position is refused.
+- Tech stack: Elixir packages are read only from the dependency lists, and a broken entry in `package.json` or a lock file no longer stops the scan.
+- Requirement intake: new suggestions replace the answered ones first, and text with line breaks stays inside its own fact.
+- Agent learning: the limit of lessons in one session counts each lesson, not each answer.
 - VibeUI: the Loom line above the message box is styled and lined up with it. It was bare text at the edge of the window.
 - Sandbox on Windows: a program in a folder with a space starts, and an `&` in its arguments or in a folder name no longer starts a second command.
 - HQ: a broken board file is set aside instead of overwritten, and secrets in paths and cookies are removed.

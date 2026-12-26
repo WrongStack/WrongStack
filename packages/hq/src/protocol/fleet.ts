@@ -116,4 +116,12 @@ export interface HqQueuedCommand {
   createdAt: string;
   payload: unknown;
   requiresAck?: boolean;
+  /**
+   * How the operator who sent it signed in, set by the HQ server from the
+   * credential it checked, never from the request. Absent in open mode, where
+   * nobody signs in, and from servers that do not send it.
+   */
+  authMethod?: HqCommandAuthMethod | undefined;
 }
+
+export type HqCommandAuthMethod = 'session' | 'bearer-token';

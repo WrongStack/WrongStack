@@ -98,6 +98,11 @@ export async function handleApiCommand(
     createdAt: new Date().toISOString(),
     payload: body.payload ?? {},
     requiresAck: true,
+    ...(isCookieAuth(auth)
+      ? { authMethod: 'session' as const }
+      : isTokenAuth(auth)
+        ? { authMethod: 'bearer-token' as const }
+        : {}),
   };
   const validated: HqCommand | null = validateHqCommand(queued);
   if (validated === null) {

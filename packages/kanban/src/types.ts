@@ -262,8 +262,8 @@ export interface KanbanBoardHistoryEntry {
 export interface KanbanEventContext {
   actor?: string | undefined;
   /**
-   * Set by a surface only a person operates (WebUI, TUI panel, `/kanban`), in
-   * code. Never take it from tool, MCP or request input.
+   * Set by a surface only a person operates (WebUI, TUI panel, `/kanban`, a
+   * signed-in HQ), in code. Never take it from tool, MCP or request input.
    */
   origin?: 'person' | undefined;
   /**

@@ -7,10 +7,12 @@ import {
   createBoard,
   createManagedLifecyclePolicy,
   getBoard,
+  updateTask,
 } from '@wrongstack/kanban';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-server-harness.js';
 import {
+  createHqCommandDispatcher,
   createProjectKanbanAssignHandler,
   createProjectKanbanTransitionHandler,
 } from '../src/hq-command-controller.js';
@@ -127,5 +129,43 @@ describe('HQ Kanban command IPC adapter', () => {
     expect((await getBoard(projectRoot, board.id))?.tasks[0]?.assignment?.agentId).toBe(
       'worker-live',
     );
+  });
+
+  it('reassigns a card that a person closed only for an operator who signed in', async () => {
+    const board = await createBoard(projectRoot, { title: 'Closed by hand' });
+    const added = await addTask(
+      projectRoot,
+      board.id,
+      { title: 'Closed card' },
+      { sessionId: 'seed-session', actor: 'test' },
+    );
+    const taskId = added!.task.id;
+    await updateTask(
+      projectRoot,
+      board.id,
+      taskId,
+      { status: 'completed' },
+      { sessionId: 'seed-session', actor: 'user', origin: 'person' },
+    );
+    const dispatch = createHqCommandDispatcher({
+      interruptLeader: () => false,
+      sessionTag: () => 'tag',
+      allowRunCommand: () => false,
+      kanbanAssign: createProjectKanbanAssignHandler(projectRoot),
+    });
+    const payload = { boardId: board.id, taskId, agentId: 'a-1', assignee: 'Reviewer' };
+    const send = (extra: Record<string, unknown>, inPayload = {}) =>
+      dispatch({
+        commandId: 'c',
+        type: 'kanban-assign',
+        payload: { ...payload, ...inPayload },
+        ...extra,
+      });
+
+    // Open mode or an older server, a claim inside the request, an unknown value.
+    expect((await send({})).message).toContain('A person marked this task done');
+    expect((await send({}, { authMethod: 'session', byPerson: true })).status).toBe('failed');
+    expect((await send({ authMethod: 'open' })).status).toBe('failed');
+    expect((await send({ authMethod: 'session' })).status).toBe('completed');
   });
 });

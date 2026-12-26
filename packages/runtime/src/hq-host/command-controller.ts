@@ -132,6 +132,8 @@ export interface HqCommandController {
         assignee: string;
         comment: string;
         sessionId?: string | undefined;
+        /** An operator signed in at the HQ sent it: this is a person's decision. */
+        byPerson?: boolean | undefined;
       }) => Promise<string>)
     | undefined;
   /** Claim and dispatch one ready card through this host's canonical Director path. */
@@ -183,6 +185,7 @@ export function createProjectKanbanAssignHandler(
         actor: 'hq-operator',
         note: input.comment,
         sessionId: input.sessionId ?? 'hq-mobile',
+        ...(input.byPerson ? { origin: 'person' as const } : {}),
       },
     );
     if (result === null) throw new Error(`kanban task not found: ${input.taskId}`);
@@ -210,6 +213,7 @@ export function createHqCommandDispatcher(
   commandId: string;
   type: string;
   payload: unknown;
+  authMethod?: string | undefined;
 }) => Promise<HqPublisherCommandResult> {
   return async (command) => {
     if (command.payload !== undefined && !isPlainObject(command.payload)) {
@@ -225,6 +229,7 @@ export function createHqCommandDispatcher(
         command.commandId,
         command.type as HqCommand['type'],
         command.payload ?? {},
+        command.authMethod === 'session' || command.authMethod === 'bearer-token',
       );
     } catch (err) {
       return {
@@ -294,6 +299,7 @@ async function dispatch(
   commandId: string,
   type: HqCommand['type'],
   payload: Record<string, unknown>,
+  byPerson: boolean,
 ): Promise<HqPublisherCommandResult> {
   // Resolved once: every branch below acts on the session the operator picked,
   // and a command naming a session this host does not own is refused rather
@@ -536,6 +542,7 @@ async function dispatch(
         assignee,
         comment,
         ...(sessionId !== undefined ? { sessionId } : {}),
+        ...(byPerson ? { byPerson } : {}),
       });
       return { commandId, status: 'completed', message };
     }
