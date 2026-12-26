@@ -154,8 +154,15 @@ export class LoomScheduler {
         continue;
       }
       if (meta.status !== 'interrupted' && meta.status !== 'running') continue;
+      if (meta.status === 'running') {
+        const owner = await readLeaseOwner(this.opts.runs.lockFile(meta.runId)).catch(() => null);
+        if (owner && isProcessAlive(owner.pid)) {
+          this.waiting.add(meta.runId);
+          continue;
+        }
+      }
       this.notice(`Resuming ${meta.runId} (${meta.pipelineId}, ${meta.trigger.kind})`);
-      this.drive(meta.runId, meta.trigger.key ?? `${meta.trigger.kind}:resume`);
+      this.drive(meta.runId, meta.trigger.key ?? `${meta.trigger.kind}:resume`, true);
     }
   }
 
