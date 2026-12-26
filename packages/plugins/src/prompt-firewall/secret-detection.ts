@@ -101,12 +101,9 @@ export interface ScanSkip {
 export const PATTERN_BUDGET_MS = 250;
 
 /**
- * A pattern that ran out of time is tried once more before it is skipped. On a
- * busy machine the worker may simply not have been scheduled; a pathological
- * match is still running after this too. The number of tries is limited for a
- * whole request, so hostile text costs at most three more seconds.
+ * Retry transient worker delays without relaxing the limit for admitting
+ * a pattern to synchronous scans. This retry count is shared across windows.
  */
-const SECOND_TRY_BUDGET_MS = 1_000;
 const MAX_SECOND_TRIES = 3;
 
 /**
@@ -154,7 +151,8 @@ export interface ScanDeadline {
 
 /** Create a fresh deadline for one scan pass over `chars` characters (performance.now-based). */
 export function createScanDeadline(chars = 0): ScanDeadline {
-  const budget = SCAN_PASS_BUDGET_MS + chars / SCAN_CHARS_PER_MS;
+  // Preserve the allowance for 4M characters without scaling synchronous work indefinitely.
+  const budget = SCAN_PASS_BUDGET_MS + Math.min(chars, 4_000_000) / SCAN_CHARS_PER_MS;
   return { deadline: performance.now() + budget, tripped: new Set<string>() };
 }
 
@@ -410,7 +408,7 @@ export async function probeTimedOutPatterns(text: string): Promise<Set<string>> 
         let result = await withReDoSGuard(p.re, window, PATTERN_BUDGET_MS);
         if (result.timedOut && secondTries > 0) {
           secondTries -= 1;
-          result = await withReDoSGuard(p.re, window, SECOND_TRY_BUDGET_MS);
+          result = await withReDoSGuard(p.re, window, PATTERN_BUDGET_MS);
         }
         if (result.timedOut) timedOut.add(p.kind);
       }

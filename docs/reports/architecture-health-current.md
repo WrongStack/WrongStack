@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-26T21:17:33.139Z
+**Generated:** 2026-12-26T23:10:26.006Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7109 |
-| Production source lines | 1468569 |
-| Test files | 7309 |
+| Production source lines | 1468567 |
+| Test files | 7310 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21125 |
 | Non-command slash imports | 0 |
@@ -54,7 +54,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/persistence | 13 | 40 | — |
 | @wrongstack/plug-lsp | 52 | 77 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugin-sdk | 14 | 21 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
-| @wrongstack/plugins | 174 | 184 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
+| @wrongstack/plugins | 174 | 185 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 28 | 63 | — |
 | @wrongstack/project-surfaces | 354 | 80 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 178 | @wrongstack/contracts, @wrongstack/core |
@@ -147,7 +147,7 @@ None.
 
 ## Exports only tests reference
 
-- 1138 runtime exports are referenced by tests and by no other production file.
+- 1139 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 

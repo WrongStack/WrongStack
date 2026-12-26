@@ -1378,6 +1378,9 @@
     "packages/plugins/src/prompt-firewall/index.ts": [
       "detectSecrets"
     ],
+    "packages/plugins/src/prompt-firewall/secret-detection.ts": [
+      "probeTimedOutPatterns"
+    ],
     "packages/plugins/src/secret-scanner/secret-scanner-redaction.ts": [
       "redactString"
     ],
