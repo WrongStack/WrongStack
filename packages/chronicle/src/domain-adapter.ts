@@ -114,7 +114,7 @@ export function wireDomainEventsToChronicle(options: ChronicleDomainAdapterOptio
         record.ok === true &&
         typeof record.name === 'string' &&
         typeof record.output === 'string'
-          ? { fileStats: fileToolStats(record.name, record.output, record.input) }
+          ? { fileStats: sanitize(fileToolStats(record.name, record.output, record.input)) }
           : {}),
       },
       tags: { collector: 'eventbus-domain', family: eventName.split('.')[0] ?? 'unknown' },

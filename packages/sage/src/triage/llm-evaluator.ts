@@ -97,7 +97,7 @@ function buildUserPrompt(memory: Sage, vs: ValueScoreBreakdown): string {
   const age = daysSince(memory.createdAt);
 
   return [
-    `TEXT: "${truncate(memory.text, 300)}"`,
+    `TEXT: ${JSON.stringify(truncate(memory.text, 300))}`,
     memory.validity
       ? `VALID_WHEN (unverified assumptions): ${JSON.stringify(memory.validity)}`
       : '',
@@ -348,7 +348,7 @@ function resolveAction(
  *
  * Robust to minor formatting variations:
  * - Accepts "SCORE - REASON", "SCORE: REASON", "SCORE. REASON"
- * - Extracts the first digit 1-5 found at the start
+ * - Accepts Markdown emphasis, a "Score:" label and "4/5"
  * - Falls back to score 3 (neutral) on parse failure
  */
 function parseEvaluation(raw: string): LlmEvaluation {
@@ -357,8 +357,15 @@ function parseEvaluation(raw: string): LlmEvaluation {
     return { score: 3, reason: 'empty response', raw, ok: false, error: 'Empty LLM response' };
   }
 
-  // Extract first digit 1-5
-  const scoreMatch = trimmed.match(/^[^\d]*([1-5])/);
+  // Require a standalone 1-5 score at the start (or explicitly delimited by `|`),
+  // never the first digit inside prose like "Based on 2024 logs, 5 | essential".
+  const leadingMatch = trimmed.match(
+    /^[*_`]*(?:(?:score|rating)[*_`]*\s*[:=]?\s*[*_`]*)?([1-5])(?:\s*\/\s*5)?[*_`]*(?:\s*[|\-–—:.]\s*(.+)|\s*$)/is,
+  );
+  const pipedMatch = leadingMatch
+    ? null
+    : trimmed.match(/(?:^|[\s,])[*_`]*([1-5])[*_`]*\s*\|\s*(.+)/s);
+  const scoreMatch = leadingMatch ?? pipedMatch;
   if (!scoreMatch?.[1]) {
     // An unparseable reply is not a verdict: do not let it act as a 3.
     return {
@@ -370,10 +377,7 @@ function parseEvaluation(raw: string): LlmEvaluation {
     };
   }
   const score = Number.parseInt(scoreMatch[1], 10) as 1 | 2 | 3 | 4 | 5;
-
-  // Extract reason: everything after the score + separator
-  const reasonMatch = trimmed.match(/^[^\d]*[1-5]\s*[|\-:.]\s*(.+)/s);
-  const reason = reasonMatch?.[1] ? reasonMatch[1].trim().slice(0, 200) : trimmed.slice(0, 200);
+  const reason = scoreMatch[2] ? scoreMatch[2].trim().slice(0, 200) : trimmed.slice(0, 200);
 
   return { score, reason, raw, ok: true };
 }

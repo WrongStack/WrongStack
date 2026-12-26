@@ -146,7 +146,20 @@ export function wireToolsToChronicle(options: ChronicleToolAdapterOptions): () =
           outputBytes: event.outputBytes,
           outputTokens: event.outputTokens,
           outputLines: event.outputLines,
-          metadata: event.metadata,
+          metadata: event.metadata
+            ? {
+                ...event.metadata,
+                ...(Array.isArray(event.metadata.files)
+                  ? { files: event.metadata.files.map((f) => options.scrubber.scrub(f)) }
+                  : {}),
+                ...(Array.isArray(event.metadata.symbols)
+                  ? { symbols: event.metadata.symbols.map((s) => options.scrubber.scrub(s)) }
+                  : {}),
+                ...(Array.isArray(event.metadata.commands)
+                  ? { commands: event.metadata.commands.map((c) => options.scrubber.scrub(c)) }
+                  : {}),
+              }
+            : undefined,
           fileStats: event.ok
             ? scrubFileStatsPaths(options.scrubber, fileToolStats(event.name, output, event.input))
             : undefined,

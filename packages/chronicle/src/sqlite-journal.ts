@@ -224,9 +224,9 @@ export class ChronicleSqliteJournal extends ChronicleSqliteJournalCore {
     };
     if (!Number.isFinite(options.retentionDays) || options.retentionDays <= 0) return empty;
 
-    const cutoff = new Date(this.now().getTime() - options.retentionDays * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+    const cutoffMs = this.now().getTime() - options.retentionDays * 86_400_000;
+    if (!Number.isFinite(cutoffMs) || cutoffMs < -8.64e15) return empty;
+    const cutoff = new Date(cutoffMs).toISOString().slice(0, 10);
 
     const doomed = this.db
       .prepare(

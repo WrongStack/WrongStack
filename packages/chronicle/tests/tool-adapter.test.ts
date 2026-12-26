@@ -198,12 +198,12 @@ describe('wireToolsToChronicle', () => {
       lineStart: 72,
       lineEnd: 91,
     });
-    // tool.executed still carries the raw metadata so rollup-adapter.ts can
-    // window it into a bounded tool.resource.observed rollup.
+    // tool.executed still carries the metadata, scrubbed, so rollup-adapter.ts
+    // can window it into a bounded tool.resource.observed rollup.
     expect(recorded[2]?.attributes?.['metadata']).toMatchObject({
       files: ['src/auth.ts'],
       symbols: ['AuthService.login'],
-      commands: ['rg SECRET src'],
+      commands: ['rg [REDACTED] src'],
     });
     expect(recorded.every((event) => event.correlation.toolCallId === 'tool-1')).toBe(true);
     await expect(journal.verify()).resolves.toMatchObject({ ok: true, entries: 3 });

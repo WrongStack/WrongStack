@@ -128,6 +128,8 @@ export class VectorMemoryStore {
     if (
       typeof filename !== 'string' ||
       filename.trim().length === 0 ||
+      filename === '.' ||
+      filename === '..' ||
       path.isAbsolute(filename) ||
       path.basename(filename) !== filename ||
       filename.includes('\0')

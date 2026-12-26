@@ -339,7 +339,7 @@ export async function forgetStaleSageMirrors(
         // only place those rows are ever dropped. A later un-archive fires
         // `memory.updated`, which re-mirrors it.
         if (memory !== null && memory.scope !== 'session' && isMirroredStatus(memory.status)) {
-          if (typeof memory.text !== 'string') continue;
+          if (typeof memory.text !== 'string' || memory.text.trim().length === 0) continue;
           const sameTags = JSON.stringify(entry.tags) === JSON.stringify(memory.tags ?? []);
           if (entry.text === memory.text && sameTags) continue;
           // `remember` returns an existing row for the same text unchanged.

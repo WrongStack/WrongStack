@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:53:10.311Z",
+  "generatedAt": "2026-12-26T03:55:15.173Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7090,
-    "testFiles": 7260,
-    "sourceLines": 1464421,
+    "testFiles": 7263,
+    "sourceLines": 1464440,
     "workspaceEdges": 274,
     "moduleEdges": 21057,
     "nonCommandSlashImports": 0,
@@ -208,7 +208,7 @@
       "name": "@wrongstack/chronicle",
       "dir": "packages/chronicle",
       "sourceFiles": 54,
-      "testFiles": 73,
+      "testFiles": 74,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -224,7 +224,7 @@
         {
           "path": "packages/chronicle/tsconfig.test.json",
           "error": null,
-          "testFiles": 73
+          "testFiles": 74
         }
       ]
     },
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 219,
+      "testFiles": 220,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 219
+          "testFiles": 220
         }
       ]
     },
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vector-memory",
       "dir": "packages/vector-memory",
       "sourceFiles": 18,
-      "testFiles": 33,
+      "testFiles": 34,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1196,7 +1196,7 @@
         {
           "path": "packages/vector-memory/tsconfig.test.json",
           "error": null,
-          "testFiles": 33
+          "testFiles": 34
         }
       ]
     },
@@ -5951,6 +5951,12 @@
       },
       {
         "file": "packages/builtin-plugins/tests/tribunal-untracked-patch-cap.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/chronicle/tests/audit-f3490-f3494.test.ts",
         "projects": [
           "root-node"
         ]
@@ -28216,6 +28222,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/audit-f3474-f3475.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/command-anchor.test.ts",
         "projects": [
           "root-node"
@@ -36959,6 +36971,12 @@
       },
       {
         "file": "packages/tui/tests/wrong-proxy-panel-sidebar.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vector-memory/tests/audit-f3487-f3489.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46822,7 +46840,7 @@
     },
     {
       "file": "packages/vector-memory/src/store.ts",
-      "lines": 758,
+      "lines": 760,
       "relativeImports": 8
     },
     {
