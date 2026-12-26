@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T20:11:48.588Z",
+  "generatedAt": "2026-12-26T21:00:08.567Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7109,
-    "testFiles": 7308,
-    "sourceLines": 1468528,
+    "testFiles": 7309,
+    "sourceLines": 1468546,
     "workspaceEdges": 274,
     "moduleEdges": 21125,
     "nonCommandSlashImports": 0,
@@ -699,7 +699,7 @@
       "name": "@wrongstack/persistence",
       "dir": "packages/persistence",
       "sourceFiles": 13,
-      "testFiles": 39,
+      "testFiles": 40,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -710,7 +710,7 @@
         {
           "path": "packages/persistence/tsconfig.test.json",
           "error": null,
-          "testFiles": 39
+          "testFiles": 40
         }
       ]
     },
@@ -23573,6 +23573,12 @@
       },
       {
         "file": "packages/persistence/tests/ipc-endpoint-secret.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/persistence/tests/ipc-secret-faked-read.test.ts",
         "projects": [
           "root-node"
         ]

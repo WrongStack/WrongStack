@@ -48,9 +48,27 @@ let cached: { file: string; secret: string | null } | undefined;
 function readSecret(file: string): string | null | undefined {
   try {
     const text = fs.readFileSync(file, 'utf8').trim();
-    return SECRET_RE.test(text) ? text : null;
+    return SECRET_RE.test(text) ? text : readSecretAgain(file);
   } catch (err) {
     return (err as NodeJS.ErrnoException).code === 'ENOENT' ? null : undefined;
+  }
+}
+
+/**
+ * A second look through another call before the file counts as corrupt, because
+ * a corrupt secret is replaced. Replacing a good one cuts every running process
+ * off from its daemons: they keep the old name, new daemons take the new one.
+ * Two of our own tests did that to the developer's sessions by faking
+ * `readFileSync`.
+ */
+function readSecretAgain(file: string): string | null {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const bytes = Buffer.alloc(128);
+    const text = bytes.toString('utf8', 0, fs.readSync(fd, bytes, 0, bytes.length, 0)).trim();
+    return SECRET_RE.test(text) ? text : null;
+  } finally {
+    fs.closeSync(fd);
   }
 }
 
