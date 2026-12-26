@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Browser: the pages of WrongStack are refused under every name of their address, and an aborted start leaves no browser context open.
 - WebUI: text and thinking keep their order while an answer streams, and a queued message that is sent again is reported as queued.
 - WebUI server: malformed `Host` and `Origin` headers are refused.
+- HQ: behind a proxy, a client can no longer claim an HTTPS connection to use the vault, and messages that arrive in pieces are read.
+- MCP: a redirect to another site no longer receives the session id or cookies, and a redirected POST follows the HTTP rules.
+- Fleet: the number of running tasks stays right when the start of a task fails, and a run whose last task was replaced ends.
 - Code index and mailbox: their services no longer drop every healthy connection when the computer wakes up.
 - Code index: cancelling one index run no longer makes search report an error to everyone else.
 - Code index: a client that reconnects no longer shows the state of the old connection.

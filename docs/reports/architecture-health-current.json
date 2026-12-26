@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T01:48:39.271Z",
+  "generatedAt": "2026-12-26T02:03:36.637Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7089,
-    "testFiles": 7241,
-    "sourceLines": 1464132,
+    "testFiles": 7242,
+    "sourceLines": 1464140,
     "workspaceEdges": 274,
     "moduleEdges": 21054,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 699,
-      "testFiles": 822,
+      "testFiles": 823,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 822
+          "testFiles": 823
         }
       ]
     },
@@ -6773,6 +6773,12 @@
       },
       {
         "file": "packages/cli/tests/atlas-prompt-contributor.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/audit-f3434-f3435.test.ts",
         "projects": [
           "root-node"
         ]

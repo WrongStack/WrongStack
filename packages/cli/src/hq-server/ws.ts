@@ -245,7 +245,9 @@ export function handleClient(
         ? data
         : Buffer.isBuffer(data)
           ? data
-          : new TextDecoder().decode(data as ArrayBuffer);
+          : Array.isArray(data)
+            ? Buffer.concat(data)
+            : new TextDecoder().decode(data as ArrayBuffer);
     const parsed = parseHqFrame(raw);
     if (!parsed.ok) {
       // RFC 6455 §7.4.1: 1003 = invalid payload (not processable),
