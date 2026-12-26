@@ -854,6 +854,9 @@
     "packages/core/src/sandbox/types.ts": [
       "DEFAULT_SANDBOX_CONFIG"
     ],
+    "packages/core/src/sandbox/windows-helper.ts": [
+      "buildHelperPayload"
+    ],
     "packages/core/src/security/agent-state-sensitivity.ts": [
       "isSensitiveAgentStateRelPath"
     ],

@@ -150,6 +150,24 @@ function cmdArgToken(arg: string): string {
   return `"${arg.replace(/(\\+)$/, '$1$1').replaceAll('"', '""')}"`;
 }
 
+const CMD_PREFIX = ['cmd.exe', '/d', '/s', '/c'];
+
+/**
+ * The line the helper hands to cmd.exe. An argv route names a second cmd.exe,
+ * whose `/s` strips the first and the last quote when what follows starts with
+ * one. That took the quotes of a program such as `"C:\Program Files\x.exe"`: it
+ * did not start, and an `&` in a later argument became a command. No extra pair
+ * satisfies both, so such a program is left to the first cmd.exe alone.
+ */
+export function buildHelperPayload(route: SandboxRoute): string | undefined {
+  if (route.command !== undefined || route.argv === undefined) return route.command;
+  const line = route.argv.map(cmdArgToken);
+  const nested = CMD_PREFIX.every((token, index) => line[index] === token);
+  return (
+    nested && line[CMD_PREFIX.length]?.startsWith('"') ? line.slice(CMD_PREFIX.length) : line
+  ).join(' ');
+}
+
 let scriptPath: string | undefined;
 
 function materializeHelperScript(): string {
@@ -165,7 +183,7 @@ export function defaultWindowsHelperRunner(): SandboxHelperRunner {
     // Shell-form routes already carry their own cmd quoting; argv-form routes
     // are rebuilt into a cmd line, so each token must stay one argument —
     // an unquoted space splits it and `&` becomes a second command.
-    const payload = route.command ?? route.argv?.map(cmdArgToken).join(' ');
+    const payload = buildHelperPayload(route);
     if (!payload) return;
     const config = callerConfig ?? getResolvedSandboxConfig();
     const writableRoots =
