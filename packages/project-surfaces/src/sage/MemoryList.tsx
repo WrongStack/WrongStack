@@ -182,7 +182,7 @@ function MemoryCard({ memory, isSelected, onClick }: MemoryCardProps) {
         >
           {KIND_LABELS[memory.kind] ?? memory.kind}
         </span>
-        <StatusBadge status={memory.status} />
+        <StatusBadge status={memory.status} contextPolicy={memory.contextPolicy} />
         <span className="ml-auto shrink-0 font-mono text-[9px] text-muted-foreground">
           r{memory.revision}
         </span>

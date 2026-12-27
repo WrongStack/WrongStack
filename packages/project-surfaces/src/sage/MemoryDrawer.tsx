@@ -183,7 +183,7 @@ function MemoryCard({
           </div>
           <p className="mt-1 text-foreground/90">{memoryPreview(match.memory.text, 200)}</p>
           <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
-            <StatusBadge status={match.memory.status} />
+            <StatusBadge status={match.memory.status} contextPolicy={match.memory.contextPolicy} />
             <span>
               {t('activity:memoryManager.updatedSuffix', {
                 date: relativeDate(match.memory.updatedAt, t),

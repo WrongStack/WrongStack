@@ -33,7 +33,12 @@ export function formatMemoryHintsDetailed(
   const lines = [`--- ${heading} ---`];
   const memoryIds: string[] = [];
 
+  let length = lines[0]?.length ?? 0;
+  const seen = new Set<string>();
   for (const memory of memories) {
+    // Recovery can restore active status without lifting the context ban.
+    if (memory.contextPolicy === 'never' || seen.has(memory.id)) continue;
+    seen.add(memory.id);
     const persistence = memory.persistence ?? DEFAULT_PERSISTENCE;
     const labels = [
       memory.kind,
@@ -82,12 +87,13 @@ export function formatMemoryHintsDetailed(
     // interior as opaque data.
     const text = typeof memory.text === 'string' ? memory.text : '';
     const line = `${prefix}<memory id="${escapeFenceText(memory.id)}">${escapeFenceText(text)}</memory>${suffix}`;
-    const currentLength = lines.join('\n').length;
+
     // The budget decides HOW MANY memories go in, never how much of one: a
     // memory cut mid-sentence can say the opposite of what was stored. The
     // first memory is always whole even when it alone exceeds the budget;
     // after that, stop at the last complete line.
-    if (memoryIds.length > 0 && currentLength + 1 + line.length > maxChars) break;
+    if (memoryIds.length > 0 && length + 1 + line.length > maxChars) break;
+    length += 1 + line.length;
     lines.push(line);
     memoryIds.push(memory.id);
   }

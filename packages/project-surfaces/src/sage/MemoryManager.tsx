@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowLeft, Check, RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSurfaceHost } from '../host';
 import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
@@ -39,6 +39,23 @@ export function MemoryManager({
   const state = useMemoryManagerState(sharedSearch);
   /** Injection precision from the last doctor report, for the stats bar. */
   const [precision, setPrecision] = useState<number | null>(null);
+  const detailRef = useRef<HTMLElement>(null);
+  const listOrigin = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const origin = listOrigin.current;
+    if (!origin) return;
+    if (state.detailOpen) {
+      // In the single-pane layout the focused card just became display:none.
+      if (!origin.getClientRects().length) {
+        detailRef.current?.querySelector<HTMLButtonElement>('.ws-sage-back')?.focus();
+      } else {
+        listOrigin.current = null;
+      }
+    } else {
+      listOrigin.current = null;
+      if (origin.isConnected) origin.focus();
+    }
+  }, [state.detailOpen]);
   const showHealth = state.libraryView === 'health';
   useEffect(() => {
     if (!linkedId) return;
@@ -291,7 +308,14 @@ export function MemoryManager({
                 memories={state.memories}
                 filteredMemories={state.filteredMemories}
                 selectedId={state.selectedId}
-                onSelectMemory={state.openMemory}
+                onSelectMemory={(id) => {
+                  const active = document.activeElement;
+                  listOrigin.current =
+                    active instanceof HTMLElement && memoryListRef.current?.contains(active)
+                      ? active
+                      : null;
+                  state.openMemory(id);
+                }}
                 onOpenCreate={state.openCreate}
                 onClearFilters={state.clearFilters}
               />
@@ -338,6 +362,7 @@ export function MemoryManager({
             'ws-sage-detail min-h-0 bg-background',
             state.detailOpen ? 'flex flex-col' : 'hidden md:flex md:flex-col',
           )}
+          ref={detailRef}
           aria-label={t('activity:memoryManager.detailAria')}
         >
           {state.memories.some((memory) =>

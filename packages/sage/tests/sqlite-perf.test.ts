@@ -10,6 +10,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SqliteSageStore } from '../src/sqlite-store.js';
+import type { Sage } from '../src/types.js';
 
 let tempDir: string;
 let activeStores: SqliteSageStore[] = [];
@@ -31,7 +32,28 @@ afterEach(async () => {
   await fs.promises.rm(tempDir, { recursive: true, force: true });
 });
 
-function trackStore(store: SqliteSageStore): SqliteSageStore {
+// The retrieval benchmark needs distinct, indexed distractors, not hundreds of
+// lock acquisitions and near-duplicate decisions. Benchmark public writes below.
+class RetrievalFixtureStore extends SqliteSageStore {
+  seedNoise(template: Sage, count: number) {
+    return this.runMutation(() => {
+      for (let i = 0; i < count; i++) {
+        const memory: Sage = {
+          ...template,
+          id: `noise-${i}`,
+          text: `Unrelated noise memory ${i} about unrelated topic ${i}`,
+          kind: template.kind === 'file_note' ? 'file_note' : 'fact',
+          tags: [`noise-${i % 17}`],
+          anchors: [{ type: 'file', path: `src/noise/file-${i}.ts` }],
+        };
+        this.upsertMemory(memory);
+        this.syncAnchorEdges(memory);
+      }
+    });
+  }
+}
+
+function trackStore<T extends SqliteSageStore>(store: T): T {
   activeStores.push(store);
   return store;
 }
@@ -42,7 +64,7 @@ function elapsedMs(start: bigint): number {
 
 describe('SqliteSageStore performance paths', () => {
   it('findRelatedSage returns tag/anchor related memories without scanning the whole corpus for scoring misses', async () => {
-    const store = trackStore(new SqliteSageStore({ projectRoot: tempDir }));
+    const store = trackStore(new RetrievalFixtureStore({ projectRoot: tempDir }));
     await store.initialize();
 
     // Seed + related pair
@@ -68,14 +90,8 @@ describe('SqliteSageStore performance paths', () => {
 
     // Noise corpus — no shared tags/anchors with seed
     const N = 400;
-    for (let i = 0; i < N; i++) {
-      await store.rememberSage({
-        text: `Unrelated noise memory ${i} about unrelated topic ${i}`,
-        kind: 'fact',
-        tags: [`noise-${i % 17}`],
-        anchors: [{ type: 'file', path: `src/noise/file-${i}.ts` }],
-      });
-    }
+    await store.seedNoise(relatedByTag, N);
+    expect((await store.listSagePage({ limit: 1 })).total).toBe(N + 3);
 
     const t0 = process.hrtime.bigint();
     const related = await store.findRelatedSage([seed.id], { limit: 20 });
@@ -131,10 +147,10 @@ describe('SqliteSageStore performance paths', () => {
   });
 
   it('retrieveForPath uses edge index and stays fast with many anchored memories', async () => {
-    const store = trackStore(new SqliteSageStore({ projectRoot: tempDir }));
+    const store = trackStore(new RetrievalFixtureStore({ projectRoot: tempDir }));
     await store.initialize();
 
-    await store.rememberSage({
+    const target = await store.rememberSage({
       text: 'Target file note',
       kind: 'file_note',
       anchors: [{ type: 'file', path: 'src/target/hot.ts' }],
@@ -148,13 +164,8 @@ describe('SqliteSageStore performance paths', () => {
     });
 
     const N = 300;
-    for (let i = 0; i < N; i++) {
-      await store.rememberSage({
-        text: `Other file note ${i}`,
-        kind: 'file_note',
-        anchors: [{ type: 'file', path: `src/other/file-${i}.ts` }],
-      });
-    }
+    await store.seedNoise(target, N);
+    expect((await store.listSagePage({ limit: 1 })).total).toBe(N + 2);
 
     const t0 = process.hrtime.bigint();
     const hits = await store.retrieveForPath(['src/target/hot.ts'], {

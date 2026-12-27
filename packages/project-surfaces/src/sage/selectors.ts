@@ -10,7 +10,7 @@ export function filterMemories(
     audienceOnly: boolean;
   },
 ): SageEntry[] {
-  const query = filters.searchQuery.trim().toLowerCase();
+  const query = filters.searchQuery.trim().normalize('NFKC').toLowerCase();
   return memories.filter((memory) => {
     if (filters.statusFilter !== 'all' && memory.status !== filters.statusFilter) return false;
     if (filters.kindFilter !== 'all' && memory.kind !== filters.kindFilter) return false;
@@ -40,6 +40,7 @@ export function filterMemories(
       audienceText,
     ]
       .join(' ')
+      .normalize('NFKC')
       .toLowerCase()
       .includes(query);
   });

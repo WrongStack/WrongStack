@@ -40,6 +40,31 @@ function fillerText(i: number): string {
   );
 }
 
+// Exercise real pagination without running a separate lock and deduplication
+// pass for every filler. Keep both probes and the template on the public path.
+class DailyFixturePort extends SqliteMemoryPort {
+  seedCorpus(template: Sage, count: number, control: Sage, victim: Sage) {
+    const base = Date.now();
+    const age = (minutes: number) => new Date(base - minutes * 60_000).toISOString();
+    return this.runMutation(() => {
+      this.upsertMemory({ ...control, updatedAt: age(1) });
+      this.upsertMemory({ ...template, updatedAt: age(2) });
+      for (let i = 1; i < count; i++) {
+        const filler: Sage = {
+          ...template,
+          id: `filler-${i}`,
+          text: fillerText(i),
+          anchors: [{ type: 'file', path: `src/proofs/p${i}.ts` }],
+          updatedAt: age(i + 2),
+        };
+        this.upsertMemory(filler);
+        this.syncAnchorEdges(filler);
+      }
+      this.upsertMemory({ ...victim, updatedAt: age(count + 3) });
+    });
+  }
+}
+
 interface DailyHarness {
   port: SqliteMemoryPort;
   dir: string;
@@ -50,7 +75,7 @@ interface DailyHarness {
 /** Seed `count` keeper fillers + the two gray-zone probes, then run the daily pass once. */
 async function runDailyOverCorpus(count: number): Promise<DailyHarness> {
   const dir = await mkdtemp(join(tmpdir(), 'sage-daily-pagination-'));
-  const port = new SqliteMemoryPort({ projectRoot: dir });
+  const port = new DailyFixturePort({ projectRoot: dir });
   await mkdir(join(dir, 'src'), { recursive: true });
 
   const remember = (text: string, gray: boolean, n: number) =>
@@ -66,11 +91,7 @@ async function runDailyOverCorpus(count: number): Promise<DailyHarness> {
       sources: [{ type: 'user' }],
     });
 
-  const fillerIds: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const m = await remember(fillerText(i), false, i);
-    fillerIds.push(m.id);
-  }
+  const template = await remember(fillerText(0), false, 0);
   // Two gray-zone probes (value score ~56 → Phase 3) on different topics.
   const control = await remember(
     'CTRLMRK7 The preview deployment pipeline ships marketing artifacts from the website ' +
@@ -87,25 +108,7 @@ async function runDailyOverCorpus(count: number): Promise<DailyHarness> {
     901,
   );
 
-  // Deterministic ordering: control newest, fillers middle, victim oldest.
-  const base = Date.now();
-  const iso = (minutesAgo: number) => new Date(base - minutesAgo * 60_000).toISOString();
-  const updateStmt = (
-    port as unknown as {
-      stmt: (sql: string) => { run(...args: unknown[]): unknown };
-    }
-  ).stmt(
-    "UPDATE memories SET updated_at = ?, data = json_set(data, '$.updatedAt', ?) WHERE id = ?",
-  );
-  const setAge = (id: string, minutesAgo: number) => {
-    const t = iso(minutesAgo);
-    updateStmt.run(t, t, id);
-  };
-  setAge(control.id, 1);
-  for (let i = 0; i < fillerIds.length; i++) {
-    setAge(fillerIds[i] as string, 2 + i);
-  }
-  setAge(victim.id, 2 + count + 1);
+  await port.seedCorpus(template, count, control, victim);
 
   const prompts: string[] = [];
   const debugLogs: string[] = [];
@@ -177,7 +180,7 @@ describe('daily dry-run triage pagination', () => {
     }
   });
 
-  it('terminates on an exact-page corpus without a cursor', async () => {
+  it('terminates after the single remaining row on the second page', async () => {
     // 199 fillers + control + victim = 201 rows: still exercises the
     // continuation (200 + 1). A corpus of exactly the page size is covered
     // structurally by nextCursor === null on the final frame.
@@ -185,6 +188,14 @@ describe('daily dry-run triage pagination', () => {
     try {
       const probe = await h.port.listSagePage({ statuses: ['active', 'stale'], limit: 200 });
       expect(probe.total).toBe(201);
+      const last = await h.port.listSagePage({
+        statuses: ['active', 'stale'],
+        limit: 200,
+        cursor: probe.nextCursor ?? undefined,
+      });
+      expect(last.memories).toHaveLength(1);
+      expect(last.memories[0]?.text).toContain('VICTMRK3');
+      expect(last.nextCursor).toBeNull();
       expect(probe.memories.length).toBe(200);
       expect(probe.nextCursor).toBeTruthy();
 
@@ -215,6 +226,7 @@ describe('daily dry-run triage pagination', () => {
         cursor = page.nextCursor ?? undefined;
       } while (cursor !== undefined);
       expect(seen.length).toBe(250);
+      expect(new Set(seen.map((row) => row.id)).size).toBe(250);
     } finally {
       await disposeHarness(h);
     }

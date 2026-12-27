@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { cleanReferencingMemories, memoryNodeId } from './sqlite-store-graph-helpers.js';
 import { readSqliteSageRow } from './sqlite-store-codec.js';
+import { cleanReferencingMemories, memoryNodeId } from './sqlite-store-graph-helpers.js';
 import type { Sage } from './types.js';
 import { DEFAULT_PERSISTENCE } from './types.js';
 
@@ -21,7 +21,14 @@ export function deleteSqliteSage(
 ): void {
   const fresh = readSqliteSageRow(ctx.stmt, id);
   if (!fresh) throw new Error(`SAGE "${id}" not found.`);
-  if (fresh.status === 'deleted') return;
+  const contextPolicy =
+    options.neverInject === true || fresh.contextPolicy === 'never' ? 'never' : 'eligible';
+  // Retrying a delete is a no-op unless explicitly strengthening the policy.
+  if (
+    fresh.status === 'deleted' &&
+    (fresh.contextPolicy === 'never' || contextPolicy === 'eligible')
+  )
+    return;
 
   if (!options.force) {
     if (fresh.persistence === 'permanent') {
@@ -36,6 +43,19 @@ export function deleteSqliteSage(
         `via memory_candidates({ action: 'resolve', decision: 'delete' }). ` +
         `The force flag is recorded in the audit log.`,
     );
+  }
+
+  if (fresh.status === 'deleted') {
+    // Do not replay graph cleanup or report a second deletion.
+    ctx.upsertMemory({
+      ...fresh,
+      contextPolicy,
+      revision: fresh.revision + 1,
+      updatedAt: ctx.nowIso(),
+    });
+    ctx.audit('memory.updated', { memoryId: id, reason, details: { force: true, contextPolicy } });
+    ctx.emit('memory.updated', { memoryId: id, status: 'deleted', contextPolicy });
+    return;
   }
 
   const nodeId = memoryNodeId(id);
@@ -65,7 +85,7 @@ export function deleteSqliteSage(
     details: {
       removedEdges: removedEdges.n,
       force: options.force === true,
-      contextPolicy: options.neverInject === true ? 'never' : 'eligible',
+      contextPolicy,
     },
   });
   ctx.emit('memory.deleted', {
@@ -73,11 +93,11 @@ export function deleteSqliteSage(
     reason,
     persistence: fresh.persistence ?? DEFAULT_PERSISTENCE,
     removedEdges: removedEdges.n,
-    contextPolicy: options.neverInject === true ? 'never' : 'eligible',
+    contextPolicy,
   });
   ctx.emit('memory.updated', {
     memoryId: id,
     status: 'deleted',
-    contextPolicy: options.neverInject === true ? 'never' : 'eligible',
+    contextPolicy,
   });
 }

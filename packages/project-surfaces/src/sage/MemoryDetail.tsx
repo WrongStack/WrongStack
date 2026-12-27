@@ -93,7 +93,7 @@ export function MemoryDetail({
         >
           {memoryKindLabel(memory.kind, t)}
         </span>
-        <StatusBadge status={memory.status} />
+        <StatusBadge status={memory.status} contextPolicy={memory.contextPolicy} />
         <StaleReasonBadge status={memory.status} staleReason={memory.staleReason} />
         <span className="border border-border/70 px-2 py-0.5 font-mono text-[9px] uppercase text-muted-foreground">
           {memory.scope}

@@ -1,5 +1,7 @@
 import { SAGE_MEMORY_KINDS } from '@wrongstack/core/utils/sage-kinds';
 import type { TFunction } from 'i18next';
+import { Ban } from 'lucide-react';
+import { useAppTranslation } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import type { SageAnchor, SageEntry, SageScope, SageStatus } from './model-types';
 
@@ -268,7 +270,11 @@ export function normalizeAnchors(anchors: SageAnchor[]): SageAnchor[] {
   return normalized;
 }
 
-export function StatusBadge({ status }: { status: SageStatus }) {
+export function StatusBadge({
+  status,
+  contextPolicy,
+}: Pick<SageEntry, 'status' | 'contextPolicy'>) {
+  const { t } = useAppTranslation();
   return (
     <span
       className={cn(
@@ -278,6 +284,16 @@ export function StatusBadge({ status }: { status: SageStatus }) {
     >
       <span className="size-1.5 bg-current" aria-hidden="true" />
       {status}
+      {contextPolicy === 'never' && (
+        <span
+          className="inline-flex items-center gap-1 border-l border-current pl-1 text-foreground"
+          title={t('activity:memoryManager.deletedNeverPolicy')}
+        >
+          <Ban className="size-3" aria-hidden="true" />
+          <span aria-hidden="true">LLM</span>
+          <span className="sr-only">{t('activity:memoryManager.deletedNeverPolicy')}</span>
+        </span>
+      )}
     </span>
   );
 }

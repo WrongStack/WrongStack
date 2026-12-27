@@ -51,7 +51,7 @@ function readSqliteSagePage(
   const limit = clampPageLimit(options.limit);
 
   const where: string[] = [];
-  const params: unknown[] = [];
+  const params: string[] = [];
 
   where.push(`status IN (${statuses.map(() => '?').join(',')})`);
   params.push(...statuses);
@@ -60,8 +60,23 @@ function readSqliteSagePage(
     params.push(kind);
   }
   if (query) {
-    where.push("unicode_text LIKE ? ESCAPE '\\'");
-    params.push(`%${escapeLikePattern(query)}%`);
+    // Reject impossible metadata matches before walking JSON. Escapes can hide
+    // a literal substring, so always decode those rows. The raw document is
+    // only a prefilter: evidence and audit fields must never qualify a record.
+    const pattern = `%${escapeLikePattern(query)}%`;
+    where.push(`(unicode_text LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\'
+      OR CASE WHEN (data LIKE ? ESCAPE '\\' OR instr(data, '\\')) AND json_valid(data) THEN (
+        json_extract(data, '$.summary') LIKE ? ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM json_each(data, '$.tags') WHERE value LIKE ? ESCAPE '\\')
+        OR EXISTS (SELECT 1 FROM json_each(data, '$.anchors') AS anchor
+          WHERE CASE WHEN anchor.type = 'object' THEN
+            json_extract(anchor.value, '$.path') LIKE ? ESCAPE '\\'
+            OR json_extract(anchor.value, '$.symbol') LIKE ? ESCAPE '\\'
+            OR json_extract(anchor.value, '$.command') LIKE ? ESCAPE '\\'
+            OR json_extract(anchor.value, '$.role') LIKE ? ESCAPE '\\'
+          END)
+      ) END)`);
+    params.push(...Array(9).fill(pattern));
   }
   // Session isolation, the same rule every other retrieval surface applies.
   // This is the bulk enumerator — up to 500 rows a page, cursor-paged across
@@ -73,26 +88,35 @@ function readSqliteSagePage(
   }
 
   const whereClause = `WHERE ${where.join(' AND ')}`;
-  const totalRow = ctx
-    .stmt(`SELECT COUNT(*) AS n FROM memories ${whereClause}`)
-    .get(...(params as (string | number)[])) as { n: number };
-  const total = totalRow.n;
-
   const cursor = decodePageCursor(options.cursor);
-  const pageParams = [...params];
-  let cursorClause = '';
-  if (cursor) {
-    cursorClause = ' AND (updated_at < ? OR (updated_at = ? AND id < ?))';
-    pageParams.push(cursor.updatedAt, cursor.updatedAt, cursor.id);
+  const cursorClause = cursor ? ' AND (updated_at, id) < (?, ?)' : '';
+  const pageParams = cursor ? [...params, cursor.updatedAt, cursor.id] : params;
+  if (query) {
+    // Evaluate the expensive filter once. Keep only keys until the page is
+    // bounded; the left join preserves the total even past the final cursor.
+    const page = ctx
+      .stmt(`WITH hits AS MATERIALIZED (
+        SELECT rowid AS rid, updated_at, id FROM memories ${whereClause}
+      ), page AS (
+        SELECT rid FROM hits WHERE 1${cursorClause} ORDER BY updated_at DESC, id DESC LIMIT ?
+      )
+      SELECT m.data, m.updated_at, m.id, counts.total
+      FROM (SELECT count(*) AS total FROM hits) counts
+      LEFT JOIN page ON true LEFT JOIN memories m ON m.rowid = page.rid
+      ORDER BY m.updated_at DESC, m.id DESC`)
+      .all(...pageParams, limit + 1) as Array<
+      (SqlitePageRow | { data: null; updated_at: null; id: null }) & { total: number }
+    >;
+    const rows = page.filter((row) => row.id !== null);
+    return finalizeListSagePage(rows, limit, page[0]?.total ?? 0, statusCounts);
   }
 
+  const totalRow = ctx.stmt(`SELECT COUNT(*) AS n FROM memories ${whereClause}`).get(...params) as {
+    n: number;
+  };
   const rows = ctx
-    .stmt(
-      `SELECT data, updated_at, id FROM memories ${whereClause}${cursorClause}
-         ORDER BY updated_at DESC, id DESC
-         LIMIT ?`,
-    )
-    .all(...(pageParams as (string | number)[]), limit + 1) as SqlitePageRow[];
-
-  return finalizeListSagePage(rows, limit, total, statusCounts);
+    .stmt(`SELECT data, updated_at, id FROM memories ${whereClause}${cursorClause}
+    ORDER BY updated_at DESC, id DESC LIMIT ?`)
+    .all(...pageParams, limit + 1) as SqlitePageRow[];
+  return finalizeListSagePage(rows, limit, totalRow.n, statusCounts);
 }

@@ -18,6 +18,7 @@ vi.mock('../src/host.js', () => ({
 }));
 
 import { MemoryDetail } from '../src/sage/MemoryDetail.js';
+import { filterMemories } from '../src/sage/selectors.js';
 
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
@@ -45,6 +46,19 @@ afterEach(async () => {
   container = null;
 });
 
+it('finds equivalent Unicode in anchor paths', () => {
+  const entry = { id: 'm', tags: [], anchors: [{ path: 'src/Ｃafé.ts' }] } as never;
+  expect(
+    filterMemories([entry], {
+      searchQuery: 'Cafe\u0301.ts',
+      statusFilter: 'all',
+      kindFilter: 'all',
+      tagFilter: null,
+      audienceOnly: false,
+    }),
+  ).toEqual([entry]);
+});
+
 describe('MemoryDetail clipboard copy guard', () => {
   it('suppresses copiedNotice when clipboard rejects and emits it on success', async () => {
     const onNotice = vi.fn();
@@ -53,6 +67,7 @@ describe('MemoryDetail clipboard copy guard', () => {
       title: 'Test Memory',
       content: 'Body',
       status: 'active',
+      contextPolicy: 'never',
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-01T00:00:00Z',
       tags: [],
@@ -87,6 +102,7 @@ describe('MemoryDetail clipboard copy guard', () => {
       );
     });
 
+    expect(container?.querySelector('[title*=deletedNeverPolicy]')).toBeTruthy();
     const copyBtn = container!.querySelector('button[aria-label*="copyId"]') as HTMLButtonElement;
     await act(async () => {
       copyBtn.click();

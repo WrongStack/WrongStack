@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import type { Tool } from '@wrongstack/contracts/types';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getSageService, SqliteMemoryPort } from '../src/memory-port.js';
+import { formatMemoryHintsDetailed } from '../src/retrieval/format.js';
 import { createSageTools } from '../src/tools/memory-tools.js';
 import type { MemoryCandidate, Sage } from '../src/types.js';
 
@@ -63,6 +64,60 @@ describe('model visibility for mutation readbacks, candidates, links, and graph 
     banned = await store.recoverSage(doomed.id, 'test');
     expect(banned.status).toBe('active');
     expect(banned.contextPolicy).toBe('never');
+  });
+
+  it('renders only unique eligible records and accounts for exactly those ids', () => {
+    const hints = formatMemoryHintsDetailed([banned, visible, visible]);
+    expect(hints.memoryIds).toEqual([visible.id]);
+    expect(hints.text).not.toContain(banned.text);
+    expect(hints.text.split(visible.text)).toHaveLength(2);
+    expect(formatMemoryHintsDetailed([banned]).text).toBe('');
+  });
+
+  it('allows only an authorized, idempotent strengthening of a tombstone', async () => {
+    await store.deleteSage(visible.id, 'ordinary', { force: true });
+    const before = await store.getSage(visible.id);
+    await expect(store.deleteSage(visible.id, 'deny', { neverInject: true })).rejects.toThrow(
+      /force/,
+    );
+    const options = { force: true, neverInject: true };
+    await store.deleteSage(visible.id, 'restrict', options);
+    await store.deleteSage(visible.id, 'retry', options);
+    await store.close();
+    await store.initialize();
+    expect(await store.getSage(visible.id)).toMatchObject({
+      status: 'deleted',
+      contextPolicy: 'never',
+      revision: (before?.revision ?? 0) + 1,
+    });
+    expect((await store.recoverSage(visible.id, 'restore')).contextPolicy).toBe('never');
+    expect(await store.searchSage('vault')).toEqual([]);
+  });
+
+  it('finds library records by id and anchor without lifting the status filter', async () => {
+    expect((await store.listSagePage({ query: visible.id })).total).toBe(1);
+    expect((await store.listSagePage({ query: 'src/secrets/vault.ts' })).total).toBe(2);
+    await store.deleteSage(visible.id, 'ordinary', { force: true });
+    expect((await store.listSagePage({ query: visible.id })).total).toBe(0);
+  });
+
+  it('matches escaped metadata literally and preserves totals beyond the last match', async () => {
+    const saved = await store.rememberSage({
+      text: 'Scheduling diagnostics',
+      kind: 'fact',
+      tags: ['literal"50%_tag'],
+      sources: [{ type: 'file', path: 'hidden-evidence.md' }],
+    });
+    const page = await store.listSagePage({ query: 'literal"50%_tag' });
+    expect(page.memories.map((memory) => memory.id)).toEqual([saved.id]);
+    expect((await store.listSagePage({ query: 'hidden-evidence.md' })).total).toBe(0);
+    const first = await store.listSagePage({ query: 'vault', limit: 1 });
+    expect(first.nextCursor).toBeTruthy();
+    const past = await store.listSagePage({
+      query: first.memories[0]?.id,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(past).toMatchObject({ total: 1, memories: [], nextCursor: null });
   });
 
   afterEach(async () => {
