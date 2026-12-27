@@ -5,6 +5,7 @@ import type {
   SessionEvent,
   SessionMetadata,
   SessionStore,
+  SessionSummary,
 } from '@wrongstack/contracts/types/session';
 import type {
   DefaultSessionReaderOptions,
@@ -31,13 +32,18 @@ import {
 // exposed `listFiltered`. Delegating here keeps one implementation.
 import { matchesSessionFilter } from './session-summary.js';
 
+interface ReaderStore extends SessionStore {
+  listFiltered?(criteria: SessionQuery): Promise<SessionSummary[]>;
+  replayEvents?(id: string): AsyncIterable<SessionEvent>;
+}
+
 /**
  * L2-A: read-only view over a `SessionStore` with query, replay, search,
  * and export helpers. Implemented on top of the public `SessionStore`
  * surface so any concrete store can be inspected without re-implementation.
  */
 export class DefaultSessionReader implements SessionReader {
-  private readonly store: SessionStore;
+  private readonly store: ReaderStore;
   private readonly secretScrubber: SecretScrubber;
 
   constructor(opts: DefaultSessionReaderOptions) {
@@ -49,39 +55,30 @@ export class DefaultSessionReader implements SessionReader {
     return scrubPersistedSessionData(await this.store.load(sessionId), this.secretScrubber);
   }
 
-  async query(q: SessionQuery = {}): Promise<SessionSummaryLite[]> {
-    // Prefer the store's filtered list when available — it pushes the
-    // filter into the cached index instead of fetching 1000 + linear scan.
-    const storeWithFilter = this.store as SessionStore & {
-      listFiltered?:
-        | ((criteria: {
-            since?: string | undefined;
-            until?: string | undefined;
-            provider?: string | undefined;
-            model?: string | undefined;
-            minTokens?: number | undefined;
-            titleContains?: string | undefined;
-            limit?: number | undefined;
-          }) => Promise<import('@wrongstack/contracts/types/session').SessionSummary[]>)
-        | undefined;
-    };
-    let raw: import('@wrongstack/contracts/types/session').SessionSummary[];
-    if (typeof storeWithFilter.listFiltered === 'function') {
-      raw = await storeWithFilter.listFiltered({
-        since: q.since,
-        until: q.until,
-        provider: q.provider,
-        model: q.model,
-        minTokens: q.minTokens,
-        titleContains: q.titleContains,
-        limit: q.limit,
-      });
-    } else {
-      const fetched = await this.store.list(q.limit ? Math.max(q.limit, 100) : 1000);
-      raw = fetched.filter((s) => matchesSessionFilter(s, q));
+  private async selectSessions(q: SessionQuery): Promise<SessionSummary[]> {
+    const limit =
+      q.limit === undefined
+        ? Number.MAX_SAFE_INTEGER
+        : Number.isFinite(q.limit)
+          ? Math.max(0, Math.floor(q.limit))
+          : 0;
+    if (!limit) return [];
+    const filtered = this.store.listFiltered;
+    const summaries = filtered
+      ? await filtered.call(this.store, { ...q, limit })
+      : await this.store.list(Number.MAX_SAFE_INTEGER);
+    const matches: SessionSummary[] = [];
+    for (const raw of summaries) {
+      const summary = scrubPersistedSessionSummary(raw, this.secretScrubber);
+      if (!filtered && !matchesSessionFilter(summary, q)) continue;
+      matches.push(summary);
+      if (matches.length >= limit) break;
     }
-    const out: SessionSummaryLite[] = raw.map((rawSummary) => {
-      const s = scrubPersistedSessionSummary(rawSummary, this.secretScrubber);
+    return matches;
+  }
+
+  async query(q: SessionQuery = {}): Promise<SessionSummaryLite[]> {
+    return (await this.selectSessions(q)).map((s) => {
       return {
         id: s.id,
         title: s.title,
@@ -91,10 +88,15 @@ export class DefaultSessionReader implements SessionReader {
         tokenTotal: s.tokenTotal,
       };
     });
-    return q.limit ? out.slice(0, q.limit) : out;
   }
 
   async *replay(sessionId: string): AsyncIterable<SessionEvent> {
+    if (this.store.replayEvents) {
+      for await (const event of this.store.replayEvents(sessionId)) {
+        yield scrubPersistedSessionEvent(event, this.secretScrubber);
+      }
+      return;
+    }
     const data = await this.loadCachedSessionData(sessionId);
     for (const e of data.events) yield e;
   }
@@ -114,36 +116,8 @@ export class DefaultSessionReader implements SessionReader {
     if (sessionId) {
       ids = [sessionId];
     } else {
-      // Prefer the store's filtered list when available — avoids fetching
-      // 1000 sessions and linear-filtering in-process.
-      const storeWithFilter = this.store as SessionStore & {
-        listFiltered?:
-          | ((criteria: {
-              since?: string | undefined;
-              until?: string | undefined;
-              provider?: string | undefined;
-              model?: string | undefined;
-              minTokens?: number | undefined;
-              titleContains?: string | undefined;
-              limit?: number | undefined;
-            }) => Promise<import('@wrongstack/contracts/types/session').SessionSummary[]>)
-          | undefined;
-      };
-      let sessions: import('@wrongstack/contracts/types/session').SessionSummary[];
-      if (typeof storeWithFilter.listFiltered === 'function') {
-        sessions = await storeWithFilter.listFiltered({
-          since: sessionQuery?.since,
-          until: sessionQuery?.until,
-          provider: sessionQuery?.provider,
-          model: sessionQuery?.model,
-          minTokens: sessionQuery?.minTokens,
-          titleContains: sessionQuery?.titleContains,
-          limit: 1000,
-        });
-      } else {
-        sessions = await this.store.list(1000);
-        if (sessionQuery) sessions = sessions.filter((s) => matchesSessionFilter(s, sessionQuery));
-      }
+      // The session scan budget is independent of the number of event hits.
+      const sessions = await this.selectSessions({ ...sessionQuery, limit: 1000 });
       ids = sessions.map((s) => s.id);
     }
 

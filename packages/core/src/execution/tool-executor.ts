@@ -170,21 +170,12 @@ export class ToolExecutor extends ToolExecutorCore {
         };
       }
 
-      const gatewayTargetName =
+      const { tool: gatedTool, input: gatedInput } = this.resolveEffectiveTool(use);
+      if (
         use.name === CATALOG_GATEWAY_TOOL &&
-        use.input &&
-        typeof use.input === 'object' &&
-        typeof (use.input as { tool?: unknown }).tool === 'string'
-          ? (use.input as { tool: string }).tool.trim()
-          : undefined;
-      const gatedTool =
-        use.name === CATALOG_GATEWAY_TOOL
-          ? gatewayTargetName
-            ? this.registry.get(gatewayTargetName)
-            : undefined
-          : tool;
-
-      if (gatewayTargetName && gatedTool && !isToolReachable(ctx, gatedTool.name, gatedTool)) {
+        gatedTool &&
+        !isToolReachable(ctx, gatedTool.name, gatedTool)
+      ) {
         const result = unknownToolResult({ ...use, name: gatedTool.name }, () =>
           reachableTools(ctx).map((t) => t.name),
         );
@@ -220,10 +211,6 @@ export class ToolExecutor extends ToolExecutorCore {
       // rather than the outer gateway: calling `tool_use({ tool: "skill" })`
       // or any read-only tool through the gateway must never be blocked by
       // the skill gate.
-      const gatedInput =
-        use.name === CATALOG_GATEWAY_TOOL && use.input && typeof use.input === 'object'
-          ? ((use.input as { input?: unknown }).input ?? {})
-          : use.input;
       if (
         gatedTool?.mutating &&
         this.registry.get(REQUIRED_SKILLS_LOADER_TOOL) &&

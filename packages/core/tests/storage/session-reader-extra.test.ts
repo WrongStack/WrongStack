@@ -20,7 +20,7 @@ interface FakeSummary {
 
 function makeReader(summaries: FakeSummary[], eventsById: Record<string, SessionEvent[]>) {
   const store = {
-    list: async () => summaries,
+    list: async (limit = 20) => summaries.slice(0, limit),
     load: async (id: string) => ({
       metadata: { id, startedAt: ts, model: 'm', provider: 'p' },
       events: eventsById[id] ?? [],
@@ -33,6 +33,27 @@ function makeReader(summaries: FakeSummary[], eventsById: Record<string, Session
 }
 
 describe('session-reader — extra coverage', () => {
+  it('filters older sessions before limiting query results and search candidates', async () => {
+    const summaries = Array.from({ length: 1002 }, (_, index) => ({
+      id: String(index),
+      title: 'test',
+      startedAt: ts,
+      model: 'm',
+      tokenTotal: 1,
+      provider: index >= 1000 ? 'rare' : 'common',
+    }));
+    const reader = makeReader(summaries, {
+      '1000': [{ type: 'user_input', ts, content: 'hello' }],
+    });
+    const filter = { provider: 'rare', limit: 1 };
+    expect((await reader.query(filter)).map((s) => s.id)).toEqual(['1000']);
+    expect(
+      (await reader.search({ query: 'hello' }, undefined, filter)).map((h) => h.sessionId),
+    ).toEqual(['1000']);
+    expect(await reader.query()).toHaveLength(1002);
+    expect(await reader.query({ limit: 0 })).toEqual([]);
+  });
+
   // Round-51 bug-hunter regression: the reader's inline title filter used
   // toLowerCase() while the canonical matchesSessionFilter uses
   // toLocaleLowerCase(). 'İ' (U+0130) is the one code point below U+2000 where

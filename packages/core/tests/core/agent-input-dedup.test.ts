@@ -144,6 +144,7 @@ async function buildDedupAgent(provider: MockProvider): Promise<{ agent: Agent; 
     pipelines,
     context: ctx,
     maxIterations: 10,
+    maxAutoExtensions: 0,
     toolExecutor,
   });
   return { agent, tmp };
@@ -231,6 +232,58 @@ describe('Agent.run input-dedup burst window', { retry: 1 }, () => {
       clock.mockRestore();
     }
     expect(provider.attemptCount).toBe(2);
+  });
+
+  it('runs different images with identical captions', async () => {
+    const provider = new CountingProvider(0, [
+      { content: [{ type: 'text', text: 'one' }], stopReason: 'end_turn' },
+      { content: [{ type: 'text', text: 'two' }], stopReason: 'end_turn' },
+    ]);
+    const { agent, tmp } = await buildDedupAgent(provider);
+    cleanupDirs.push(tmp);
+    for (const data of ['YQ==', 'Yg==']) {
+      const result = await agent.run([
+        { type: 'text', text: 'describe' },
+        { type: 'image', source: { type: 'base64', media_type: 'image/png', data } },
+      ]);
+      expect(result.status).toBe('done');
+    }
+    expect(provider.attemptCount).toBe(2);
+  });
+
+  it('allows immediate retries after the iteration limit', async () => {
+    const provider = new CountingProvider(0, [
+      {
+        content: [{ type: 'tool_use', id: 't1', name: 'missing', input: {} }],
+        stopReason: 'tool_use',
+      },
+      { content: [{ type: 'text', text: 'ok' }], stopReason: 'end_turn' },
+    ]);
+    const { agent, tmp } = await buildDedupAgent(provider);
+    cleanupDirs.push(tmp);
+    expect((await agent.run('continue', { maxIterations: 1 })).status).toBe('max_iterations');
+    expect((await agent.run('continue')).status).toBe('done');
+    expect(provider.attemptCount).toBe(2);
+  });
+
+  it('scrubs agent errors before publishing either presentation event', async () => {
+    const { agent, tmp } = await buildDedupAgent(new CountingProvider(0, []));
+    cleanupDirs.push(tmp);
+    const messages: string[] = [];
+    agent.events.on('error', ({ err, phase }) => {
+      if (phase === 'agent') messages.push(err.message);
+    });
+    agent.events.on('agent.run.error', ({ err }) => {
+      messages.push(err.message);
+    });
+    vi.spyOn(agent.container.resolve(TOKENS.SecretScrubber), 'scrub').mockImplementation((text) =>
+      text.replaceAll('private-marker', '[redacted]'),
+    );
+    vi.spyOn(agent.extensions, 'runBeforeRun').mockRejectedValueOnce(
+      new Error('setup private-marker'),
+    );
+    expect((await agent.run('start')).status).toBe('failed');
+    expect(messages).toEqual(['setup [redacted]', 'setup [redacted]']);
   });
 
   it('does not swallow an identical retry after a failed run', async () => {

@@ -65,7 +65,9 @@ describe('Quick tool group defaults', () => {
       registry.list(),
     );
     expect(direct()).toEqual(ctx.tools);
-    expect(sessionToolCatalog(ctx, registry.list())).toEqual(ctx.tools);
+    const initial = sessionToolCatalog(ctx, registry.list());
+    expect(initial).toEqual(ctx.tools);
+    expect(sessionToolCatalog(ctx, registry.list())).toBe(initial);
     expect(isToolReachable(ctx, 'kanban')).toBe(false);
     expect(isToolReachable(ctx, 'codebase-search')).toBe(false);
 

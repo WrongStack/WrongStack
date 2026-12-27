@@ -17,6 +17,7 @@ import { ExtensionRegistry } from '../extension/registry.js';
 import type { ProviderRegistry } from '../registry/provider-registry.js';
 import { bindSessionToolRegistry } from '../registry/session-tool-groups.js';
 import type { ToolRegistry } from '../registry/tool-registry.js';
+import { DefaultSecretScrubber } from '../security/secret-scrubber.js';
 import { type AgentLoopHandler, createAgentLoopHandler, signalAbortReason } from './agent-loop.js';
 import { type AgentResponseHandler, createAgentResponseHandler } from './agent-response.js';
 import { refreshAgentToolSurface } from './agent-tool-surface.js';
@@ -249,8 +250,12 @@ export class Agent {
     // an unbounded dedup used to swallow it silently, leaving the session
     // looking dead until the user typed something different.
     const { blocks: normalizedBlocks, text: inputText } = normalizeInput(userInput);
-    if (inputText.length > 0) {
-      const hash = createHash('sha256').update(inputText).digest('hex');
+    // Only collapse plain text bursts. Captions alone cannot identify attachments.
+    if (inputText && normalizedBlocks.length === 1 && normalizedBlocks[0]?.type === 'text') {
+      const hash = createHash('sha256')
+        .update(JSON.stringify([this.ctx.session.id, opts.model ?? this.ctx.model]))
+        .update(inputText)
+        .digest('hex');
       const elapsed = Date.now() - (this._lastInputHashAt ?? Number.NaN);
       // `elapsed >= 0` guards against wall-clock steps backward (NTP sync or
       // manual adjustment): a negative duration must never extend the burst
@@ -353,11 +358,8 @@ export class Agent {
         controller,
         autonomousContinue,
       );
-      // A run that RESOLVES as failed/aborted — the loop can absorb the error
-      // and return a status instead of throwing — must release the dedup hash
-      // exactly like the catch path below. Retyping the same instruction after
-      // a failure or a stop is a retry, not an accidental duplicate.
-      if (result.status === 'failed' || result.status === 'aborted') {
+      // Only a completed turn can suppress a retry, including after an iteration cap.
+      if (result.status !== 'done') {
         this._lastInputHash = undefined;
         this._lastInputHashAt = undefined;
       }
@@ -386,14 +388,18 @@ export class Agent {
       this._lastInputHash = undefined;
       this._lastInputHashAt = undefined;
       const wse = err instanceof AgentError ? err : toWrongStackError(err);
-      const safeError = err instanceof Error ? new Error(err.message) : new Error(String(err));
-      this.events.emit('error', {
-        sessionId,
-        err: safeError,
-        phase: 'agent',
-        _original: err instanceof Error ? err : undefined,
-      });
-      if (err instanceof Error) span?.recordError(err);
+      // Keep the typed failure for recovery, not for event or trace serialization.
+      let message = 'Agent run failed';
+      try {
+        const scrubber =
+          this.container.safeResolve(TOKENS.SecretScrubber) ?? new DefaultSecretScrubber();
+        message = scrubber.scrub(err instanceof Error ? err.message : String(err));
+      } catch {
+        // A broken scrubber must not publish the original or mask the run failure.
+      }
+      const safeError = new Error(message);
+      this.events.emit('error', { sessionId, err: safeError, phase: 'agent' });
+      span?.recordError(safeError);
       span?.setAttribute('agent.status', 'failed');
       const result: RunResult = {
         status: signal.aborted ? 'aborted' : 'failed',

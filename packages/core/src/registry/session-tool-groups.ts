@@ -402,6 +402,20 @@ export function isSessionToolAllowed(ctx: SessionToolGroupContext, tool: ToolIde
   );
 }
 
+// Registry snapshots change identity on mutation. Recheck only the groups present
+// in that snapshot, including live board/index and project default changes.
+const lastCatalog = new WeakMap<
+  SessionToolGroupContext,
+  {
+    tools: Tool[];
+    quick: boolean;
+    version: number;
+    legacyMcp: boolean;
+    enabled: Map<SessionToolGroup, boolean>;
+    result: Tool[];
+  }
+>();
+
 export function sessionToolCatalog(ctx: SessionToolGroupContext, tools: Tool[]): Tool[] {
   tools = withoutOperatorToolStatus(tools, toolSchemaSessionVersion(ctx));
   const quick = ctx.meta?.['systemPromptVariant'] === 'quick';
@@ -415,10 +429,27 @@ export function sessionToolCatalog(ctx: SessionToolGroupContext, tools: Tool[]):
   if (!canConfigureSessionToolGroup(ctx)) return tools;
   const project = projectToolGroupDefaults(ctx.projectRoot);
   const session = currentModes(ctx);
+  const legacyMcp = quick && configuredMode(project, session, 'mcp') === 'on';
+  const previous = lastCatalog.get(ctx);
+  if (
+    previous?.tools === tools &&
+    previous.version === version &&
+    previous.quick === quick &&
+    previous.legacyMcp === legacyMcp
+  ) {
+    let unchanged = true;
+    for (const [group, visible] of previous.enabled) {
+      if (groupState(ctx, group, project, session).enabled !== visible) {
+        unchanged = false;
+        break;
+      }
+    }
+    if (unchanged) return previous.result;
+  }
   const enabled = new Map<SessionToolGroup, boolean>();
-  return tools.filter((tool) => {
+  const result = tools.filter((tool) => {
     if (quick && tool.mcpServerName === undefined && tool.name.startsWith('mcp__')) {
-      return configuredMode(project, session, 'mcp') === 'on';
+      return legacyMcp;
     }
     const group = sessionToolGroupFor(tool);
     if (!group || !canConfigureSessionToolGroup(ctx, group)) return true;
@@ -428,6 +459,8 @@ export function sessionToolCatalog(ctx: SessionToolGroupContext, tools: Tool[]):
     enabled.set(group, visible);
     return visible;
   });
+  lastCatalog.set(ctx, { tools, quick, version, legacyMcp, enabled, result });
+  return result;
 }
 
 const withoutBrowserGroup = new WeakMap<Tool[], Tool[]>();

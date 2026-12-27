@@ -41,6 +41,7 @@ import { executeLoadSession } from './session-store/load-session.js';
 import { executeAdoptMovedSession } from './session-store/move-session.js';
 import { executeResumeSession } from './session-store/resume-session.js';
 import { searchSessionEvents } from './session-store/search-events.js';
+import { iterateSessionEvents } from './session-store/summary-builder.js';
 import {
   executeArchive,
   executeEnsureHot,
@@ -232,6 +233,12 @@ export class DefaultSessionStore extends SessionStoreCore implements SessionStor
       secretScrubber: this.secretScrubber,
       onLoadProgress,
     });
+  }
+
+  /** Read the journal in order, without the resume loader's tail eviction. */
+  async *replayEvents(id: string): AsyncIterable<SessionEvent> {
+    const located = await this.requireTranscript(await this.resolveId(id));
+    yield* iterateSessionEvents(located.filePath, this.secretScrubber);
   }
 
   async searchEvents(

@@ -214,7 +214,7 @@ describe('DefaultSessionReader (L2-A)', () => {
     expect(hits[0]!.sessionId).toBe('b');
   });
 
-  it('delegates replay/metadata/export to the bounded store-level cache', async () => {
+  it('streams replay without populating the metadata/export cache', async () => {
     await seedSession(dir, 'cache-me', {
       model: 'm',
       provider: 'p',
@@ -227,14 +227,13 @@ describe('DefaultSessionReader (L2-A)', () => {
 
     const replayed = [];
     for await (const event of reader.replay('cache-me')) replayed.push(event.type);
-    expect(replayed).toContain('session_end');
+    expect(replayed).toEqual(['session_start', 'user_input', 'llm_response', 'session_end']);
+    expect(loadSpy).not.toHaveBeenCalled();
     await reader.metadata('cache-me');
     await reader.export('cache-me', { format: 'text' });
 
-    // The reader deliberately owns no second SessionData cache: each public
-    // operation delegates to DefaultSessionStore, whose single bounded cache
-    // retains one entry and serves the repeated reads.
-    expect(loadSpy).toHaveBeenCalledTimes(3);
+    // Metadata and export still share the bounded store cache.
+    expect(loadSpy).toHaveBeenCalledTimes(2);
     const storeCache = (store as unknown as { _loadCache: Map<string, unknown> })._loadCache;
     expect(storeCache.size).toBe(1);
     expect(storeCache.has('cache-me')).toBe(true);

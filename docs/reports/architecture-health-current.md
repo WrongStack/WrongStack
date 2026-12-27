@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-27T00:37:48.108Z
+**Generated:** 2026-12-27T14:22:29.023Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,10 +9,10 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7109 |
-| Production source lines | 1468586 |
+| Production source lines | 1468593 |
 | Test files | 7310 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21127 |
+| Relative module edges | 21129 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 1 |
