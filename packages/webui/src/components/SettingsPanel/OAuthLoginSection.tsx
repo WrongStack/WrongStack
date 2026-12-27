@@ -80,6 +80,10 @@ export function OAuthLoginSection({
   const { t } = useAppTranslation();
   const hostname = typeof window === 'undefined' ? '' : window.location.hostname;
   const remoteAccess = hostname !== '' && !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+  const connected = useRef(onConnected);
+  useEffect(() => {
+    connected.current = onConnected;
+  }, [onConnected]);
   const [states, setStates] = useState<Record<OAuthKind, OAuthState>>({});
   const activeKinds = useRef(
     new Map<OAuthKind, { id: string; timer: ReturnType<typeof setTimeout> }>(),
@@ -89,6 +93,12 @@ export function OAuthLoginSection({
   const [newAccountFor, setNewAccountFor] = useState<OAuthKind | null>(null);
   const [newAccountAlias, setNewAccountAlias] = useState('');
   // Expanded account list per kind
+  const restoreAliasFocus = useRef<string | null>(null);
+  const dismissAlias = () => {
+    restoreAliasFocus.current = newAccountFor;
+    setNewAccountFor(null);
+    setNewAccountAlias('');
+  };
   const [expandedKind, setExpandedKind] = useState<OAuthKind | null>(null);
 
   useEffect(() => {
@@ -121,7 +131,7 @@ export function OAuthLoginSection({
           p.message ?? i18n.t('settings:oauth.signedInToast', { provider: p.providerId ?? p.kind }),
         );
         setNewAccountFor((current) => (current === p.kind ? null : current));
-        if (p.providerId) onConnected?.(p.providerId);
+        if (p.providerId) connected.current?.(p.providerId);
       } else if (p.phase === 'error') {
         toast.error(p.message ?? i18n.t('settings:oauth.signInFailed'));
       }
@@ -136,7 +146,7 @@ export function OAuthLoginSection({
       off?.();
       offProviders?.();
     };
-  }, [ws, strategyId, onConnected]);
+  }, [ws, strategyId]);
 
   const start = useCallback(
     (kind: OAuthKind, providerId?: string) => {
@@ -220,7 +230,13 @@ export function OAuthLoginSection({
 
   return (
     <div className="space-y-3">
-      <div className={strategyId ? 'grid gap-2' : 'grid grid-cols-1 gap-2 lg:grid-cols-3'}>
+      <div
+        className={
+          strategyId
+            ? 'grid gap-2'
+            : 'grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]'
+        }
+      >
         {visibleProviders.map((meta) => {
           const st = states[meta.id] ?? { phase: 'idle' };
           const busy = ACTIVE_PHASES.includes(st.phase);
@@ -247,13 +263,17 @@ export function OAuthLoginSection({
           );
 
           return (
-            <div key={meta.id} className="rounded-lg border border-border bg-background/70 p-3">
-              <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch">
+            <fieldset
+              key={meta.id}
+              aria-label={meta.label}
+              className={`min-w-0 border bg-card p-4 [overflow-wrap:anywhere] [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:h-auto [&_button]:min-h-8 ${busy ? 'border-primary bg-primary/5' : 'border-border'}`}
+            >
+              <div className="flex flex-col gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <ProviderLogo providerId={meta.providerId} providerType={meta.id} />
                   <div className="min-w-0">
                     <div className="font-medium">{meta.label}</div>
-                    <div className="truncate text-xs text-muted-foreground">
+                    <div className="text-xs leading-5 text-muted-foreground">
                       {meta.description ?? `→ ${meta.providerId}`}
                     </div>
                   </div>
@@ -291,128 +311,140 @@ export function OAuthLoginSection({
                 </div>
               )}
 
-              {/* Flow detail — same as before */}
-              {st.phase === 'awaiting_browser' && (
-                <div className="mt-3 space-y-2 border-t pt-3">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                    <span>{t('settings:oauth.waitingBrowser')}</span>
-                  </div>
-                  {st.authorizeUrl && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => window.open(st.authorizeUrl, '_blank', 'noopener,noreferrer')}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                      {t('settings:oauth.openSignIn')}
-                    </Button>
-                  )}
-                  <div>
-                    {needsCallbackPaste ? (
-                      <p className="text-xs text-muted-foreground">
-                        {t('settings:oauth.pasteCallbackInstructions')}
-                      </p>
-                    ) : (
-                      <button
-                        type="button"
-                        className="text-xs text-muted-foreground underline"
-                        aria-expanded={st.callbackOpen === true}
-                        onClick={() => updateCallback(meta.id, { callbackOpen: !st.callbackOpen })}
+              <div aria-live="polite" aria-atomic="true">
+                {st.phase === 'awaiting_browser' && (
+                  <div className="mt-3 space-y-2 border-t pt-3">
+                    <div className="flex items-center gap-2 text-sm">
+                      <Loader2 className="h-4 w-4 motion-safe:animate-spin text-muted-foreground" />
+                      <span>{t('settings:oauth.waitingBrowser')}</span>
+                    </div>
+                    {st.authorizeUrl && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          window.open(st.authorizeUrl, '_blank', 'noopener,noreferrer')
+                        }
                       >
-                        {t('settings:oauth.pasteCantReach')}
-                      </button>
+                        <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                        {t('settings:oauth.openSignIn')}
+                      </Button>
                     )}
-                    {(needsCallbackPaste || st.callbackOpen) && (
-                      <form
-                        className="mt-2 flex gap-2"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          submitPaste(meta.id, st.callbackDraft ?? '');
-                        }}
-                      >
-                        <Input
-                          aria-label={t('settings:oauth.callbackUrl')}
-                          placeholder={t('activity:oauth.httpLocalhostCallbackCode')}
-                          autoComplete="off"
-                          spellCheck={false}
-                          value={st.callbackDraft ?? ''}
-                          onChange={(e) =>
-                            updateCallback(meta.id, { callbackDraft: e.target.value })
+                    <div>
+                      {needsCallbackPaste ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t('settings:oauth.pasteCallbackInstructions')}
+                        </p>
+                      ) : (
+                        <button
+                          type="button"
+                          className="text-xs text-muted-foreground underline"
+                          aria-expanded={st.callbackOpen === true}
+                          onClick={() =>
+                            updateCallback(meta.id, {
+                              callbackOpen: !st.callbackOpen,
+                              callbackDraft: '',
+                            })
                           }
-                          className="font-mono text-xs"
-                        />
-                        <Button type="submit" size="sm" disabled={!st.callbackDraft?.trim()}>
-                          {t('settings:oauth.submit')}
-                        </Button>
-                      </form>
+                        >
+                          {t('settings:oauth.pasteCantReach')}
+                        </button>
+                      )}
+                      {(needsCallbackPaste || st.callbackOpen) && (
+                        <form
+                          className="mt-2 flex flex-wrap gap-2"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            submitPaste(meta.id, st.callbackDraft ?? '');
+                          }}
+                        >
+                          <Input
+                            type="password"
+                            aria-label={t('settings:oauth.callbackUrl')}
+                            placeholder={t('activity:oauth.httpLocalhostCallbackCode')}
+                            autoComplete="off"
+                            spellCheck={false}
+                            value={st.callbackDraft ?? ''}
+                            onChange={(e) =>
+                              updateCallback(meta.id, { callbackDraft: e.target.value })
+                            }
+                            className="font-mono text-xs"
+                          />
+                          <Button type="submit" size="sm" disabled={!st.callbackDraft?.trim()}>
+                            {t('settings:oauth.submit')}
+                          </Button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {st.phase === 'awaiting_code' && (
+                  <div className="mt-3 space-y-2 border-t pt-3">
+                    <p className="text-sm text-muted-foreground">{t('settings:oauth.enterCode')}</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <code className="font-mono text-2xl font-bold tracking-widest">
+                        {st.userCode ?? '…'}
+                      </code>
+                      {st.userCode && <CopyButton key={st.userCode} text={st.userCode} />}
+                    </div>
+                    {st.verificationUri && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          window.open(st.verificationUri, '_blank', 'noopener,noreferrer')
+                        }
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                        {t('settings:oauth.openVerification')}
+                      </Button>
                     )}
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />
+                      <span>{t('settings:oauth.waitingCode')}</span>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {st.phase === 'awaiting_code' && (
-                <div className="mt-3 space-y-2 border-t pt-3">
-                  <p className="text-sm text-muted-foreground">{t('settings:oauth.enterCode')}</p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <code className="font-mono text-2xl font-bold tracking-widest">
-                      {st.userCode ?? '…'}
-                    </code>
-                    {st.userCode && <CopyButton key={st.userCode} text={st.userCode} />}
+                {(st.phase === 'starting' ||
+                  st.phase === 'exchanging' ||
+                  st.phase === 'fetching_models') && (
+                  <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm">
+                    <Loader2 className="h-4 w-4 motion-safe:animate-spin text-muted-foreground" />
+                    <span>
+                      {st.phase === 'starting'
+                        ? t('common:action.loading')
+                        : st.phase === 'exchanging'
+                          ? t('settings:oauth.exchanging')
+                          : t('settings:oauth.fetchingModels')}
+                    </span>
                   </div>
-                  {st.verificationUri && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        window.open(st.verificationUri, '_blank', 'noopener,noreferrer')
-                      }
-                    >
-                      <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                      {t('settings:oauth.openVerification')}
-                    </Button>
-                  )}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>{t('settings:oauth.waitingCode')}</span>
+                )}
+
+                {st.phase === 'success' && (
+                  <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm text-success">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>{st.message ?? t('settings:oauth.signedIn')}</span>
                   </div>
-                </div>
-              )}
+                )}
 
-              {(st.phase === 'starting' ||
-                st.phase === 'exchanging' ||
-                st.phase === 'fetching_models') && (
-                <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                  <span>
-                    {st.phase === 'starting'
-                      ? t('common:action.loading')
-                      : st.phase === 'exchanging'
-                        ? t('settings:oauth.exchanging')
-                        : t('settings:oauth.fetchingModels')}
-                  </span>
-                </div>
-              )}
-
-              {st.phase === 'success' && (
-                <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm text-success">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{st.message ?? t('settings:oauth.signedIn')}</span>
-                </div>
-              )}
-
-              {st.phase === 'error' && st.message && (
-                <div className="mt-3 flex items-center gap-2 border-t pt-3 text-sm text-destructive">
-                  <XCircle className="h-4 w-4" />
-                  <span>{st.message}</span>
-                </div>
-              )}
-
+                {st.phase === 'error' && st.message && (
+                  <div
+                    role="alert"
+                    className="mt-3 flex items-center gap-2 border-t pt-3 text-sm text-destructive"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    <span>{st.message}</span>
+                  </div>
+                )}
+              </div>
               {/* Existing accounts — shown below the card when not busy */}
               {accountCount > 0 && !busy && (
                 <div className="mt-3 border-t pt-3">
                   <button
                     type="button"
+                    aria-expanded={expanded}
                     onClick={() => setExpandedKind(expanded ? null : meta.id)}
                     className="flex w-full items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
@@ -420,7 +452,9 @@ export function OAuthLoginSection({
                       <User className="h-3.5 w-3.5" />
                       <span>{t('settings:oauth.accountCount', { count: accountCount })}</span>
                     </span>
-                    <span className="text-[10px]">{expanded ? '▲' : '▼'}</span>
+                    <span aria-hidden="true" className="text-[10px]">
+                      {expanded ? '▲' : '▼'}
+                    </span>
                   </button>
 
                   {expanded && kindProfiles && (
@@ -428,9 +462,9 @@ export function OAuthLoginSection({
                       {kindProfiles.map((profile) => (
                         <div
                           key={profile.id}
-                          className="flex items-center justify-between rounded-md border border-border/60 bg-muted/20 px-2.5 py-1.5"
+                          className="flex flex-wrap items-center justify-between gap-1 border border-border bg-muted/30 p-2"
                         >
-                          <span className="min-w-0 truncate font-mono text-xs">{profile.id}</span>
+                          <span className="min-w-0 font-mono text-xs">{profile.id}</span>
                           <div className="flex shrink-0 items-center gap-1">
                             {profile.hasActiveKey ? (
                               <span className="inline-flex items-center gap-1 text-[11px] text-success">
@@ -447,6 +481,7 @@ export function OAuthLoginSection({
                               variant="ghost"
                               onClick={() => start(meta.id, profile.id)}
                               className="h-6 px-1.5 text-[11px]"
+                              aria-label={`${t('settings:oauth.retry')} · ${profile.id}`}
                               title={t('settings:oauth.retryLogin')}
                             >
                               <RefreshCw className="h-3 w-3 mr-0.5" />
@@ -463,8 +498,9 @@ export function OAuthLoginSection({
               {!busy && (
                 <div className="mt-3 border-t pt-3">
                   {newAccountFor === meta.id ? (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Input
+                        aria-label={t('settings:oauth.newAccount')}
                         autoFocus
                         placeholder={t('settings:oauth.aliasPlaceholder', {
                           default: `${meta.providerId}-2`,
@@ -473,7 +509,15 @@ export function OAuthLoginSection({
                         onChange={(e) => setNewAccountAlias(e.target.value)}
                         className="text-xs font-mono"
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') startNewAccount(meta.id);
+                          if (e.nativeEvent.isComposing) return;
+                          if (e.key === 'Escape') {
+                            e.stopPropagation();
+                            dismissAlias();
+                          }
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            startNewAccount(meta.id);
+                          }
                         }}
                       />
                       <Button
@@ -483,14 +527,7 @@ export function OAuthLoginSection({
                       >
                         {t('settings:oauth.signIn')}
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setNewAccountFor(null);
-                          setNewAccountAlias('');
-                        }}
-                      >
+                      <Button size="sm" variant="ghost" onClick={dismissAlias}>
                         {t('common:action.cancel')}
                       </Button>
                     </div>
@@ -498,6 +535,12 @@ export function OAuthLoginSection({
                     <Button
                       size="sm"
                       variant="outline"
+                      ref={(button) => {
+                        if (button && restoreAliasFocus.current === meta.id) {
+                          restoreAliasFocus.current = null;
+                          button.focus();
+                        }
+                      }}
                       onClick={() => {
                         let number = 2;
                         while (
@@ -515,7 +558,7 @@ export function OAuthLoginSection({
                   )}
                 </div>
               )}
-            </div>
+            </fieldset>
           );
         })}
       </div>

@@ -72,6 +72,38 @@ function harness() {
   return { call, messages, sessions, saved: () => saved };
 }
 describe('desktop OAuth attempts through production routes', () => {
+  it('expires abandoned manual callbacks and lets the next attempt finish', async () => {
+    vi.useFakeTimers();
+    try {
+      const h = harness();
+      const first = { kind: 'fixture', attemptId: 'first' };
+      await h.call('auth.oauth.start', first);
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(h.sessions[0]?.close).toHaveBeenCalledOnce();
+      expect(h.messages.at(-1)?.payload).toMatchObject({ attemptId: 'first', phase: 'error' });
+      expect(h.saved()).toEqual({});
+      const next = { ...first, attemptId: 'next' };
+      await h.call('auth.oauth.start', next);
+      await h.call('auth.oauth.code', { ...next, input: 'fixture' });
+      expect(
+        h.messages.some(
+          ({ payload }) => payload.attemptId === 'next' && payload.phase === 'success',
+        ),
+      ).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('exchanges a manual callback only once on duplicate submission', async () => {
+    const h = harness();
+    const attempt = { kind: 'fixture', attemptId: 'first' };
+    await h.call('auth.oauth.start', attempt);
+    const submit = () => h.call('auth.oauth.code', { ...attempt, input: 'fixture' });
+    await Promise.all([submit(), submit()]);
+    expect(h.sessions[0]?.completeWithCode).toHaveBeenCalledOnce();
+    expect(h.sessions[0]?.close).toHaveBeenCalledOnce();
+  });
   it('correlates metadata and refuses stale code/cancel without closing the replacement sign-in', async () => {
     const h = harness();
     expect((await h.call('auth.oauth.list', { requestId: 'list' })).payload).toMatchObject({

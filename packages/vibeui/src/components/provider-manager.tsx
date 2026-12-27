@@ -1,15 +1,16 @@
 'use client';
 
-import { ExternalLink, KeyRound, LogIn, RefreshCw } from 'lucide-react';
+import { KeyRound, LogIn, RefreshCw } from 'lucide-react';
 import { Tabs } from 'radix-ui';
 import { useEffect, useRef, useState } from 'react';
 import { clientId } from '../lib/ids';
 import { record, rows, text } from '../lib/session';
-import { useCopyText } from '../lib/use-copy-text';
+
 import type { SessionController } from '../lib/use-session';
 import { Modal } from './dialogs';
 import { HqBadge, HqImportPanel } from './hq-import';
 import { usePresentation } from './presentation-mode';
+import { ProviderSignIn } from './provider-sign-in';
 import { EmptyArtwork } from './vibe-visuals';
 
 interface SavedProvider {
@@ -34,14 +35,6 @@ function availableName(base: string, saved: readonly SavedProvider[]): string {
   }
   return name;
 }
-const safeLoginUrl = (value: unknown) => {
-  try {
-    const url = new URL(text(value));
-    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
-  } catch {
-    return '';
-  }
-};
 
 export function ProviderManager({
   controller,
@@ -59,12 +52,10 @@ export function ProviderManager({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [login, setLogin] = useState<Record<string, unknown> | null>(null);
-  const [code, setCode] = useState('');
+
   const [alias, setAlias] = useState('');
   const [query, setQuery] = useState('');
-  const deviceCode = text(login?.userCode);
-  const codeField = useRef<HTMLInputElement>(null);
-  const clipboard = useCopyText(deviceCode);
+
   const activeLogin = useRef<{
     kind: string;
     attemptId: string;
@@ -149,7 +140,6 @@ export function ProviderManager({
         if (p.phase === 'success' || p.phase === 'error' || p.phase === 'cancelled') {
           activeLogin.current = null;
           setLogin(null);
-          setCode('');
           if (p.phase === 'success') {
             setAlias('');
             setStatus(text(p.message) || 'Signed in.');
@@ -215,7 +205,6 @@ export function ProviderManager({
     }
     setError('');
     setStatus('');
-    setCode('');
     const kind = strategy.id;
     const attemptId = clientId();
     const timer = setTimeout(() => {
@@ -235,7 +224,7 @@ export function ProviderManager({
     }
   };
   const disabled = busy || Boolean(login) || connection !== 'open';
-  const loginUrl = safeLoginUrl(login?.authorizeUrl || login?.verificationUri);
+
   return (
     <Modal
       open
@@ -267,115 +256,31 @@ export function ProviderManager({
         </p>
       )}
       {login && (
-        <section className="oauth-progress" aria-label="Sign-in progress">
-          <strong>
-            {text(login.providerId)} · {text(login.phase).replaceAll('_', ' ')}
-          </strong>
-          <p>
-            {text(login.message) ||
-              (login.phase === 'starting'
-                ? 'Preparing the sign-in page…'
-                : login.phase === 'exchanging' || login.phase === 'fetching_models'
-                  ? 'Finishing sign-in…'
-                  : 'Complete sign-in on the provider’s website, then return here.')}
-          </p>
-          {deviceCode && (
-            <div className="provider-toolbar">
-              <input
-                ref={codeField}
-                aria-label="Device code"
-                className="provider-device-code"
-                readOnly
-                value={deviceCode}
-                size={deviceCode.length + 2}
-              />
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() =>
-                  void clipboard.copy(deviceCode, () => {
-                    const field = codeField.current;
-                    if (!field) return false;
-                    field.focus({ preventScroll: true });
-                    field.select();
-                    return document.execCommand('copy');
-                  })
-                }
-              >
-                Copy code
-              </button>
-              {clipboard.status !== 'idle' && (
-                <span role="status">
-                  {clipboard.status === 'copied' ? 'Copied' : 'Copy the selected code manually.'}
-                </span>
-              )}
-            </div>
-          )}
-          {loginUrl && (
-            <a href={loginUrl} target="_blank" rel="noopener noreferrer">
-              Open sign-in page <ExternalLink size={13} />
-            </a>
-          )}
-          {login.phase === 'awaiting_browser' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const active = activeLogin.current;
-                const input = code.trim();
-                if (!active || !input) return;
-                if (
-                  !send('auth.oauth.code', {
-                    kind: active.kind,
-                    attemptId: active.attemptId,
-                    input,
-                  })
-                ) {
-                  setError('Reconnect to finish sign-in.');
-                } else {
-                  setError('');
-                  setCode('');
-                  setLogin((previous) => ({ ...previous, phase: 'exchanging' }));
-                }
-              }}
-            >
-              <p className="panel-hint">
-                If the sign-in tab cannot reach localhost, paste its full address below.
-              </p>
-              <label>
-                Address after sign-in
-                <input
-                  aria-label="Address after sign-in"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
-              <button
-                type="submit"
-                className="secondary-button"
-                disabled={!code.trim() || connection !== 'open'}
-              >
-                Finish sign-in
-              </button>
-            </form>
-          )}
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              const active = activeLogin.current;
-              if (!active) return;
-              clearTimeout(active.timer);
-              activeLogin.current = null;
-              send('auth.oauth.cancel', { kind: active.kind, attemptId: active.attemptId });
-              setLogin(null);
-              setCode('');
-            }}
-          >
-            Cancel sign-in
-          </button>
-        </section>
+        <ProviderSignIn
+          key={text(login.phase)}
+          login={login}
+          connected={connection === 'open'}
+          onSubmit={(input) => {
+            const active = activeLogin.current;
+            if (!active) return;
+            if (
+              !send('auth.oauth.code', { kind: active.kind, attemptId: active.attemptId, input })
+            ) {
+              setError('Reconnect to finish sign-in.');
+              return;
+            }
+            setError('');
+            setLogin((previous) => ({ ...previous, phase: 'exchanging' }));
+          }}
+          onCancel={() => {
+            const active = activeLogin.current;
+            if (!active) return;
+            clearTimeout(active.timer);
+            activeLogin.current = null;
+            send('auth.oauth.cancel', { kind: active.kind, attemptId: active.attemptId });
+            setLogin(null);
+          }}
+        />
       )}
       <Tabs.Root value={tab} onValueChange={setTab} className="provider-tabs">
         <Tabs.List className="diff-tabs" aria-label="Provider management">

@@ -173,3 +173,46 @@
     flex-wrap: wrap;
   }
 }
+.oauth-progress {
+  grid-template-columns: minmax(0, 1fr);
+  border-inline-start: 3px solid var(--accent);
+  background: color-mix(in oklch, var(--accent) 5%, transparent);
+  overflow-wrap: anywhere;
+}
+.oauth-progress > strong {
+  display: grid;
+  gap: 4px;
+  font-size: var(--type-md);
+}
+.oauth-progress > strong span {
+  color: var(--muted);
+  font:
+    500 var(--type-xs) ui-monospace,
+    monospace;
+}
+.oauth-progress :is(form, label) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.oauth-progress input {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.oauth-progress :is(button, a) {
+  max-width: 100%;
+  min-height: 36px;
+  white-space: normal;
+}
+.oauth-progress :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.oauth-progress form button {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.oauth-progress form button:disabled {
+  background: transparent;
+  color: var(--muted);
+}

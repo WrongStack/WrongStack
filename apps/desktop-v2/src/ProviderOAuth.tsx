@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 import { CopyButton } from './CopyButton';
 import { useDesktopText } from './desktop-i18n';
@@ -30,6 +30,7 @@ export function ProviderOAuth({
   onChatGPTConnected?: (providerId: string) => void;
 }) {
   const { t } = useDesktopText();
+  const callbackHintId = useId();
   const quickSetup = onChatGPTConnected !== undefined;
   const aliasWords = {
     invalid: t('providerSettings.oauth.aliasInvalid'),
@@ -171,7 +172,7 @@ export function ProviderOAuth({
         'auth.oauth.status',
       ]);
       if (mounted.current && operation.current === action) {
-        setAttempt({ ...attempt, phase: 'cancelled' });
+        setAttempt({ kind: attempt.kind, attemptId: attempt.attemptId, phase: 'cancelled' });
         setNotice(t('providerSettings.oauth.cancelledNotice'));
       }
     } catch (error) {
@@ -203,6 +204,12 @@ export function ProviderOAuth({
       if (mounted.current && operation.current === action) setBusy(false);
     }
   };
+  useEffect(() => {
+    if (attempt?.phase !== 'awaiting_browser') {
+      setInput('');
+      setPaste(false);
+    }
+  }, [attempt?.phase]);
   const link = oauthUrl(attempt?.['authorizeUrl'] ?? attempt?.['verificationUri']);
   useEffect(() => {
     if (
@@ -384,8 +391,15 @@ export function ProviderOAuth({
         </p>
       )}
       {attempt && (
-        <section className="oauth-progress" aria-label={t('providerSettings.oauth.progress')}>
-          <p role="status">{t(`providerSettings.oauth.phase.${attempt.phase}`)}</p>
+        <section
+          className="oauth-progress"
+          data-phase={attempt.phase}
+          aria-label={t('providerSettings.oauth.progress')}
+        >
+          <p role="status" aria-atomic="true">
+            {t(`providerSettings.oauth.phase.${attempt.phase}`)}
+            {typeof attempt['providerId'] === 'string' && <strong>{attempt['providerId']}</strong>}
+          </p>
           {attempt.phase === 'error' && (
             <p role="alert">{String(attempt['message'] ?? t('providerSettings.oauth.retry'))}</p>
           )}
@@ -409,7 +423,12 @@ export function ProviderOAuth({
               <button
                 type="button"
                 className="button secondary"
-                onClick={() => setPaste((value) => !value)}
+                aria-expanded={paste || attempt['bound'] === false}
+                hidden={attempt['bound'] === false}
+                onClick={() => {
+                  setInput('');
+                  setPaste((value) => !value);
+                }}
               >
                 {t('providerSettings.oauth.paste')}
               </button>
@@ -428,11 +447,14 @@ export function ProviderOAuth({
                       spellCheck={false}
                       disabled={busy}
                       aria-label={t('providerSettings.oauth.callbackLabel')}
+                      aria-describedby={callbackHintId}
                       value={input}
                       onChange={(event) => setInput(event.target.value)}
                     />
                   </label>
-                  <p className="field-help">{t('providerSettings.oauth.callbackHint')}</p>
+                  <p id={callbackHintId} className="field-help">
+                    {t('providerSettings.oauth.callbackHint')}
+                  </p>
                   <button type="submit" className="button primary" disabled={busy || !input.trim()}>
                     {t('providerSettings.oauth.complete')}
                   </button>

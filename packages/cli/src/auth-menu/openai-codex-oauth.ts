@@ -222,8 +222,8 @@ export async function runCodexOAuthLogin(
     // Manual paste fallback (port busy, or browser couldn't redirect back).
     if (!code) {
       const input = (
-        await deps.reader.readLine(
-          `\n  ${color.amber('?')} Paste the redirect URL or code ${color.dim('(or q to cancel)')}: `,
+        await deps.reader.readSecret(
+          `\n  ${color.amber('?')} Paste the redirect URL or code ${color.dim('(hidden; q to cancel)')}: `,
         )
       ).trim();
       if (input.toLowerCase() === 'q' || input === '') {

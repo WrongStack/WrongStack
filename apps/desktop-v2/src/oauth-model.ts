@@ -22,6 +22,10 @@ export function acceptOAuthStatus(
   if (
     !oauthActive(current) ||
     !current ||
+    (current.phase === 'fetching_models' &&
+      !['success', 'error'].includes(String(status['phase']))) ||
+    (current.phase === 'exchanging' &&
+      ['awaiting_browser', 'awaiting_code'].includes(String(status['phase']))) ||
     status['kind'] !== current.kind ||
     status['attemptId'] !== current.attemptId ||
     ![

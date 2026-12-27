@@ -69,7 +69,7 @@ export async function runProviderAuthLogin(
   try {
     deps.renderer.write(
       color.bold(`\n  Sign in with ${strategy.label}`) +
-        color.dim(` → ${opts.providerId ?? strategy.providerId}\n`),
+        color.dim(`\n  Save as: ${opts.providerId ?? strategy.providerId}\n`),
     );
     const saved =
       strategy.id === 'chatgpt-api'
@@ -87,10 +87,10 @@ export async function runProviderAuthLogin(
     if (session.interaction.type === 'device_code') {
       const { verificationUri, userCode } = session.interaction;
       deps.renderer.write(
-        color.bold('\n  Open this URL and enter the code:\n') +
+        color.bold('\n  1. Open this page. Enter the code only there:\n') +
           color.cyan(`  ${hyperlink(verificationUri)}\n`) +
           color.bold(`  Code: ${userCode}\n`) +
-          color.dim('  Waiting for authorization…\n'),
+          color.dim('  2. Approve access, then return here. Waiting for approval…\n'),
       );
       if (!remoteTerminal) openBrowser(verificationUri);
       outcome = await session.waitForCompletion(controller.signal);
@@ -102,15 +102,17 @@ export async function runProviderAuthLogin(
       );
       if (bound && !remoteTerminal) {
         openBrowser(authorizeUrl);
-        deps.renderer.write(color.dim('  Waiting for browser authorization…\n'));
+        deps.renderer.write(color.dim('  Approve access in your browser, then return here.\n'));
         outcome = await session.waitForCompletion(controller.signal);
       } else {
         deps.renderer.write(
-          color.dim('  If the sign-in tab cannot reach localhost, copy its full address.\n'),
+          color.dim(
+            '  If localhost cannot open, copy the full address from that tab. Keep it private.\n',
+          ),
         );
         const input = (
-          await deps.reader.readLine(
-            `\n  ${color.amber('?')} Paste the full address after sign-in ${color.dim('(or q to cancel)')}: `,
+          await deps.reader.readSecret(
+            `\n  ${color.amber('?')} Paste the full address after sign-in ${color.dim('(hidden; q to cancel)')}: `,
           )
         ).trim();
         if (!input || input.toLowerCase() === 'q') return 1;
@@ -119,7 +121,9 @@ export async function runProviderAuthLogin(
     }
 
     if (!outcome) {
-      deps.renderer.write(color.dim('  Sign-in cancelled or timed out.\n'));
+      deps.renderer.write(
+        color.dim('  Sign-in cancelled or timed out. Start again for a fresh link or code.\n'),
+      );
       return 1;
     }
     controller.signal.throwIfAborted();

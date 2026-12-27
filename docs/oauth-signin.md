@@ -4,6 +4,12 @@ WrongStack ships eight interactive provider-auth strategies. Account access,
 subscription eligibility, and billing depend on the grant returned by the provider.
 OpenRouter mints an API key; Meta exchanges identity for a renewable Model API key.
 
+If the browser cannot reach localhost, paste the full redirect address only into
+WrongStack’s masked sign-in prompt. It contains a one-time code. Never paste it
+into chat or a support ticket. In WebUI, VibeUI and Desktop, when no local callback
+listener is available, the manual prompt expires after ten minutes. Start a new
+sign-in and use the new address rather than resubmitting the old one.
+
 | Sign-in | Subscription | Wire family (provider id) | Endpoint |
 |---|---|---|---|
 | **Sign in with ChatGPT** | ChatGPT Plus / Pro / Team (Codex) | `openai-codex` | `chatgpt.com/backend-api` (Responses API) |

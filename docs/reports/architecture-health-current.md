@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-27T14:43:37.276Z
+**Generated:** 2026-12-27T14:47:58.474Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,11 +8,11 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7110 |
-| Production source lines | 1468916 |
+| Production source files | 7111 |
+| Production source lines | 1469061 |
 | Test files | 7311 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21135 |
+| Relative module edges | 21137 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
 | Type-inclusive module cycles | 2 |
@@ -71,7 +71,7 @@
 | @wrongstack/tools | 336 | 434 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 525 | 535 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 34 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
-| @wrongstack/vibeui | 115 | 75 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
+| @wrongstack/vibeui | 116 | 75 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
 | @wrongstack/webui | 835 | 642 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/webui-protocol | 36 | 30 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 397 | 506 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
@@ -115,7 +115,6 @@ None.
 | 858 | `packages/tools/src/design-reference.ts` |
 | 858 | `packages/webui/src/components/DesignGalleryView.tsx` |
 | 853 | `apps/desktop-v2/src/AutomationWorkspace.tsx` |
-| 853 | `packages/vibeui/src/components/provider-manager.tsx` |
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 838 | `packages/client/src/client.ts` |
 | 836 | `packages/runtime/src/acp-leader/acp-leader-provider.ts` |
@@ -145,6 +144,7 @@ None.
 | 763 | `packages/plugins/src/adversary-mode/index.ts` |
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
+| 763 | `packages/tools/src/read.ts` |
 
 ## Exports only tests reference
 

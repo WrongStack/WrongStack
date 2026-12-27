@@ -22,6 +22,18 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
   const attempts = new Map<string, AbortController>();
   const attemptIds = new Map<string, string>();
   const completed = new WeakSet<ProviderAuthSession>();
+  const submitting = new WeakSet<ProviderAuthSession>();
+  const manualTimers = new WeakMap<ProviderAuthSession, ReturnType<typeof setTimeout>>();
+
+  function release(kind: string, session: ProviderAuthSession): void {
+    if (oauthSessions.get(kind) !== session) return;
+    clearTimeout(manualTimers.get(session));
+    oauthSessions.delete(kind);
+    customProviderIds.delete(kind);
+    attempts.delete(kind);
+    attemptIds.delete(kind);
+    session.close();
+  }
 
   function sendOAuthStatus(
     ws: WebSocket,
@@ -92,14 +104,13 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
     attemptId?: string,
   ): Promise<void> {
     attempts.get(kind)?.abort();
+    const previous = oauthSessions.get(kind);
+    if (previous) release(kind, previous);
     const attempt = new AbortController();
     attempts.set(kind, attempt);
     if (attemptId) attemptIds.set(kind, attemptId);
     else attemptIds.delete(kind);
     try {
-      oauthSessions.get(kind)?.close();
-      oauthSessions.delete(kind);
-
       // The modelsRegistry is passed through verbatim (undefined keeps the
       // engine's registry-free mode; memory-pinned).
       const strategy = registry.resolveId(kind) === 'chatgpt-api' ? registry.get(kind) : undefined;
@@ -142,26 +153,34 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
       // for: the copilot device poll, or a bound loopback callback. When the
       // loopback could not bind, we wait for a manual `auth.oauth.code` paste.
       const drive = session.interaction.type === 'device_code' || session.interaction.bound;
-      if (drive) {
+      if (!drive) {
+        // Unlike polling and loopback sessions, manual prompts have no provider wait deadline.
+        const timer = setTimeout(() => {
+          if (oauthSessions.get(kind) !== session || submitting.has(session)) return;
+          attempt.abort();
+          release(kind, session);
+          sendOAuthStatus(ws, kind, 'error', {
+            attemptId,
+            message: 'Sign-in expired. Start again and paste the new address.',
+          });
+        }, 10 * 60_000);
+        timer.unref?.();
+        manualTimers.set(session, timer);
+      } else {
         void (async () => {
           try {
             const outcome = await session.waitForCompletion(attempt.signal);
+            if (submitting.has(session)) return;
             // Use the id captured when THIS session started: a newer sign-in
             // for the same kind may have replaced `customProviderIds` while
             // this one was in flight, and applying our outcome to its id would
             // save the credential under the wrong provider.
             await finishOAuth(ws, kind, outcome, customProviderId, session);
           } catch (err) {
-            if (oauthSessions.get(kind) === session)
+            if (oauthSessions.get(kind) === session && !submitting.has(session))
               sendOAuthStatus(ws, kind, 'error', { message: errMessage(err) });
           } finally {
-            session.close();
-            if (oauthSessions.get(kind) === session) {
-              oauthSessions.delete(kind);
-              customProviderIds.delete(kind);
-              attempts.delete(kind);
-              attemptIds.delete(kind);
-            }
+            if (!submitting.has(session)) release(kind, session);
           }
         })();
       }
@@ -194,6 +213,12 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
       });
       return;
     }
+    if (submitting.has(session) || completed.has(session)) {
+      sendOAuthStatus(ws, kind, completed.has(session) ? 'fetching_models' : 'exchanging');
+      return;
+    }
+    submitting.add(session);
+    clearTimeout(manualTimers.get(session));
     try {
       sendOAuthStatus(ws, kind, 'exchanging', {
         providerId: customProviderIds.get(kind) ?? session.providerId,
@@ -208,13 +233,7 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
       if (oauthSessions.get(kind) === session)
         sendOAuthStatus(ws, kind, 'error', { message: errMessage(err) });
     } finally {
-      session.close();
-      if (oauthSessions.get(kind) === session) {
-        oauthSessions.delete(kind);
-        customProviderIds.delete(kind);
-        attempts.delete(kind);
-        attemptIds.delete(kind);
-      }
+      release(kind, session);
     }
   }
 
@@ -228,10 +247,9 @@ export function createOauthHandlers(ctx: ProviderServiceContext) {
     }
     const attemptId = attemptIds.get(kind);
     attempts.get(kind)?.abort();
-    attempts.delete(kind);
-    oauthSessions.get(kind)?.close();
-    oauthSessions.delete(kind);
-    customProviderIds.delete(kind);
+    const session = oauthSessions.get(kind);
+    if (session) release(kind, session);
+    else attempts.delete(kind);
     sendOAuthStatus(ws, kind, 'error', {
       ...(attemptId ? { attemptId } : {}),
       message: 'Sign-in cancelled.',

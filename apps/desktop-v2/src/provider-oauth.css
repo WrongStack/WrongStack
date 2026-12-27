@@ -44,6 +44,12 @@
   border-radius: var(--corner-md);
   margin: 16px 0;
 }
+.provider-oauth button {
+  max-width: 100%;
+  white-space: normal;
+  min-height: 36px;
+  height: auto;
+}
 .oauth-progress > button {
   margin: 6px 10px 6px 0;
 }
@@ -72,4 +78,51 @@
   border: 1px solid var(--accent-border);
   border-radius: var(--corner-md);
   background: color-mix(in oklab, var(--accent-soft) 45%, var(--ds-raised, transparent));
+}
+.provider-oauth {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.provider-oauth :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--accent-ink, var(--accent));
+  outline-offset: 3px;
+}
+.provider-oauth .oauth-progress {
+  border-inline-start: 3px solid var(--accent);
+}
+.oauth-progress[data-phase="error"] {
+  border-inline-start-color: var(--danger);
+}
+.oauth-progress [role="status"] {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.oauth-progress [role="status"] strong {
+  color: var(--muted);
+  font: 0.875em var(--user-font-code, monospace);
+}
+@container (width < 440px) {
+  .oauth-controls,
+  .oauth-progress form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .oauth-controls label,
+  .oauth-progress label {
+    min-width: 0;
+  }
+  .oauth-progress > button {
+    width: 100%;
+    margin-inline: 0;
+  }
+  .oauth-device-code strong {
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+  }
 }

@@ -321,7 +321,8 @@ function viewTitle(panel: AuthPanelState): string {
 }
 
 function viewLegend(panel: AuthPanelState): string {
-  if (panel.input) return 'Enter submit · Esc cancel';
+  if (panel.input)
+    return panel.input.masked ? 'Hidden · Enter submit · Esc cancel' : 'Enter submit · Esc cancel';
   if (panel.confirm) return 'y/Enter confirm · n/Esc cancel';
   switch (panel.view) {
     case 'list':
@@ -406,14 +407,16 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
       <Text bold color={UI_COLORS.title} wrap="truncate-end">
         {viewTitle(panel)}
       </Text>
-      <Text dimColor wrap="truncate-end">
-        {(columns ?? size.columns) < 80 &&
-        !panel.input &&
-        !panel.confirm &&
-        panel.view !== 'flow' &&
-        panel.view !== 'list'
-          ? 'Esc back · ↑↓ select · Enter'
-          : viewLegend(panel)}
+      <Text color={UI_COLORS.hint} wrap="truncate-end">
+        {panel.view === 'list' && !panel.input && !panel.confirm && noteWidth < 64
+          ? 's sign in · a add key · Enter open · Esc close'
+          : (columns ?? size.columns) < 80 &&
+              !panel.input &&
+              !panel.confirm &&
+              panel.view !== 'flow' &&
+              panel.view !== 'list'
+            ? 'Esc back · ↑↓ select · Enter'
+            : viewLegend(panel)}
       </Text>
 
       {panel.hint ? (
@@ -550,7 +553,9 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
             <Text color={UI_COLORS.warning}>? </Text>
             {panel.input.label}{' '}
             <Text color={UI_COLORS.hint}>
-              {panel.input.masked ? '•'.repeat(panel.input.draft.length) : panel.input.draft}
+              {panel.input.masked
+                ? '•'.repeat(Math.min(8, panel.input.draft.length))
+                : panel.input.draft}
             </Text>
             <Text color={UI_COLORS.focused}>▏</Text>
           </Text>

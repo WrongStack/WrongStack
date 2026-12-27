@@ -78,7 +78,7 @@ export function SignInPanel({
         Sign in once here. HQ keeps the account's refresh token and renews it; machines you give the
         provider to receive only short-lived access tokens, renewed through HQ.
       </p>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
         {strategies.map((strategy) => (
           <SignInCard
             key={strategy.id}
@@ -117,14 +117,14 @@ function SignInCard({
   return (
     <div
       className={cn(
-        'flex flex-col border border-border bg-card',
-        open && 'border-primary md:col-span-2',
+        'flex min-w-0 flex-col border border-border bg-card [overflow-wrap:anywhere] [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:h-auto [&_button]:min-h-9 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-primary',
+        open && 'border-primary col-span-full border-s-4',
       )}
       data-testid="vault-signin-card"
     >
-      <div className="flex items-start gap-3 p-4">
+      <div className="flex flex-wrap items-start gap-3 p-4">
         <ProviderLogo id={strategy.providerId} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_10rem]">
           <p className="font-medium">{strategy.label}</p>
           {strategy.description && (
             <p className="text-sm text-muted-foreground">{strategy.description}</p>
@@ -165,6 +165,9 @@ function SignInFlow({
   const [alias, setAlias] = useState('');
   const [attempt, setAttempt] = useState<VaultSignIn | null>(null);
   const [pasted, setPasted] = useState('');
+  useEffect(() => {
+    if (attempt?.phase !== 'awaiting_browser') setPasted('');
+  }, [attempt?.phase]);
   const codeField = useRef<HTMLInputElement>(null);
   const { busy, message, setMessage, run } = useVaultAction();
   const savedAccounts = profiles.filter((profile) => profile.type === strategy.providerId);
@@ -235,11 +238,16 @@ function SignInFlow({
           </label>
           <input
             id={`${id}-alias`}
-            className={field}
+            className={cn(field, 'min-w-0 w-full')}
+            aria-describedby={`${id}-hint`}
             placeholder={suggestedName}
             value={alias}
             onChange={(event) => setAlias(event.target.value)}
           />
+          <p id={`${id}-hint`} className="text-xs leading-5 text-muted-foreground">
+            Leave blank to save as{' '}
+            <strong className="font-mono text-foreground">{suggestedName}</strong>.
+          </p>
           {savedAccounts.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {savedAccounts.map((profile) => (
@@ -256,7 +264,7 @@ function SignInFlow({
             </div>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={busy} className={primaryButton}>
             {busy ? 'Starting…' : `Sign in to ${strategy.label}`}
           </button>
@@ -272,7 +280,7 @@ function SignInFlow({
   return (
     <div className="flex flex-col gap-3 border-t border-border bg-muted/20 p-4" aria-live="polite">
       {attempt.phase === 'awaiting_code' && attempt.verificationUri && (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           <p className="text-sm">
             Open{' '}
             <a
@@ -317,7 +325,7 @@ function SignInFlow({
       {attempt.phase === 'awaiting_browser' && attempt.authorizeUrl && (
         <div className="flex flex-col gap-3">
           <a
-            className={cn(smallButton, 'self-start')}
+            className={cn(smallButton, 'self-start max-w-full whitespace-normal h-auto min-h-9')}
             href={attempt.authorizeUrl}
             target="_blank"
             rel="noreferrer"
@@ -334,7 +342,7 @@ function SignInFlow({
             className="flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {
               event.preventDefault();
-              if (pasted.trim() === '') return;
+              if (busy || pasted.trim() === '') return;
               void run(async () => {
                 setAttempt(
                   await orEnded(attempt, sendVaultSignInCode(attempt.attemptId, pasted.trim())),
@@ -344,6 +352,8 @@ function SignInFlow({
             }}
           >
             <input
+              type="password"
+              disabled={busy}
               aria-label="Redirected address or code"
               autoComplete="off"
               spellCheck={false}
@@ -376,7 +386,7 @@ function SignInFlow({
         </p>
       )}
       <MessageLine message={message} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {attempt.phase === 'success' || attempt.phase === 'error' ? (
           <button type="button" className={smallButton} onClick={onClose}>
             Close

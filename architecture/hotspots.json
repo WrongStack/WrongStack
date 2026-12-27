@@ -335,7 +335,7 @@
       "relativeImports": 12
     },
     "packages/vibeui/src/components/provider-manager.tsx": {
-      "lines": 853,
+      "lines": 758,
       "relativeImports": 8
     },
     "packages/vibeui/src/components/resource-hub.tsx": {

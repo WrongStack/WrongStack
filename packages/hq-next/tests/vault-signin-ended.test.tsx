@@ -74,7 +74,13 @@ it('ends the wait when HQ no longer holds the sign-in', async () => {
 });
 
 it('lets the user leave a sign-in that HQ dropped before it was cancelled', async () => {
-  await startSignIn({ ...waiting, phase: 'awaiting_browser', bound: false });
+  await startSignIn({
+    ...waiting,
+    phase: 'awaiting_browser',
+    bound: false,
+    authorizeUrl: 'https://example.test/login',
+  });
+  expect(screen.getByLabelText('Redirected address or code')).toHaveAttribute('type', 'password');
   fetchHq.mockImplementation(async () => gone());
   fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }));
   expect(await screen.findByRole('button', { name: 'Close' })).toBeVisible();

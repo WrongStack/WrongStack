@@ -73,8 +73,8 @@ describe('runProviderAuthLogin', () => {
             writeError: vi.fn(),
           },
           reader: {
-            readLine: vi.fn(async () => 'callback-code'),
-            readSecret: vi.fn(),
+            readLine: vi.fn(),
+            readSecret: vi.fn(async () => 'callback-code'),
           },
           modelsRegistry: {} as never,
           vault: new DefaultSecretVault({ keyFile: path.join(dir, '.key') }),

@@ -22,6 +22,8 @@ describe('subscription sign-in ownership', () => {
       authorizeUrl: 'https://example.test',
     })!;
     expect(waiting.phase).toBe('awaiting_browser');
+    const exchanging = acceptOAuthStatus(waiting, { ...current, phase: 'exchanging' });
+    expect(acceptOAuthStatus(exchanging, waiting)).toBe(exchanging);
     const cancelled = { ...waiting, phase: 'cancelled' as const };
     expect(acceptOAuthStatus(cancelled, { ...waiting, phase: 'success' })).toBe(cancelled);
     const success = acceptOAuthStatus(waiting, { ...waiting, phase: 'success' })!;

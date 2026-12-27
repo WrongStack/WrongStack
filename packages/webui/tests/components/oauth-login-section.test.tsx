@@ -137,6 +137,7 @@ describe('OAuth account UI', () => {
       const callback = 'http://127.0.0.1:49152/auth/callback?code=example&state=state';
       const otherCallback = 'http://127.0.0.1:49153/oauth/callback?code=other';
       const [chatgpt, openrouter] = screen.getAllByLabelText('settings:oauth.callbackUrl');
+      expect(chatgpt?.getAttribute('type')).toBe('password');
       fireEvent.change(chatgpt!, { target: { value: callback } });
       fireEvent.change(openrouter!, { target: { value: otherCallback } });
       fireEvent.click(screen.getAllByRole('button', { name: 'settings:oauth.submit' })[0]!);
@@ -249,8 +250,14 @@ describe('OAuth account UI', () => {
     fireEvent.click(screen.getByText('settings:oauth.newAccount'));
     expect(screen.getByDisplayValue('openrouter-2')).toBeTruthy();
     fireEvent.click(screen.getByText('common:action.cancel'));
-    expect(screen.getByText('settings:oauth.accountCount')).toBeTruthy();
+    fireEvent.click(screen.getByText('settings:oauth.newAccount'));
+    fireEvent.keyDown(screen.getByDisplayValue('openrouter-2'), { key: 'Escape' });
+    expect(screen.queryByDisplayValue('openrouter-2')).toBeNull();
+    expect(startOAuth).not.toHaveBeenCalled();
+    const toggle = screen.getByText('settings:oauth.accountCount').closest('button');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(screen.getByText('settings:oauth.accountCount'));
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('personal-account')).toBeTruthy();
     fireEvent.click(screen.getByText('settings:oauth.retry'));
     expect(startOAuth).toHaveBeenCalledWith('openrouter', 'personal-account', expect.any(String));

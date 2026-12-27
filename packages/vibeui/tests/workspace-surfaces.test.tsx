@@ -170,6 +170,37 @@ describe('VibeUI transcript', () => {
 });
 
 describe('VibeUI provider manager', () => {
+  it('masks the callback and drops the sign-in link on exchange', async () => {
+    const transport = createTransport();
+    await act(async () =>
+      root.render(<ProviderManager controller={transport.controller} onClose={vi.fn()} />),
+    );
+    const strategy = { id: 'fixture', providerId: 'fixture', label: 'Fixture' };
+    await transport.reply('providers.saved', { providers: [] });
+    await transport.reply('auth.oauth.providers', { providers: [strategy] });
+    await act(async () =>
+      button('Subscription login', document.body).dispatchEvent(
+        new MouseEvent('mousedown', { button: 0, bubbles: true }),
+      ),
+    );
+    await act(async () => button('Sign in to Fixture', document.body).click());
+    await transport.reply('auth.oauth.status', {
+      kind: 'fixture',
+      phase: 'awaiting_browser',
+      authorizeUrl: 'https://example.test/login',
+    });
+    const field = document.querySelector('input[aria-label="Address after sign-in"]');
+    expect(field?.getAttribute('type')).toBe('password');
+    await setInput('Address after sign-in', ' fixture ');
+    await act(async () => button('Finish sign-in', document.body).click());
+    expect(transport.send).toHaveBeenCalledWith(
+      'auth.oauth.code',
+      expect.objectContaining({ input: 'fixture' }),
+    );
+    expect(field?.isConnected).toBe(false);
+    expect(document.body.textContent).not.toContain('Open sign-in page');
+  });
+
   it('checks custom aliases and saves a local endpoint with normalized model IDs', async () => {
     const transport = createTransport();
     await act(async () =>
