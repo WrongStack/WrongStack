@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Windows: the background services restrict their connection file once instead of twice while you wait for them, and the project glossary (`domain-terms.md`) once instead of on every update. Fewer `icacls` processes start.
+- Sign-in: the redirect address you paste is hidden while you type, in the terminal, TUI, WebUI, VibeUI, Desktop and HQ. It holds a one-time code. The steps are clearer, and the sign-in cards fit narrow windows.
+- Sign-in in WebUI, VibeUI and Desktop: when WrongStack waits for a pasted address, the attempt ends after ten minutes. Start again for a new link.
+- Code map: tabs and layout buttons work with the keyboard and screen readers, small text is larger, and cards in the Relations layout no longer overlap.
+- SAGE: the memory library search also finds a memory by its id, summary, tags, and the path, symbol or command it is anchored to. A memory that may never reach the model carries a badge.
+- TUI: an idle terminal does less work. Hidden sidebar meters are not measured, unchanged mailbox updates do not redraw, and a Git status refresh checks the repository settings once instead of twice.
+- Kanban: the board list is read again only after a board has changed.
 
 ### Fixed
 
@@ -20,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Running sessions no longer lose their background services because one wrong read of the connection key made WrongStack replace it. The key is read a second time in another way before it counts as damaged.
 - WebUI and VibeUI: after a message with large pictures, a window that loses its connection for a moment catches up with the running answer again. The pictures used to push it out of the list of missed updates.
 - Windows: a secret file no longer inherits the access that its folder gives to another account, for example a sandbox group.
+- Two messages with the same text but different pictures are both answered. A repeated message also runs at once when the previous run stopped at its iteration limit.
+- An error message of a failed run is masked before it reaches events and traces.
+- A session list without a limit no longer stops at 100 matches, and the replay of a very long session shows it from the beginning.
+- SAGE: a memory with an absolute ban stays out of the context after it is restored, and an already deleted memory can still get that ban.
+- Sign-in: sending the pasted address twice exchanges the code only once.
+- Code map: an index update that arrives during the first load is no longer lost, and a full index run always refreshes the ranking.
+- `/codebase-map`: the freshness check counts replaced files and refuses a damaged manifest.
+- TUI Kanban: a slow background service no longer collects waiting refreshes.
 
 ## [1.8.26] — 2026-12-26
 
