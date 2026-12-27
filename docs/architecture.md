@@ -16,6 +16,19 @@ than by each client process.
 
 ---
 
+## Design principles
+
+1. **Minimal kernel.** The four primitives (`Container`, `Pipeline`, `EventBus`,
+   `RunController`) stay small enough to read end to end.
+2. **Everything can be overridden.** Services are bound through `Container`,
+   pipelines are middleware, and extension points live in registries.
+3. **Standalone sufficiency.** WrongStack works with the built-in tools and no
+   plugins.
+4. **Layered, not monolithic.** Features compose over the kernel through
+   registries; the kernel does not depend on them.
+
+---
+
 ## System at a glance
 
 ```text

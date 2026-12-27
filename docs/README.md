@@ -9,6 +9,7 @@ This is the on-ramp to the WrongStack documentation. If you're new to the projec
 | You want to… | Start here |
 |---|---|
 | Start a first session and choose a surface | [getting-started.md](getting-started.md) |
+| Verify a download, pin a version or see the limits of the binary | [install.md](install.md) |
 | Tour what WrongStack can do, capability by capability | [capabilities.md](capabilities.md) |
 | Plan the next engineering delivery release | [Proposed roadmap](engineering-delivery/ROADMAP.md) · [Work packages](engineering-delivery/NEXT-DEVELOPMENTS.md) |
 | Understand how the system is wired | [architecture.md](architecture.md) — the maintained architecture overview |

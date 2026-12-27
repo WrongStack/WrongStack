@@ -20,7 +20,7 @@ legacy npm install onto the binary.
 
 ```bash
 bun run version:set X.Y.Z        # 1. bump every manifest + website version surfaces
-# 2. CHANGELOG.md, README.md "What's new", website changelog/homepage
+# 2. CHANGELOG.md, docs/releases/X.Y.Z.md, website changelog/homepage
 bun run release:prepare          # 3. refresh committed projections and evidence
 git commit -am 'release: X.Y.Z'  # 4. commit the release candidate
 bun run release:check            # 5. full gate — do not touch the tree afterwards
@@ -47,7 +47,9 @@ git diff --stat
 
 - [ ] CHANGELOG.md has a new dated release section; do not rewrite older release entries.
       Above 700 lines, follow the [archival policy](changelog/archival-policy.md) before release. Keep each file within 800 lines.
-- [ ] README highlights, website changelog/homepage and HTML metadata are updated together
+- [ ] `docs/releases/X.Y.Z.md`, website changelog/homepage and HTML metadata are updated together
+- [ ] README.md is not a release surface: add no version highlights or release-note links. Edit it only
+      when what it says about the product is no longer true; `docs:check` rejects release sections there.
 - [ ] `bun run docs:check`, `bun run website:tools:check`, and `bun run --filter wrongstack-website build` pass
 
 ## 3. Refresh projections

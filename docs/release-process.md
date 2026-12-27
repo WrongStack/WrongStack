@@ -197,8 +197,8 @@ machine and the full suite is much larger than this three-file selection.
 Since 1.0.34, CI, dependency audit and Pages deployment use
 `workflow_dispatch` only. Publishing a commit does not start those checks or
 deploy the website. Dispatch them for the reviewed ref and inspect their final
-results separately from the tag-triggered release workflow. Updating README,
-changelog and website content prepares those surfaces; it does not establish
+results separately from the tag-triggered release workflow. Updating the
+changelog, release notes and website content prepares those surfaces; it does not establish
 a GitHub release or a live deployment.
 
 ## Adding a new guard

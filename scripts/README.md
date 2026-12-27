@@ -97,7 +97,7 @@ All remaining scripts are **Wired** — see the tables below.
 | `lint-distributive-types.mjs` | Manual | Review nudge: flags `Omit`/`Pick` that collapse on discriminated unions. Never fails. | `lint:distributive` |
 | `check-relative-imports.mjs` | Wired | Catches leftover `../same-dir/…` imports after a file move. | `lint:imports`, `ci.yml` |
 | `check-i18n-completeness.mjs` | Wired | Every WebUI locale must have all keys of `en`. | `lint:i18n` |
-| `check-docs.mjs` | Wired | Markdown link and heading-anchor checker for `docs/` (skips `archive/`), plus `README.md`, `SECURITY.md`, `CHANGELOG.md`. | `docs:check` |
+| `check-docs.mjs` | Wired | Markdown link and heading-anchor checker for `docs/` (skips `archive/`), plus `README.md`, `SECURITY.md`, `CHANGELOG.md`. Rejects release-note sections in the root `README.md`. | `docs:check` |
 | `check-command-docs.mjs` | Wired | Slash/subcommand docs vs source declarations. | `docs:check` |
 | `check-feature-matrix.mjs` | Wired | Fails if `docs/feature-matrix.md` drifts from plugin sources (tool ids). | `check:feature-matrix`, `docs:check` |
 | `documentation-catalog.mjs` | Wired | Checks/writes `docs/current-catalog.md` from source declarations (`--write`). | `docs:check`, `docs:catalog:write` |

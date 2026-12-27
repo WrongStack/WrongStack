@@ -105,6 +105,19 @@ for (const file of files) {
     }
   }
 }
+// The README describes the product. Release highlights used to pile up in it, one
+// block per version, so they belong in CHANGELOG.md and docs/releases/ only.
+readFileSync(join(root, 'README.md'), 'utf8')
+  .split(/\r?\n/)
+  .forEach((line, i) => {
+    if (
+      /^#{1,6}\s.*(?:\b\d+\.\d+\.\d+\b|what['’]s new|previously in)/i.test(line) ||
+      /\]\(docs\/releases\//.test(line)
+    )
+      errors.push(
+        `README.md:${i + 1}: release notes belong in CHANGELOG.md and docs/releases/, not in the README`,
+      );
+  });
 if (errors.length) {
   console.error(errors.join('\n'));
   console.error(`Documentation links: ${errors.length} failure(s).`);
