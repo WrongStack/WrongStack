@@ -4,7 +4,35 @@ import { describe, expect, it } from 'vitest';
 import { listGitWorktrees } from '../src/git-worktree-list.js';
 import { assertSafePath, parseConflictPaths, WorktreeManager } from '../src/worktree-manager.js';
 import { gitSafetyFixture } from './git-safety-fixture.js';
-import { PROJ } from './manager-fixtures.js';
+import { PROJ, stubRunner } from './manager-fixtures.js';
+
+// gitSafetyFixture returns the original OID for rev-parse in the destination.
+const destinationTree = 'b'.repeat(40);
+it.each([undefined, destinationTree, 'd'.repeat(40)])(
+  'only compares the candidate tree with a supplied baseline: %s',
+  async (verifiedTree) => {
+    const { run, calls } = stubRunner((args) => ({
+      code: 0,
+      stdout: args[0] === 'rev-parse' ? 'main' : '',
+      stderr: '',
+    }));
+    const manager = new WorktreeManager({ projectRoot: PROJ, run });
+    const handle = await manager.allocate('tree-check');
+    let compared: boolean | undefined;
+    const result = await manager.merge(handle, {
+      ...(verifiedTree ? { verifiedTree } : {}),
+      verify: async ({ unchanged }) => {
+        compared = unchanged;
+        return { ok: false, reason: 'stop before publication' };
+      },
+    });
+    expect(result).toMatchObject({ ok: false, stderr: 'stop before publication' });
+    expect(compared).toBe(verifiedTree === destinationTree);
+    expect(calls.filter(({ args }) => args.some((arg) => arg.endsWith('^{tree}')))).toHaveLength(
+      verifiedTree ? 1 : 0,
+    );
+  },
+);
 
 describe('parseConflictPaths', () => {
   it('extracts conflicted files from git merge stdout', () => {
