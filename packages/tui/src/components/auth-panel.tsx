@@ -409,7 +409,7 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
       </Text>
       <Text color={UI_COLORS.hint} wrap="truncate-end">
         {panel.view === 'list' && !panel.input && !panel.confirm && noteWidth < 64
-          ? 's sign in · a add key · Enter open · Esc close'
+          ? 'Esc close · s sign in · a add key · Enter open'
           : (columns ?? size.columns) < 80 &&
               !panel.input &&
               !panel.confirm &&
