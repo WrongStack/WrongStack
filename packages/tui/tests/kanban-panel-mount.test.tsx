@@ -14,9 +14,9 @@
 //     `useInput` is wired into the Ink testing-library renderer).
 
 import type { KanbanBoard, KanbanBoardSummary, KanbanTask } from '@wrongstack/kanban';
-import { render } from 'ink-testing-library';
+import { cleanup, render } from 'ink-testing-library';
 import React, { act } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KanbanPanel } from '../src/components/kanban-panel.js';
 import { MonitorViewportProvider } from '../src/components/monitor-shell.js';
 
@@ -131,6 +131,11 @@ function populatedBoard(): KanbanBoard {
     version: 1,
   };
 }
+
+// A panel left mounted keeps polling the shared mocks during later tests.
+afterEach(() => {
+  act(() => cleanup());
+});
 
 function renderWithAct(element: React.ReactElement): ReturnType<typeof render> {
   let result: ReturnType<typeof render>;

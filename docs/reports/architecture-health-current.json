@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T15:06:35.370Z",
+  "generatedAt": "2026-12-27T15:26:51.018Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 7112,
     "testFiles": 7311,
-    "sourceLines": 1469073,
+    "sourceLines": 1469069,
     "workspaceEdges": 274,
     "moduleEdges": 21139,
     "nonCommandSlashImports": 0,
@@ -47005,7 +47005,7 @@
     },
     {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "lines": 724,
+      "lines": 720,
       "relativeImports": 4
     },
     {

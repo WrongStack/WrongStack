@@ -1,9 +1,5 @@
 import { inferGraphCommunities } from './codemap-analysis';
-import type {
-  CodeMapGraphResponse,
-  GraphEdgeData,
-  GraphNodeData,
-} from './codemap-graph-types';
+import type { CodeMapGraphResponse, GraphEdgeData, GraphNodeData } from './codemap-graph-types';
 
 export * from './codemap-analysis';
 export type {

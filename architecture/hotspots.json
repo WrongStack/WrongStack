@@ -203,7 +203,7 @@
       "relativeImports": 6
     },
     "packages/project-surfaces/src/atlas/codemap-model.ts": {
-      "lines": 724,
+      "lines": 720,
       "relativeImports": 4
     },
     "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx": {
