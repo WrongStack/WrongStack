@@ -411,7 +411,7 @@ export interface AtlasFreshness {
   changed: string[];
   /** Atlas files the index no longer knows about. */
   removed: string[];
-  /** Indexed files absent from the atlas manifest. */
+  /** Minimum additions inferred from tracked totals and known removals. */
   added: number;
   /** True when the whole-repository digest still matches. */
   digestMatches: boolean;
@@ -452,7 +452,13 @@ export async function checkAtlasFreshness(
   } catch {
     return stale('unreadable');
   }
-  if (manifest?.schema !== ATLAS_SCHEMA || typeof manifest.files !== 'object') {
+  if (
+    manifest?.schema !== ATLAS_SCHEMA ||
+    manifest.files === null ||
+    typeof manifest.files !== 'object' ||
+    Array.isArray(manifest.files) ||
+    Object.values(manifest.files).some((hash) => typeof hash !== 'string')
+  ) {
     return stale('schema');
   }
 
@@ -480,18 +486,13 @@ export async function checkAtlasFreshness(
   }
 
   const digestMatches = digestOf(allHashes) === manifest.digest;
-  // Against `manifest.counts.files` (every indexed file at write time), not
-  // against `manifest.files` — that map deliberately holds only the ~300 files
-  // the atlas describes, so subtracting it reported the whole repository as
-  // newly added the instant a fresh atlas was written.
-  // Against `counts.tracked`, the size of the set the digest covers. Comparing
-  // against `manifest.files` (only the ~300 files the atlas describes) reported
-  // the whole repository as newly added the instant a fresh atlas was written;
-  // comparing against `counts.files` mixed two different denominators. A
-  // manifest without the field reports no additions rather than a wrong number.
-  const tracked =
-    typeof manifest.counts?.tracked === 'number' ? manifest.counts.tracked : live.size;
-  const added = Math.max(0, live.size - tracked);
+  // The manifest lists ranked paths only. Each known removal offsets one
+  // addition in net growth; unlisted replacements cannot be counted.
+  const tracked = manifest.counts?.tracked;
+  const added =
+    Number.isSafeInteger(tracked) && tracked >= 0
+      ? Math.max(0, live.size - tracked + removed.length)
+      : 0;
   const fresh = digestMatches && changed.length === 0 && removed.length === 0;
 
   return {

@@ -83,18 +83,24 @@ export function CodeMapCanvasSurface({
 }): React.ReactElement {
   const { t } = useAppTranslation();
   return (
-    <>
+    <div className="absolute inset-0 @container">
       {loading && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/75 backdrop-blur-sm">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-background/75 backdrop-blur-sm"
+        >
+          <Loader2 className="h-7 w-7 motion-safe:animate-spin text-primary" />
           <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
             {t('activity:codeMap.mappingRelationships')}
           </span>
         </div>
       )}
       {error && !loading && isRefreshing(error) && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-8 text-center">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-8 text-center"
+        >
+          <Loader2 className="h-7 w-7 motion-safe:animate-spin text-primary" />
           <p className="text-sm text-foreground">{t('activity:codeMapText.refreshing')}</p>
           <p className="max-w-md text-xs text-muted-foreground">
             {t('activity:codeMapText.refreshingHint')}
@@ -102,7 +108,10 @@ export function CodeMapCanvasSurface({
         </div>
       )}
       {error && !loading && !isRefreshing(error) && (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-8 text-center">
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-8 text-center"
+        >
           <CodeMapLoadProblem error={error} />
         </div>
       )}
@@ -149,14 +158,14 @@ export function CodeMapCanvasSurface({
           <Controls
             position="bottom-left"
             showInteractive={false}
-            className="!border !border-border !bg-card !shadow-md [&>button]:!border-border [&>button]:!bg-card [&>button]:!fill-foreground"
+            className="!border !border-border !bg-card !shadow-md [&_button]:!size-8 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:-outline-offset-2 [&_button:focus-visible]:outline-primary [&>button]:!border-border [&>button]:!bg-card [&>button]:!fill-foreground"
           />
           {canvasNodeCount <= MINIMAP_NODE_LIMIT && (
             <MiniMap
               position="bottom-right"
               pannable
               zoomable
-              className="!h-[112px] !w-[180px] !border !border-border !bg-card !shadow-md"
+              className="!h-[72px] !w-[108px] @lg:!h-[112px] @lg:!w-[180px] !border !border-border !bg-card !shadow-md"
               maskColor="hsl(var(--background) / 0.72)"
               nodeColor={(node) => {
                 const kind = (node.data as CodeMapNodeData | undefined)?.graphNode.kind;
@@ -171,7 +180,7 @@ export function CodeMapCanvasSurface({
         </ReactFlow>
       )}
       {/* Between the zoom controls (bottom left) and the minimap (bottom right). */}
-      <div className="pointer-events-none absolute bottom-3 left-14 right-[204px] z-10 mx-auto flex w-fit flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border bg-card/90 px-3 py-1.5 text-[10px] text-muted-foreground shadow backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-16 right-32 @lg:right-[204px] z-10 mx-auto hidden @2xl:flex max-w-fit flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border bg-card/90 px-3 py-1.5 text-[10px] text-muted-foreground shadow backdrop-blur">
         {(Object.entries(EDGE_COLOR) as [GraphRefType, string][]).map(([kind, color]) => (
           <span key={kind} className="flex items-center gap-1">
             <span className="h-0.5 w-3" style={{ backgroundColor: color }} />
@@ -184,6 +193,6 @@ export function CodeMapCanvasSurface({
           {agentTrailCount > 0 ? ` ×${agentTrailCount}` : ''}
         </span>
       </div>
-    </>
+    </div>
   );
 }

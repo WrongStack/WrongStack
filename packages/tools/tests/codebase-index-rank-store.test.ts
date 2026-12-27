@@ -18,6 +18,7 @@ import {
   shouldRefreshRanks,
   toSymbolRankRows,
 } from '../src/codebase-index/index.js';
+import { runIndexerWithStore } from '../src/codebase-index/indexer.js';
 import type {
   Symbol as IndexSymbol,
   Ref,
@@ -198,6 +199,24 @@ describe('runGraphRankPass', () => {
 });
 
 describe('shouldRefreshRanks', () => {
+  it.each([false, true])(
+    'reconciles ranks on a full scan (prior targeted scan: %s)',
+    async (targeted) => {
+      const opts = { projectRoot: tmpDir, indexDir };
+      await fs.writeFile(path.join(tmpDir, 'hub.ts'), 'export function hub() { return 1; }');
+      const leaf = "import { hub } from './hub.js'; export function useHub() { return hub(); }";
+      await fs.writeFile(path.join(tmpDir, 'first.ts'), leaf);
+      await runIndexerWithStore(store, opts);
+      expect(store.getRankCounts().files).toBe(2);
+      const second = path.join(tmpDir, 'second.ts');
+      await fs.writeFile(second, leaf);
+      if (targeted) await runIndexerWithStore(store, { ...opts, files: [second] });
+      await runIndexerWithStore(store, opts);
+      expect(store.getRankCounts().files).toBe(3);
+      expect(store.getMetadata(RANK_STALE_FILES_KEY)).toBe('0');
+    },
+  );
+
   it('always refreshes a forced run', () => {
     expect(shouldRefreshRanks(store, { changedFiles: 0, force: true })).toBe(true);
   });

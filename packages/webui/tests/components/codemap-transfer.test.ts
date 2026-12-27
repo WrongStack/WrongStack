@@ -78,6 +78,29 @@ describe('CodeMap transfer client with the production server transport', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['abort', 'supersede'])('discards a graph on %s during body read', async (mode) => {
+    const controller = new AbortController();
+    let superseded = false;
+    request.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        if (mode === 'abort') controller.abort();
+        else superseded = true;
+        return { nodes: [], edges: [] };
+      },
+    });
+    await expect(
+      fetchCodeMapGraph(
+        '/api/codemap/packages',
+        'unavailable',
+        controller.signal,
+        () => superseded,
+      ),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it('honors cancellation before requesting another chunk', async () => {
     const controller = new AbortController();
     controller.abort();

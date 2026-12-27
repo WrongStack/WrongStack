@@ -31,3 +31,17 @@ describe('atlas export filter status', () => {
     );
   });
 });
+
+it('distinguishes the ranked sample from index totals', () => {
+  const files = Array.from({ length: 121 }, (_, i) => ({
+    path: String(i),
+    package: 'pkg/a',
+    symbols: [],
+    rank: 1,
+    inDeg: 0,
+    outDeg: 0,
+  }));
+  const html = renderAtlasHtml({ ...document, counts: { ...document.counts, files: 300 }, files });
+  expect(html).toContain('120 of 300 indexed files');
+  expect(html.match(/<tr data-package=/g)).toHaveLength(120);
+});

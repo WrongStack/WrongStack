@@ -215,6 +215,34 @@ describe('checkAtlasFreshness', () => {
     expect(report.fresh).toBe(false);
   });
 
+  it('counts replacement files even without net index growth', async () => {
+    await seedProject();
+    await writeAtlas(store, tmpDir);
+    const manifest = JSON.parse(await readAtlas(ATLAS_MANIFEST)) as AtlasManifest;
+    const [file] = Object.keys(manifest.files);
+    if (!file) throw new Error('Expected a ranked file');
+    manifest.files['previous.ts'] = manifest.files[file] ?? '';
+    delete manifest.files[file];
+    await fs.writeFile(atlasPath(ATLAS_MANIFEST), JSON.stringify(manifest));
+    expect(await checkAtlasFreshness(store, tmpDir)).toMatchObject({
+      removed: ['previous.ts'],
+      added: 1,
+    });
+  });
+
+  it('rejects malformed file maps even when the repository digest matches', async () => {
+    await seedProject();
+    await writeAtlas(store, tmpDir);
+    const manifest = JSON.parse(await readAtlas(ATLAS_MANIFEST)) as AtlasManifest;
+    for (const files of [[], null, { 'index.ts': 123 }]) {
+      await fs.writeFile(atlasPath(ATLAS_MANIFEST), JSON.stringify({ ...manifest, files }));
+      expect(await checkAtlasFreshness(store, tmpDir)).toMatchObject({
+        fresh: false,
+        reason: 'schema',
+      });
+    }
+  });
+
   it('rejects a manifest from an unknown schema instead of misreading it', async () => {
     await seedProject();
     await writeAtlas(store, tmpDir);

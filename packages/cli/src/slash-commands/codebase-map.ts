@@ -305,7 +305,7 @@ function renderFreshness(report: AtlasFreshness): string {
   }
   if (report.reason === 'unreadable' || report.reason === 'schema') {
     return color.yellow(
-      `Atlas manifest is ${report.reason === 'schema' ? 'from an older schema' : 'unreadable'}. ` +
+      `Atlas manifest is ${report.reason === 'schema' ? 'invalid or from an unsupported schema' : 'unreadable'}. ` +
         `Run ${color.bold('/codebase-map --write')} to regenerate it.`,
     );
   }
@@ -320,6 +320,8 @@ function renderFreshness(report: AtlasFreshness): string {
     lines.push(color.dim(`  no longer indexed (${report.removed.length}):`));
     for (const file of report.removed) lines.push(`    ${file}`);
   }
+  if (report.removed.length === MAX_REPORTED_DRIFT) lines.push(color.dim('    …'));
+  if (report.added > 0) lines.push(color.dim(`  at least ${report.added} added to the index`));
   if (report.changed.length === 0 && report.removed.length === 0) {
     // The digest covers the whole repository, so files outside the atlas can
     // drift without any atlas file changing.

@@ -16,7 +16,9 @@ export function atlasImpact(
     if (!ids.has(e.source) || !ids.has(e.target)) continue;
     const from = direction === 'incoming' ? e.target : e.source;
     const to = direction === 'incoming' ? e.source : e.target;
-    adjacent.set(from, [...(adjacent.get(from) ?? []), to]);
+    const neighbors = adjacent.get(from);
+    if (neighbors) neighbors.push(to);
+    else adjacent.set(from, [to]);
   }
   const queue = [root];
   for (let i = 0; i < queue.length; i++) {
@@ -33,26 +35,41 @@ export function atlasImpact(
 }
 
 export function atlasSubsystems(graph: VisualGraph) {
-  const groups = new Map<string, typeof graph.nodes>();
-  const owner = new Map(graph.nodes.map((n) => [n.id, n.group]));
-  for (const node of graph.nodes) groups.set(node.group, [...(groups.get(node.group) ?? []), node]);
-  return [...groups]
-    .map(([name, nodes]) => ({
-      name,
-      nodes: [...nodes].sort(
-        (a, b) =>
-          Number(b.data['rank'] ?? 0) - Number(a.data['rank'] ?? 0) ||
-          a.label.localeCompare(b.label),
-      ),
-      internal: graph.edges.filter(
-        (e) => owner.get(e.source) === name && owner.get(e.target) === name,
-      ).length,
-      incoming: graph.edges.filter(
-        (e) => owner.get(e.target) === name && owner.has(e.source) && owner.get(e.source) !== name,
-      ).length,
-      outgoing: graph.edges.filter(
-        (e) => owner.get(e.source) === name && owner.has(e.target) && owner.get(e.target) !== name,
-      ).length,
-    }))
-    .sort((a, b) => b.nodes.length - a.nodes.length || a.name.localeCompare(b.name));
+  type Group = {
+    name: string;
+    nodes: VisualGraph['nodes'];
+    internal: number;
+    incoming: number;
+    outgoing: number;
+  };
+  const groups = new Map<string, Group>();
+  const owner = new Map<string, Group>();
+  for (const node of graph.nodes) {
+    let group = groups.get(node.group);
+    if (!group) {
+      group = { name: node.group, nodes: [], internal: 0, incoming: 0, outgoing: 0 };
+      groups.set(node.group, group);
+    }
+    group.nodes.push(node);
+    owner.set(node.id, group);
+  }
+  for (const edge of graph.edges) {
+    const from = owner.get(edge.source);
+    const to = owner.get(edge.target);
+    if (!from || !to) continue;
+    if (from === to) from.internal++;
+    else {
+      from.outgoing++;
+      to.incoming++;
+    }
+  }
+  for (const group of groups.values()) {
+    group.nodes.sort(
+      (a, b) =>
+        Number(b.data['rank'] ?? 0) - Number(a.data['rank'] ?? 0) || a.label.localeCompare(b.label),
+    );
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.nodes.length - a.nodes.length || a.name.localeCompare(b.name),
+  );
 }

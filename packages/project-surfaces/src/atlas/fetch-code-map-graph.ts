@@ -37,9 +37,10 @@ export async function fetchCodeMapGraph(
       if (response.status === 401 || response.status === 403) {
         throw new Error('Authentication required — open this dashboard from its token URL.');
       }
-      const body: unknown = await response.json().catch(() => {
-        throw new Error(unavailable);
-      });
+      const body: unknown = await response.json().catch(() => undefined);
+      signal?.throwIfAborted();
+      if (cancelled()) throw new DOMException('CodeMap load superseded', 'AbortError');
+      if (body === undefined) throw new Error(unavailable);
       if (!response.ok) {
         if (
           response.status === 409 &&

@@ -44,6 +44,8 @@ export function useCodeMapGraphLoader({
   const [loadingBranches, setLoadingBranches] = useState<Set<string>>(new Set());
   const [cacheRevision, setCacheRevision] = useState(0);
   const [reloadGeneration, setReloadGeneration] = useState(0);
+  const [catchUp, setCatchUp] = useState(0);
+  const lastCatchUp = useRef(0);
   const lastReloadGeneration = useRef(0);
   const cache = useRef(new Map<string, CodeMapGraphResponse>());
   // Scopes cached before the last index update: still shown, refetched on their next request.
@@ -70,7 +72,8 @@ export function useCodeMapGraphLoader({
       const nextGraph = await fetchCodeMapGraph(
         scopeUrl(targetScope),
         t('activity:codeMap.snapshotUnavailable', {
-          defaultValue: 'The code map could not load. Check that the engine is running, then retry.',
+          defaultValue:
+            'The code map could not load. Check that the engine is running, then retry.',
         }),
         undefined,
         cancelled,
@@ -127,7 +130,11 @@ export function useCodeMapGraphLoader({
   useEffect(() => {
     const reloadRequested = reloadGeneration > lastReloadGeneration.current;
     if (reloadRequested) lastReloadGeneration.current = reloadGeneration;
-    const forceRefresh = reloadRequested || indexGeneration > lastSeenIndexGeneration.current;
+    const forceRefresh =
+      reloadRequested ||
+      catchUp !== lastCatchUp.current ||
+      indexGeneration > lastSeenIndexGeneration.current;
+    lastCatchUp.current = catchUp;
     if (forceRefresh) {
       lastSeenIndexGeneration.current = indexGeneration;
       // An explicit reload starts over; an index update keeps what the tree shows (expanded
@@ -162,6 +169,8 @@ export function useCodeMapGraphLoader({
         if (cancelled()) return;
         firstLoad.current = null;
         setGraph(nextGraph);
+        // Coalesce updates skipped during the first read into one background fetch.
+        if (lastSeenIndexGeneration.current > indexGeneration) setCatchUp((n) => n + 1);
         if (forceRefresh && !reloadRequested) void refreshStalePackages(cancelled);
         if (background) {
           setSelectedId((current) =>
@@ -185,7 +194,15 @@ export function useCodeMapGraphLoader({
         if (!background) setGraph(EMPTY_GRAPH);
         setLoading(false);
       });
-  }, [currentScopeKey, fetchGraph, indexGeneration, refreshStalePackages, reloadGeneration, scope]);
+  }, [
+    catchUp,
+    currentScopeKey,
+    fetchGraph,
+    indexGeneration,
+    refreshStalePackages,
+    reloadGeneration,
+    scope,
+  ]);
 
   /** Clear the cache and reload the current scope (error-retry button). */
   const retry = useCallback((): void => {

@@ -108,7 +108,10 @@ export function CodeMapTreeSidebar({
     [treeScrollRef],
   );
   return (
-    <aside className="ws-code-sidebar flex w-[286px] shrink-0 flex-col border-r bg-card/70">
+    <aside
+      aria-label={t('activity:codeMapTree.codeTree')}
+      className="ws-code-sidebar flex w-[286px] shrink-0 flex-col border-r bg-card/70"
+    >
       <div className="border-b p-3">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-[10px] font-bold uppercase tracking-[0.18em]">

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T14:38:47.761Z",
+  "generatedAt": "2026-12-27T14:43:37.276Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,19 +12,21 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7109,
+    "sourceFiles": 7110,
     "testFiles": 7311,
-    "sourceLines": 1468773,
+    "sourceLines": 1468916,
     "workspaceEdges": 274,
-    "moduleEdges": 21132,
+    "moduleEdges": 21135,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 40,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1139
+    "testOnlyExports": 1138
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -808,7 +810,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 354,
+      "sourceFiles": 355,
       "testFiles": 80,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1422,12 +1424,27 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/project-surfaces/src/atlas/codemap-analysis.ts",
+          "packages/project-surfaces/src/atlas/codemap-model.ts"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/project-surfaces/src/atlas/codemap-analysis.ts",
+          "packages/project-surfaces/src/atlas/codemap-model.ts"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -47005,8 +47022,8 @@
     },
     {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "lines": 1118,
-      "relativeImports": 0
+      "lines": 770,
+      "relativeImports": 2
     },
     {
       "file": "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx",
@@ -47406,11 +47423,6 @@
       "relativeImports": 3
     },
     {
-      "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "lines": 1118,
-      "relativeImports": 0
-    },
-    {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
       "lines": 1060,
       "relativeImports": 39
@@ -47599,6 +47611,11 @@
       "file": "packages/plugins/src/template-engine/index.ts",
       "lines": 770,
       "relativeImports": 1
+    },
+    {
+      "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
+      "lines": 770,
+      "relativeImports": 2
     },
     {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
@@ -50163,10 +50180,6 @@
     {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
       "name": "_normalizedPathCacheSizeForTests"
-    },
-    {
-      "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "name": "inferGraphCommunities"
     },
     {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",

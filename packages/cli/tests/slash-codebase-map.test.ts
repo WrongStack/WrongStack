@@ -167,7 +167,9 @@ describe('buildCodebaseMapCommand', () => {
       digestMatches: false,
     } as never);
 
-    expect(messageOf(await build().run('--check', ctx))).toContain('outside the atlas');
+    const message = messageOf(await build().run('--check', ctx));
+    expect(message).toContain('outside the atlas');
+    expect(message).toContain('at least 3 added');
   });
 
   it('points at --write when no atlas exists yet', async () => {

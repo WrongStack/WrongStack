@@ -156,15 +156,15 @@ function CodeMapNodeView({ data }: { data: CodeMapNodeData }): React.ReactElemen
   return (
     <div
       className={cn(
-        'group relative w-[236px] pointer-events-auto border bg-card text-card-foreground shadow-[0_8px_24px_hsl(var(--shadow-color)/0.08)] transition-[opacity,box-shadow,border-color,background-color]',
+        'group relative w-[236px] motion-reduce:transition-none focus-within:opacity-100 focus-within:grayscale-0 hover:border-primary [&_button:focus-visible]:outline-2 [&_button:focus-visible]:-outline-offset-2 [&_button:focus-visible]:outline-foreground pointer-events-auto border bg-card text-card-foreground shadow-[0_8px_24px_hsl(var(--shadow-color)/0.08)] transition-[opacity,box-shadow,border-color,background-color]',
         style.accent,
         rankAccentWidth(graphNode.rank),
         selected &&
-          'border-primary bg-primary/5 shadow-[0_0_0_2px_hsl(var(--primary)/0.18),0_16px_36px_hsl(var(--shadow-color)/0.18)]',
+          'border-primary ring-2 ring-primary ring-offset-2 ring-offset-background shadow-[0_0_0_2px_hsl(var(--primary)/0.18),0_16px_36px_hsl(var(--shadow-color)/0.18)]',
         !selected && blastHop === 1 && 'ring-1 ring-warning/60',
         !selected && blastHop === 2 && 'ring-1 ring-info/45 opacity-80',
         graphNode.external && 'border-dashed bg-muted/75',
-        dimmed && 'opacity-25 grayscale',
+        dimmed && 'opacity-50 grayscale hover:opacity-100 hover:grayscale-0',
         isActive && activityType && ACTIVITY_GLOW[activityType],
       )}
     >
@@ -182,7 +182,7 @@ function CodeMapNodeView({ data }: { data: CodeMapNodeData }): React.ReactElemen
                 )}
                 title={`${name} · ${activity.type} ${activityLabel(activity)}`}
               >
-                <span className="h-1.5 w-1.5 animate-pulse bg-current" />
+                <span className="h-1.5 w-1.5 motion-safe:animate-pulse bg-current" />
                 {agentInitials(name)}
                 {activity.symbol && (
                   <span className="max-w-[80px] truncate">{activity.symbol.name}</span>
@@ -325,7 +325,7 @@ function CodeMapNodeView({ data }: { data: CodeMapNodeData }): React.ReactElemen
           )}
           {isActive && (
             <span className="ml-auto flex items-center gap-1 font-bold text-warning">
-              <Radio className="h-2.5 w-2.5 animate-pulse" /> LIVE
+              <Radio className="h-2.5 w-2.5 motion-safe:animate-pulse" /> LIVE
             </span>
           )}
         </div>
@@ -333,7 +333,7 @@ function CodeMapNodeView({ data }: { data: CodeMapNodeData }): React.ReactElemen
       <div className="nodrag nopan flex items-center border-t bg-muted/20">
         <button
           type="button"
-          className="flex h-8 cursor-pointer items-center gap-1 px-2 text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex h-8 cursor-pointer items-center gap-1 px-2 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:font-semibold"
           onClick={(event) => {
             event.stopPropagation();
             data.onSelect(graphNode);
@@ -342,6 +342,7 @@ function CodeMapNodeView({ data }: { data: CodeMapNodeData }): React.ReactElemen
           aria-pressed={selected}
         >
           <Network className="h-3.5 w-3.5" /> {t('activity:codeMap.relations')}
+          {selected && <span aria-hidden="true">✓</span>}
         </button>
         {canOpen && (
           <button

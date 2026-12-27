@@ -180,6 +180,18 @@ describe('CodeMap component', () => {
     expect(screen.getByText('Mapping relationships')).toBeDefined();
   });
 
+  it('exposes layout state and distinct navigation landmarks', async () => {
+    mockAllGraphs();
+    render(<CodeMap />);
+    const layers = await screen.findByRole('button', { name: /^Layers$/i });
+    expect(layers.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /^Relations$/i }));
+    expect(layers.getAttribute('aria-pressed')).toBe('false');
+    expect(
+      new Set(screen.getAllByRole('complementary').map((el) => el.getAttribute('aria-label'))).size,
+    ).toBe(2);
+  });
+
   it('finishes the first load when index updates arrive while it is still running', async () => {
     // While agents edit the project, index updates can arrive faster than the first graph read
     // answers. Each one used to cancel that read and start another, so the map never loaded.
@@ -193,6 +205,7 @@ describe('CodeMap component', () => {
       answer({ ok: true, statusText: 'OK', json: async () => mockPackageGraph } as Response);
     });
     await waitFor(() => expect(graphNode('@wrongstack/core')).toBeDefined());
+    expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
   it('shows index guidance when the backend reports an unavailable map', async () => {

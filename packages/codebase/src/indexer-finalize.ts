@@ -9,7 +9,7 @@ import {
   remapAnchoredSageMemories,
   type SymbolSnapshotItem,
 } from './ecosystem-bridge.js';
-import { runGraphRankPass, shouldRefreshRanks } from './graph-rank-pass.js';
+import { RANK_STALE_FILES_KEY, runGraphRankPass, shouldRefreshRanks } from './graph-rank-pass.js';
 import { currentCleanBlobs, gitBlobStamp } from './index-source-files.js';
 import type { IndexerOptions } from './indexer-discovery.js';
 import {
@@ -133,12 +133,17 @@ export async function finalizeIndexRun(
   // Centrality last: every ref now has its final to_id/to_file, so this is the
   // first point at which the wiring graph is the graph the generation will
   // publish. Failure is recorded in `errors` and never fails the run.
-  let ranksChanged = false;
-  if (shouldRefreshRanks(store, { changedFiles, force })) {
-    ranksChanged = runGraphRankPass(store, errors).computed;
-  }
   const completeProjectScope =
     !opts.files && (!langs || langs.length === 0) && (!opts.ignore || opts.ignore.length === 0);
+  // Batch targeted edits, but publish a coherent ranking after a complete project scan.
+  const reconcileRanks =
+    completeProjectScope &&
+    discoveryComplete &&
+    (changedFiles > 0 || Number(store.getMetadata(RANK_STALE_FILES_KEY)) > 0);
+  let ranksChanged = false;
+  if (shouldRefreshRanks(store, { changedFiles, force: force || reconcileRanks })) {
+    ranksChanged = runGraphRankPass(store, errors).computed;
+  }
   if (completeProjectScope && discoverySnapshotKey !== undefined && cleanBlobs && discoveredFiles) {
     // Every file Git reports clean now has rows built from its staged blob.
     // Record that per file; a failed file keeps whatever it had (its rows are

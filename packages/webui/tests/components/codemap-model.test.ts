@@ -317,3 +317,33 @@ describe('smart culling with rank', () => {
     expect(result.nodes.some((n) => n.id === 'n0')).toBe(true);
   });
 });
+
+describe('dense hub', () => {
+  const nodes = Array.from({ length: 90 }, (_, i) => graphNode(i));
+  const edges = nodes.slice(1, 65).flatMap(({ id }, i) =>
+    ['call', 'import', 'type_ref'].map(
+      (refType, j): GraphEdgeData => ({
+        source: 'node:0',
+        target: id,
+        weight: i * 3 + j + 1,
+        refType: refType as GraphEdgeData['refType'],
+      }),
+    ),
+  );
+  it('caps even focused edges and retains the strongest reference', () => {
+    const smart = smartCanvasGraph({ nodes, edges }, 'node:0', 'smart');
+    expect(smart.edges).toHaveLength(SMART_CANVAS_EDGE_LIMIT);
+    expect(smart.edges).toContain(edges.at(-1));
+    expect(new Set(smart.edges.map((e) => e.target)).size).toBe(64);
+    expect(edges[0]?.weight).toBe(1);
+  });
+  it('keeps near and far orbit cards separate', () => {
+    const layout = layoutGraph({ nodes, edges }, 'orbit', 'node:0');
+    const overlaps = layout.some(({ position: a }, i) =>
+      layout
+        .slice(i + 1)
+        .some(({ position: b }) => Math.abs(a.x - b.x) < 236 && Math.abs(a.y - b.y) < 156),
+    );
+    expect(overlaps).toBe(false);
+  });
+});

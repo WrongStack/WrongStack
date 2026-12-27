@@ -157,7 +157,7 @@ function renderSvg(document: AtlasDocument): string {
     );
     lines.push(
       `<g class="pkg" data-package="${name}" role="button" aria-label="${name}" aria-pressed="false" tabindex="0">`,
-      `<title>${title}</title>`,
+      `<title aria-hidden="true">${title}</title>`,
       `<circle cx="${unit(entry.x)}" cy="${unit(entry.y)}" r="${unit(entry.radius)}" />`,
       `<text x="${unit(entry.x)}" y="${unit(entry.y + entry.radius + 13)}">${name}</text>`,
       '</g>',
@@ -226,6 +226,9 @@ export function renderAtlasHtml(document: AtlasDocument, options: AtlasExportOpt
 body { margin: 0; background: var(--bg); color: var(--fg);
        font: var(--copy-size)/1.5 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
 header { padding: 24px 28px 12px; border-bottom: 1px solid var(--line); }
+h1, .filter, .subsystems { overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 600px) { body header, body main, body footer { padding-inline: 14px; } }
 h1 { margin: 0 0 4px; font-size: 20px; }
 h2 { margin: 28px 0 10px; font-size: 15px; text-transform: uppercase;
      letter-spacing: .12em; color: var(--muted); }
@@ -255,7 +258,7 @@ ul.subsystems li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 ul.subsystems b { font-family: ui-monospace, monospace; }
 .filter { margin: 10px 0 0; font-size: var(--copy-size); color: var(--muted); }
 .filter button { font: inherit; color: var(--accent); background: none; border: 0;
-                 cursor: pointer; padding: 0; text-decoration: underline; }
+                 cursor: pointer; min-height: 24px; padding: 0; text-decoration: underline; }
 .empty { color: var(--muted); }
 .wrap { overflow-x: auto; }
 footer { color: var(--muted); font-size: var(--copy-size); padding: 0 28px 32px; max-width: 1180px;
@@ -269,6 +272,7 @@ footer { color: var(--muted); font-size: var(--copy-size); padding: 0 28px 32px;
 </header>
 <main>
   <h2>Package map</h2>
+  ${document.packages.length > EXPORT_PACKAGE_LIMIT ? `<p class="counts">Showing ${EXPORT_PACKAGE_LIMIT} of ${document.packages.length} ranked packages.</p>` : ''}
   <figure class="wrap">${renderSvg(document)}</figure>
   <p class="filter" id="filter"${document.packages.length === 0 ? ' hidden' : ''}>Click a package to filter the table. <button type="button" id="clear" hidden>Clear filter</button> <span role="status" id="filter-status"></span></p>
 ${
@@ -280,6 +284,7 @@ ${described.map((pkg) => `    <li><b>${escapeHtml(pkg.name)}</b> — ${escapeHtm
   </ul>
 `
 }  <h2>Most central files</h2>
+  <p class="counts">Ranked sample: ${Math.min(document.files.length, EXPORT_FILE_LIMIT)} of ${document.counts.files} indexed files.</p>
   <div class="wrap">
   <table>
     <thead><tr><th>Rank</th><th>File</th><th>In</th><th>Out</th><th>What it is</th></tr></thead>

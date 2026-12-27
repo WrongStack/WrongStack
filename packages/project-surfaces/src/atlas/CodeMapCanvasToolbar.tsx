@@ -33,11 +33,12 @@ export function CodeMapCanvasToolbar({
         <button
           type="button"
           className={cn(
-            'flex h-8 items-center gap-1.5 border-r px-2.5 text-[9px] font-semibold uppercase tracking-wider',
+            'flex h-8 items-center gap-1.5 border-r px-2.5 text-[11px] font-semibold uppercase tracking-wider',
             layout === 'layers'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted',
           )}
+          aria-pressed={layout === 'layers'}
           onClick={() => onLayoutChange('layers')}
         >
           <Layers className="h-3 w-3" /> {t('activity:codeMap.layers')}
@@ -45,11 +46,12 @@ export function CodeMapCanvasToolbar({
         <button
           type="button"
           className={cn(
-            'flex h-8 items-center gap-1.5 border-r px-2.5 text-[9px] font-semibold uppercase tracking-wider',
+            'flex h-8 items-center gap-1.5 border-r px-2.5 text-[11px] font-semibold uppercase tracking-wider',
             layout === 'orbit'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted',
           )}
+          aria-pressed={layout === 'orbit'}
           onClick={() => onLayoutChange('orbit')}
         >
           <Orbit className="h-3 w-3" /> {t('activity:codeMap.relations')}
@@ -57,11 +59,12 @@ export function CodeMapCanvasToolbar({
         <button
           type="button"
           className={cn(
-            'flex h-8 items-center gap-1.5 px-2.5 text-[9px] font-semibold uppercase tracking-wider',
+            'flex h-8 items-center gap-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider',
             layout === 'subsystems'
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-muted',
           )}
+          aria-pressed={layout === 'subsystems'}
           onClick={() => onLayoutChange('subsystems')}
           title={t('activity:codeMap.groupNodesByTheSubsystemTheyBelongTo')}
         >
@@ -72,11 +75,12 @@ export function CodeMapCanvasToolbar({
         <button
           type="button"
           className={cn(
-            'h-8 border-r px-2.5 font-mono text-[9px] font-bold',
+            'h-8 border-r px-2.5 font-mono text-[11px] font-bold',
             canvasMode === 'smart'
               ? 'bg-success text-success-foreground'
               : 'text-muted-foreground hover:bg-muted',
           )}
+          aria-pressed={canvasMode === 'smart'}
           onClick={() => onCanvasModeChange('smart')}
           title={t(
             'activity:codeMap.keepTheFullTreeShowTheStrongestRelationsAndSelectedNeighbourhood',
@@ -87,11 +91,12 @@ export function CodeMapCanvasToolbar({
         <button
           type="button"
           className={cn(
-            'h-8 px-2.5 font-mono text-[9px] font-bold',
+            'h-8 px-2.5 font-mono text-[11px] font-bold',
             canvasMode === 'all'
               ? 'bg-foreground text-background'
               : 'text-muted-foreground hover:bg-muted',
           )}
+          aria-pressed={canvasMode === 'all'}
           onClick={() => onCanvasModeChange('all')}
           title={t('activity:codeMap.renderEveryNodeAndRelationInThisScope')}
         >
@@ -103,7 +108,7 @@ export function CodeMapCanvasToolbar({
           <button
             type="button"
             className={cn(
-              'flex h-8 items-center gap-1.5 px-2.5 font-mono text-[9px] font-bold uppercase tracking-wider',
+              'flex h-8 items-center gap-1.5 px-2.5 font-mono text-[11px] font-bold uppercase tracking-wider',
               blastOverlayMode
                 ? 'bg-warning text-warning-foreground'
                 : 'text-muted-foreground hover:bg-muted',
@@ -122,11 +127,12 @@ export function CodeMapCanvasToolbar({
             type="button"
             key={filter}
             className={cn(
-              'h-8 whitespace-nowrap border-r px-2.5 font-mono text-[9px] last:border-r-0',
+              'h-8 whitespace-nowrap border-r px-2.5 font-mono text-[11px] last:border-r-0',
               edgeFilter === filter
                 ? 'bg-foreground text-background'
                 : 'text-muted-foreground hover:bg-muted',
             )}
+            aria-pressed={edgeFilter === filter}
             onClick={() => onEdgeFilterChange(filter)}
           >
             {filter === 'all'

@@ -22,7 +22,7 @@ import type { FileActivity } from './codemap-activity-store';
 import { useCodeMapFlow } from './use-code-map-flow.js';
 import '@xyflow/react/dist/style.css';
 import { RotateCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fitPadding } from '../flow-padding.js';
 import { useSurfaceHost } from '../host';
 import { useAppTranslation } from '../lib/i18n';
@@ -76,6 +76,7 @@ function CodeMapInner(): React.ReactElement {
   const [agentTrailCount, setAgentTrailCount] = useState(0);
   const atlas = useSurfaceHost().atlas;
   const views = atlas?.views ?? [];
+  const panelId = useId();
   const [viewId, setViewId] = useState('map');
   const activeView = views.find((view) => view.id === viewId);
   const pendingSelection = useRef<string | null>(null);
@@ -495,11 +496,17 @@ function CodeMapInner(): React.ReactElement {
             ) : (
               <div className="absolute inset-0 flex flex-col">
                 <AtlasViewTabs
+                  panelId={panelId}
                   views={views}
                   active={activeView?.id ?? 'map'}
                   onChange={setViewId}
                 />
-                <div className="relative min-h-0 flex-1">
+                <div
+                  role="tabpanel"
+                  id={panelId}
+                  aria-labelledby={`${panelId}-${activeView?.id ?? 'map'}`}
+                  className="relative min-h-0 flex-1"
+                >
                   {activeView ? (
                     <div className="absolute inset-0 overflow-auto">
                       {activeView.render(atlasContext)}
