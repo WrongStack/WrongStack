@@ -42,15 +42,20 @@ export async function readGitInfo(cwd: string): Promise<GitInfo | null> {
   let branchHead = '';
   let branchOid = '';
 
+  // One isolation probe for both Git commands. Never reuse it across polls:
+  // repository filter and fsmonitor settings can change between refreshes.
+  const isolation = await gitIsolationEnv(cwd, { baseEnv: buildChildEnv(), timeoutMs: 3000 });
+  if (!isolation) return null;
+
   const [numstatRes, statusRes] = await Promise.all([
-    foldGit(cwd, ['diff', 'HEAD', '--numstat'], (line) => {
+    foldGit(cwd, isolation, ['diff', 'HEAD', '--numstat'], (line) => {
       if (!line) return;
       const [a, d] = line.split('\t');
       // Binary files report '-' for both columns — skip them.
       if (a && a !== '-') added += Number.parseInt(a, 10) || 0;
       if (d && d !== '-') deleted += Number.parseInt(d, 10) || 0;
     }),
-    foldGit(cwd, ['status', '--porcelain=v2', '--branch'], (line) => {
+    foldGit(cwd, isolation, ['status', '--porcelain=v2', '--branch'], (line) => {
       // Porcelain v2 emits its header lines first; they are the only reason
       // we pass --branch: `# branch.head <name|(detached)>` and
       // `# branch.oid <sha|(initial)>`.
@@ -143,16 +148,12 @@ function spawnGit(cwd: string, args: string[], isolation: Record<string, string>
  * `onLine` receives lines WITHOUT the trailing newline, including empty ones
  * — callers filter as they see fit.
  */
-async function foldGit(
+function foldGit(
   cwd: string,
+  isolation: Record<string, string>,
   args: string[],
   onLine: (line: string) => void,
 ): Promise<{ ok: boolean }> {
-  // The opened repository's config names programs `status`/`diff` run
-  // (fsmonitor, `.gitattributes` filters); unless they are switched off,
-  // every poll would run them. No isolation, no poll.
-  const isolation = await gitIsolationEnv(cwd, { baseEnv: buildChildEnv(), timeoutMs: 3000 });
-  if (!isolation) return { ok: false };
   return new Promise((resolve) => {
     try {
       const child = spawnGit(cwd, args, isolation);

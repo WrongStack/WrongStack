@@ -7,7 +7,11 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { gitIsolationEnv } from '@wrongstack/primitives';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@wrongstack/primitives', { spy: true });
+
 import { readGitInfo } from '../src/git-info.js';
 
 let repo: string;
@@ -32,6 +36,9 @@ describe('readGitInfo isolation', () => {
   it('reads the status without running the repository filter', async () => {
     const info = await readGitInfo(repo);
     expect(info).not.toBeNull();
+    expect(gitIsolationEnv).toHaveBeenCalledTimes(1);
+    vi.mocked(gitIsolationEnv).mockResolvedValueOnce(undefined);
+    expect(await readGitInfo(repo)).toBeNull();
     expect(fs.existsSync(path.join(repo, 'filter-ran.txt'))).toBe(false);
   });
 });

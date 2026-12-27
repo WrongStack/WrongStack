@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import type { Action } from '../app-action-type.js';
 import type { AppProps } from '../app-props.js';
 import type { State } from '../app-state.js';
-import { resolveAppSidebarLayout } from '../app-ui-state.js';
+import { resolveAppSidebarLayout, swarmPanelVisible } from '../app-ui-state.js';
 import type { useStdout } from '../ink.js';
 import { useActiveTheme } from './use-active-theme.js';
 import type { AppRefSpine } from './use-app-ref-spine.js';
@@ -241,6 +241,15 @@ export function useAppEnvironment(deps: AppEnvironmentDeps) {
   }, [titleController, liveModel]);
 
   const activity = useTuiActivity({
+    metricsVisible: sidebarLayout.sidebarWidth > 0,
+    clockVisible:
+      state.agentsMonitorOpen ||
+      state.monitorOpen ||
+      state.worktreeMonitorOpen ||
+      state.coordinator.monitorOpen ||
+      !!state.goalRun ||
+      Object.keys(state.worktrees).length > 0 ||
+      swarmPanelVisible(state, liveSettings),
     status: state.status,
     fleet: state.fleet,
     thinkingWord: liveThinkingWord,

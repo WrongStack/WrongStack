@@ -108,7 +108,7 @@ interface SidebarContentProps {
   /** The current session ID — used to highlight the active session row. */
   currentSessionId?: string | undefined;
   /** Current RSS/heap sample for this CLI process. */
-  processMemory?: HeapSample | undefined;
+  processMemory?: Pick<HeapSample, 'rss' | 'heapUsed' | 'load'> | undefined;
   /** CPU usage percentage (0-100). Derived from process.cpuUsage delta. */
   cpuPercent?: number | undefined;
   /** Recent CPU ratios (0-1, oldest → newest) for the trend sparkline. */

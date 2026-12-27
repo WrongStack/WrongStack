@@ -1,12 +1,13 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
+import { getHeapStatistics } from 'node:v8';
 import type { AttachmentStore } from '@wrongstack/contracts/types';
 import type { Agent, InputBuilder } from '@wrongstack/core/agent';
 import { loadGoal } from '@wrongstack/core/storage';
 import { resolveWstackPaths } from '@wrongstack/core/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Action, State } from '../app-reducer.js';
-import { type HeapSample, startSharedHeapWatchdog, takeHeapSample } from '../heap-watchdog.js';
+import { startSharedHeapWatchdog } from '../heap-watchdog.js';
 import { liveStreamStoreOf } from '../live-stream-store.js';
 import { isRandomTuiThinkingWord, pickRandomTuiThinkingWord } from '../thinking-word.js';
 import { recordTuiAppRender, snapshotTuiMemoryCounters } from '../tui-memory-counters.js';
@@ -78,6 +79,8 @@ function pushMetricHistory<T>(buffer: T[], value: T): void {
 }
 
 interface UseTuiActivityOptions {
+  metricsVisible?: boolean;
+  clockVisible?: boolean;
   status: State['status'];
   fleet: State['fleet'];
   thinkingWord: string;
@@ -97,6 +100,8 @@ interface UseTuiActivityOptions {
  * from accumulating another cluster of lifecycle bookkeeping.
  */
 export function useTuiActivity({
+  metricsVisible = true,
+  clockVisible = true,
   status,
   fleet,
   thinkingWord,
@@ -131,10 +136,13 @@ export function useTuiActivity({
   const startedAtRef = useRef(Date.now());
 
   const [nowTick, setNowTick] = useState(Date.now());
+  const showClock = metricsVisible || clockVisible;
   useEffect(() => {
+    if (!showClock) return;
+    setNowTick(Date.now());
     const timer = setInterval(() => setNowTick(Date.now()), 10_000);
     return () => clearInterval(timer);
-  }, []);
+  }, [showClock]);
 
   // Track foreground agent working time across running/streaming spells.
   // The live start is STATE (not a ref): the elapsed leaves subscribe to the
@@ -192,11 +200,13 @@ export function useTuiActivity({
   const rssHistoryRef = useRef<number[]>([]);
   const heapHistoryRef = useRef<number[]>([]);
 
-  // Attribute long-session heap growth before V8 reaches its hard limit.
-  // Reuse the existing 10s shell clock so diagnostics do not add another
-  // timer or idle render loop just to refresh the status-line chip.
-  const processMemory = useMemo<HeapSample>(() => {
-    const sample = takeHeapSample();
+  // The sidebar needs only aggregate values. Leave expensive space and
+  // resource enumeration to the watchdog. Bun's heap limit can change.
+  const processMemory = useMemo(() => {
+    if (!metricsVisible) return undefined;
+    const { rss, heapUsed } = process.memoryUsage();
+    const limit = getHeapStatistics().heap_size_limit;
+    const sample = { rss, heapUsed, load: limit > 0 ? heapUsed / limit : 0 };
     // Feed the sidebar SYSTEM card's trend sparklines. Ratios are 0..1:
     // RSS against physical RAM (TOTAL_MEM), heap against its V8 limit
     // (sample.load). Ref mutation during render follows the cpuPrevRef
@@ -204,7 +214,7 @@ export function useTuiActivity({
     pushMetricHistory(rssHistoryRef.current, Math.min(1, sample.rss / TOTAL_MEM));
     pushMetricHistory(heapHistoryRef.current, Math.min(1, sample.load));
     return sample;
-  }, [nowTick]);
+  }, [nowTick, metricsVisible]);
   // CPU usage percentage (0-100) for this Node.js process. Uses process.cpuUsage()
   // delta between ticks, normalized by elapsed wall-clock time and core count.
   // Works on all platforms (including Windows where os.loadavg() returns 0).
@@ -212,6 +222,11 @@ export function useTuiActivity({
   const cpuPrevRef = useRef<{ cpu: NodeJS.CpuUsage; time: bigint } | null>(null);
   const cpuHistoryRef = useRef<number[]>([]);
   const cpuPercent = useMemo<number | undefined>(() => {
+    if (!metricsVisible) {
+      // A monitor can keep ticking; never average over the hidden interval.
+      cpuPrevRef.current = null;
+      return undefined;
+    }
     const now = process.hrtime.bigint();
     const cpuNow = process.cpuUsage();
     const prev = cpuPrevRef.current;
@@ -227,7 +242,7 @@ export function useTuiActivity({
     // Feed the sidebar SYSTEM card's CPU trend sparkline (0..1 ratio).
     pushMetricHistory(cpuHistoryRef.current, pct / 100);
     return pct;
-  }, [nowTick]);
+  }, [nowTick, metricsVisible]);
   useEffect(() => {
     const stopHeapWatchdog = startSharedHeapWatchdog({
       collectStats: () => {
@@ -276,7 +291,7 @@ export function useTuiActivity({
   const goalSummaryFingerprintRef = useRef<string | undefined>(undefined);
   const goalSummaryGenerationRef = useRef(0);
   /**
-   * mtime+size of the goal file as of the last read. The 10s `nowTick` drives
+   * mtime+size of the goal file as of the last read. An independent 10s poll drives
    * this refresh for the whole session, and the summary fingerprint below only
    * gates the *dispatch* — without this stat the goal file was parsed off disk
    * six times a minute forever, whether or not it had changed. Callers that
@@ -355,7 +370,10 @@ export function useTuiActivity({
 
   useEffect(() => {
     refreshGoalSummary();
-  }, [nowTick, refreshGoalSummary]);
+    if (!projectRoot) return;
+    const timer = setInterval(refreshGoalSummary, 10_000);
+    return () => clearInterval(timer);
+  }, [projectRoot, refreshGoalSummary]);
 
   return {
     displayThinkingWord,

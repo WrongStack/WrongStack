@@ -1,8 +1,14 @@
+import { isDeepStrictEqual } from 'node:util';
 import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
 import type { AppProps } from '../app-props.js';
 import type { MailboxAgentEntry, MailboxMessageEntry } from '../components/mailbox-panel.js';
 import type { MailboxStatus } from '../components/status-bar.js';
 import type { TuiMailboxSnapshot } from '../mailbox-view-model-types.js';
+
+// Compare the capped projections, never the unbounded wire payload.
+function retainEqual<T>(next: T): (previous: T) => T {
+  return (previous) => (isDeepStrictEqual(previous, next) ? previous : next);
+}
 
 /** Owns mailbox status subscriptions and the lightweight panel projection. */
 export function useMailboxViewModel(events: AppProps['events']): {
@@ -31,7 +37,10 @@ export function useMailboxViewModel(events: AppProps['events']): {
     const lastSeen = new Map<string, number>();
     const unsubUnread = events.onPattern('mailbox.unread_count', (_event, payload) => {
       const data = payload as { count: number } | undefined;
-      setMailboxStatus((previous) => ({ ...previous, unread: data?.count ?? 0 }));
+      const unread = data?.count ?? 0;
+      setMailboxStatus((previous) =>
+        previous.unread === unread ? previous : { ...previous, unread },
+      );
     });
     const unsubReceived = events.onPattern('mailbox.received', (_event, payload) => {
       const data = payload as { subject?: string; from?: string } | undefined;
@@ -50,7 +59,10 @@ export function useMailboxViewModel(events: AppProps['events']): {
       for (const [id, ts] of lastSeen) {
         if (now - ts > AGENT_ONLINE_TTL_MS) lastSeen.delete(id);
       }
-      setMailboxStatus((previous) => ({ ...previous, onlineAgents: lastSeen.size }));
+      const onlineAgents = lastSeen.size;
+      setMailboxStatus((previous) =>
+        previous.onlineAgents === onlineAgents ? previous : { ...previous, onlineAgents },
+      );
     };
     const unsubRegistered = events.onPattern('mailbox.agent_registered', (_event, payload) => {
       updateAgentCount(payload);
@@ -61,25 +73,28 @@ export function useMailboxViewModel(events: AppProps['events']): {
     const unsubClients = events.onPattern('mailbox.sync_clients', (_event, payload) => {
       const data = payload as { tui?: number; webui?: number; repl?: number } | undefined;
       if (!data) return;
-      setMailboxStatus((previous) => ({
-        ...previous,
-        onlineClients: {
-          tui: data.tui ?? 0,
-          webui: data.webui ?? 0,
-          repl: data.repl ?? 0,
-        },
-      }));
+      const tui = data.tui ?? 0;
+      const webui = data.webui ?? 0;
+      const repl = data.repl ?? 0;
+      setMailboxStatus((previous) => {
+        const clients = previous.onlineClients;
+        if (clients.tui === tui && clients.webui === webui && clients.repl === repl)
+          return previous;
+        return { ...previous, onlineClients: { tui, webui, repl } };
+      });
     });
     const unsubSnapshot = events.onPattern('mailbox.snapshot', (_event, payload) => {
       const snapshot = payload as TuiMailboxSnapshot;
       const latest = snapshot.messages[0];
-      setMailboxStatus({
-        unread: snapshot.unread,
-        onlineAgents: snapshot.agents.filter((agent) => agent.online).length,
-        onlineClients: snapshot.clients,
-        lastSubject: latest?.subject ?? null,
-        lastFrom: latest?.from ?? null,
-      });
+      setMailboxStatus(
+        retainEqual<MailboxStatus>({
+          unread: snapshot.unread,
+          onlineAgents: snapshot.agents.filter((agent) => agent.online).length,
+          onlineClients: snapshot.clients,
+          lastSubject: latest?.subject ?? null,
+          lastFrom: latest?.from ?? null,
+        }),
+      );
     });
     return () => {
       unsubUnread();
@@ -158,45 +173,49 @@ export function useMailboxViewModel(events: AppProps['events']): {
       // array. Sort newest-first before capping instead of trusting wire
       // order (the mailbox-store slice(-MAX) lesson).
       setMailboxMessages(
-        [...snapshot.messages]
-          .sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0))
-          .slice(0, 50)
-          .map((message) => ({
-            id: message.id,
-            from: message.from,
-            to: message.to,
-            type: message.type,
-            ...(message.audience !== undefined ? { audience: message.audience } : {}),
-            subject: message.subject,
-            body: message.body,
-            priority: message.priority,
-            timestamp: message.timestamp,
-            readByCount: Object.keys(message.readBy).length,
-            readByMe: snapshot.actorId !== undefined && snapshot.actorId in message.readBy,
-            completed: message.completed,
-            ...(message.completedBy !== undefined ? { completedBy: message.completedBy } : {}),
-            ...(message.outcome !== undefined ? { outcome: message.outcome } : {}),
-          })),
+        retainEqual<MailboxMessageEntry[]>(
+          [...snapshot.messages]
+            .sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0))
+            .slice(0, 50)
+            .map((message) => ({
+              id: message.id,
+              from: message.from,
+              to: message.to,
+              type: message.type,
+              ...(message.audience !== undefined ? { audience: message.audience } : {}),
+              subject: message.subject,
+              body: message.body,
+              priority: message.priority,
+              timestamp: message.timestamp,
+              readByCount: Object.keys(message.readBy).length,
+              readByMe: snapshot.actorId !== undefined && snapshot.actorId in message.readBy,
+              completed: message.completed,
+              ...(message.completedBy !== undefined ? { completedBy: message.completedBy } : {}),
+              ...(message.outcome !== undefined ? { outcome: message.outcome } : {}),
+            })),
+        ),
       );
       setMailboxAgents(
-        [...snapshot.agents]
-          .sort((a, b) => {
-            if (a.online !== b.online) return a.online ? -1 : 1;
-            return (Date.parse(b.lastSeenAt) || 0) - (Date.parse(a.lastSeenAt) || 0);
-          })
-          .slice(0, 30)
-          .map((agent) => ({
-            agentId: agent.agentId,
-            name: agent.name,
-            ...(agent.role !== undefined ? { role: agent.role } : {}),
-            sessionId: agent.sessionId,
-            status: agent.status,
-            ...(agent.currentTool !== undefined ? { currentTool: agent.currentTool } : {}),
-            ...(agent.currentTask !== undefined ? { currentTask: agent.currentTask } : {}),
-            lastSeenAt: agent.lastSeenAt,
-            online: agent.online,
-            ...(agent.source !== undefined ? { source: agent.source } : {}),
-          })),
+        retainEqual<MailboxAgentEntry[]>(
+          [...snapshot.agents]
+            .sort((a, b) => {
+              if (a.online !== b.online) return a.online ? -1 : 1;
+              return (Date.parse(b.lastSeenAt) || 0) - (Date.parse(a.lastSeenAt) || 0);
+            })
+            .slice(0, 30)
+            .map((agent) => ({
+              agentId: agent.agentId,
+              name: agent.name,
+              ...(agent.role !== undefined ? { role: agent.role } : {}),
+              sessionId: agent.sessionId,
+              status: agent.status,
+              ...(agent.currentTool !== undefined ? { currentTool: agent.currentTool } : {}),
+              ...(agent.currentTask !== undefined ? { currentTask: agent.currentTask } : {}),
+              lastSeenAt: agent.lastSeenAt,
+              online: agent.online,
+              ...(agent.source !== undefined ? { source: agent.source } : {}),
+            })),
+        ),
       );
     });
     return () => {

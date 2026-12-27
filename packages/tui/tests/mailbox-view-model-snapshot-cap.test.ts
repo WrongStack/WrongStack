@@ -86,3 +86,49 @@ describe('useMailboxViewModel snapshot retention', () => {
     unmount();
   });
 });
+
+it('keeps unchanged snapshots and heartbeats stable but publishes changed receipts', () => {
+  const { bus, emit } = makeEventsBus();
+  const { result, unmount } = renderHook(() => useMailboxViewModel(bus));
+  const snapshot = {
+    unread: 1,
+    clients: { tui: 1, webui: 0, repl: 0 },
+    messages: [message(1)],
+    agents: [agent(1, true)],
+  };
+  act(() => emit('mailbox.snapshot', snapshot));
+  const first = result.current;
+  act(() => emit('mailbox.snapshot', structuredClone(snapshot)));
+  act(() => emit('mailbox.agent_heartbeat', { agentId: 'a1' }));
+  expect(result.current.mailboxStatus).toBe(first.mailboxStatus);
+  expect(result.current.mailboxMessages).toBe(first.mailboxMessages);
+  expect(result.current.mailboxAgents).toBe(first.mailboxAgents);
+  act(() =>
+    emit('mailbox.snapshot', { ...snapshot, messages: [{ ...message(1), completed: true }] }),
+  );
+  expect(result.current.mailboxMessages[0]?.completed).toBe(true);
+  unmount();
+});
+
+it.each([
+  ['mailbox.unread_count', { count: 0 }, { count: 2 }, { unread: 2 }],
+  ['mailbox.sync_clients', {}, { webui: 1 }, { onlineClients: { tui: 0, webui: 1, repl: 0 } }],
+] as const)('avoids idle renders from %s but applies changes', (event, idle, changed, expected) => {
+  const { bus, emit } = makeEventsBus();
+  let renders = 0;
+  const { result, unmount } = renderHook(() => {
+    renders++;
+    return useMailboxViewModel(bus);
+  });
+  try {
+    const initial = renders;
+    for (let i = 0; i < 4; i++) act(() => emit(event, { ...idle }));
+    expect(renders).toBe(initial);
+    act(() => emit(event, changed));
+    expect(result.current.mailboxStatus).toMatchObject(expected);
+    act(() => emit(event, idle));
+    expect(result.current.mailboxStatus).toMatchObject({ unread: 0, onlineClients: { webui: 0 } });
+  } finally {
+    unmount();
+  }
+});

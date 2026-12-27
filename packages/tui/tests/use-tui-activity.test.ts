@@ -469,3 +469,94 @@ describe('useTuiActivity elapsed clock handoff', () => {
     act(() => view.unmount());
   });
 });
+
+it.each([true, false])(
+  'pauses CPU history while hidden (clock visible: %s)',
+  async (clockVisible) => {
+    vi.useFakeTimers();
+    const samples = vi.fn();
+    function Probe({ visible }: { visible: boolean }) {
+      const activity = useTuiActivity({
+        status: 'idle',
+        fleet: {},
+        thinkingWord: 'thinking',
+        projectRoot: '/test',
+        stateRef,
+        agentContext,
+        dispatch,
+        attachments,
+        builderRef,
+        metricsVisible: visible,
+        clockVisible,
+      });
+      samples(activity.cpuPercent, activity.cpuHistory.length);
+      return null;
+    }
+    const probe = (visible: boolean) => React.createElement(Probe, { visible });
+    const tick = () =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(10000);
+      });
+    let view: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(probe(true));
+    });
+    try {
+      await tick();
+      expect(samples).toHaveBeenLastCalledWith(expect.any(Number), 1);
+      act(() => view.rerender(probe(false)));
+      await tick();
+      expect(samples).toHaveBeenLastCalledWith(undefined, 1);
+      act(() => view.rerender(probe(true)));
+      expect(samples).toHaveBeenLastCalledWith(undefined, 1);
+      await tick();
+      expect(samples).toHaveBeenLastCalledWith(expect.any(Number), 2);
+    } finally {
+      act(() => view.unmount());
+    }
+  },
+);
+
+it('skips hidden sidebar samples and shell renders while still polling the goal', async () => {
+  vi.useFakeTimers();
+  const renders = vi.fn();
+  function Probe({ visible }: { visible: boolean }) {
+    const options = {
+      status: 'idle' as const,
+      fleet: {},
+      thinkingWord: 'thinking',
+      projectRoot: '/test',
+      stateRef,
+      agentContext,
+      dispatch,
+      attachments,
+      builderRef,
+      metricsVisible: visible,
+      clockVisible: visible,
+    };
+    const activity = useTuiActivity(options);
+    renders(activity.processMemory);
+    return null;
+  }
+  let view: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(React.createElement(Probe, { visible: false }));
+  });
+  try {
+    expect(renders).toHaveBeenLastCalledWith(undefined);
+    const initial = renders.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20000);
+    });
+    expect(renders).toHaveBeenCalledTimes(initial);
+    expect(fsMocks.stat.mock.calls.length).toBeGreaterThanOrEqual(3);
+    act(() => view.rerender(React.createElement(Probe, { visible: true })));
+    expect(renders).toHaveBeenLastCalledWith({
+      rss: expect.any(Number),
+      heapUsed: expect.any(Number),
+      load: expect.any(Number),
+    });
+  } finally {
+    act(() => view.unmount());
+  }
+});
