@@ -8,6 +8,12 @@ import { getVitestMaxWorkers } from './vitest.workers.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Sorting alone cannot prevent two forks from starting Git-heavy suites together.
+const serialGitSuites = [
+  'packages/worktree/tests/isolated-integration.test.ts',
+  'packages/goal/tests/goal-delivery.test.ts',
+];
+
 class BunGateSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     return deferSubprocessIntegration(await super.sort(files));
@@ -186,10 +192,24 @@ export default defineConfig({
     // `.tsx` is included explicitly: the Ink component tests in tui/
     // are .tsx, and a `*.test.ts`-only glob silently skipped all of
     // them — they passed CI by never running.
-    include: [
-      'packages/**/tests/**/*.test.{ts,tsx}',
-      'packages/**/src/**/__tests__/**/*.test.{ts,tsx}',
-      'apps/**/tests/**/*.test.{ts,tsx}',
+    // Keep includes project-local: extends concatenates parent and child arrays.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'root',
+          include: [
+            'packages/**/tests/**/*.test.{ts,tsx}',
+            'packages/**/src/**/__tests__/**/*.test.{ts,tsx}',
+            'apps/**/tests/**/*.test.{ts,tsx}',
+          ],
+          exclude: serialGitSuites,
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'git-integration', include: serialGitSuites, fileParallelism: false },
+      },
     ],
     exclude: [
       '**/node_modules/**',

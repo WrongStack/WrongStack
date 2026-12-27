@@ -57,20 +57,53 @@ describe('isolated integration', () => {
     expect(existsSync(h.dir)).toBe(true);
   }, 60_000);
 
-  it('resolves and verifies conflicts away from the destination before publishing', async () => {
+  it('resolves and verifies conflicts away from the destination before publishing', async ({
+    onTestFailed,
+  }) => {
+    // Record milestones before awaiting work: a timeout can leave merge() pending.
+    const start = performance.now();
+    const phases = new Map<string, number>();
+    const mark = (phase: string) => {
+      if (!phases.has(phase)) phases.set(phase, Math.round(performance.now() - start));
+    };
+    onTestFailed(() => {
+      mark('failure');
+      process.stderr.write(
+        `[worktree] conflict milestones (ms): ${JSON.stringify(Object.fromEntries(phases))}\n`,
+      );
+    });
+    // Preserve the real runner and checkout checks. Never log Git arguments.
+    class TimedManager extends WorktreeManager {
+      protected override defaultRun(args: string[], cwd: string, indexFile?: string) {
+        if (args[0] === 'worktree' && args.includes('--detach')) mark('candidate');
+        if (args.includes('merge')) mark('merge');
+        if (args.includes('--git-common-dir') && phases.has('verify')) mark('lock');
+        if (args[0] === 'symbolic-ref' && phases.has('lock')) mark('revalidate');
+        if (args.includes('--git-path')) mark('publish');
+        if (args[0] === 'worktree' && args[1] === 'remove') mark('cleanup');
+        return super.defaultRun(args, cwd, indexFile);
+      }
+    }
+    wm = new TimedManager({ projectRoot: root });
+    mark('worker');
     const h = await worker('seed.txt');
+    mark('destination');
     await writeFile(join(root, 'seed.txt'), 'operator');
     git(root, 'commit', '-qam', 'operator');
     const before = head(root);
     let candidate = '';
+    mark('prepare');
     const result = await wm.merge(h, {
       resolve: async ({ cwd }) => {
+        mark('resolve');
         candidate = cwd;
         expect(await readFile(join(root, 'seed.txt'), 'utf8')).toBe('operator');
         await writeFile(join(cwd, 'seed.txt'), 'resolved');
+        mark('stage');
         return true;
       },
       verify: async ({ cwd, resolved }) => {
+        mark('verify');
         expect(resolved).toBe(true);
         expect(cwd).toBe(candidate);
         expect(head(root)).toBe(before);
@@ -79,6 +112,7 @@ describe('isolated integration', () => {
         return { ok: true };
       },
     });
+    mark('returned');
     expect(candidate).not.toBe(root);
     expect(result).toMatchObject({ ok: true, resolved: true });
     expect(await readFile(join(root, 'seed.txt'), 'utf8')).toBe('resolved');

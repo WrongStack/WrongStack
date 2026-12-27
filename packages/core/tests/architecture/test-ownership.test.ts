@@ -23,7 +23,18 @@ describe('test and coverage ownership', () => {
     ['tests/example.test.ts', 'browser-jsdom'],
   ])('collects %s once', (file, expected) => {
     const owners: string[] = [];
-    if (owns(`packages/webui/${file}`, root.test)) owners.push('root-node');
+    for (const project of root.test?.projects ?? []) {
+      if (typeof project !== 'object' || !('test' in project) || !project.test) {
+        throw new Error('Expected inline root projects');
+      }
+      if (
+        owns(`packages/webui/${file}`, {
+          ...project.test,
+          exclude: [...(root.test?.exclude ?? []), ...(project.test.exclude ?? [])],
+        })
+      )
+        owners.push('root-node');
+    }
     for (const project of browser.test?.projects ?? []) {
       if (
         typeof project !== 'object' ||

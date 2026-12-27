@@ -26,11 +26,12 @@ const repoRoot = path.dirname(fileURLToPath(import.meta.url));
  *   export default packageVitestConfig(path.dirname(fileURLToPath(import.meta.url)));
  */
 export function packageVitestConfig(packageDir: string) {
+  const { projects: _repoProjects, ...shared } = rootConfig.test ?? {};
   return defineConfig({
     ...rootConfig,
     root: packageDir,
     test: {
-      ...rootConfig.test,
+      ...shared,
       include: ['tests/**/*.test.{ts,tsx}', 'src/**/__tests__/**/*.test.{ts,tsx}'],
       setupFiles: [path.join(repoRoot, 'vitest.setup.ts')],
       globalSetup: [path.join(repoRoot, 'vitest.globalTeardown.ts')],
