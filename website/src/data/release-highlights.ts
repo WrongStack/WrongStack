@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.26',
-  title: 'Stricter runs, honest health',
+  version: '1.8.27',
+  title: 'Safer sign-in, steady masking',
   summary:
-    'Goals and SDD runs count only finished work, the tech stack view shows what was never checked, and more secrets are masked.',
+    'The one-time code of a sign-in stays hidden, secrets are masked also on a busy computer, and more agents start on Windows.',
   socialDescription:
-    'WrongStack 1.8.26 makes Goals and SDD runs stricter about finished work, shows the health of your dependencies, and masks secrets in more places.',
+    'WrongStack 1.8.27 hides the one-time code when you sign in, keeps secrets masked on a busy computer, and starts more agents on Windows.',
   cards: [
     {
-      title: 'Only finished work counts',
-      body: 'A Goal phase with a blocked task or a task in review is not complete, and the work of a failed task is never merged.',
-      href: '/goal',
-      linkLabel: 'Read about goals',
+      title: 'Sign in without showing the code',
+      body: 'The address you paste is hidden while you type, and its one-time code is exchanged only once.',
+      href: '/providers',
+      linkLabel: 'See the providers',
     },
     {
-      title: 'Spec runs in VibeUI',
-      body: 'Follow the running and finished SDD runs of a project, and accept a task in review or send it back with a note.',
-      href: '/sdd',
-      linkLabel: 'Read about SDD',
+      title: 'Masking that holds under load',
+      body: 'Secrets in a long conversation are masked also on a busy computer, and in the error message of a failed run.',
+      href: '/security',
+      linkLabel: 'Read about security',
     },
     {
-      title: 'Dependency health',
-      body: 'The WebUI shows which dependencies are affected, which were never checked and which your policy blocks.',
+      title: 'A code map for everyone',
+      body: 'Tabs and layouts work with the keyboard and screen readers, and cards no longer overlap.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },

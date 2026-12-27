@@ -1,4 +1,4 @@
-// Changelog — middle 1.x era (1.6.3 → 1.1.0); 1.7.x lives in changelog-1x.ts and
+// Changelog — middle 1.x era (1.7.0 → 1.1.0); 1.7.1 and later live in changelog-1x.ts and
 // 1.0.x in changelog-1x-early.ts. Historical entries mirror CHANGELOG.md release
 // notes. 1.1.0 absorbs the 1.0.38 bump, which was never published.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -10,6 +10,21 @@
 import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1xMid: ChangelogEntry[] = [
+  {
+    version: '1.7.0',
+    date: '2026-11-14',
+    tagline: 'Named desktop conversations, larger Code Atlas graphs and plugins from Settings',
+    highlights: [
+      'Desktop conversations take their names from the first prompt; double-click or F2 renames a tab',
+      'Code Atlas transfers large graphs in consistent chunks in the desktop and WebUI, preserving nodes, edges and enrichment',
+      'WebUI Settings → Context adds plugin install, remove, configured and official lists through the engine’s /plugin command',
+      'Chronicle caches facet counts per query and reads only appended rows on refresh, recounting after retention or compaction',
+      'VibeUI improves narrow-screen layouts, keyboard file mentions, model search and focus after dialogs close',
+      'Desktop continuation waits for visible suggestions, cache usage stays within 100%, and branch menus open above the status bar',
+      'Desktop updates prune unused builds’ project-service journals while preserving conversations and live hosts',
+      'Idle-timeout extensions update the correct budget; plugin, shadow-agent, Telegram and HQ cleanup closes pending work',
+    ],
+  },
   {
     version: '1.6.3',
     date: '2026-11-14',

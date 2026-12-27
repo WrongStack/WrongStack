@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.27] — 2026-12-27
+
 ### Changed
 
 - Windows: the background services restrict their connection file once instead of twice while you wait for them, and the project glossary (`domain-terms.md`) once instead of on every update. Fewer `icacls` processes start.

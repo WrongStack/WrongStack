@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.26 → 1.7.0); 1.6.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.27 → 1.7.1); 1.7.0 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.27',
+    date: '2026-12-27',
+    tagline: 'Safer sign-in, secrets masked under load',
+    latest: true,
+    highlights: [
+      'The address you paste to finish a sign-in is hidden, and its one-time code is exchanged only once',
+      'Secrets in a long conversation are masked also on a busy computer, and in the error of a failed run',
+      'External agents found outside PATH, such as Antigravity, start on Windows',
+      'The code map works with the keyboard and screen readers, and its cards no longer overlap',
+      'The memory library also finds a memory by its id, tags, summary and file',
+    ],
+  },
+  {
     version: '1.8.26',
     date: '2026-12-26',
     tagline: 'Stricter runs, honest dependency health',
-    latest: true,
     highlights: [
       'A Goal phase with open tasks is not complete, and work of a failed SDD task is never merged',
       'VibeUI lists Spec runs and lets you accept a task in review or send it back',
@@ -772,21 +784,6 @@ export const changelog1x: ChangelogEntry[] = [
       'Failed file-delete rollback preserves recovery copies, analytics retains split UTF-8 characters, and session cleanup handles protection lookup failures',
       'Browser opens count as live work, blocked terminal writes release the host lock, and fallback configuration rejects prototype-related names',
       'Brain risk lookups ignore prototype properties, and delegated human decisions honor the configured terminal policy',
-    ],
-  },
-  {
-    version: '1.7.0',
-    date: '2026-11-14',
-    tagline: 'Named desktop conversations, larger Code Atlas graphs and plugins from Settings',
-    highlights: [
-      'Desktop conversations take their names from the first prompt; double-click or F2 renames a tab',
-      'Code Atlas transfers large graphs in consistent chunks in the desktop and WebUI, preserving nodes, edges and enrichment',
-      'WebUI Settings → Context adds plugin install, remove, configured and official lists through the engine’s /plugin command',
-      'Chronicle caches facet counts per query and reads only appended rows on refresh, recounting after retention or compaction',
-      'VibeUI improves narrow-screen layouts, keyboard file mentions, model search and focus after dialogs close',
-      'Desktop continuation waits for visible suggestions, cache usage stays within 100%, and branch menus open above the status bar',
-      'Desktop updates prune unused builds’ project-service journals while preserving conversations and live hosts',
-      'Idle-timeout extensions update the correct budget; plugin, shadow-agent, Telegram and HQ cleanup closes pending work',
     ],
   },
 ];
