@@ -158,6 +158,10 @@
       "lines": 708,
       "relativeImports": 4
     },
+    "packages/kanban/src/server/sqlite-storage.ts": {
+      "lines": 717,
+      "relativeImports": 9
+    },
     "packages/loom/src/engine/runner-core.ts": {
       "lines": 723,
       "relativeImports": 17

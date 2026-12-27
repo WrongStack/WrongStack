@@ -5,6 +5,7 @@ import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from './types.
 export interface KanbanStorageBackend {
   readonly kind: 'sqlite' | 'remote';
   listBoardIds(): Promise<string[]>;
+  listBoardSummaries?(): Promise<import('./types.js').KanbanBoardSummary[]>;
   readBoard(boardRef: string): Promise<KanbanBoard | null>;
   writeBoard(board: KanbanBoard, expectedRevision?: number): Promise<void>;
   appendEvent(boardId: string, event: KanbanEvent): Promise<void>;

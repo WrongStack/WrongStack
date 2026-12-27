@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T14:32:40.196Z",
+  "generatedAt": "2026-12-27T14:35:47.294Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7109,
-    "testFiles": 7310,
-    "sourceLines": 1468686,
+    "testFiles": 7311,
+    "sourceLines": 1468726,
     "workspaceEdges": 274,
-    "moduleEdges": 21130,
+    "moduleEdges": 21132,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 115,
-      "testFiles": 149,
+      "testFiles": 150,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 149
+          "testFiles": 150
         }
       ]
     },
@@ -22043,6 +22043,12 @@
       },
       {
         "file": "packages/kanban/tests/sqlite-storage-rollback-mask.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/sqlite-summary-cache.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46941,6 +46947,11 @@
       "file": "packages/hq/src/commands.ts",
       "lines": 708,
       "relativeImports": 4
+    },
+    {
+      "file": "packages/kanban/src/server/sqlite-storage.ts",
+      "lines": 717,
+      "relativeImports": 9
     },
     {
       "file": "packages/loom/src/engine/runner-core.ts",

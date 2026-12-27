@@ -278,6 +278,26 @@ async function settle(): Promise<void> {
 }
 
 describe('KanbanPanel — Ink-mount regressions', () => {
+  it('does not stack refreshes while the daemon is slow and resumes after recovery', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const board = populatedBoard();
+    const panel = renderPanel({ board });
+    try {
+      await settle();
+      mockListBoards.mockClear();
+      const slow = Promise.withResolvers<KanbanBoardSummary[]>();
+      mockListBoards.mockReturnValueOnce(slow.promise);
+      await act(async () => vi.advanceTimersByTimeAsync(12_000).then(() => undefined));
+      expect(mockListBoards).toHaveBeenCalledTimes(1);
+      slow.resolve([summary(board.id, board.title)]);
+      await settle();
+      await act(async () => vi.advanceTimersByTimeAsync(4_000).then(() => undefined));
+      expect(mockListBoards).toHaveBeenCalledTimes(2);
+    } finally {
+      act(() => panel.unmount());
+      vi.useRealTimers();
+    }
+  });
   it('renders every visible column at a wide terminal width', async () => {
     const { lastFrame, unmount } = renderPanel({
       board: populatedBoard(),

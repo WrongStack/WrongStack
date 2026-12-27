@@ -254,12 +254,19 @@ export function KanbanPanel({
   // Poll every 4 s. External changes are visible only after reading the shared
   // board; comparing the captured local updatedAt with itself skips all polls.
   useEffect(() => {
-    const interval = setInterval(() => {
-      void load(selectedBoard, selectedTask, {
-        quiet: true,
-        boardId: board?.id,
-        preferSession: !board,
-      });
+    let polling = false;
+    const interval = setInterval(async () => {
+      if (polling) return;
+      polling = true;
+      try {
+        await load(selectedBoard, selectedTask, {
+          quiet: true,
+          boardId: board?.id,
+          preferSession: !board,
+        });
+      } finally {
+        polling = false;
+      }
     }, 4_000);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps

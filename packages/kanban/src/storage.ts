@@ -652,6 +652,8 @@ function boardFingerprint(board: KanbanBoard): string {
 }
 
 export async function listBoardSummaries(projectRoot: string): Promise<KanbanBoardSummary[]> {
+  const backend = runtimeStorage(projectRoot);
+  if (backend?.listBoardSummaries) return backend.listBoardSummaries();
   const ids = await listBoardIds(projectRoot);
   const boards = await Promise.all(ids.map((id) => readBoard(projectRoot, id)));
   const summaries: KanbanBoardSummary[] = [];

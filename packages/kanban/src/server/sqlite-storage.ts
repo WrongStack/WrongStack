@@ -11,6 +11,7 @@ import {
   getKanbanDir,
   KANBAN_BOARD_SOFT_MAX_BYTES,
   normalizeBoard,
+  summarizeBoard,
 } from '../storage.js';
 import type { KanbanStorageBackend } from '../storage-backend.js';
 import type { KanbanBoard, KanbanBoardHistoryEntry, KanbanEvent } from '../types.js';
@@ -124,6 +125,35 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
         }>
       ).map((row) => row.id),
     );
+  }
+
+  private summaryCache?: {
+    stamp: string;
+    summaries: import('../types.js').KanbanBoardSummary[];
+  };
+
+  async listBoardSummaries() {
+    return this.exclusive(() => {
+      // total_changes covers this connection (including sync); data_version
+      // covers other writers. Neither timestamps nor board revisions alone
+      // detect a same-revision replacement. Cache raw, not live, presence.
+      const stamp = JSON.stringify(
+        this.db
+          .prepare('SELECT total_changes() AS writes, data_version FROM pragma_data_version')
+          .get(),
+      );
+      if (this.summaryCache?.stamp !== stamp) {
+        const rows = this.db.prepare('SELECT id FROM kanban_boards ORDER BY id').all();
+        const summaries = [];
+        for (const row of rows) {
+          const board = this.readBoardUnlocked(String(row.id));
+          if (board) summaries.push(summarizeBoard(board));
+        }
+        summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        this.summaryCache = { stamp, summaries };
+      }
+      return structuredClone(this.summaryCache.summaries);
+    });
   }
 
   async readBoard(boardRef: string): Promise<KanbanBoard | null> {
