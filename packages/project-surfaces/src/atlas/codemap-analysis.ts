@@ -1,4 +1,4 @@
-import type { CodeMapGraphResponse, GraphEdgeData, GraphNodeData } from './codemap-model';
+import type { CodeMapGraphResponse, GraphEdgeData, GraphNodeData } from './codemap-graph-types';
 
 export interface ShortestPathResult {
   nodes: GraphNodeData[];

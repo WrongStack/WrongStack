@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T14:51:33.258Z",
+  "generatedAt": "2026-12-27T15:06:35.370Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,21 +12,19 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7111,
+    "sourceFiles": 7112,
     "testFiles": 7311,
-    "sourceLines": 1469061,
+    "sourceLines": 1469073,
     "workspaceEdges": 274,
-    "moduleEdges": 21137,
+    "moduleEdges": 21139,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 2,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 40,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1138
   },
-  "errors": [
-    "1 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -810,7 +808,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 355,
+      "sourceFiles": 356,
       "testFiles": 80,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1424,27 +1422,12 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/project-surfaces/src/atlas/codemap-analysis.ts",
-          "packages/project-surfaces/src/atlas/codemap-model.ts"
-        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/project-surfaces/src/atlas/codemap-analysis.ts",
-          "packages/project-surfaces/src/atlas/codemap-model.ts"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -47022,8 +47005,8 @@
     },
     {
       "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "lines": 770,
-      "relativeImports": 2
+      "lines": 724,
+      "relativeImports": 4
     },
     {
       "file": "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx",
@@ -47608,11 +47591,6 @@
       "relativeImports": 1
     },
     {
-      "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "lines": 770,
-      "relativeImports": 2
-    },
-    {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",
       "lines": 767,
       "relativeImports": 19
@@ -47645,6 +47623,11 @@
     {
       "file": "packages/tools/src/read.ts",
       "lines": 763,
+      "relativeImports": 5
+    },
+    {
+      "file": "packages/tui/src/reducers/panel-pickers.ts",
+      "lines": 762,
       "relativeImports": 5
     }
   ],

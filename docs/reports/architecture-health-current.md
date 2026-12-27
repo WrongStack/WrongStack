@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-27T14:51:33.258Z
+**Generated:** 2026-12-27T15:06:35.370Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -8,20 +8,20 @@
 | Measure | Value |
 |---|---:|
 | Workspace packages | 52 |
-| Production source files | 7111 |
-| Production source lines | 1469061 |
+| Production source files | 7112 |
+| Production source lines | 1469073 |
 | Test files | 7311 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21137 |
+| Relative module edges | 21139 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 2 |
+| Type-inclusive module cycles | 1 |
 | Tests without TypeScript test-project coverage | 40 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-- 1 unexcepted module cycle(s)
+PASS — no blocking architecture-health errors.
 
 ## Workspace packages
 
@@ -56,7 +56,7 @@
 | @wrongstack/plugin-sdk | 14 | 21 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 174 | 185 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 28 | 63 | — |
-| @wrongstack/project-surfaces | 355 | 80 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/project-surfaces | 356 | 80 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 178 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 28 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 7 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
@@ -89,7 +89,6 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
-- packages/project-surfaces/src/atlas/codemap-analysis.ts ↔ packages/project-surfaces/src/atlas/codemap-model.ts
 
 ## Largest production files
 
@@ -137,7 +136,6 @@ None.
 | 771 | `packages/coordination/src/multi-agent-coordinator.ts` |
 | 770 | `packages/codebase/src/background-indexer.ts` |
 | 770 | `packages/plugins/src/template-engine/index.ts` |
-| 770 | `packages/project-surfaces/src/atlas/codemap-model.ts` |
 | 767 | `apps/desktop-v2/src/useFileWorkspace.ts` |
 | 767 | `packages/webui-server/src/server/http-server.ts` |
 | 764 | `packages/project-surfaces/src/loom/LoomChat.tsx` |
@@ -145,6 +143,7 @@ None.
 | 763 | `packages/plugins/src/adversary-mode/policy.ts` |
 | 763 | `packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx` |
 | 763 | `packages/tools/src/read.ts` |
+| 762 | `packages/tui/src/reducers/panel-pickers.ts` |
 
 ## Exports only tests reference
 
