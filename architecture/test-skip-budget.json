@@ -7,6 +7,11 @@
       "fingerprint": "f6f584eb1033bc66"
     },
     {
+      "file": "packages/acp/tests/client-transport-close.test.ts",
+      "kind": "runIf",
+      "fingerprint": "6503933ae69d5eab"
+    },
+    {
       "file": "packages/acp/tests/ensemble-registry.test.ts",
       "kind": "runIf",
       "fingerprint": "fe294960de54574e"
