@@ -11,11 +11,17 @@ function fakeProvider(id: string): Provider {
     id,
     capabilities: {
       maxContext: 128_000,
-      supportsTools: true,
-      supportsVision: false,
-      supportsReasoning: false,
+      tools: true,
+      parallelTools: false,
+      vision: false,
+      streaming: false,
+      promptCache: false,
+      systemPrompt: true,
+      jsonMode: false,
+      reasoning: false,
+      cacheControl: 'none',
     },
-    complete: vi.fn(async (_req: Request) => ({
+    complete: vi.fn<Provider['complete']>(async (_req: Request) => ({
       model: id,
       content: [{ type: 'text', text: `response from ${id}` }],
       stopReason: 'end_turn',
@@ -135,13 +141,11 @@ describe('createOneShotLLMTool', () => {
   it('forwards the tool executor signal when input has no explicit signal', async () => {
     let observedSignal: AbortSignal | undefined;
     const provider = fakeProvider('default-prov');
-    provider.complete = vi.fn(async (_request, opts) => {
+    const complete = provider.complete;
+    provider.complete = (request, opts) => {
       observedSignal = opts.signal;
-      return {
-        model: 'default-model',
-        content: [{ type: 'text', text: 'ok' }],
-      };
-    });
+      return complete(request, opts);
+    };
     const tool = createOneShotLLMTool({
       buildProvider: async () => provider,
       getConfig: () => makeFakeConfig(),
@@ -253,13 +257,11 @@ describe('createOneShotLLMTool', () => {
   it('composes an explicit input signal with the tool executor signal', async () => {
     let observedSignal: AbortSignal | undefined;
     const provider = fakeProvider('default-prov');
-    provider.complete = vi.fn(async (_request, opts) => {
+    const complete = provider.complete;
+    provider.complete = (request, opts) => {
       observedSignal = opts.signal;
-      return {
-        model: 'default-model',
-        content: [{ type: 'text', text: 'ok' }],
-      };
-    });
+      return complete(request, opts);
+    };
     const tool = createOneShotLLMTool({
       buildProvider: async () => provider,
       getConfig: () => makeFakeConfig(),

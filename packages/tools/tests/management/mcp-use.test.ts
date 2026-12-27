@@ -359,8 +359,11 @@ describe('createMcpUseTool', () => {
       'mcp__github__ping',
       vi.fn(async () => 'pong'),
     );
+    const registry = fakeRegistry();
+    delete registry.activateServer;
+    delete registry.deactivateServer;
     const tool = createMcpUseTool({
-      registry: fakeRegistry({ activateServer: undefined, deactivateServer: undefined }),
+      registry,
       toolRegistry: fakeToolRegistry([inner]),
     });
     expect(await run(tool, { server: 'github', tool: 'ping', input: {} }, [inner])).toBe('pong');
