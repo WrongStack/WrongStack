@@ -149,6 +149,38 @@ describe('isolated integration', () => {
     60_000,
   );
 
+  it.each(['source only', 'source and destination'])(
+    'never retries a changed worker revision when the base retry budget is available (%s)',
+    async (drift) => {
+      const events = new EventBus();
+      const merged = vi.fn();
+      events.on('worktree.merged', merged);
+      wm = new WorktreeManager({ projectRoot: root, events });
+      const h = await worker();
+      let destination = head(root);
+      const verify = vi.fn(async () => {
+        await writeFile(join(h.dir, 'work.txt'), 'new worker revision');
+        git(h.dir, 'commit', '-qam', 'new worker revision');
+        if (drift === 'source and destination') {
+          git(root, 'commit', '-qm', 'advance base', '--allow-empty');
+          destination = head(root);
+        }
+        return { ok: true };
+      });
+
+      const result = await wm.merge(h, { retryMovedBase: 1, verify });
+      expect(verify).toHaveBeenCalledOnce();
+      expect(result.ok).toBe(false);
+      expect(result.baseMoved).not.toBe(true);
+      expect(merged).not.toHaveBeenCalled();
+      expect(head(root)).toBe(destination);
+      expect(existsSync(join(root, 'work.txt'))).toBe(false);
+      await wm.release(h);
+      expect(git(h.dir, 'show', 'HEAD:work.txt')).toBe('new worker revision');
+    },
+    60_000,
+  );
+
   it('checks the work again, on the new base, when only the destination moved', async () => {
     const h = await worker();
     const bases: string[] = [];
