@@ -58,9 +58,20 @@ const GRADLE_CONFIGURATIONS = [
 /** Alternation over {@link GRADLE_CONFIGURATIONS}, shared by both collectors. */
 const GRADLE_CONFIGURATION_ALTERNATION = GRADLE_CONFIGURATIONS.join('|');
 
+/**
+ * Whether a declared version names one release. An interpolated variable, a
+ * range (`[1.0,2.0)`) or a dynamic version (`1.+`, `latest.release`) does not;
+ * it stays visible as `requested`.
+ */
+function isConcreteVersion(version: string): boolean {
+  return !/^[[\](]|\$|\+$|^latest\./.test(version);
+}
+
 function parseVersionCatalog(content: string): Map<string, string> {
   const versions = new Map<string, string>();
   const libraries = new Map<string, string>();
+  // TOML tables come in any order: `[versions]` may follow `[libraries]`.
+  const versionRefs = new Map<string, { module: string; ref: string }>();
   // `[bundles]` groups libraries (`ktor = ["ktor-core", "ktor-cio"]`, often a
   // multi-line array) that a build uses at once via `libs.bundles.ktor`.
   const bundles = new Map<string, string>();
@@ -111,11 +122,14 @@ function parseVersionCatalog(content: string): Map<string, string> {
       const ref = /\bversion\.ref\s*=\s*["']([^"']+)["']/.exec(value)?.[1];
       // Gradle turns `-`, `_` and `.` in an alias into accessor separators:
       // `commons_lang` is `libs.commons.lang`.
-      libraries.set(
-        key.replace(/[-_]/g, '.'),
-        `${module}:${version ?? (ref ? (versions.get(ref) ?? '') : '')}`.replace(/:$/, ''),
-      );
+      const alias = key.replace(/[-_]/g, '.');
+      libraries.set(alias, version ? `${module}:${version}` : module);
+      if (!version && ref) versionRefs.set(alias, { module, ref });
     }
+  }
+  for (const [alias, { module, ref }] of versionRefs) {
+    const version = versions.get(ref);
+    if (version) libraries.set(alias, `${module}:${version}`);
   }
   // A bundle resolves to its members' coordinates, space-separated (a
   // coordinate never contains whitespace).
@@ -280,8 +294,9 @@ export class GradleAdapter implements EcosystemAdapter {
     ): void => {
       if (seen.has(name)) return;
       seen.add(name);
-      const version = locked.get(name) ?? requested;
       const lockedVersion = locked.get(name);
+      const version =
+        lockedVersion ?? (requested && isConcreteVersion(requested) ? requested : undefined);
       const evidence: Evidence[] = isDirect ? [manifestEv] : [];
       if (lockEv && locked.has(name)) evidence.push(lockEv);
       observations.push({

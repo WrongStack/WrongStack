@@ -17,7 +17,7 @@ import type {
   BrainConfigSnapshot,
 } from '@wrongstack/core/execution';
 import { color } from '@wrongstack/core/utils';
-import { compactEntry, handleBrainCouncilSubcommand, parseRefEntry } from './brain-council.js';
+import { compactEntry, handleBrainCouncilSubcommand } from './brain-council.js';
 import { formatBrainStats, formatBrainStatus, readLedgerEntries } from './brain-status.js';
 import type { SlashCommandContext } from './command-context.js';
 
@@ -33,6 +33,10 @@ const DENY_TERMINAL_VALUES = ['never', 'when-decided', 'always'];
 const TRACE_CONTENT_VALUES = ['none', 'redacted', 'full'];
 const TERMINAL_POLICY_VALUES = ['conservative', 'deny-all', 'continue-on-recommended'];
 const MONITOR_POLICY_VALUES = ['llm', 'steer', 'observe'];
+
+function formatMaxTokens(limit: number | undefined): string {
+  return color.cyan(limit === undefined ? "default (model's ceiling)" : String(limit));
+}
 
 export function buildBrainCommand(opts: SlashCommandContext): SlashCommand {
   return {
@@ -228,12 +232,10 @@ export function buildBrainCommand(opts: SlashCommandContext): SlashCommand {
             return warn('Usage: /brain models remove <index|provider/model>');
           }
           const current = snapshot.models.map(compactEntry);
+          const bare = !target.includes('/');
           const idx = /^\d+$/.test(target)
             ? Number.parseInt(target, 10) - 1
-            : current.findIndex(
-                (c) =>
-                  c === target || c.endsWith(`/${target}`) || c === parseRefEntry(target)?.model,
-              );
+            : current.findIndex((ref) => ref === target || (bare && ref.endsWith(`/${target}`)));
           if (idx < 0 || idx >= current.length) {
             return warn(
               `No pool entry matches "${target}". Current pool: ${current.join(', ') || '(empty)'}`,
@@ -352,7 +354,7 @@ export function buildBrainCommand(opts: SlashCommandContext): SlashCommand {
       }
 
       if (subcommand === 'ask') {
-        const question = rest.join(' ').trim();
+        const question = trimmed.slice(subcommand.length).trim();
         if (!question) {
           return warn('Usage: /brain ask <question>');
         }
@@ -395,6 +397,9 @@ export function buildBrainCommand(opts: SlashCommandContext): SlashCommand {
           return warn('The Brain runtime is not available in this session.');
         }
         if ((rest[0] ?? '').toLowerCase() === 'clear') {
+          if (rest.length !== 1) {
+            return warn('Usage: /brain rules clear (removes all rules; accepts no arguments)');
+          }
           return applyPatch({ rules: null }, () => 'Brain deterministic rules cleared');
         }
         const lines = [color.bold('Brain deterministic rules')];
@@ -462,7 +467,7 @@ export function buildBrainCommand(opts: SlashCommandContext): SlashCommand {
           const l = snapshot.llm;
           const msg = [
             color.bold('Brain LLM quality gate'),
-            `  maxTokens       ${color.cyan(String(l.maxTokens))}`,
+            `  maxTokens       ${formatMaxTokens(l.maxTokens)}`,
             `  rejectUncertain ${l.rejectUncertain ? color.cyan('on') : color.dim('off')}`,
             `  minConfidence   ${color.cyan(String(l.minConfidence))}${l.minConfidence === 0 ? color.dim(' (off)') : ''}`,
             `  denyIsTerminal  ${color.cyan(l.denyIsTerminal)}`,
@@ -479,12 +484,7 @@ export function buildBrainCommand(opts: SlashCommandContext): SlashCommand {
           }
           return applyPatch(
             { llm: raw === 'default' ? { maxTokens: null } : { maxTokens: Number(raw) } },
-            (s2) =>
-              `Brain LLM maxTokens set to ${color.cyan(
-                s2.llm.maxTokens === undefined
-                  ? "default (model's ceiling)"
-                  : String(s2.llm.maxTokens),
-              )}`,
+            (s2) => `Brain LLM maxTokens set to ${formatMaxTokens(s2.llm.maxTokens)}`,
           );
         }
         if (op === 'uncertain') {

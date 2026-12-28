@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearSuggestions,
+  getAutoSuggestions,
+  getSuggestions,
+  setAutoSuggestions,
+  setSuggestions,
+} from '../src/services/suggestion-store.js';
 import type { SlashCommandContext } from '../src/slash-commands/index.js';
 import { buildNextCommand } from '../src/slash-commands/next.js';
 
@@ -15,6 +22,29 @@ const makeCtx = (overrides: Partial<SlashCommandContext> = {}): SlashCommandCont
 };
 
 describe('/next slash command', () => {
+  describe('numeric selection', () => {
+    beforeEach(() => {
+      setSuggestions(['A', 'B']);
+      setAutoSuggestions(['B']);
+    });
+    afterEach(() => clearSuggestions());
+
+    it.each(['1,0', '0 2', '1,3'])('rejects the entire selection %s', async (input) => {
+      const result = await buildNextCommand(makeCtx()).run(input);
+      expect(result?.runText).toBeUndefined();
+      expect(result?.message).toContain('Invalid suggestion number');
+      expect(getSuggestions()).toEqual(['A', 'B']);
+      expect(getAutoSuggestions()).toEqual(['B']);
+    });
+
+    it('selects the first suggestion and clears the auto queue', async () => {
+      const result = await buildNextCommand(makeCtx()).run('1');
+      expect(result?.runText).toBe('A');
+      expect(getSuggestions()).toEqual(['B']);
+      expect(getAutoSuggestions()).toEqual([]);
+    });
+  });
+
   describe('metadata', () => {
     it('reports name and help text', () => {
       const cmd = buildNextCommand(makeCtx());

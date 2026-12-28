@@ -36,6 +36,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve } from 'node:path';
 import type { Plugin } from '@wrongstack/contracts/types';
+import { blankComments } from '../runtime/source-comments.js';
 
 const API_VERSION = '^0.1.10';
 
@@ -158,11 +159,24 @@ function withinProject(filePath: string): boolean {
   return true;
 }
 
+/** `dist/esm/cli/main.js` and `src/cli/main.ts` → `cli/main`. */
+function modulePath(relPath: string): string {
+  return normalizePath(relPath)
+    .replace(/^(?:(?:src|dist|build|lib|out|esm|cjs)\/)+/, '')
+    .replace(/(?:\.d)?\.[cm]?[jt]sx?$/, '');
+}
+
 function isPackageEntryPoint(filePath: string): boolean {
   const resolved = resolveToProjectRoot(filePath);
-  const dir = dirname(resolved);
+  // The manifest sits above the source folder, not beside `src/main.ts`.
+  const root = resolve(process.cwd());
+  let dir = dirname(resolved);
+  while (!existsSync(resolve(dir, 'package.json'))) {
+    const parent = dirname(dir);
+    if (dir === root || parent === dir) return false;
+    dir = parent;
+  }
   const pkgPath = resolve(dir, 'package.json');
-  if (!existsSync(pkgPath)) return false;
   try {
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8')) as {
       main?: string;
@@ -188,12 +202,14 @@ function isPackageEntryPoint(filePath: string): boolean {
     for (const entry of entries) {
       const entryResolved = resolve(dir, entry);
       if (entryResolved === resolved) return true;
-      // Heuristic: same basename + same parent directory name allows
-      // matching a source file (src/index.ts) to a compiled entry
-      // (dist/index.js) in the same package.
+      // Heuristic: the same path below the source and build folders matches a
+      // source file (src/index.ts) to a compiled entry (dist/index.js) in the
+      // same package.
       if (
-        basename(dirname(entryResolved)) === basename(dirname(resolved)) &&
-        basename(entryResolved, extname(entryResolved)) === basename(resolved, extname(resolved))
+        modulePath(relative(dir, entryResolved)) === modulePath(relative(dir, resolved)) ||
+        (dir === dirname(resolved) &&
+          basename(dirname(entryResolved)) === basename(dirname(resolved)) &&
+          basename(entryResolved, extname(entryResolved)) === basename(resolved, extname(resolved)))
       ) {
         return true;
       }
@@ -214,12 +230,14 @@ function isEntryPoint(filePath: string, patterns: string[]): boolean {
 // Export extraction (simple regex heuristics, no full parser)
 // ---------------------------------------------------------------------------
 
-function extractExports(source: string): Set<string> {
+function extractExports(text: string): Set<string> {
   const exports = new Set<string>();
+  // An export that is commented out is gone for its consumers.
+  const source = blankComments(text);
 
   // export const/function/class/interface/type/enum name
   const declRegex =
-    /export\s+(?:async\s+)?(?:const|let|var|function|class|interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+    /export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\s*\*\s*|(?:const\s+enum|const|let|var|function|class|interface|type|enum|namespace|module)\s+)([A-Za-z_$][A-Za-z0-9_$]*)/g;
   for (const match of source.matchAll(declRegex)) {
     exports.add(match[1]!);
   }
@@ -242,10 +260,11 @@ function extractExports(source: string): Set<string> {
     }
   }
 
-  // export * from './module'
-  const starRegex = /export\s*\*\s*from\s*['"]([^'"]+)['"]/g;
+  // export * from './module', export * as ns from './module', export type * from './types'
+  const starRegex =
+    /export\s*(?:type\s*)?\*\s*(?:as\s+([A-Za-z_$][\w$]*)\s+)?from\s*['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(starRegex)) {
-    exports.add(`* from '${match[1]}'`);
+    exports.add(match[1] ?? `* from '${match[2]}'`);
   }
 
   // export default
@@ -266,8 +285,8 @@ function extractExports(source: string): Set<string> {
     }
   }
 
-  // CommonJS: module.exports.foo = ...
-  const cjsPropRegex = /module\.exports\.([A-Za-z_$][A-Za-z0-9_$]*)\s*=/g;
+  // CommonJS: module.exports.foo = ..., exports.foo = ...
+  const cjsPropRegex = /(?<![\w$.])(?:module\.)?exports\.([A-Za-z_$][A-Za-z0-9_$]*)\s*=(?!=)/g;
   for (const match of source.matchAll(cjsPropRegex)) {
     exports.add(match[1]!);
   }

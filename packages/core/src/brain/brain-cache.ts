@@ -181,7 +181,7 @@ export class BrainDecisionCache {
     const entry = this.entries.get(key);
     if (!entry) return undefined;
     if (this.now() - entry.storedAt > this.ttlMs) return undefined;
-    return entry.decision;
+    return { ...entry.decision };
   }
 
   get(request: BrainDecisionRequest): BrainDecision | undefined {
@@ -204,13 +204,13 @@ export class BrainDecisionCache {
       const oldest = entry.requestIds.values().next().value;
       if (oldest !== undefined) {
         entry.requestIds.delete(oldest);
-        this.keyByRequestId.delete(oldest);
+        if (this.keyByRequestId.get(oldest) === key) this.keyByRequestId.delete(oldest);
       }
     }
     entry.requestIds.add(request.id);
     this.keyByRequestId.set(request.id, key);
     this.stats.hits += 1;
-    return entry.decision;
+    return { ...entry.decision };
   }
 
   /**
@@ -228,7 +228,7 @@ export class BrainDecisionCache {
     // entry's request-id index mappings do not outlive it.
     this.removeEntry(key);
     this.entries.set(key, {
-      decision,
+      decision: { ...decision },
       storedAt: this.now(),
       requestIds: new Set([request.id]),
     });

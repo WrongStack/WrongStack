@@ -1,0 +1,74 @@
+.commit-activity {
+  min-width: 0;
+  margin-bottom: 24px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.commit-activity > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.commit-activity strong {
+  font-size: 14px;
+  color: var(--text);
+}
+.commit-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.commit-calendar {
+  display: grid;
+  align-items: center;
+  grid-template-columns: max-content repeat(53, minmax(11px, 1fr));
+  grid-template-rows: 18px repeat(7, auto);
+  gap: 3px;
+  padding: 2px;
+}
+.commit-calendar span {
+  white-space: nowrap;
+  line-height: 1;
+  padding-right: 4px;
+}
+.commit-calendar button {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+.commit-calendar button:is(:hover, :focus-visible) {
+  outline: 2px solid var(--text);
+}
+.commit-scale {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.commit-scale i {
+  width: 11px;
+  height: 11px;
+}
+.commit-activity [data-level] {
+  background: color-mix(in oklab, hsl(var(--ws-success)) var(--strength, 0%), var(--border));
+}
+.commit-activity [data-level="1"] {
+  --strength: 25%;
+}
+.commit-activity [data-level="2"] {
+  --strength: 50%;
+}
+.commit-activity [data-level="3"] {
+  --strength: 75%;
+}
+.commit-activity [data-level="4"] {
+  --strength: 100%;
+}

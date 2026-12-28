@@ -161,8 +161,38 @@ const SKIP_DIRS = new Set([
   'vendor',
 ]);
 
+const MAX_BRACE_PATTERNS = 256;
+
+/** `{packages,apps}/*` → `packages/*`, `apps/*`, as npm, pnpm, Yarn and Bun read it. */
+function expandBraces(pattern: string): string[] {
+  let pending = [pattern];
+  const done: string[] = [];
+  while (pending.length > 0 && pending.length + done.length <= MAX_BRACE_PATTERNS) {
+    const next: string[] = [];
+    for (const current of pending) {
+      const group = /\{([^{}]*,[^{}]*)\}/.exec(current);
+      if (!group) {
+        done.push(current);
+        continue;
+      }
+      const tail = current.slice(group.index + group[0].length);
+      for (const choice of group[1]!.split(','))
+        next.push(current.slice(0, group.index) + choice + tail);
+    }
+    pending = next;
+  }
+  return [...done, ...pending];
+}
+
 /** Expand workspace globs (`packages/*`, `apps/**`) to directories holding a package.json. */
 async function expandWorkspaceGlob(root: string, pattern: string): Promise<string[]> {
+  const found = new Set<string>();
+  for (const plain of expandBraces(pattern))
+    for (const dir of await expandPlainGlob(root, plain)) found.add(dir);
+  return [...found];
+}
+
+async function expandPlainGlob(root: string, pattern: string): Promise<string[]> {
   const segments = pattern.replace(/\/+$/, '').split('/').filter(Boolean);
   if (segments.some((segment) => segment === '..') || /^(?:[A-Za-z]:|\/|\\)/.test(pattern))
     return [];
@@ -183,7 +213,7 @@ async function expandWorkspaceGlob(root: string, pattern: string): Promise<strin
             .replace(/\*/g, '[^/]*')
             .replace(/\?/g, '[^/]')}$`,
         );
-        for (const child of await childDirs(root, dir)) {
+        for (const child of await childDirs(root, dir, isNeverWorkspace)) {
           if (matcher.test(child)) next.push(dir === '.' ? child : `${dir}/${child}`);
         }
       } else {
@@ -197,12 +227,23 @@ async function expandWorkspaceGlob(root: string, pattern: string): Promise<strin
   return result;
 }
 
-async function childDirs(root: string, dir: string): Promise<string[]> {
+/**
+ * `packages/*` names a package called `build` or `out` too; only a `**` walk
+ * skips the build directories.
+ */
+const isNeverWorkspace = (name: string): boolean =>
+  name === 'node_modules' || (name.startsWith('.') && SKIP_DIRS.has(name));
+
+async function childDirs(
+  root: string,
+  dir: string,
+  skip: (name: string) => boolean = (name) => SKIP_DIRS.has(name),
+): Promise<string[]> {
   const absolute = dir === '.' ? root : contained(root, dir);
   if (absolute === null) return [];
   try {
     const entries = await readdir(absolute, { withFileTypes: true });
-    return entries.filter((e) => e.isDirectory() && !SKIP_DIRS.has(e.name)).map((e) => e.name);
+    return entries.filter((e) => e.isDirectory() && !skip(e.name)).map((e) => e.name);
   } catch {
     return [];
   }
@@ -306,6 +347,13 @@ export async function walkFiles(
   return { files, truncated: false };
 }
 
+const PLAIN_DIFF_PREFIXES = [
+  'diff.noprefix=false',
+  'diff.mnemonicPrefix=false',
+  'diff.srcPrefix=a/',
+  'diff.dstPrefix=b/',
+].flatMap((setting) => ['-c', setting]);
+
 /**
  * Run a read-only git command in the project. Returns `null` when git is
  * missing, the directory is not a repository, or the repository's config
@@ -323,8 +371,9 @@ export async function gitRead(
     execFile(
       'git',
       // Without quotepath=false git octal-escapes non-ASCII paths in
-      // --name-only and `+++` headers, and they then match no file.
-      ['-c', 'core.quotepath=false', ...args],
+      // --name-only and `+++` headers, and they then match no file. The same
+      // goes for a user's own diff prefixes (`w/src/a.ts`, or none at all).
+      ['-c', 'core.quotepath=false', ...PLAIN_DIFF_PREFIXES, ...args],
       {
         cwd: root,
         encoding: 'utf8',

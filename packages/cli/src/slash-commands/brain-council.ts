@@ -54,11 +54,10 @@ function parseSeat(token: string): BrainCouncilVoterConfig | null {
   const mods: string[] = [];
   while (parts.length > 1) {
     const tail = (parts[parts.length - 1] ?? '').toLowerCase();
+    const isWeight = /^w(eight)?=/.test(tail);
+    if (isWeight && !/^\d+(\.\d+)?$/.test(tail.slice(tail.indexOf('=') + 1))) return null;
     const isMod =
-      tail === 'veto' ||
-      /^w(eight)?=\d+(\.\d+)?$/.test(tail) ||
-      tail.startsWith('persona=') ||
-      PERSONA_SHORTHANDS.has(tail);
+      tail === 'veto' || isWeight || tail.startsWith('persona=') || PERSONA_SHORTHANDS.has(tail);
     if (!isMod) break;
     mods.push(parts.pop() as string);
   }
@@ -175,7 +174,7 @@ export async function handleBrainCouncilSubcommand(
         `Brain council distinctness set to ${color.cyan(s.council.distinctness)}${mode === 'none' ? color.dim(' — a non-diverse panel will no longer be reported') : ''}`,
     );
   }
-  if (COUNCIL_NUMERIC_OPS[op]) {
+  if (Object.hasOwn(COUNCIL_NUMERIC_OPS, op)) {
     const field = COUNCIL_NUMERIC_OPS[op] as
       | 'perCallTimeoutMs'
       | 'maxConcurrency'

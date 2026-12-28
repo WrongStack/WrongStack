@@ -29,6 +29,7 @@ import { entries, record } from './engine-values';
 import { MailboxUnread } from './MailboxUnread';
 import { isLive, type Project, sessionStatus, sessionTitle, sortSessions } from './model';
 import { ProjectBreadcrumb } from './ProjectBreadcrumb';
+import { ProjectCommitActivity } from './ProjectCommitActivity';
 import type { KanbanFocus } from './ProjectKanban';
 import { ProjectToolsMenu } from './ProjectToolsMenu';
 import {
@@ -584,6 +585,7 @@ function ProjectOverview({
           onOpen={() => vm.setProjectPage('atlas')}
         />
       </div>
+      <ProjectCommitActivity key={project.id} command={command} />
       <section className="project-session-summary">
         <header>
           <div>

@@ -27,6 +27,7 @@
  */
 import type { HookInvocationContext, Plugin } from '@wrongstack/contracts/types';
 import { releaseHandle } from '../runtime/index.js';
+import { extractHeredocs } from './heredoc-message.js';
 
 const API_VERSION = '^0.1.10';
 
@@ -296,7 +297,7 @@ const GIT_MESSAGE_FLAG_RE = new RegExp(
     // -m "…" | -am "…" | -m '…' | -m=… ; --message "…" | --message='…' | --message=…
     // The separator is optional: `-m"wip"` reaches git as `-mwip`, which it
     // commits — required, that spelling skipped validation entirely.
-    String.raw`(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)?"([^"]*)"`,
+    String.raw`(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)?"((?:[^"\\]|\\[\s\S])*)"`,
     String.raw`(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)?'([^']*)'`,
     // Bare value: stops at whitespace or a shell separator.
     String.raw`(?:^|\s)(?:-[a-zA-Z]*m|--message)(?:\s+|=)?([^\s;&|"']+)`,
@@ -344,16 +345,17 @@ function commitSegments(command: string): string[] {
 /** One message per `git commit` in the command that passes -m/--message. */
 function extractMessagesFromBash(command: string): string[] {
   const messages: string[] = [];
-  for (const segment of commitSegments(command)) {
+  const heredocs = extractHeredocs(command);
+  for (const segment of commitSegments(heredocs.command)) {
     const parts: string[] = [];
     for (const m of segment.matchAll(GIT_MESSAGE_FLAG_RE)) {
       // Exactly one alternative's group is defined per match.
-      const value = m[1] ?? m[2] ?? m[3];
+      const value = m[1]?.replace(/\\(["\\$`])/g, '$1') ?? m[2] ?? m[3];
       if (value !== undefined) parts.push(value);
     }
     // git separates repeated -m values with a blank line; the first is the
     // subject, which is what `parseCommitMessage` validates.
-    if (parts.length > 0) messages.push(parts.join('\n\n'));
+    if (parts.length > 0) messages.push(heredocs.restore(parts.join('\n\n')));
   }
   return messages;
 }

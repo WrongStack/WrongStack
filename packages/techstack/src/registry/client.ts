@@ -46,11 +46,9 @@ function getCacheKey(host: string, path: string): string {
 function getCached(key: string): RegistryEntry | undefined {
   const entry = registryCache.get(key);
   if (!entry) return undefined;
-  if (Date.now() > entry.expiresAt) {
-    registryCache.delete(key);
-    return undefined;
-  }
-  return entry.data;
+  // An expired entry stays: its ETag lets the next lookup revalidate it with a
+  // 304 instead of downloading it again. `trimCache` bounds the map.
+  return Date.now() > entry.expiresAt ? undefined : entry.data;
 }
 
 /**
@@ -164,6 +162,18 @@ function composerLicense(value: unknown): string | undefined {
 }
 
 /**
+ * Old npm packages declare `license` as an object (`{ "type": "MIT", "url": … }`).
+ * Like Composer's array, it reached `assessLicense` raw and threw there.
+ */
+function npmLicense(value: unknown): string | undefined {
+  const id =
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as { type?: unknown }).type
+      : value;
+  return typeof id === 'string' ? id : undefined;
+}
+
+/**
  * The Go module proxy protocol's case-encoding: every uppercase letter becomes
  * `!` + its lowercase form (`github.com/BurntSushi/toml` →
  * `github.com/!burnt!sushi/toml`). Sent raw, every module with a capital in its
@@ -217,7 +227,7 @@ export function parseNpmPackument(json: Record<string, unknown>, name: string): 
   // npm has no standard "yanked" field in registry metadata.
   return {
     latestStable,
-    license: (json.license as string) ?? undefined,
+    license: npmLicense(json.license),
     deprecated: deprecated ?? undefined,
     yanked: undefined,
     retrievedAt: new Date().toISOString(),
@@ -386,8 +396,10 @@ const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
       return {
         latestStable,
         license: composerLicense(latest.license),
-        deprecated: (latest.deprecated as boolean) ?? undefined,
-        yanked: (latest.abandoned as boolean) ?? undefined,
+        // `true`, or the name of the package to use instead. The versions stay
+        // installable, so the package is deprecated, not yanked.
+        deprecated: latest.abandoned ? true : ((latest.deprecated as boolean) ?? undefined),
+        yanked: undefined,
         retrievedAt: new Date().toISOString(),
         source: `https://repo.packagist.org/p2/${name}.json`,
       };

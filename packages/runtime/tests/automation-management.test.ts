@@ -165,6 +165,14 @@ describe('calendar schedules', () => {
       expect(() => validateCronSchedule({ type: 'cron', expression, timezone: 'UTC' })).toThrow();
     },
   );
+  it('rejects seconds in cron previews instead of suggesting unsupported runs', () => {
+    const schedule = { type: 'cron' as const, expression: '* * * * *', timezone: 'UTC' };
+    const now = Date.UTC(2026, 0, 1);
+    expect(previewSchedule({ schedule }, now, 1)).toEqual([now + 60_000]);
+    const seconds = { ...schedule, expression: '*/10 * * * * *' };
+    expect(() => validateCronSchedule(seconds)).toThrow('five-field');
+    expect(() => previewSchedule({ schedule: seconds }, now, 2)).toThrow('five-field');
+  });
   it('rejects invalid timezones and competing schedule modes', async () => {
     const { spec } = await fixture();
     expect(() =>

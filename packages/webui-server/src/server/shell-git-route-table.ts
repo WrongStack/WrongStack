@@ -56,8 +56,11 @@ export function createShellGitRoutes(
       await handleGitChanges(ws, state.getProjectRoot());
     },
     gitHistory: async (ws, msg) => {
-      const payload = msg.payload as { ref?: unknown; limit?: unknown; skip?: unknown } | undefined;
+      const payload = msg.payload as
+        | { ref?: unknown; limit?: unknown; skip?: unknown; activity?: unknown }
+        | undefined;
       await handleGitHistory(ws, state.getProjectRoot(), {
+        activity: payload?.activity === true,
         ref: typeof payload?.ref === 'string' ? payload.ref : undefined,
         limit: typeof payload?.limit === 'number' ? payload.limit : undefined,
         skip: typeof payload?.skip === 'number' ? payload.skip : undefined,

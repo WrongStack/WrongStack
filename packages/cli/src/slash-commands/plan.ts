@@ -173,6 +173,11 @@ export function buildPlanCommand(opts: SlashCommandContext): SlashCommand {
               outputError = { code: 'usage', message: outputMessage };
               return plan;
             }
+            if (findPlanItemIndex(plan, restJoined) === -1) {
+              outputMessage = `No plan item matched "${restJoined}".`;
+              outputError = { code: 'item_not_found', message: outputMessage };
+              return plan;
+            }
             const updated = setPlanItemStatus(plan, restJoined, 'in_progress');
             outputMessage = formatPlan(updated);
             return updated;
@@ -182,6 +187,11 @@ export function buildPlanCommand(opts: SlashCommandContext): SlashCommand {
             if (!restJoined) {
               outputMessage = 'Usage: /plan done <id|index>';
               outputError = { code: 'usage', message: outputMessage };
+              return plan;
+            }
+            if (findPlanItemIndex(plan, restJoined) === -1) {
+              outputMessage = `No plan item matched "${restJoined}".`;
+              outputError = { code: 'item_not_found', message: outputMessage };
               return plan;
             }
             const updated = setPlanItemStatus(plan, restJoined, 'done');

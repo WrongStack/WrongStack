@@ -27,6 +27,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { type Plugin, ToolValidationError } from '@wrongstack/contracts/types';
 import { runOptionalPluginLlm, stripOuterMarkdownFence } from '../runtime/llm.js';
+import { blankComments } from '../runtime/source-comments.js';
 
 const API_VERSION = '^0.1.10';
 
@@ -157,16 +158,22 @@ function relativePath(p: string): string {
 export interface DetectedExport {
   name: string;
   kind: 'function' | 'arrow' | 'class' | 'named';
+  /** The module's default export; `name` is then the local name of the import. */
+  isDefault?: boolean;
 }
 
-function detectExports(content: string): DetectedExport[] {
+const isDefaultExport = (declaration: string): boolean => /^export\s+default\b/.test(declaration);
+
+function detectExports(source: string): DetectedExport[] {
+  const content = blankComments(source);
   const exports: DetectedExport[] = [];
   const seen = new Set<string>();
 
-  const functionRe = /export\s+(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+  const functionRe =
+    /export\s+(?:default\s+)?(?:async\s+)?function(?:\s*\*\s*|\s+)([A-Za-z_$][A-Za-z0-9_$]*)/g;
   const arrowRe =
     /export\s+(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/g;
-  const valueRe = /export\s+(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/g;
+  const valueRe = /export\s+(?:const|let|var)\s+(?!enum\b)([A-Za-z_$][A-Za-z0-9_$]*)\b/g;
   const classRe = /export\s+(?:default\s+)?(?:abstract\s+)?class\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
   const enumRe = /export\s+(?:const\s+)?enum\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
   const namedRe = /export\s*\{([^}]+)\}/g;
@@ -175,7 +182,11 @@ function detectExports(content: string): DetectedExport[] {
   for (const match of content.matchAll(functionRe)) {
     if (!seen.has(match[1]!)) {
       seen.add(match[1]!);
-      exports.push({ name: match[1]!, kind: 'function' });
+      exports.push({
+        name: match[1]!,
+        kind: 'function',
+        ...(isDefaultExport(match[0]) ? { isDefault: true } : {}),
+      });
     }
   }
 
@@ -199,7 +210,11 @@ function detectExports(content: string): DetectedExport[] {
   for (const match of content.matchAll(classRe)) {
     if (!seen.has(match[1]!)) {
       seen.add(match[1]!);
-      exports.push({ name: match[1]!, kind: 'class' });
+      exports.push({
+        name: match[1]!,
+        kind: 'class',
+        ...(isDefaultExport(match[0]) ? { isDefault: true } : {}),
+      });
     }
   }
 
@@ -221,6 +236,13 @@ function detectExports(content: string): DetectedExport[] {
       const parts = raw.split(/\s+as\s+/);
       const name = (parts.length > 1 ? parts[parts.length - 1]! : raw).trim();
       if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) continue;
+      if (name === 'default') {
+        // A reserved word cannot be the local name of the import.
+        if (!exports.some((e) => e.isDefault)) {
+          exports.push({ name: '_default', kind: 'named', isDefault: true });
+        }
+        continue;
+      }
       if (!seen.has(name)) {
         seen.add(name);
         exports.push({ name, kind: 'named' });
@@ -237,7 +259,11 @@ function generateTestContent(
   detected: DetectedExport[],
   cfg: TestGeneratorConfig,
 ): string {
-  const importNames = detected.map((e) => e.name).join(', ');
+  const named = detected.filter((e) => !e.isDefault).map((e) => e.name);
+  const importClause = [
+    ...detected.filter((e) => e.isDefault).map((e) => e.name),
+    ...(named.length > 0 ? [`{ ${named.join(', ')} }`] : []),
+  ].join(', ');
   const lines: string[] = [];
 
   if (cfg.framework === 'vitest') {
@@ -250,7 +276,7 @@ function generateTestContent(
   }
 
   if (cfg.includeImports && detected.length > 0) {
-    lines.push(`import { ${importNames} } from './${sourceModule}';`);
+    lines.push(`import ${importClause} from './${sourceModule}';`);
   }
 
   lines.push('');

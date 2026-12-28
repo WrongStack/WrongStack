@@ -163,8 +163,8 @@ export function buildForkCommand(opts: SlashCommandContext): SlashCommand {
         const tok = tokens[i]!;
         if (tok === '--at') {
           const raw = tokens[++i];
-          const parsed = raw !== undefined ? Number.parseInt(raw, 10) : Number.NaN;
-          if (!Number.isFinite(parsed) || parsed < 1) {
+          const parsed = raw && /^\+?\d+$/.test(raw) ? Number(raw) : Number.NaN;
+          if (!Number.isSafeInteger(parsed) || parsed < 1) {
             return { message: color.red('Invalid --at value: expected a positive prompt index.') };
           }
           checkpointPromptIndex = parsed;

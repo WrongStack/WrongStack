@@ -65,7 +65,15 @@ function replayTimeline(session: SessionProjection): {
         name: entry.name,
         input: entry.input,
         output: entry.output ?? '',
-        status: entry.ok === undefined ? 'running' : entry.ok ? 'done' : 'error',
+        // Without a result it can only still run while the session does.
+        status:
+          entry.ok === undefined
+            ? session.isRunning
+              ? 'running'
+              : 'interrupted'
+            : entry.ok
+              ? 'done'
+              : 'error',
       });
       continue;
     }

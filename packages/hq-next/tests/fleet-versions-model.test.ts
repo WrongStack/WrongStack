@@ -31,6 +31,16 @@ describe('compareVersions', () => {
 });
 
 describe('versionDrift', () => {
+  it('keeps releases newest first when prereleases are interleaved', () => {
+    const clients = [client('a', '1.2.0'), client('b', '1.3.0-dev'), client('c', '1.4.0')];
+    for (const order of [clients, [...clients].reverse()]) {
+      const drift = versionDrift(order, '1.4.0');
+      expect(drift.versions.map((row) => row.version)).toEqual(['1.4.0', '1.2.0', '1.3.0-dev']);
+      expect(drift.behind.map((c) => c.clientId)).toEqual(['a']);
+      expect(drift.ahead).toEqual([]);
+    }
+  });
+
   it('measures connected clients against the hub', () => {
     const drift = versionDrift(
       [

@@ -1,3 +1,5 @@
+import { lstat } from 'node:fs/promises';
+import { join } from 'node:path';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { gitIsolationEnv } from '@wrongstack/primitives';
 import type { WebSocket } from 'ws';
@@ -11,9 +13,9 @@ import { send } from './ws-utils.js';
  * isolation cannot be set up, git does not run ('').
  */
 export function makeGit(cwd: string | undefined) {
-  return async (args: string[]): Promise<string> => {
+  return async (args: string[], onFailure = ''): Promise<string> => {
     const isolation = await gitIsolationEnv(cwd ?? process.cwd(), { timeoutMs: 5000 });
-    if (!isolation) return '';
+    if (!isolation) return onFailure;
     const { execFile: ef } = await import('node:child_process');
     return new Promise((resolve) => {
       ef(
@@ -25,10 +27,33 @@ export function makeGit(cwd: string | undefined) {
           timeout: 5000,
           maxBuffer: 1024 * 1024 * 16,
         },
-        (err: Error | null, stdout: string) => resolve(err ? '' : stdout),
+        (err: Error | null, stdout: string) => resolve(err ? onFailure : stdout),
       );
     });
   };
+}
+
+/** One timestamp per reachable commit, even when multiple branches share it. */
+async function readActivity(root: string) {
+  if (!root) return null;
+  // Linked worktrees use a gitfile. Require a local marker to avoid inheriting parent history.
+  const marker = await lstat(join(root, '.git')).catch(() => null);
+  if (!marker || (!marker.isDirectory() && !marker.isFile())) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const start = Date.parse(today) - 364 * 86_400_000;
+  const log = await makeGit(root)(
+    ['log', '--all', '--no-show-signature', '--format=%ct', `--since-as-filter=@${start / 1000}`],
+    'unavailable',
+  );
+  if (log === 'unavailable') return null;
+  const counts: Record<string, number> = {};
+  for (const stamp of log.split('\n')) {
+    const time = Number(stamp) * 1000;
+    if (!(time >= start && time < start + 365 * 86_400_000)) continue;
+    const day = new Date(time).toISOString().slice(0, 10);
+    counts[day] = (counts[day] ?? 0) + 1;
+  }
+  return { today, counts };
 }
 
 export interface GitHistoryCommit {
@@ -75,8 +100,24 @@ export async function handleGitHistory(
     ref?: string | undefined;
     limit?: number | undefined;
     skip?: number | undefined;
+    activity?: boolean;
   } = {},
 ): Promise<void> {
+  if (options.activity) {
+    send(ws, {
+      type: 'git.history',
+      payload: {
+        activity: await readActivity(projectRoot),
+        commits: [],
+        refs: [],
+        currentBranch: '',
+        repoRoot: '',
+        hasMore: false,
+        skip: 0,
+      },
+    });
+    return;
+  }
   const cwd = projectRoot || undefined;
   const limit = Math.max(1, Math.min(300, Math.trunc(options.limit ?? 120)));
   const skip = Math.max(0, Math.min(5_000, Math.trunc(options.skip ?? 0)));

@@ -143,7 +143,10 @@ export function extractBreakingChanges(sectionText: string): string[] {
     if (!line) {
       continue;
     }
-    if (/^#{3,4}\s+(?:BREAKING\s+CHANGES?|Breaking\s+Changes?|Breaking)/i.test(line)) {
+    // conventional-changelog writes `### ⚠ BREAKING CHANGES`.
+    if (
+      /^#{3,4}\s+(?:[^\w\s]+\s+)?(?:BREAKING\s+CHANGES?|Breaking\s+Changes?|Breaking)/i.test(line)
+    ) {
       inBreakingSection = true;
       continue;
     }

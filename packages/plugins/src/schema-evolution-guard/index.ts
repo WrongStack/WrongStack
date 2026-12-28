@@ -148,10 +148,21 @@ function fileKind(fileName: string): FileKind | null {
 // Destructive-pattern detection
 // ---------------------------------------------------------------------------
 
+/** SQL with its comments blanked; a `--` inside a string literal is text. */
+function blankSqlComments(sql: string): string {
+  return sql.replace(/'(?:[^']|'')*'|--[^\n]*|\/\*[\s\S]*?\*\//g, (part) =>
+    part.startsWith("'") ? part : part.replace(/[^\r\n]/g, ' '),
+  );
+}
+
+/** A TypeScript schema field that may be left out: `.optional()`, a default, `| undefined`. */
+const OPTIONAL_FIELD = /\.(?:optional|nullish|default|prefault|catch)\s*\(|\bundefined\b/;
+
 function findIssues(content: string, kind: FileKind, maxFindings: number): string[] {
   const findings: string[] = [];
-  const lines = content.split(/\r?\n/);
+  const lines = (kind === 'sql' ? blankSqlComments(content) : content).split(/\r?\n/);
   let inOpenApiRequiredList = false;
+  let inOpenApiRequiredArray = false;
   let inCreateTable = false;
 
   for (let i = 0; i < lines.length && findings.length < maxFindings; i++) {
@@ -191,7 +202,9 @@ function findIssues(content: string, kind: FileKind, maxFindings: number): strin
       }
 
       case 'prisma': {
-        const match = line.match(/^\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w+)(\?)?(\s+@.*)?$/);
+        const match = line
+          .replace(/\s+\/\/.*$/, '')
+          .match(/^\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w+)(\?)?(\s+@.*)?$/);
         const attrs = match?.[4] ?? '';
         // Exempt by attribute NAME (the token before any parenthesized
         // arguments), never by substring: `attrs.includes('@id')` also
@@ -217,10 +230,12 @@ function findIssues(content: string, kind: FileKind, maxFindings: number): strin
 
       case 'openapi': {
         const requiredMatch = line.match(/\b["']?required["']?\s*:\s*(.*)/i);
-        if (requiredMatch) {
-          const rest = (requiredMatch[1] ?? '').trim();
+        // Formatted JSON puts each name of the array on a line of its own.
+        if (requiredMatch || inOpenApiRequiredArray) {
+          const rest = (requiredMatch ? (requiredMatch[1] ?? '') : `[${line}`).trim();
           if (rest.startsWith('[')) {
             const close = rest.indexOf(']');
+            inOpenApiRequiredArray = close === -1;
             const inner = close >= 0 ? rest.slice(1, close) : rest.slice(1);
             const items = inner
               .split(',')
@@ -257,7 +272,7 @@ function findIssues(content: string, kind: FileKind, maxFindings: number): strin
 
       case 'typescript-schema': {
         const match = line.match(/^\s*(\w+)(\?)?\s*:\s*([^=;\n]+?);?$/);
-        if (match && !match[2] && !match[3]?.includes('=')) {
+        if (match && !match[2] && !match[3]?.includes('=') && !OPTIONAL_FIELD.test(line)) {
           findings.push(`required field without default at line ${lineNumber}: ${match[1]}`);
         }
         break;

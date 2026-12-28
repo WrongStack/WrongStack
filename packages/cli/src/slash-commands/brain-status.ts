@@ -87,7 +87,9 @@ export function formatBrainStatus(opts: SlashCommandContext): string {
   return lines.join('\n');
 }
 
-export function formatBrainStats(opts: SlashCommandContext): string {
+export function formatBrainStats(
+  opts: Pick<SlashCommandContext, 'getBrainLog' | 'brainTierStats' | 'brainRuntime'>,
+): string {
   const log = opts.getBrainLog?.() ?? [];
   const councilWarnings = log.filter((entry) => entry.kind === 'council_warn');
 
@@ -96,13 +98,15 @@ export function formatBrainStats(opts: SlashCommandContext): string {
   // "how often does the Brain burn a provider call" — which is the whole
   // point of the tier split.
   const lifetime = opts.brainTierStats?.();
+  const decisions = log.filter(
+    (entry) => entry.kind !== 'council_warn' && entry.kind !== 'intervention',
+  );
   const counts = new Map<string, number>();
   if (lifetime) {
     for (const [tier, n] of Object.entries(lifetime.byTier)) counts.set(tier, n ?? 0);
     if (lifetime.unattributed > 0) counts.set('unattributed', lifetime.unattributed);
   } else {
-    for (const entry of log) {
-      if (entry.kind === 'council_warn') continue;
+    for (const entry of decisions) {
       counts.set(entry.tier ?? 'unattributed', (counts.get(entry.tier ?? 'unattributed') ?? 0) + 1);
     }
   }
@@ -151,7 +155,7 @@ export function formatBrainStats(opts: SlashCommandContext): string {
     color.dim(
       lifetime
         ? `  ${lifetime.total} decision(s) this session.`
-        : `  Based on the last ${log.length} logged decision(s) of this session.`,
+        : `  Based on the last ${decisions.length} logged decision(s) of this session.`,
     ),
   );
   return lines.join('\n');
@@ -161,8 +165,10 @@ export async function readLedgerEntries(ledgerPath: string, limit: number): Prom
   let raw: string;
   try {
     raw = await readFile(ledgerPath, 'utf8');
-  } catch {
-    return `No ledger entries yet (${ledgerPath}).`;
+  } catch (error) {
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    if (code === 'ENOENT') return `No ledger entries yet (${ledgerPath}).`;
+    return `Cannot read Brain ledger (${ledgerPath})${typeof code === 'string' ? `: ${code}` : ''}.`;
   }
   const rows = raw
     .split('\n')
@@ -170,7 +176,22 @@ export async function readLedgerEntries(ledgerPath: string, limit: number): Prom
     .slice(-limit)
     .map((l) => {
       try {
-        return JSON.parse(l) as BrainLedgerEntry;
+        const entry: unknown = JSON.parse(l);
+        if (
+          !entry ||
+          typeof entry !== 'object' ||
+          !('kind' in entry) ||
+          typeof entry.kind !== 'string' ||
+          !('at' in entry) ||
+          !Number.isFinite(entry.at) ||
+          ('question' in entry && typeof entry.question !== 'string') ||
+          ('detail' in entry && typeof entry.detail !== 'string') ||
+          ('optionId' in entry && typeof entry.optionId !== 'string') ||
+          ('outcome' in entry && typeof entry.outcome !== 'string')
+        ) {
+          return null;
+        }
+        return entry;
       } catch {
         return null;
       }

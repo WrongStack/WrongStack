@@ -56,6 +56,19 @@ describe('DefaultSystemPromptBuilder', () => {
     const worker = await builder.build({ ...context, subagent: true });
     const text = [...leader.core, ...leader.session].map((block) => block.text).join('\n\n');
 
+    const opening = 'Only on the first user message of a new session';
+    const guidance = text.replace(/\s+/g, ' ');
+    expect(guidance).toContain(opening);
+    expect(guidance).toContain('before replying or using tools, silently assess');
+    expect(guidance).toContain('prepared workflow such as a bug hunt, skip this assessment');
+    expect(guidance).toContain("Match the response to the active mode's format and level of detail");
+    expect(worker.every((block) => !block.text.includes(opening))).toBe(true);
+    const progress = 'Between tool calls or batches, give the user';
+    expect(guidance).toContain(progress);
+    expect(guidance).toContain('what you learned or changed and why the next step matters');
+    expect(guidance).toContain('Answer directly when the available evidence is enough');
+    expect(guidance).toContain('stop once the task is verified');
+    expect(worker.every((block) => !block.text.includes(progress))).toBe(true);
     expect(text).toContain('When the user starts a new task');
     expect(text).toContain('create or revise the recorded plan before implementation');
     expect(text).toContain('reuse an existing card or add a card there');

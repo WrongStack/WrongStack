@@ -45,6 +45,7 @@
  */
 
 import * as fs from 'node:fs/promises';
+import { relative, resolve } from 'node:path';
 import type { Plugin } from '@wrongstack/contracts/types';
 import { PLUGIN_CATALOG, PLUGIN_NAMES } from '../catalog.js';
 import { releaseHandle } from '../runtime/index.js';
@@ -132,9 +133,21 @@ function readConfig(raw: unknown): SpecLinkerConfig {
 // Detection helpers
 // ---------------------------------------------------------------------------
 
+/** A `docs/**\/*.md` style glob over project-relative paths. */
+function globToRegExp(glob: string, anywhere: boolean): RegExp {
+  const source = glob.replace(/\*\*\/|\*\*|[*?]|[.+^${}()|[\]\\]/g, (token) => {
+    if (token === '**/') return '(?:.*/)?';
+    if (token === '**') return '.*';
+    if (token === '*') return '[^/]*';
+    return token === '?' ? '[^/]' : `\\${token}`;
+  });
+  return new RegExp(`^${anywhere ? '(?:.*/)?' : ''}${source}$`);
+}
+
 /** True if the file path matches any of the configured globs. */
 function fileMatchesGlobs(filePath: string, globs: string[]): boolean {
   const lower = filePath.toLowerCase();
+  const fromRoot = relative(process.cwd(), resolve(filePath)).replace(/\\/g, '/').toLowerCase();
   return globs.some((g) => {
     // Translate `**\/*.md` → `**/*.md` (Windows path-safe)
     const normalized = g.replace(/\\/g, '/').toLowerCase();
@@ -142,8 +155,11 @@ function fileMatchesGlobs(filePath: string, globs: string[]): boolean {
     // subdirectory. So `**/*.md` matches `foo.md` and `x/y.md`.
     const pattern = normalized.replace(/^\*\*\//, '');
     // A simple extension match: `*.md` -> ends-with `.md`.
-    if (pattern.startsWith('*.')) {
+    if (/^\*\.[^*?/]+$/.test(pattern)) {
       return lower.endsWith(pattern.slice(1));
+    }
+    if (/[*?]/.test(pattern)) {
+      return globToRegExp(pattern, pattern !== normalized).test(fromRoot);
     }
     // Fallback: substring match.
     return lower.includes(pattern);
@@ -175,6 +191,8 @@ function isRangeWrappedAsLinkOrCode(
   }
   const before = line.slice(0, start);
   const after = line.slice(end);
+  // Part of a bare URL: a link in its middle would break it.
+  if (/[a-z][a-z0-9+.-]*:\/\/\S*$/i.test(before)) return true;
 
   // Check if inside link URL destination: e.g. [label](./src/secret-scanner)
   // The '](' must have a plausible label bracket before it — a stray, dangling

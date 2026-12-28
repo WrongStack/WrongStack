@@ -271,6 +271,27 @@ export function mergeBrainConfigPatch(
         }
         l.minConfidence = n;
       }
+      if (patch.llm.circuitBreaker !== undefined) {
+        const { failureThreshold, cooldownMs } = patch.llm.circuitBreaker;
+        const breaker = { ...l.circuitBreaker };
+        if (failureThreshold !== undefined) {
+          if (!Number.isInteger(failureThreshold) || failureThreshold < 0) {
+            throw new Error(
+              'Invalid llm.circuitBreaker.failureThreshold: expected a non-negative integer',
+            );
+          }
+          breaker.failureThreshold = failureThreshold;
+        }
+        if (cooldownMs !== undefined) {
+          if (!Number.isFinite(cooldownMs) || cooldownMs < 0) {
+            throw new Error(
+              'Invalid llm.circuitBreaker.cooldownMs: expected a non-negative number',
+            );
+          }
+          breaker.cooldownMs = cooldownMs;
+        }
+        l.circuitBreaker = breaker;
+      }
       next.llm = l;
     }
     structural();

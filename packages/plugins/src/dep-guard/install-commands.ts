@@ -69,6 +69,9 @@ const JS_INSTALL_VERB = '(?:install|i|add|in|ins|inst|insta|instal|isnt|isnta|is
 const PM_WORD = String.raw`[^\s;&|(){}]`;
 const PM_OPTIONS = String.raw`(?:\s+-${PM_WORD}*(?:\s+(?!-)(?!(?:${JS_INSTALL_VERB}|global|workspace)\b)${PM_WORD}+)?)*`;
 
+/** Options between pip/uv and the verb: `pip --quiet install x`, `uv --project app add x`. */
+const PIP_OPTIONS = String.raw`(?:\s+-${PM_WORD}*(?:\s+(?!-)(?!(?:install|uninstall|download|list|show|add|pip)\b)${PM_WORD}+)?)*`;
+
 // `global` covers `yarn global add` / `npm install global`-style invocations,
 // which the previous pattern could not reach because it required the
 // subcommand to sit immediately after the manager name. `workspace <name>`
@@ -77,11 +80,11 @@ const INSTALL_RE = new RegExp(
   [
     // `.cmd`/`.exe`/`.ps1`: the Windows shim names of the same managers.
     String.raw`${START}(npm|pnpm|yarn|bun)(?:\.cmd|\.exe|\.ps1)?${PM_OPTIONS}\s+(?:global\s+|workspace\s+${PM_WORD}+\s+)?${JS_INSTALL_VERB}\s+${ARGS}`,
-    String.raw`${START}(pip3?|uv)(?:\.exe)?\s+(?:pip\s+)?install\s+${ARGS}`,
-    String.raw`${START}(uv)\s+add\s+${ARGS}`,
+    String.raw`${START}(pip(?:3(?:\.\d+)?)?|uv)(?:\.exe)?${PIP_OPTIONS}\s+(?:pip${PIP_OPTIONS}\s+)?install\s+${ARGS}`,
+    String.raw`${START}(uv)(?:\.exe)?${PIP_OPTIONS}\s+add\s+${ARGS}`,
     String.raw`${START}(cargo)\s+add\s+${ARGS}`,
     // `python -m pip install` — pip's own recommended invocation.
-    String.raw`${START}(?:python[0-9.]*|py)(?:\.exe)?(?:\s+-(?!m\b)${PM_WORD}+)*\s+-m\s*(pip3?)\s+install\s+${ARGS}`,
+    String.raw`${START}(?:python[0-9.]*|py)(?:\.exe)?(?:\s+-(?!m\b)${PM_WORD}+)*\s+-m\s*(pip3?)${PIP_OPTIONS}\s+install\s+${ARGS}`,
   ].join('|'),
   'gi',
 );
@@ -134,6 +137,19 @@ const VALUE_OPTIONS: Readonly<Record<'js' | 'pip' | 'cargo', ReadonlySet<string>
     '--include',
     '--save-prefix',
     '--install-strategy',
+    '--loglevel',
+    '--location',
+    '--before',
+    '--otp',
+    '--reporter',
+    '--store-dir',
+    '--virtual-store-dir',
+    '--network-concurrency',
+    '--backend',
+    '--linker',
+    '--cache-folder',
+    '--modules-folder',
+    '--network-timeout',
   ]),
   pip: new Set([
     '-r',
@@ -214,6 +230,22 @@ function withoutExtras(name: string, manager: string): string {
   return EXTRAS_MANAGERS.has(manager) ? name.replace(/\[[^\]]*\]$/, '') : name;
 }
 
+/** `> out.log`, `2>&1`, `< /dev/null`: shell redirections, never package names. */
+const REDIRECTION = /(?:^|\s)\d*(?:>>?|<)\s*\S*/g;
+
+/** Arguments a manager takes from a path, a URL or a git host instead of the registry. */
+const NOT_FROM_REGISTRY = {
+  any: /^(?:\.|\/|~\/|[A-Za-z]:[\\/]|file:|git\+|git@|https?:)/i,
+  js: /^(?:github|gitlab|bitbucket|gist):|^[^@/][^/]*\/[^/]+$|\.(?:tgz|tar|tar\.gz)$/i,
+  python: /\.(?:whl|zip|tgz|tar\.(?:gz|bz2|xz))$/i,
+};
+
+function isLocalOrRemoteSource(argument: string, manager: string): boolean {
+  if (NOT_FROM_REGISTRY.any.test(argument)) return true;
+  if (EXTRAS_MANAGERS.has(manager)) return NOT_FROM_REGISTRY.python.test(argument);
+  return manager !== 'cargo' && NOT_FROM_REGISTRY.js.test(argument);
+}
+
 /**
  * Parse a shell command for dependency installs. Returns one entry
  * per install segment found (compound commands can contain several).
@@ -225,12 +257,14 @@ export function parseInstallCommands(command: string): ParsedInstall[] {
   INSTALL_RE.lastIndex = 0;
   let m: RegExpExecArray | null = INSTALL_RE.exec(command);
   while (m !== null) {
-    const manager = (m[1] ?? m[3] ?? m[5] ?? m[7] ?? m[9] ?? '').toLowerCase();
+    const manager = (m[1] ?? m[3] ?? m[5] ?? m[7] ?? m[9] ?? '')
+      .toLowerCase()
+      .replace(/^pip3\.\d+$/, 'pip3');
     const argString = m[2] ?? m[4] ?? m[6] ?? m[8] ?? m[10] ?? '';
     const packages: ParsedInstall['packages'] = [];
     const valueOptions = valueOptionsFor(manager);
     let skipValue = false;
-    for (const token of argString.split(/\s+/)) {
+    for (const token of argString.replace(REDIRECTION, ' ').split(/\s+/)) {
       if (!token) continue;
       if (skipValue) {
         skipValue = false;
@@ -240,13 +274,13 @@ export function parseInstallCommands(command: string): ParsedInstall[] {
         skipValue = valueOptions.has(token);
         continue;
       }
-      // Skip local paths / URLs / archives.
-      if (/^(\.|\/|file:|git\+|https?:)/i.test(token) || token.endsWith('.tgz')) continue;
       // An npm alias spec installs the package after `npm:` under another name
       // (`npm:evil`, `local-name@npm:evil@1`); the alias hid it from every check.
       const quoted = token.replace(/^['"]|['"]$/g, '');
       const cleaned = /(?:^|@)npm:(.+)$/.exec(quoted)?.[1] ?? quoted;
-      if (!cleaned) continue;
+      // Skip local paths / URLs / archives. Read after the alias: `x@npm:@evil/pkg`
+      // holds a slash and still comes from the registry.
+      if (!cleaned || isLocalOrRemoteSource(cleaned, manager)) continue;
       // npm-style version suffix: name@ver (careful with @scope/name@ver);
       // pip-style: name==ver / name>=ver.
       let name = cleaned;

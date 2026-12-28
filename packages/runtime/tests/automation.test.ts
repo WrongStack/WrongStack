@@ -391,6 +391,18 @@ describe('GitHub intake', () => {
     ).rejects.toThrow('repository');
   });
 
+  it('distinguishes branches from same-named tags in GitHub ref events', async () => {
+    const { evaluateGitHubFilters } = await import('../src/automation/github-filters.js');
+    const filters = { branch: 'release' };
+    const branch = { ref: 'release', ref_type: 'branch' };
+    expect(evaluateGitHubFilters(filters, branch).matches).toBe(true);
+    expect(evaluateGitHubFilters(filters, { ref: 'refs/heads/release' }).matches).toBe(true);
+    expect(evaluateGitHubFilters(filters, { ref: 'release', ref_type: 'tag' })).toEqual({
+      matches: false,
+      reasons: ['branch'],
+    });
+  });
+
   it('matches filters.branch against check_run and check_suite head_branch payloads (F119)', async () => {
     const { evaluateGitHubFilters } = await import('../src/automation/github-filters.js');
     expect(

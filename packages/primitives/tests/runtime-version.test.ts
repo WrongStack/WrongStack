@@ -11,6 +11,11 @@ describe('daemon release health', () => {
   it('verifies the expected release after restart', () => {
     expect(() => assertDaemonRuntimeVersion(WRONGSTACK_RUNTIME_VERSION)).not.toThrow();
   });
+  it('ignores surrounding whitespace when verifying a restarted daemon', () => {
+    expect(() => assertDaemonRuntimeVersion(` ${WRONGSTACK_RUNTIME_VERSION}\r\n`)).not.toThrow();
+    expect(() => assertDaemonRuntimeVersion(' 0.0.0 ')).toThrow('Daemon version 0.0.0;');
+    expect(() => assertDaemonRuntimeVersion('  ')).toThrow('unknown (legacy)');
+  });
   it.each(['0.0.1', '999.0.0', undefined, null, ''])(
     'rejects unverified replacement version %s',
     (version) => {

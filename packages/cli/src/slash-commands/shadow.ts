@@ -192,11 +192,11 @@ export function buildShadowCommand(opts: SlashCommandContext): SlashCommand {
             };
           }
 
-          // Parse --reason flag
-          const reasonFlag = extraArgs.find((f) => f.startsWith('--reason='));
-          const reason = reasonFlag
-            ? reasonFlag.slice('--reason='.length)
-            : 'Agent flagged by Shadow Agent';
+          const reasonIndex = extraArgs.findIndex((arg) => arg.startsWith('--reason='));
+          const reason =
+            reasonIndex === -1
+              ? 'Agent flagged by Shadow Agent'
+              : extraArgs.slice(reasonIndex).join(' ').slice('--reason='.length);
 
           if (targetId.toLowerCase() === 'all') {
             if (!opts.onFleetKill) {
@@ -239,6 +239,11 @@ export function buildShadowCommand(opts: SlashCommandContext): SlashCommand {
 
         case 'model': {
           const [modelId] = rest;
+          if (modelId === 'default') {
+            // Defaults are merged; clear both overrides so later leader changes still apply.
+            opts.shadowController?.setDefaults?.({ provider: '', model: '' });
+            return { message: '/shadow model default — follow the leader on next /shadow start' };
+          }
           const defaultModelRef = getDefaultModelRef(opts);
           if (!modelId) {
             return {
@@ -260,8 +265,10 @@ export function buildShadowCommand(opts: SlashCommandContext): SlashCommand {
         case 'interval': {
           const [msStr] = rest;
           if (!msStr) {
+            const current =
+              opts.shadowController?.getDefaults?.().intervalMs ?? DEFAULT_SHADOW_INTERVAL_MS;
             return {
-              message: `/shadow interval <ms> — update the legacy Shadow interval default.\nCurrent default: ${DEFAULT_SHADOW_INTERVAL_MS}ms (30 seconds)`,
+              message: `/shadow interval <ms> — update the legacy Shadow interval default.\nCurrent default: ${current}ms (${current / 1000} seconds)`,
             };
           }
           let ms: number;

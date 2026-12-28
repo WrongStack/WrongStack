@@ -32,8 +32,18 @@ function stripPeerSuffix(version: string): string {
  *         version: 19.1.0
  * ```
  */
-function parsePnpmImporters(lockContent: string): Map<string, Map<string, string>> {
+function parsePnpmImporters(lockContent: string): {
+  importers: Map<string, Map<string, string>>;
+  /** Importer path → its dependencies that pnpm links to a local package. */
+  links: Map<string, Set<string>>;
+} {
   const importers = new Map<string, Map<string, string>>();
+  const links = new Map<string, Set<string>>();
+  const link = (importer: string, name: string): void => {
+    const names = links.get(importer);
+    if (names) names.add(name);
+    else links.set(importer, new Set([name]));
+  };
   const lines = lockContent.split(/\r?\n/);
 
   let inImporters = false;
@@ -96,7 +106,7 @@ function parsePnpmImporters(lockContent: string): Map<string, Map<string, string
         const version = stripPeerSuffix(unquote(scalar[2]));
         if (/^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(version)) {
           currentVersions.set(unquote(scalar[1]), version);
-        }
+        } else if (version.startsWith('link:')) link(currentImporter, unquote(scalar[1]));
       }
       continue;
     }
@@ -104,14 +114,15 @@ function parsePnpmImporters(lockContent: string): Map<string, Map<string, string
       const version = stripPeerSuffix(unquote(line.slice('version:'.length).trim()));
       // `link:../core` is a workspace link, not a released version — recording
       // it as `locked` would make a local package look like a registry one.
-      if (version && !version.startsWith('link:') && !version.startsWith('file:')) {
+      if (version.startsWith('link:')) link(currentImporter, currentPackage);
+      else if (version && !version.startsWith('file:')) {
         currentVersions.set(currentPackage, version);
       }
       currentPackage = undefined;
     }
   }
 
-  return importers;
+  return { importers, links };
 }
 
 function unquote(value: string): string {
@@ -404,6 +415,7 @@ function parsePnpmAllVersions(lockContent: string): Map<string, string[]> {
 interface PnpmLockParse {
   readonly nodes: LockNode[];
   readonly importers: ReadonlyMap<string, ReadonlyMap<string, string>>;
+  readonly links: ReadonlyMap<string, ReadonlySet<string>>;
   readonly allVersions: ReadonlyMap<string, readonly string[]>;
 }
 
@@ -457,7 +469,7 @@ export async function loadPnpmLockParse(path: string): Promise<PnpmLockParse | u
     const content = projectLockDocument(await readFile(path, 'utf-8'));
     const parse: PnpmLockParse = {
       nodes: pnpmNodes(content),
-      importers: parsePnpmImporters(content),
+      ...parsePnpmImporters(content),
       allVersions: parsePnpmAllVersions(content),
     };
     pnpmLockCache.delete(path);

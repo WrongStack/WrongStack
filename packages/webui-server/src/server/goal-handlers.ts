@@ -129,6 +129,9 @@ export async function handleGoalStateMutation(
       if (!current) return null;
       const nextState = type === 'goal-state.pause' ? 'paused' : 'active';
       if (current.goalState === nextState) return current;
+      // Like `/goal resume`: only a paused mission resumes. A completed or
+      // abandoned one would start running again.
+      if (nextState === 'active' && current.goalState !== 'paused') return current;
       changed = true;
       return { ...current, goalState: nextState, lastActivityAt: new Date().toISOString() };
     });

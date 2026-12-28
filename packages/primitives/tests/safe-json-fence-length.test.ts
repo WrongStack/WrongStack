@@ -14,6 +14,21 @@ describe('Markdown fence delimiter length', () => {
     expect(stripCodeFences(`Result:\n${fence}json\n${body}\n${fence}\nDone.`)).toBe(body);
   });
 
+  it('allows whitespace before the language label on a multiline fence', () => {
+    const block = '``` json\n' + body + '\n```';
+    expect(stripCodeFences(block)).toBe(body);
+  });
+
+  it('allows whitespace before an embedded multiline language label', () => {
+    const block = 'Result:\n``` json\n' + body + '\n```\nDone.';
+    expect(stripCodeFences(block)).toBe(body);
+  });
+
+  it('keeps an unlabelled inline JSON scalar as the payload', () => {
+    expect(stripCodeFences('``` true ```')).toBe('true');
+    expect(stripCodeFences('Result: ``` true ```')).toBe('true');
+  });
+
   it('supports longer fences with Windows line endings', () => {
     expect(stripCodeFences(`\`\`\`\`json\r\n${body}\r\n\`\`\`\``)).toBe(body);
   });

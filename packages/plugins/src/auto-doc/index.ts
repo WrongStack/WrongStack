@@ -109,6 +109,35 @@ type ParsedEntity =
   | { kind: 'type'; name: string; startLine: number }
   | { kind: 'interface'; name: string; startLine: number };
 
+/**
+ * The parameter names of a signature. Only a top-level comma separates two:
+ * `m: Map<string, number>` is one parameter. A destructured one has no name of
+ * its own and is called `param0`, `param1`, … by position.
+ */
+function paramNames(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let current = '';
+  for (let i = 0; i < list.length; i++) {
+    const ch = list[i]!;
+    if (quote) {
+      if (ch === quote && list[i - 1] !== '\\') quote = '';
+    } else if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+    else if ('([{<'.includes(ch)) depth++;
+    else if (')]}'.includes(ch) || (ch === '>' && list[i - 1] !== '=')) depth--;
+    if (ch === ',' && depth === 0 && !quote) {
+      parts.push(current);
+      current = '';
+    } else current += ch;
+  }
+  parts.push(current);
+  return parts
+    .map((part) => part.trim())
+    .filter((part) => part !== '' && !/^this\s*:/.test(part))
+    .map((part, index) => /^(?:\.\.\.)?\s*([A-Za-z_$][\w$]*)/.exec(part)?.[1] ?? `param${index}`);
+}
+
 function parseSource(content: string): ParsedEntity[] {
   const entities: ParsedEntity[] = [];
   const lines = content.split('\n');
@@ -130,12 +159,7 @@ function parseSource(content: string): ParsedEntity[] {
         kind: 'function',
         name: m[1],
         startLine: i + 1,
-        params: m[2]
-          ? m[2]
-              .split(',')
-              .map((p) => p.trim().split(':')[0]?.trim())
-              .filter((p): p is string => Boolean(p))
-          : [],
+        params: paramNames(m[2] ?? ''),
         returnType: m[3]?.trim(),
       });
       continue;
@@ -147,12 +171,7 @@ function parseSource(content: string): ParsedEntity[] {
         kind: 'function',
         name: m[1],
         startLine: i + 1,
-        params: m[2]
-          ? m[2]
-              .split(',')
-              .map((p) => p.trim().split(':')[0]?.trim())
-              .filter((p): p is string => Boolean(p))
-          : [],
+        params: paramNames(m[2] ?? ''),
         returnType: m[3]?.trim(),
       });
       continue;
@@ -284,9 +303,16 @@ function extractJsonObject(text: string): string {
   return start >= 0 && end > start ? body.slice(start, end + 1) : body.trim();
 }
 
+/** Line index where a declaration begins, its decorators included. */
+function declarationStart(lines: readonly string[], index: number): number {
+  let start = index;
+  while (start > 0 && /^@[A-Za-z_$]/.test(lines[start - 1]!.trim())) start -= 1;
+  return start;
+}
+
 function needsDocComment(content: string, entity: ParsedEntity): boolean {
   const lines = content.split('\n');
-  const lineIdx = entity.startLine - 1;
+  const lineIdx = declarationStart(lines, entity.startLine - 1);
   if (lineIdx < 1) return true;
   /* v8 ignore next -- lineIdx >= 1 here, so lines[lineIdx - 1] is always defined; the ?? '' is defensive. */
   const prevLine = lines[lineIdx - 1]?.trim() ?? '';
@@ -302,7 +328,7 @@ function needsDocComment(content: string, entity: ParsedEntity): boolean {
 
 function injectDocComment(content: string, entity: ParsedEntity, doc: string): string {
   const lines = content.split('\n');
-  const idx = entity.startLine - 1;
+  const idx = declarationStart(lines, entity.startLine - 1);
   /* v8 ignore next -- idx is a valid line index for a parsed entity; the ?? '' fallback is defensive. */
   const codeLine = lines[idx] ?? '';
   /* v8 ignore next -- /^(\s*)/ always matches; the ?.[1] ?? '' fallback is defensive. */

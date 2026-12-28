@@ -145,7 +145,8 @@ const PATTERNS: { type: string; severity: 'high' | 'medium' | 'low'; regex: RegE
   {
     type: 'function_constructor',
     severity: 'high',
-    regex: /\bnew\s+Function\s*\(|\bFunction\s*\(/i,
+    // Case matters: `function (` is the keyword, not the constructor.
+    regex: /\bnew\s+Function\s*\(|(?<![\w$.])Function\s*\(/,
   },
   {
     type: 'unsafe_html',
@@ -171,7 +172,9 @@ const PATTERNS: { type: string; severity: 'high' | 'medium' | 'low'; regex: RegE
   {
     type: 'exec_variable_command',
     severity: 'high',
-    regex: /\bexec\s*\(\s*(?:`[^`]*\$\{[^}]*\}[^`]*`|[a-zA-Z_$][\w$]*)/i,
+    // `pattern.exec(line)` runs a regular expression, not a command.
+    regex:
+      /(?:(?<![\w$.])|\b(?:child_process|childProcess|cp)\.|\brequire\([^)]*\)\.|getRuntime\(\)\.)exec\s*\(\s*(?:`[^`]*\$\{[^}]*\}[^`]*`|[a-zA-Z_$][\w$]*)/i,
   },
 ];
 

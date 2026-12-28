@@ -36,7 +36,7 @@ function parseGemfile(content: string): Array<{
     sourceType: 'registry' | 'git' | 'path';
     scope: DependencyScope;
   }> = [];
-  const gemRegex = /gem\s+['"]([^'"]+)['"]([^\n]*)/g;
+  const gemRegex = /gem(?:\s+|\s*\(\s*)['"]([^'"]+)['"]([^\n]*)/g;
   // Bundler groups: `group :development, :test do … end` blocks (nesting adds
   // groups) and the inline `group:`/`groups:` option. A gem belongs to the
   // union; it is a development dependency only when every group it is in is
@@ -84,9 +84,10 @@ function parseGemfile(content: string): Array<{
         (source, block) => block.source ?? source,
         undefined,
       );
-      const sourceType = /\b(?:git|github):/.test(tail)
+      // Both hash spellings: `git: '…'` and `:git => '…'`.
+      const sourceType = /\b(?:git|github):|:(?:git|github)\s*=>/.test(tail)
         ? 'git'
-        : /\bpath:/.test(tail)
+        : /\bpath:|:path\s*=>/.test(tail)
           ? 'path'
           : (blockSource ?? 'registry');
       const inline = /(?:\bgroups?:|:groups?\s*=>)\s*(\[[^\]]*\]|:\w+|['"]\w+['"])/.exec(tail)?.[1];
@@ -157,7 +158,7 @@ function parseGemfileLock(content: string): Map<string, string> {
     // spec's requirements are written under a later, alphabetically-later gem,
     // the fragment OVERWROTE the resolved version. A word character cannot match
     // the fifth space, so anchoring on exactly four keeps them out.
-    const match = /^ {4}([\w-]+)\s+\(([^)]+)\)/.exec(line);
+    const match = /^ {4}([\w.-]+)\s+\(([^)]+)\)/.exec(line);
     if (match) {
       // A platform-specific spec is written `version-platform`
       // (`nokogiri (1.16.0-x86_64-linux)`). A RubyGems version never contains

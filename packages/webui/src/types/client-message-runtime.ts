@@ -222,7 +222,7 @@ export type ClientMessageRuntime =
   | { type: 'git.changes'; payload?: { requestId?: string | undefined } }
   | {
       type: 'git.history';
-      payload?: { ref?: string; limit?: number; skip?: number; path?: string };
+      payload?: { ref?: string; limit?: number; skip?: number; path?: string; activity?: boolean };
     }
   | { type: 'git.commit_detail'; payload: { hash: string } }
   | {

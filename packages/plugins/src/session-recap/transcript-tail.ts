@@ -75,7 +75,10 @@ export async function readTranscriptTail(
     const out: TranscriptEvent[] = [];
     for (const l of tail) {
       try {
-        out.push(JSON.parse(l) as TranscriptEvent);
+        const event: unknown = JSON.parse(l);
+        if (event !== null && typeof event === 'object' && !Array.isArray(event)) {
+          out.push(event as TranscriptEvent);
+        }
       } catch {
         // Skip malformed lines (e.g. mid-write corruption).
       }

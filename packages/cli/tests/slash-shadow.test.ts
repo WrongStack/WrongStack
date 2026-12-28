@@ -126,6 +126,11 @@ describe('buildShadowCommand', () => {
       llmModel: 'qwen3-coder',
     } as never);
 
+    expect((await cmd.run('interval', ctx()))?.message).toContain('30000ms (30 seconds)');
+    await cmd.run('interval 7500', ctx());
+    expect((await cmd.run('interval', ctx()))?.message).toContain('7500ms (7.5 seconds)');
+    await cmd.run('interval 4999', ctx());
+    expect((await cmd.run('interval', ctx()))?.message).toContain('7500ms (7.5 seconds)');
     await cmd.run('interval 7000', ctx());
     await cmd.run('model openai/gpt-5', ctx());
     const res = await cmd.run('start', ctx());
@@ -141,6 +146,15 @@ describe('buildShadowCommand', () => {
       }),
     );
     expect(res?.message).toContain('openai/gpt-5');
+
+    await cmd.run('model default', ctx());
+    expect((await cmd.run('model', ctx()))?.message).toContain('local/qwen3-coder');
+    cfg.store.update({ provider: 'new-leader', model: 'next' });
+    await cmd.run('start', ctx());
+    expect(onSpawn).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ provider: 'new-leader', model: 'next', shadowIntervalMs: 7000 }),
+    );
   });
 
   it('allows model ids that contain slashes after the provider prefix', async () => {
@@ -226,6 +240,18 @@ describe('buildShadowCommand', () => {
 
     expect(controller.clear).toHaveBeenCalledTimes(1);
     expect(res?.message).toContain('stopped');
+  });
+
+  it.each([
+    ['sub-123 --reason=waiting for input', 'waiting for input'],
+    ['all --reason=build is stuck', 'build is stuck'],
+    ['sub-123', 'Agent flagged by Shadow Agent'],
+  ])('reports the full reason for hoop %s', async (args, reason) => {
+    const cmd = buildShadowCommand({
+      onFleetTerminate: () => true,
+      onFleetKill: () => 3,
+    } as never);
+    expect((await cmd.run(`hoop ${args}`, ctx()))?.message).toContain(reason);
   });
 
   it('hoop terminates a specific target agent', async () => {

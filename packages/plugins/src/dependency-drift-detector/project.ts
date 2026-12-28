@@ -22,9 +22,11 @@ export function specIssue(spec: string): 'unbounded' | 'non-registry' | 'local' 
   )
     return 'unbounded';
   if (/^(?:workspace|catalog|npm):/.test(value)) return null;
-  if (/^(?:file|link|portal):/.test(value)) return 'local';
+  // npm also takes a bare path (`../shared`), which looks like `owner/repo`.
+  if (/^(?:file|link|portal):|^(?:\.{1,2}|~)?\/|^[A-Za-z]:[\\/]/.test(value)) return 'local';
   if (
     /^(?:git(?:\+[a-z]+)?:|github:|gitlab:|bitbucket:|https?:)/.test(value) ||
+    /^[\w.-]+@[\w.-]+:/.test(value) ||
     /^[\w.-]+\/[\w.-]+(?:#.*)?$/.test(value)
   )
     return 'non-registry';

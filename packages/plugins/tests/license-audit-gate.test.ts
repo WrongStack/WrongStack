@@ -67,13 +67,13 @@ beforeEach(() => {
 });
 
 describe('license-audit-gate plugin', () => {
-  it('registers license_audit_status and a PostToolUse bash|exec hook', () => {
+  it('registers license_audit_status and a PostToolUse bash|exec|pwsh hook', () => {
     const api = makeApi();
     licenseAuditPlugin.setup(api as never);
     expect(api.tools.register).toHaveBeenCalledTimes(1);
     const [event, matcher] = api.registerHook.mock.calls[0]!;
     expect(event).toBe('PostToolUse');
-    expect(matcher).toBe('bash|exec');
+    expect(matcher).toBe('bash|exec|pwsh');
   });
 
   it('passes through non-install commands silently', () => {

@@ -322,6 +322,23 @@ describe('HqAlertEngine', () => {
       expect(engine.recentAlerts(-1)).toEqual([]);
     });
 
+    it('floors fractional history limits even when fewer than one alert fits', () => {
+      const engine = new HqAlertEngine({ onAlert: () => undefined });
+      const alerts = ['a', 'b'].map((id) => ({
+        id,
+        ruleId: id,
+        severity: 'warn' as const,
+        message: id,
+        firstFiredAt: 1,
+        lastFiredAt: 1,
+      }));
+      engine.seed(alerts);
+      expect(engine.recentAlerts(1.5)).toEqual([alerts[1]]);
+      expect(engine.recentAlerts(1)).toEqual([alerts[1]]);
+      expect(engine.recentAlerts(0.5)).toEqual([]);
+      expect(engine.recentAlerts()).toEqual(alerts);
+    });
+
     it('treats invalid machine lastActivityAt as stale and sanitizes NaN maxSnoozeMs/maxHistory (F124)', () => {
       const engine = new HqAlertEngine({
         onAlert: () => undefined,

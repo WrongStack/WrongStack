@@ -163,10 +163,12 @@ function referenceTokens(p: string): string[] {
 }
 
 function isReferenced(path: string, content: string): boolean {
-  const lowerContent = content.toLowerCase();
   for (const token of referenceTokens(path)) {
     if (token.length < 2) continue;
-    if (lowerContent.includes(token.toLowerCase())) return true;
+    // A whole word: `changelog` does not name `log.ts`.
+    const word = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(?<![\\p{L}\\p{N}_])${word}(?![\\p{L}\\p{N}_])`, 'iu').test(content))
+      return true;
   }
   return false;
 }

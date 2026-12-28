@@ -148,6 +148,20 @@ function parsePep508(spec: string): { name: string; constraint: string | undefin
   return { name: match[1]!, constraint: constraint || undefined };
 }
 
+/**
+ * The VCS, path or URL source of an inline table (`{ git = "…" }`), written so
+ * that {@link isNonRegistryRequirement} recognises it: such a package does not
+ * come from PyPI and must not get a pypi identity.
+ */
+function inlineTableSource(value: string): string | undefined {
+  const read = (key: string): string | undefined =>
+    new RegExp(`\\b(?:${key})\\s*=\\s*["']([^"']+)["']`).exec(value)?.[1];
+  const git = read('git');
+  if (git) return `git+${git.replace(/^git\+/, '')}`;
+  const localPath = read('path|file');
+  return localPath !== undefined ? `file:${localPath}` : read('url');
+}
+
 // ── pyproject.toml parser (PEP 621) ───────────────────────────────────────
 
 function parsePyprojectDeps(
@@ -196,11 +210,29 @@ function parsePyprojectDeps(
       }
     }
 
+    // One dependency as its own table (`[tool.poetry.dependencies.django]`) is
+    // the same TOML value as the inline `django = { … }`.
+    const ownTable =
+      /^tool\.poetry\.(?:dependencies|dev-dependencies|group\..+\.dependencies)\.("[^"]+"|'[^']+'|[\w-]+)$/.exec(
+        section.name,
+      );
+    if (ownTable) {
+      const table = `{ ${section.lines.join(' ')} }`;
+      deps.push({
+        name: ownTable[1]!.replace(/^(["'])(.*)\1$/, '$2'),
+        constraint: inlineTableSource(table) ?? /\bversion\s*=\s*["']([^"']+)["']/.exec(table)?.[1],
+        scope: section.name.startsWith('tool.poetry.dependencies.') ? 'runtime' : 'development',
+      });
+      continue;
+    }
+
     // Only a group's `.dependencies` table lists packages. The group's own
     // table (`[tool.poetry.group.docs]` / `optional = true`) holds settings,
     // and reading it inventoried `optional` as `pkg:pypi/optional`.
     if (
       section.name === 'tool.poetry.dependencies' ||
+      // Poetry before 1.2 kept its only development group here.
+      section.name === 'tool.poetry.dev-dependencies' ||
       /^tool\.poetry\.group\..+\.dependencies$/.test(section.name)
     ) {
       const scope: DependencyScope =
@@ -213,7 +245,8 @@ function parsePyprojectDeps(
         const rawValue = entry.value;
         const inlineVersion = rawValue.match(/\bversion\s*=\s*["']([^"']+)["']/)?.[1];
         const stringVersion = rawValue.match(/^["']([^"']+)["']/)?.[1];
-        deps.push({ name, constraint: inlineVersion ?? stringVersion, scope });
+        const source = rawValue.startsWith('{') ? inlineTableSource(rawValue) : undefined;
+        deps.push({ name, constraint: source ?? inlineVersion ?? stringVersion, scope });
       }
     }
   }
@@ -306,15 +339,8 @@ function parsePipfileDeps(
       if (stringValue !== undefined) {
         constraint = stringValue;
       } else if (value.startsWith('{')) {
-        // A git/path source is not a registry package: carry it as a VCS or
-        // local reference so the classifier does not mint a pypi identity.
-        const git = /\bgit\s*=\s*["']([^"']+)["']/.exec(value)?.[1];
-        const localPath = /\b(?:path|file)\s*=\s*["']([^"']+)["']/.exec(value)?.[1];
-        constraint = git
-          ? `git+${git.replace(/^git\+/, '')}`
-          : localPath !== undefined
-            ? `file:${localPath}`
-            : /\bversion\s*=\s*["']([^"']+)["']/.exec(value)?.[1];
+        constraint =
+          inlineTableSource(value) ?? /\bversion\s*=\s*["']([^"']+)["']/.exec(value)?.[1];
       } else {
         continue;
       }
@@ -556,7 +582,11 @@ export class PythonAdapter implements EcosystemAdapter {
       seen.add(depKey);
 
       const locked = lockVersions.get(normalizePkgName(dep.name));
-      const isRegistry = !dep.constraint || !isNonRegistryRequirement(dep.constraint);
+      // The manifest may name only the package: `[tool.uv.sources]` or a uv
+      // workspace decides where it comes from, and the lock records it.
+      const lockSource = lockSources.get(depKey) ?? 'registry';
+      const declaredRegistry = !dep.constraint || !isNonRegistryRequirement(dep.constraint);
+      const isRegistry = declaredRegistry && lockSource === 'registry';
 
       // constructPurl maps the ecosystem id to the canonical PURL type
       // (`pkg:pypi/…`). The low-level buildPurl with the raw id emitted
@@ -574,9 +604,12 @@ export class PythonAdapter implements EcosystemAdapter {
       if (manifestEv) evidence.push(manifestEv);
       if (lockEv && locked) evidence.push(lockEv);
 
+      const fromGit = declaredRegistry
+        ? lockSource === 'git'
+        : VCS_REQUIREMENT.test(dep.constraint ?? '');
       const status: DependencyObservation['status'] = isRegistry
         ? 'current'
-        : dep.constraint && VCS_REQUIREMENT.test(dep.constraint)
+        : fromGit
           ? 'git_dependency'
           : 'local_path';
 

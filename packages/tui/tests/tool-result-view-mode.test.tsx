@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { reducer } from '../src/app-reducer.js';
 import { Entry } from '../src/components/history/entry.js';
 import { toolViewDeltaAt } from '../src/components/history/tool-card-geometry.js';
+import { displayWidth } from '../src/terminal-width.js';
 import { shiftToolResultViewMode } from '../src/tool-result-view-mode.js';
 import { createTestState } from './helpers/create-test-state.js';
 
@@ -37,6 +38,68 @@ describe('tool result view modes', () => {
     expect(full.lastFrame()).toContain('canonical tail');
     full.unmount();
   });
+
+  it.each([true, false])('fits extension previews into narrow cards (ok=%s)', (ok) => {
+    const output = `Result: ${'資料'.repeat(24)}`;
+    const view = render(<Entry entry={{ ...tool, ok, output }} termWidth={36} />);
+    const rows = (view.lastFrame() ?? '').split('\n').slice(1);
+    view.unmount();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain('Result:');
+    expect(displayWidth(rows[0] ?? '')).toBeLessThanOrEqual(36);
+  });
+
+  it.each([40, 78])('aligns search snippets within %i cells', (termWidth) => {
+    const file = 'packages/example/src/components/資料/widget.ts';
+    const output = JSON.stringify({
+      matches: [9, 123].map((line) => ({ file, line, text: 'Widget 資料'.repeat(12) })),
+    });
+    const view = render(<Entry entry={{ ...tool, name: 'grep', output }} termWidth={termWidth} />);
+    const rows = (view.lastFrame() ?? '').split('\n').slice(1);
+    view.unmount();
+    expect(rows).toHaveLength(2);
+    expect(rows.join('\n').match(/widget\.ts/g)).toHaveLength(1);
+    for (const row of rows) {
+      expect(displayWidth(row)).toBeLessThanOrEqual(termWidth);
+      expect(row).toContain('Widget');
+    }
+    expect(new Set(rows.map((row) => displayWidth(row.split('Widget')[0] ?? ''))).size).toBe(1);
+  });
+
+  it('keeps command output prominent without repeating success, but preserves failures', () => {
+    for (const ok of [true, false]) {
+      const output = JSON.stringify(
+        ok ? { exit_code: 0, stdout: 'ready' } : { exit_code: 2, stderr: 'missing file' },
+      );
+      const view = render(<Entry entry={{ ...tool, name: 'bash', ok, output }} termWidth={60} />);
+      const body = (view.lastFrame() ?? '').split('\n').slice(1).join('\n').trim();
+      view.unmount();
+      if (ok) expect(body).toBe('ready');
+      else expect(body).toMatch(/exit 2\s+missing file/);
+    }
+  });
+
+  it.each([40, 100])(
+    'shows PowerShell output instead of process metadata at %i cells',
+    (termWidth) => {
+      const entry = { ...tool, name: 'pwsh' };
+      for (const [ok, output, expected] of [
+        [true, 'pwsh: Get-Date (exit_code=0 timed_out=false pid=345)\noutput:\nMonday', 'Monday'],
+        [false, 'pwsh: run (exit_code=2 timed_out=false)\noutput:\nmissing file', 'exit 2'],
+        [false, 'Permission denied', 'Permission denied'],
+        [true, '{"message":"queued"}', 'queued'],
+        [true, '{"exit_code":0,"output":"Monday"}', 'Monday'],
+      ] as const) {
+        const view = render(<Entry entry={{ ...entry, ok, output }} termWidth={termWidth} />);
+        const body = (view.lastFrame() ?? '').split('\n').slice(1).join('\n').trim();
+        view.unmount();
+        expect(body).toContain(expected);
+        expect(body).not.toContain('exit_code');
+        if (expected === 'Monday') expect(body).toBe('Monday');
+        if (expected === 'exit 2') expect(body).toContain('missing file');
+      }
+    },
+  );
 
   it('caps full view at 40 lines', () => {
     const output = Array.from({ length: 50 }, (_, i) => `line-${i + 1}`).join('\n');

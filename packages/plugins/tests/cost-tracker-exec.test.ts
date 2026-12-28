@@ -27,6 +27,27 @@ function setup(): { tools: Record<string, Tool>; fire: (p: unknown) => void } {
 }
 
 describe('cost_export with recorded requests', () => {
+  it('keeps returned cost reports consistent after later provider responses', async () => {
+    const { tools, fire } = setup();
+    const event = { usage: { input: 10, output: 5 }, ctx: { model: 'example' } };
+    const exportTool = tools['cost_export'];
+    const summaryTool = tools['cost_summary'];
+    if (!exportTool || !summaryTool) throw new Error('Missing cost tools');
+    fire(event);
+    const csv = await exportTool.execute({ format: 'csv' });
+    const report = await exportTool.execute({});
+    const hidden = await exportTool.execute({ includeModel: false });
+    const summary = await summaryTool.execute({});
+
+    fire(event);
+    expect(await exportTool.execute({})).toMatchObject({ data: { summary: { totalRequests: 2 } } });
+    expect(csv.summary).toMatchObject({ totalRequests: 1 });
+    const original = { totalRequests: 1, byModel: { example: { requests: 1, tokens: 15 } } };
+    expect(report.data).toMatchObject({ summary: original, requests: [{ model: 'example' }] });
+    expect(hidden.data).toMatchObject({ summary: original, requests: [{ totalTokens: 15 }] });
+    expect(summary.usage).toMatchObject(original);
+  });
+
   it('emits CSV rows without the model column when includeModel=false', async () => {
     const { tools, fire } = setup();
     fire({ usage: { input: 100, output: 50 }, ctx: { model: 'claude-opus-4-8' } });

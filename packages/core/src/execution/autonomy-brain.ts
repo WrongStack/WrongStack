@@ -409,7 +409,10 @@ export function createAutonomyBrain(opts: AutonomyBrainOptions): BrainArbiter {
         return heuristic;
       }
 
-      if (opts.circuit && !opts.circuit.shouldAttempt()) {
+      // A throwing digest must not strand the sole half-open probe.
+      const eligible = opts.circuit?.canAttempt() ?? true;
+      const digest = eligible ? opts.getDecisionDigest?.(request) : undefined;
+      if (!eligible || (opts.circuit && !opts.circuit.shouldAttempt())) {
         const decision = markDenyKind(
           {
             type: 'deny',
@@ -430,7 +433,6 @@ export function createAutonomyBrain(opts: AutonomyBrainOptions): BrainArbiter {
       const ordered = opts.circuit
         ? opts.circuit.orderTargets(rotated, (t) => t.label ?? t.model)
         : rotated;
-      const digest = opts.getDecisionDigest?.(request);
       const llmDecision = await llmDecide(
         request,
         ordered,
@@ -467,11 +469,13 @@ export function formatDecisionSummary(
   decision: BrainDecision,
   request: BrainDecisionRequest,
 ): string {
-  const question =
-    request.question.length > 80 ? clipDecisionText(request.question, 77) + '…' : request.question;
+  const oneLine = (text: string) => text.replace(/[\r\n\u2028\u2029]+/g, ' ');
+  const question = oneLine(
+    request.question.length > 80 ? clipDecisionText(request.question, 77) + '…' : request.question,
+  );
 
   if (decision.type === 'deny') {
-    return `🧠 Brain: DENIED — "${question}" → ${decision.reason}`;
+    return `🧠 Brain: DENIED — "${question}" → ${oneLine(decision.reason)}`;
   }
 
   if (decision.type === 'answer') {
@@ -480,7 +484,7 @@ export function formatDecisionSummary(
       : decision.text.length > 60
         ? clipDecisionText(decision.text, 57) + '…'
         : decision.text;
-    return `🧠 Brain: DECIDED — "${question}" → ${action}`;
+    return `🧠 Brain: DECIDED — "${question}" → ${oneLine(action)}`;
   }
 
   return `🧠 Brain: ASKED HUMAN — "${question}"`;

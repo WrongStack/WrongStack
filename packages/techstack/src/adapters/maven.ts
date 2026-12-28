@@ -111,7 +111,9 @@ function parsePomDependencies(source: string): MavenDependency[] {
     const rawGroupId = xmlTagValue(block, 'groupId');
     const groupId =
       rawGroupId === undefined ? undefined : resolveProperties(rawGroupId, properties);
-    const artifactId = xmlTagValue(block, 'artifactId');
+    const rawArtifactId = xmlTagValue(block, 'artifactId');
+    const artifactId =
+      rawArtifactId === undefined ? undefined : resolveProperties(rawArtifactId, properties);
     const version = xmlTagValue(block, 'version');
     if (groupId && artifactId && version) managed.set(`${groupId}:${artifactId}`, version);
   }
@@ -125,7 +127,10 @@ function parsePomDependencies(source: string): MavenDependency[] {
     const rawGroupId = xmlTagValue(block, 'groupId');
     const groupId =
       rawGroupId === undefined ? undefined : resolveProperties(rawGroupId, properties);
-    const artifactId = xmlTagValue(block, 'artifactId');
+    // `spark-core_${scala.binary.version}`: the artifact id takes properties too.
+    const rawArtifactId = xmlTagValue(block, 'artifactId');
+    const artifactId =
+      rawArtifactId === undefined ? undefined : resolveProperties(rawArtifactId, properties);
     const rawVersion =
       xmlTagValue(block, 'version') ??
       (groupId && artifactId ? managed.get(`${groupId}:${artifactId}`) : undefined);

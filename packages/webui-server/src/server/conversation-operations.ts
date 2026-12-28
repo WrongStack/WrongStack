@@ -210,6 +210,8 @@ export function createConversationOperations(
     onSettled?: ((started: boolean) => void) | undefined;
     /** Another turn started here holds the lock. `true` when the message waits for its end. */
     onBusy?: (() => Promise<boolean>) | undefined;
+    /** Asked once setup finished: false when the user took the prompt back meanwhile. */
+    stillWanted?: (() => boolean) | undefined;
     /** A runtime loop's run options (runtime turns only). */
     runOptions?: RuntimeTurnOptions | undefined;
     /** The finished run's result, before `run.result` goes out. */
@@ -333,6 +335,7 @@ export function createConversationOperations(
         });
         return;
       }
+      if (turn.stillWanted?.() === false) return;
       settle(true);
       const { agent, input } = prepared;
       // The ceiling is a preference, not a correctness input: a throwing host
@@ -449,10 +452,12 @@ export function createConversationOperations(
           } catch {
             // Post-run bookkeeping must never surface instead of the result.
           }
-          // Next queued prompt, after every ended turn — Stop included, as
-          // the browser-held queue always did.
-          void promptQueue.drain(originSessionId);
         }
+        // Next queued prompt, after every ended turn — Stop included, as
+        // the browser-held queue always did — and after a setup that failed: a
+        // prompt queued meanwhile saw the session busy. A queued prompt's own
+        // failed setup must not start it again at once.
+        if (ran || origin !== 'queue') void promptQueue.drain(originSessionId);
       }
       settle(false);
     }
@@ -465,7 +470,7 @@ export function createConversationOperations(
     // A drained prompt is user input the user already sent: it counts as
     // pending input for the auto-wake guard, and its refusals stay silent
     // because the queue keeps the prompt and retries after the next turn.
-    startTurn: (sessionId, prompt, onStart) =>
+    startTurn: (sessionId, prompt, onStart, isQueued) =>
       new Promise<boolean>((resolve) => {
         let release: (() => void) | undefined;
         try {
@@ -491,6 +496,7 @@ export function createConversationOperations(
                 ...(prompt.journalRaw !== undefined ? { journalRaw: prompt.journalRaw } : {}),
               },
           origin: 'queue',
+          stillWanted: isQueued,
           onSettled: (started) => {
             release?.();
             if (started) onStart();

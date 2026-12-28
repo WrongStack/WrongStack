@@ -103,7 +103,11 @@ export async function collectReleaseReadiness(
       (await readText(root, 'CHANGELOG.md')) ?? (await readText(root, 'changelog.md'));
     if (changelog !== null) {
       inspected.push('CHANGELOG.md');
-      const heading = new RegExp(`^#{1,3}\\s*\\[?v?${escapeRegExp(canonical)}\\]?(?:\\s|$)`, 'm');
+      // `## [1.2.3](compare-url)` links the version, as conventional-changelog does.
+      const heading = new RegExp(
+        `^#{1,3}\\s*\\[?v?${escapeRegExp(canonical)}\\]?(?:[\\s(]|$)`,
+        'm',
+      );
       if (!heading.test(changelog)) {
         findings.push({
           rule: 'changelog entry missing',

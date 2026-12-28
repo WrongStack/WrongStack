@@ -181,6 +181,7 @@ export type WSFilesGitServerMessage =
           hash: string;
           current: boolean;
         }>;
+        activity?: { today: string; counts: Record<string, number> } | null;
         currentBranch: string;
         repoRoot: string;
         hasMore: boolean;

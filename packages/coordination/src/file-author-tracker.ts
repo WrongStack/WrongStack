@@ -295,7 +295,7 @@ export async function compactLog(
     }
 
     const archived = log.entries.slice(0, log.entries.length - keepCount);
-    const kept = log.entries.slice(-keepCount);
+    const kept = log.entries.slice(archived.length);
 
     const archivePath = path.join(opts.storageDir, `file-authors-archive-${Date.now()}.json`);
     await atomicWrite(

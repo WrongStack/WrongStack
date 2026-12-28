@@ -500,9 +500,6 @@ export class RustAdapter implements EcosystemAdapter {
             : declared),
           ...(crate ? { name: crate } : {}),
         };
-        if (seen.has(dep.name)) continue;
-        seen.add(dep.name);
-
         // Cargo.lock can hold several instances of one crate name; pick the one
         // this dependency's requirement actually selects, not the highest.
         // Without a lock entry only an exact `=x.y.z` pin names a version; the
@@ -510,7 +507,14 @@ export class RustAdapter implements EcosystemAdapter {
         const candidates = lockVersions.get(dep.name) ?? [];
         const exactPin = /^=\s*(\d+\.\d+\.\d+\S*)$/.exec(dep.version?.trim() ?? '')?.[1];
         const locked = pickLockedVersion(candidates, dep.version) ?? exactPin;
-        if (locked) seenInstances.add(`${dep.name}@${locked}`);
+        // One row per resolved instance: `rand` and `rand_old = { package = "rand",
+        // version = "0.7" }` are two versions of one crate, each with advisories
+        // of its own. Unresolved, only the name tells them apart.
+        const instance = locked ? `${dep.name}@${locked}` : dep.name;
+        if (seen.has(instance)) continue;
+        const nameTaken = seen.has(dep.name);
+        seen.add(instance).add(dep.name);
+        if (locked) seenInstances.add(instance);
         const isRegistry = dep.sourceType === 'registry';
 
         // constructPurl maps the ecosystem id to the canonical PURL type
@@ -534,7 +538,7 @@ export class RustAdapter implements EcosystemAdapter {
               : 'current';
 
         observations.push({
-          id: `dep-${workspace.id}-${dep.name}`,
+          id: `dep-${workspace.id}-${nameTaken ? instance : dep.name}`,
           workspaceId: workspace.id,
           ...(purl ? { purl } : {}),
           ecosystem: 'rust',

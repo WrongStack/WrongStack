@@ -96,7 +96,10 @@ export function evaluateGitHubFilters(
       record(issue['base'])['ref'] ??
       check['head_branch'] ??
       record(check['check_suite'])['head_branch'] ??
-      (typeof data['ref'] === 'string' ? data['ref'].replace(/^refs\/heads\//, '') : undefined);
+      (typeof data['ref'] === 'string' &&
+      (data['ref_type'] === undefined || data['ref_type'] === 'branch')
+        ? data['ref'].replace(/^refs\/heads\//, '')
+        : undefined);
     if (branch !== filters.branch) reasons.push('branch');
   }
   if (filters.draft !== undefined && issue['draft'] !== filters.draft) reasons.push('draft');

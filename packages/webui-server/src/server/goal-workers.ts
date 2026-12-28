@@ -193,6 +193,9 @@ export async function repairGoalPhase(
   }
 }
 
+/** Each page's newest assessment: only a newer one of the same page makes an answer stale. */
+const newestAssessment = new WeakMap<WebSocket, number>();
+
 export async function assessGoal(
   host: GoalWorkerHost,
   ws: WebSocket,
@@ -210,11 +213,13 @@ export async function assessGoal(
   const signal = host.assessAbort.signal;
 
   const mySeq = ++host.assessSeq;
+  newestAssessment.set(ws, mySeq);
 
   const sendResult = (result: GoalAssessResult) => {
-    // Stale guard: if a newer assessment arrived while this one was running,
-    // discard the response. The client also has its own reqSeq guard.
-    if (mySeq !== host.assessSeq) return;
+    // Stale guard: if this page asked again while this one was running, discard
+    // the response. The client also has its own reqSeq guard. An assessment that
+    // another page cut short is answered, or its page would wait forever.
+    if (mySeq !== newestAssessment.get(ws)) return;
     sendSerialized(
       ws,
       JSON.stringify({
@@ -261,7 +266,7 @@ export async function assessGoal(
     sendResult(result);
   } catch (err: unknown) {
     // Stale guard: skip logging+response if superseded.
-    if (mySeq !== host.assessSeq) return;
+    if (mySeq !== newestAssessment.get(ws)) return;
     host.logger.error(`[Goal] Assessment failed: ${toErrorMessage(err)}`);
     sendResult({
       realistic: true,

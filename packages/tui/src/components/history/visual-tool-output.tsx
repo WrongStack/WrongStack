@@ -83,6 +83,7 @@ export function formatToolVisualOutput(
   }
   if (
     toolName === 'bash' ||
+    toolName === 'pwsh' ||
     toolName === 'shell' ||
     toolName === 'run_command' ||
     toolName === 'git' ||

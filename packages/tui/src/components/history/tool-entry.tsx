@@ -341,25 +341,17 @@ export function ToolEntry({
               <Text color={theme.warn}> … full view limited to 40 lines / 16 KiB</Text>
             ) : null}
           </>
-        ) : visualLines ? (
-          <ToolOutputLines lines={visualLines} hasFollowingBlock={Boolean(diff || multiDiffs)} />
         ) : minimal ? null : (
-          outLines.map((line, i) => {
-            const connector = '  ';
-            return (
-              <Text key={i}>
-                <Text color={color} dimColor>
-                  {connector}
-                </Text>
-                <Text
-                  dimColor={entry.ok && !line.startsWith('!')}
-                  {...(!entry.ok || line.startsWith('!') ? { color: 'red' } : {})}
-                >
-                  {sanitizeTerminalText(line)}
-                </Text>
-              </Text>
-            );
-          })
+          <ToolOutputLines
+            contentWidth={toolContentWidth}
+            lines={
+              visualLines ??
+              outLines.map((text) => ({
+                kind: !entry.ok || text.startsWith('!') ? 'error' : 'stdout',
+                text,
+              }))
+            }
+          />
         )}
         {expandedBody && entry.ok ? (
           <ToolImagePreview

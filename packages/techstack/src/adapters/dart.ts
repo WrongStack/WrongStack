@@ -35,6 +35,26 @@ function yamlScalar(value: string): string {
 }
 
 /**
+ * The constraint of an inline `{…}` dependency, in the form the block mapping
+ * gets: an SDK, git or path source instead of a version. Read as a version
+ * only, `foo: {git: …}` became the hosted package `pkg:pub/foo`.
+ */
+function flowMappingConstraint(mapping: string): string {
+  const read = (key: string): string | undefined => {
+    const value = new RegExp(`[{,]\\s*${key}:\\s*([^,}]+)`).exec(mapping)?.[1];
+    return value === undefined ? undefined : yamlScalar(value.trim());
+  };
+  const sdk = read('sdk');
+  if (sdk !== undefined) return `sdk:${sdk}`;
+  // Before `path`: a git source may itself be a mapping with a `path`.
+  const git = read('git');
+  if (git !== undefined) return `git:${read('url') ?? git}`;
+  const path = read('path');
+  if (path !== undefined) return `path:${path}`;
+  return read('version') ?? '';
+}
+
+/**
  * Parse a pubspec.yaml to extract dependencies sections.
  * Returns a map of section name → Map of dependency name → constraint.
  *
@@ -87,7 +107,7 @@ function parsePubspecYaml(content: string): Map<string, Map<string, string>> {
       let constraint = yamlScalar(depMatch[2]!.trim());
       // A flow mapping carries the constraint inline: `intl: {version: ^0.19.0}`.
       if (constraint.startsWith('{')) {
-        constraint = yamlScalar(/\bversion:\s*([^,}]+)/.exec(constraint)?.[1]?.trim() ?? '');
+        constraint = flowMappingConstraint(constraint);
       }
       // `any` is pubspec's explicit "no constraint"; '' is either a bare
       // `name:` or a block/failed-map form whose `version:` arrives later.

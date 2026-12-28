@@ -224,7 +224,9 @@ export function validateJson(text: string, isJsonc: boolean, fileName: string): 
     if (/(^|[/\\])package\.json$/i.test(fileName) && parsed && typeof parsed === 'object') {
       const p = parsed as Record<string, unknown>;
       const problems: string[] = [];
-      if (typeof p['name'] !== 'string' || !p['name']) {
+      // npm requires a name only of a package that is published.
+      const published = 'version' in p && p['private'] !== true;
+      if ('name' in p ? typeof p['name'] !== 'string' || !p['name'] : published) {
         problems.push('package.json: "name" is missing or not a string');
       }
       if ('version' in p && typeof p['version'] !== 'string') {

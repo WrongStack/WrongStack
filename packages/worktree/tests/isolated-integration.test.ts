@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { EventBus } from '@wrongstack/contracts/kernel/events';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultRun } from '../src/worktree-git.js';
 import { WorktreeManager } from '../src/worktree-manager.js';
@@ -279,6 +280,123 @@ describe('isolated integration', () => {
     expect(git(root, 'status', '--porcelain', '--untracked-files=no')).toBe('');
     expect(existsSync(join(root, 'work.txt'))).toBe(false);
     expect(existsSync(join(root, '.git', 'index.lock'))).toBe(false);
+  }, 60_000);
+
+  it('preserves staged and unstaged versions of the same file during verification', async () => {
+    const h = await worker('seed.txt');
+    const before = head(root);
+    const path = join(root, 'seed.txt');
+    const result = await wm.merge(h, {
+      verify: async () => {
+        await writeFile(path, 'staged draft');
+        git(root, 'add', '--', 'seed.txt');
+        await writeFile(path, 'later edit');
+        return { ok: true };
+      },
+    });
+
+    expect(result.ok).toBe(false);
+    expect(h.status).toBe('failed');
+    expect(head(root)).toBe(before);
+    expect(git(root, 'show', ':seed.txt')).toBe('staged draft');
+    expect(await readFile(path, 'utf8')).toBe('later edit');
+    await wm.release(h);
+    expect(await readFile(join(h.dir, 'seed.txt'), 'utf8')).toBe('worker');
+  }, 60_000);
+
+  it('rolls back only candidate changes and reports a no-ff merge only after retry', async () => {
+    const events = new EventBus();
+    const published: string[] = [];
+    events.on('worktree.merged', () => {
+      published.push(head(root));
+    });
+    const unrelated = join(root, 'seed.txt');
+    let rejectOnce = true;
+    wm = new WorktreeManager({
+      projectRoot: root,
+      events,
+      run: async (args, cwd, indexFile) => {
+        if (rejectOnce && cwd === root && args[0] === 'update-ref') {
+          rejectOnce = false;
+          expect(await readFile(join(root, 'work.txt'), 'utf8')).toBe('worker');
+          await writeFile(unrelated, 'operator draft');
+          throw new Error('ref update interrupted');
+        }
+        return defaultRun('git', args, cwd, indexFile);
+      },
+    });
+    const h = await worker();
+    const before = head(root);
+    const source = head(h.dir);
+    const inventory = git(root, 'worktree', 'list', '--porcelain');
+    const result = await wm.merge(h, { squash: false });
+    expect(result).toMatchObject({ ok: false, stderr: 'ref update interrupted' });
+    expect(result.publishedSha).toBeUndefined();
+    expect(h.status).toBe('failed');
+    expect(published).toEqual([]);
+    expect(git(root, 'worktree', 'list', '--porcelain')).toBe(inventory);
+    expect(existsSync(join(root, 'work.txt'))).toBe(false);
+    expect(await readFile(unrelated, 'utf8')).toBe('operator draft');
+    expect(git(root, 'diff', '--cached', '--name-only')).toBe('');
+    expect(existsSync(join(root, '.git', 'index.lock'))).toBe(false);
+
+    // Save the operator's edit before retrying against the new base.
+    git(root, 'commit', '-qam', 'save draft');
+    const base = head(root);
+    expect(git(root, 'rev-parse', 'HEAD^')).toBe(before);
+    const retry = await wm.merge(h, { squash: false });
+    expect(retry).toMatchObject({ ok: true, publishedSha: head(root) });
+    expect(published).toEqual([head(root)]);
+    expect(git(root, 'show', '-s', '--format=%P', 'HEAD')).toBe(`${base} ${source}`);
+    expect(git(root, 'show', 'HEAD:seed.txt')).toBe('operator draft');
+    expect(git(root, 'show', 'HEAD:work.txt')).toBe('worker');
+  }, 60_000);
+
+  it('preserves an untracked destination file created during verification', async () => {
+    const h = await worker();
+    const before = head(root);
+    const path = join(root, 'work.txt');
+    const result = await wm.merge(h, {
+      verify: async () => {
+        await writeFile(path, 'operator draft');
+        return { ok: true };
+      },
+    });
+
+    expect(result.ok).toBe(false);
+    expect(head(root)).toBe(before);
+    expect(await readFile(path, 'utf8')).toBe('operator draft');
+    expect(git(root, 'status', '--porcelain', '--', 'work.txt')).toBe('?? work.txt');
+    expect(existsSync(join(root, '.git', 'index.lock'))).toBe(false);
+    expect(await readFile(join(h.dir, 'work.txt'), 'utf8')).toBe('worker');
+  }, 60_000);
+
+  it('preserves a concurrent edit and warns when a rejected publication cannot roll back', async () => {
+    const h = await worker('seed.txt');
+    const before = head(root);
+    const path = join(root, 'seed.txt');
+    const manager = new WorktreeManager({
+      projectRoot: root,
+      run: async (args, cwd, indexFile) => {
+        if (cwd === root && args[0] === 'update-ref') {
+          // The candidate is on disk, but the destination branch has not moved yet.
+          expect(await readFile(path, 'utf8')).toBe('worker');
+          await writeFile(path, 'operator edit during publication');
+          return { code: 1, stdout: '', stderr: 'ref rejected' };
+        }
+        return defaultRun('git', args, cwd, indexFile);
+      },
+    });
+
+    expect(await manager.mergeBranch(h.branch)).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('inspect checkout before retrying'),
+    });
+    expect(head(root)).toBe(before);
+    expect(await readFile(path, 'utf8')).toBe('operator edit during publication');
+    expect(git(root, 'diff', '--cached', '--name-only')).toBe('');
+    expect(existsSync(join(root, '.git', 'index.lock'))).toBe(false);
+    expect(await readFile(join(h.dir, 'seed.txt'), 'utf8')).toBe('worker');
   }, 60_000);
 
   it('serializes competing publishers and rejects the stale candidate', async () => {

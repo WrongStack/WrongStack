@@ -132,6 +132,32 @@ describe('BrainCircuitBreaker', () => {
 });
 
 describe('circuit breaker inside the LLM tier', () => {
+  it('keeps the half-open probe available when digest generation throws', async () => {
+    let now = 0;
+    const circuit = new BrainCircuitBreaker({
+      failureThreshold: 1,
+      cooldownMs: 100,
+      now: () => now,
+    });
+    const provider = throwingProvider();
+    const getDecisionDigest = vi
+      .fn(() => 'digest')
+      .mockImplementationOnce(() => {
+        throw new Error('digest unavailable');
+      });
+    const brain = createAutonomyBrain({ provider, model: 'm', circuit, getDecisionDigest });
+    circuit.recordFailure();
+    await brain.decide(req());
+    expect(getDecisionDigest).not.toHaveBeenCalled();
+    now = 100;
+    await expect(brain.decide(req({ id: 'r2' }))).rejects.toThrow('digest unavailable');
+    expect(provider.complete).not.toHaveBeenCalled();
+    expect(circuit.canAttempt()).toBe(true);
+    await brain.decide(req({ id: 'r3' }));
+    expect(provider.complete).toHaveBeenCalledTimes(1);
+    expect(circuit.state()).toBe('open');
+  });
+
   it('stops paying the pool sweep once the breaker opens', async () => {
     const a = throwingProvider();
     const b = throwingProvider();

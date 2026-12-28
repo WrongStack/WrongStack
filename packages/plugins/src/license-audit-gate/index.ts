@@ -176,6 +176,20 @@ function installDirOption(segment: string): string | undefined {
   return undefined;
 }
 
+/**
+ * `npm i -g x`, `yarn global add x`, `--dry-run`: nothing lands in the
+ * project's node_modules, so there is no manifest to read and every such
+ * install was blocked as unreadable.
+ */
+function leavesProjectUntouched(segment: string): boolean {
+  // Only the install's own options: not `& echo -g`, a comment or what follows `--`.
+  const options = segment.split(/\s--(?:\s|$)|\s#|&/)[0] ?? '';
+  return (
+    /\syarn\s+global\s/.test(` ${options}`) ||
+    /\s(?:-g|--global(?:=true)?|--location=global|--dry-run)(?=\s|$)/.test(options)
+  );
+}
+
 interface AuditTarget {
   name: string;
   /** Directory the install ran in; the package resolves from here. */
@@ -212,11 +226,14 @@ function auditTargets(command: string, cwd: string): AuditTarget[] {
     // root held an allowed copy — the exact failure mode this function exists
     // to prevent. A quoted run is one target; two bare words are not a `cd`
     // at all (both shells reject it), so they stay ignored.
-    const cd = /^(?:cd|pushd)\s+(?:--\s+)?(?:"([^"]*)"|'([^']*)'|(\S+))$/.exec(segment);
+    const cd =
+      /^(?:cd|pushd|chdir|sl|Set-Location)\s+(?:--\s+|-(?:Literal)?Path\s+)?(?:"([^"]*)"|'([^']*)'|(\S+))$/i.exec(
+        segment,
+      );
     const cdTarget = cd?.[1] ?? cd?.[2] ?? cd?.[3];
     if (cdTarget) {
       dir = resolve(dir, unquote(cdTarget));
-    } else {
+    } else if (!leavesProjectUntouched(segment)) {
       for (const entry of parseInstallCommands(segment)) {
         if (!AUDITABLE_MANAGERS.has(entry.manager)) continue;
         const option = installDirOption(segment);
@@ -470,7 +487,7 @@ const plugin: Plugin = {
       return { additionalContext: message };
     };
 
-    state.hookUnregister = api.registerHook('PostToolUse', 'bash|exec', hook as never);
+    state.hookUnregister = api.registerHook('PostToolUse', 'bash|exec|pwsh', hook as never);
 
     // --- license_audit_status tool ---
     api.tools.register({

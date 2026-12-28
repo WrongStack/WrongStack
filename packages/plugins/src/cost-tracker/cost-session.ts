@@ -55,7 +55,7 @@ export function registerCostTools(
         totalCompletionTokens: sessionCost.totalCompletionTokens,
         totalTokens: sessionCost.totalTokens,
         totalCostUsd: Math.round(safeTotalCost * 1_000_000) / 1_000_000,
-        byModel: sessionCost.byModel,
+        byModel: structuredClone(sessionCost.byModel),
         recentRequests: sessionCost.requests.slice(-5).map((r) => ({
           model: r.model,
           tokens: r.totalTokens,
@@ -172,10 +172,10 @@ export function registerCostTools(
             totalCompletionTokens: sessionCost.totalCompletionTokens,
             totalCostUsd: sessionCost.totalCostUsd,
             totalRequests: sessionCost.requests.length,
-            byModel: sessionCost.byModel,
+            byModel: structuredClone(sessionCost.byModel),
           },
           requests: includeModel
-            ? sessionCost.requests
+            ? sessionCost.requests.map((request) => ({ ...request }))
             : sessionCost.requests.map(
                 ({ promptTokens, completionTokens, totalTokens, costUsd, timestamp }) => ({
                   promptTokens,

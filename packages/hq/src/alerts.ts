@@ -513,7 +513,7 @@ export class HqAlertEngine {
 
   /** Historical alerts (newest-last), capped at maxHistory. */
   recentAlerts(limit = 100): HqAlert[] {
-    if (!Number.isFinite(limit) || limit <= 0) return [];
+    if (!Number.isFinite(limit) || limit < 1) return [];
     return this.history.slice(-Math.floor(limit));
   }
 

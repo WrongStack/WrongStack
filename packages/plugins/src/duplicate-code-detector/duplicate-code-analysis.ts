@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { BoundedMap, collectSourceFilesAsync } from '../runtime/index.js';
+import { blankComments } from '../runtime/source-comments.js';
 
 // ---------------------------------------------------------------------------
 // Module-scope state (H1 audit pattern)
@@ -186,15 +187,21 @@ export function relativePath(p: string): string {
 // Fingerprinting
 // ---------------------------------------------------------------------------
 
-export function removeInlineComments(line: string): string {
-  return line.replace(/\/\/.*$/, '').replace(/\/\*[\s\S]*?\*\//g, '');
+export function removeInlineComments(source: string): string {
+  return blankComments(source);
+}
+
+/**
+ * The normalized lines of a file. Comments go first and over the whole text:
+ * line by line, the inside of a block comment (a shared licence header) read
+ * as code, and `//` inside a string cut the rest of the line off.
+ */
+function codeLinesOf(content: string): string[] {
+  return removeInlineComments(content).split(/\r?\n/).map(normalizeLine);
 }
 
 export function normalizeLine(line: string): string {
-  let normalized = line.trim().toLowerCase();
-  normalized = removeInlineComments(normalized);
-  normalized = normalized.replace(/\s+/g, ' ').trim();
-  return normalized;
+  return line.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 /**
@@ -256,7 +263,7 @@ export function extractFingerprintHashes(
   // Normalize once per source line. Normalizing every overlapping window
   // repeated this work roughly minLines times and created large transient
   // string heaps during project scans.
-  const normalizedLines = content.split(/\r?\n/).map(normalizeLine);
+  const normalizedLines = codeLinesOf(content);
   const codeLines = codeLineIndexes(normalizedLines);
   const fingerprints = new Set<number>();
   const windowCount = Math.min(Math.max(codeLines.length - minLines + 1, 0), maxWindows);
@@ -313,7 +320,7 @@ export function extractWindows(
   isDuplicate: (fingerprint: string) => boolean,
 ): CodeWindow[] {
   const rawLines = content.split(/\r?\n/);
-  const normalizedLines = rawLines.map(normalizeLine);
+  const normalizedLines = codeLinesOf(content);
   // Per-file interval tracker. The naive sliding-window scanner above
   // emits (rawLines.length - minLines + 1) windows per file; for a 200-line
   // file with minLines=8 that's 193 windows, most of which overlap and
@@ -362,7 +369,7 @@ export function findDuplicates(
   // string grouping then drops as a singleton.
   const occurrences = new Map<number, number>();
   for (const content of files.values()) {
-    const normalizedLines = content.split(/\r?\n/).map(normalizeLine);
+    const normalizedLines = codeLinesOf(content);
     const codeLines = codeLineIndexes(normalizedLines);
     for (let k = 0; k <= codeLines.length - minLines; k++) {
       const hash = hashFingerprint(windowFingerprint(normalizedLines, codeLines, k, minLines));

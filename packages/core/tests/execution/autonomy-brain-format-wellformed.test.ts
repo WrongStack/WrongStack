@@ -4,6 +4,22 @@ import { formatDecisionSummary } from '../../src/execution/autonomy-brain.js';
 
 const ROCKET = '\u{1F680}';
 
+it('keeps multiline questions and verdicts on one chat history line', () => {
+  const req = request('Ready\r\nnow?');
+  expect(formatDecisionSummary({ type: 'ask_human', prompt: 'check' }, req)).toBe(
+    '🧠 Brain: ASKED HUMAN — "Ready now?"',
+  );
+  expect(formatDecisionSummary({ type: 'deny', reason: 'Missing\rtests' }, req)).toBe(
+    '🧠 Brain: DENIED — "Ready now?" → Missing tests',
+  );
+  expect(formatDecisionSummary({ type: 'answer', text: 'All\ngood' }, req)).toBe(
+    '🧠 Brain: DECIDED — "Ready now?" → All good',
+  );
+  const choice = { type: 'answer', optionId: 'run\u2028tests', text: 'Run' } as const;
+  expect(formatDecisionSummary(choice, req)).toContain('chose [run tests]');
+  expect(choice.optionId).toBe('run\u2028tests');
+});
+
 function request(question: string): BrainDecisionRequest {
   return {
     id: 'b1',

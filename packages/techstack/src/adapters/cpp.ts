@@ -31,12 +31,12 @@ function parseConanReference(reference: string): CppDependency | undefined {
   if (!trimmed) return undefined;
   const slash = trimmed.indexOf('/');
   if (slash < 0) return { name: trimmed };
-  const version = trimmed.slice(slash + 1).replace(/[@#].*$/, '');
+  const version = trimmed.slice(slash + 1).replace(/\s*[@#].*$/, '');
   return { name: trimmed.slice(0, slash), ...(version ? { version } : {}) };
 }
 
 /**
- * Parse conanfile.txt `[requires]` section.
+ * Parse the `[requires]` section of conanfile.txt and its test/tool variants.
  *
  * Sections are whole `[name]` lines. Ending the section at the next `[`
  * anywhere cut it at a version range (`openssl/[>=3.0 <4]`), dropping that
@@ -44,17 +44,17 @@ function parseConanReference(reference: string): CppDependency | undefined {
  */
 function parseConanTxt(content: string): CppDependency[] {
   const deps: CppDependency[] = [];
-  let inRequires = false;
+  let scope: DependencyScope | undefined;
   for (const line of content.split('\n')) {
     const trimmed = line.trim();
     const section = /^\[([\w-]+)\]$/.exec(trimmed);
     if (section) {
-      inRequires = section[1] === 'requires';
+      scope = CONAN_REQUIREMENT_SCOPE[section[1]!];
       continue;
     }
-    if (!inRequires || !trimmed || trimmed.startsWith('#')) continue;
+    if (!scope || !trimmed || trimmed.startsWith('#')) continue;
     const dep = parseConanReference(trimmed);
-    if (dep) deps.push(dep);
+    if (dep) deps.push({ ...dep, scope });
   }
   return deps;
 }

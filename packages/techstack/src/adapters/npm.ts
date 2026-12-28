@@ -202,6 +202,16 @@ export class NpmAdapter implements EcosystemAdapter {
         if (options.includeTransitive) nodes = lockParse.nodes;
         const parsed = lockParse.importers.get(importerPath);
         if (parsed) for (const [k, v] of parsed) resolvedVersions.set(k, v);
+        // A plain range that pnpm resolved to a sibling. A spec that names a local
+        // package itself (`link:`, `workspace:`) is recognised by its own prefix.
+        for (const name of lockParse.links.get(importerPath) ?? []) {
+          const spec =
+            pkg.dependencies?.[name] ??
+            pkg.devDependencies?.[name] ??
+            pkg.peerDependencies?.[name] ??
+            pkg.optionalDependencies?.[name];
+          if (typeof spec === 'string' && isRegistrySpec(spec)) linkedDeps.add(name);
+        }
         for (const [k, v] of lockParse.allVersions) allLockVersions.set(k, v);
         if (parsed && parsed.size > 0) lockEv = lockfileEvidence(lockInfo.path);
       }

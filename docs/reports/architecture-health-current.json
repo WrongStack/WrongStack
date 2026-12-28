@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-27T17:07:51.456Z",
+  "generatedAt": "2026-12-28T01:00:12.622Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7112,
-    "testFiles": 7311,
-    "sourceLines": 1469069,
+    "sourceFiles": 7115,
+    "testFiles": 7334,
+    "sourceLines": 1469937,
     "workspaceEdges": 274,
-    "moduleEdges": 21139,
+    "moduleEdges": 21148,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 699,
-      "testFiles": 825,
+      "testFiles": 834,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 825
+          "testFiles": 834
         }
       ]
     },
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 925,
+      "testFiles": 927,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,14 +421,14 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 925
+          "testFiles": 927
         }
       ]
     },
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 634,
+      "sourceFiles": 635,
       "testFiles": 452,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -763,8 +763,8 @@
     {
       "name": "@wrongstack/plugins",
       "dir": "packages/plugins",
-      "sourceFiles": 174,
-      "testFiles": 185,
+      "sourceFiles": 176,
+      "testFiles": 191,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -782,7 +782,7 @@
         {
           "path": "packages/plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 185
+          "testFiles": 191
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 68,
-      "testFiles": 92,
+      "testFiles": 95,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 92
+          "testFiles": 95
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 116,
-      "testFiles": 75,
+      "testFiles": 76,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 75
+          "testFiles": 76
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 397,
-      "testFiles": 506,
+      "testFiles": 508,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 506
+          "testFiles": 508
         }
       ]
     },
@@ -9862,6 +9862,54 @@
         ]
       },
       {
+        "file": "packages/cli/tests/slash-brain-ask.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-council-dispatch.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-ledger.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-llm.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-remove.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-rules.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-stats.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-brain-voters.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/slash-brain.test.ts",
         "projects": [
           "root-node"
@@ -10001,6 +10049,12 @@
       },
       {
         "file": "packages/cli/tests/slash-commands/plan-plugin-extra.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/slash-commands/plan-unknown-target.test.ts",
         "projects": [
           "root-node"
         ]
@@ -13871,6 +13925,18 @@
       },
       {
         "file": "packages/core/tests/boot/cleanup-stale-projects.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/brain-cache-isolation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/brain-cache-outcome.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24316,6 +24382,12 @@
         ]
       },
       {
+        "file": "packages/plugins/tests/a11y-tag-scanning.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plugins/tests/accessibility-auditor.test.ts",
         "projects": [
           "root-node"
@@ -24329,6 +24401,12 @@
       },
       {
         "file": "packages/plugins/tests/agent-handoff.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plugins/tests/api-and-schema-change-forms.test.ts",
         "projects": [
           "root-node"
         ]
@@ -25090,6 +25168,12 @@
         ]
       },
       {
+        "file": "packages/plugins/tests/project-collector-manifest-forms.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plugins/tests/prompt-firewall-budgets.test.ts",
         "projects": [
           "root-node"
@@ -25222,6 +25306,12 @@
         ]
       },
       {
+        "file": "packages/plugins/tests/session-recap-unicode.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plugins/tests/session-recap.test.ts",
         "projects": [
           "root-node"
@@ -25240,7 +25330,19 @@
         ]
       },
       {
+        "file": "packages/plugins/tests/shell-command-forms.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plugins/tests/smoke.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plugins/tests/source-scanner-and-generator-inputs.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30736,6 +30838,18 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/jvm-version-resolution.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/manifest-table-and-section-forms.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/native-resolution.test.ts",
         "projects": [
           "root-node"
@@ -30959,6 +31073,12 @@
       },
       {
         "file": "packages/techstack/tests/snapshot-diff-sbom.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/source-kind-and-registry-metadata.test.ts",
         "projects": [
           "root-node"
         ]
@@ -37678,6 +37798,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/replayed-unfinished-tool.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/resources.test.ts",
         "projects": [
           "root-node"
@@ -38890,6 +39016,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/git-activity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/git-commit-staged-only.test.ts",
         "projects": [
           "root-node"
@@ -39863,6 +39995,12 @@
       },
       {
         "file": "packages/webui-server/tests/prompt-online-agents.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/prompt-queue-order-and-goal-answers.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46355,6 +46493,11 @@
       "syntax": "import"
     },
     {
+      "from": "apps/desktop-v2/src/ProjectCommitActivity.tsx",
+      "specifier": "./project-commit-activity.css",
+      "syntax": "import"
+    },
+    {
       "from": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
       "specifier": "./project-design-studio.css",
       "syntax": "import"
@@ -46990,7 +47133,7 @@
     },
     {
       "file": "packages/plugins/src/template-engine/index.ts",
-      "lines": 770,
+      "lines": 782,
       "relativeImports": 1
     },
     {
@@ -47566,6 +47709,11 @@
       "relativeImports": 9
     },
     {
+      "file": "packages/plugins/src/template-engine/index.ts",
+      "lines": 782,
+      "relativeImports": 1
+    },
+    {
       "file": "apps/desktop-v2/src/ProjectGoals.tsx",
       "lines": 778,
       "relativeImports": 14
@@ -47584,11 +47732,6 @@
       "file": "packages/codebase/src/background-indexer.ts",
       "lines": 770,
       "relativeImports": 18
-    },
-    {
-      "file": "packages/plugins/src/template-engine/index.ts",
-      "lines": 770,
-      "relativeImports": 1
     },
     {
       "file": "apps/desktop-v2/src/useFileWorkspace.ts",

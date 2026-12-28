@@ -131,6 +131,8 @@ const ERROR_LINE_PATTERNS = [
   /^[ \t]*((?:ENOENT|EACCES|EADDRINUSE|ECONNREFUSED|ETIMEDOUT|EPERM|ENOTEMPTY)[^\n]*)/m,
   // Python: "ValueError: invalid literal ..."
   /^([A-Z][a-zA-Z]*(?:Error|Exception|Warning): [^\n]*)/m,
+  // Python and Java print the module: "requests.exceptions.ConnectionError: refused"
+  /^[ \t]*((?:[A-Za-z_]\w*\.)+[A-Z]\w*(?:Error|Exception|Warning)\b[^\n]*)/m,
   // Rust panic: "thread 'main' panicked at ..."
   /^(thread '[^']*' panicked at [^\n]*)/m,
   // Go panic: "panic: runtime error: ..."
@@ -145,7 +147,7 @@ const ERROR_LINE_PATTERNS = [
 
 const FRAME_PATTERNS: RegExp[] = [
   // Node/V8: "at fn (path/file.ts:12:5)" or "at file:///path/file.ts:12:5"
-  /\bat\s+(?:[^(\n]+\()?((?:file:\/\/\/?)?(?:[A-Za-z]:[\\/])?[^()\n:]+:\d+)(?::\d+)?\)?/g,
+  /\bat\s+(?:async\s+)?(?:[^(\n]+\()?((?:file:\/\/\/?)?(?:[A-Za-z]:[\\/])?[^()\n:]+:\d+)(?::\d+)?\)?/g,
   // Python: File "path/file.py", line 12
   /File "([^"]+)", line (\d+)/g,
   // tsc/vitest/eslint bare: "src/foo.ts:12:5" (require a path-ish prefix)

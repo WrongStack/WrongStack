@@ -191,7 +191,7 @@
       "relativeImports": 1
     },
     "packages/plugins/src/template-engine/index.ts": {
-      "lines": 770,
+      "lines": 782,
       "relativeImports": 1
     },
     "packages/project-surfaces/src/acp/AcpClientsPage.tsx": {

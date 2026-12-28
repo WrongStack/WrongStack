@@ -24,10 +24,60 @@ export interface A11yFinding {
   note?: string;
 }
 
-export const TAG_IMG = /<img\b[^>]*>/gi;
-export const TAG_INPUT = /<input\b[^>]*\/?>/gi;
-export const TAG_BUTTON = /<button\b[^>]*>([\s\S]*?)<\/button>/gi;
-export const INPUT_BUTTON = /<input\b[^>]*\btype\s*=\s*["'](submit|button|reset)["'][^>]*\/?>/gi;
+/** Tags longer than this are not audited, so an unclosed one cannot stall the scan. */
+const MAX_TAG_CHARS = 5000;
+
+/** Offset just past the `>` that closes the tag opened at `start`, or -1. */
+function tagEnd(content: string, start: number): number {
+  const limit = Math.min(content.length, start + MAX_TAG_CHARS);
+  let quote = '';
+  let braces = 0;
+  for (let i = start + 1; i < limit; i++) {
+    const ch = content[i]!;
+    if (quote) {
+      // A quote inside `{…}` may be an apostrophe in text: it ends with its line.
+      if (ch === quote || (ch === '\n' && braces > 0 && quote !== '`')) quote = '';
+      else if (ch === '\\' && braces > 0) i++;
+    } else if (ch === '"' || ch === "'" || (ch === '`' && braces > 0)) quote = ch;
+    else if (ch === '{') braces++;
+    else if (ch === '}') braces = Math.max(0, braces - 1);
+    else if (braces === 0 && ch === '>') return i + 1;
+    else if (braces === 0 && ch === '<') return -1;
+  }
+  return -1;
+}
+
+export interface OpenTag {
+  name: 'img' | 'input' | 'button';
+  text: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * Every `<img>`, `<input>` and `<button>` opening tag. Attributes may span
+ * lines and hold a `>`: `onChange={(e) => set(e)}` does not end the tag.
+ */
+export function findOpenTags(content: string): OpenTag[] {
+  const tags: OpenTag[] = [];
+  for (const match of content.matchAll(/<(img|input|button)\b(?!-)/gi)) {
+    const end = tagEnd(content, match.index);
+    if (end === -1) continue;
+    tags.push({
+      name: match[1]!.toLowerCase() as OpenTag['name'],
+      text: content.slice(match.index, end),
+      start: match.index,
+      end,
+    });
+  }
+  return tags;
+}
+
+/** The `type` of an `<input>`, `text` when it has none. */
+export function inputType(tag: string): string {
+  return /(?<![-\w])type\s*=\s*["']?([^"'\s>]*)["']?/i.exec(tag)?.[1]?.toLowerCase() ?? 'text';
+}
+
 // `(?<![-\w])`, not `\b`: a hyphen is a word boundary, so `\bid` also read
 // `data-id="…"` as an element id (false duplicate ids, wrong label lookup).
 export const ATTR_ID = /(?<![-\w])id\s*=\s*["']([^"']+)["']/gi;
@@ -40,13 +90,13 @@ const ATTR_ALT = /(?<![-\w])alt\s*=/i;
 // empty `aria-label=""` (or `aria-labelledby=""`, which references nothing)
 // names nothing for assistive tech, so mere presence is not a label. Same
 // non-empty rule `hasMeaningfulAlt` already applies to `alt`.
-const ATTR_ARIA_LABEL = /(?<![-\w])(?:aria-label|aria-labelledby)\s*=\s*["']?([^"'\s>]*)["']?/i;
+const ATTR_ARIA_LABEL = /(?<![-\w])(?:aria-label|aria-labelledby)\s*=\s*["']?\s*([^"'\s>]*)["']?/i;
 // Captures the idref VALUE, not just the attribute's presence: an empty
 // `aria-describedby=""` references nothing, so it is not a description at
 // all. Treating it as one both displaced the error-severity
 // `missing-input-label` with a warning and emitted a message claiming the
 // element "uses aria-describedby as a description" — false for an empty one.
-const ATTR_ARIA_DESCRIBEDBY = /(?<![-\w])aria-describedby\s*=\s*["']?([^"'\s>]*)["']?/i;
+const ATTR_ARIA_DESCRIBEDBY = /(?<![-\w])aria-describedby\s*=\s*["']?\s*([^"'\s>]*)["']?/i;
 // `(?<![-\w])`, not `\b`, for the same reason as ATTR_ID and ATTR_ALT above: a
 // hyphen is a word boundary, so `\btitle` also matched `data-title="…"` (and
 // `data-x-title=`). A data-* attribute is invisible to assistive tech, so
@@ -56,7 +106,7 @@ const ATTR_ARIA_DESCRIBEDBY = /(?<![-\w])aria-describedby\s*=\s*["']?([^"'\s>]*)
 // fallback accessible name, but an empty one supplies no name at all, so
 // mere presence is not a label. Same non-empty rule `hasAccessibleName`
 // applies to aria-label/aria-labelledby.
-const ATTR_TITLE = /(?<![-\w])title\s*=\s*["']?([^"'\s>]*)["']?/i;
+const ATTR_TITLE = /(?<![-\w])title\s*=\s*["']?\s*([^"'\s>]*)["']?/i;
 // `(?<![-\w])`, not `\b`, for the same reason as ATTR_ID, ATTR_ALT,
 // ATTR_TITLE and ATTR_VALUE above: a hyphen is a word boundary, so
 // `\bplaceholder` also matched `data-placeholder="…"`. A data-* attribute is
@@ -67,7 +117,7 @@ const ATTR_TITLE = /(?<![-\w])title\s*=\s*["']?([^"'\s>]*)["']?/i;
 // displays no hint text at all, so counting mere presence as placeholder text
 // invented a second finding. Same non-empty rule hasAccessibleName,
 // hasTitleName and hasButtonValue apply to the other name-like attributes.
-const ATTR_PLACEHOLDER = /(?<![-\w])placeholder\s*=\s*["']?([^"'\s>]*)["']?/i;
+const ATTR_PLACEHOLDER = /(?<![-\w])placeholder\s*=\s*["']?\s*([^"'\s>]*)["']?/i;
 // `(?<![-\w])`, not `\b`, for the same reason as ATTR_ID, ATTR_ALT and
 // ATTR_TITLE above: a hyphen is a word boundary, so `\bvalue` also matched
 // `data-value="…"` (and `data-x-value=`). For input[type=submit|button|reset]
@@ -81,7 +131,7 @@ const ATTR_PLACEHOLDER = /(?<![-\w])placeholder\s*=\s*["']?([^"'\s>]*)["']?/i;
 // missing value, so treating mere presence as a value suppressed the finding
 // the rule itself asks for. Same non-empty rule hasAccessibleName and
 // hasTitleName apply to the other two accepted attributes.
-const ATTR_VALUE = /(?<![-\w])value\s*=\s*["']?([^"'\s>]*)["']?/i;
+const ATTR_VALUE = /(?<![-\w])value\s*=\s*["']?\s*([^"'\s>]*)["']?/i;
 const ATTR_ROLE_DECORATIVE = /(?<![-\w])role\s*=\s*["'](?:presentation|none)["']/i;
 export const LABEL_SPAN = /<label\b[^>]*>[\s\S]*?<\/label>/gi;
 export const FIELDSET_SPAN = /<fieldset\b[^>]*>[\s\S]*?<\/fieldset>/gi;
@@ -115,7 +165,7 @@ export function hasMeaningfulAlt(tag: string): boolean {
   if (!m) return false;
   // Same `(?<![-\w])` guard as ATTR_ALT: this re-reads the value, so it must
   // not pick up a `data-alt`/`data-x-alt` value either.
-  const valMatch = tag.match(/(?<![-\w])alt\s*=\s*["']?([^"'\s>]*)["']?/i);
+  const valMatch = tag.match(/(?<![-\w])alt\s*=\s*["']?\s*([^"'\s>]*)["']?/i);
   const alt = valMatch ? valMatch[1]!.trim() : '';
   if (alt.length > 0) return true;
   // Decorative images: empty alt plus an explicit role hint is enough.
@@ -182,8 +232,7 @@ export function hasFieldsetLegendLabel(
       if (idRe.test(content)) return true;
     }
   }
-  const typeMatch = tag.match(/\btype\s*=\s*["']?([^"'\s>]*)["']?/i);
-  const type = typeMatch ? typeMatch[1]!.toLowerCase() : 'text';
+  const type = inputType(tag);
   if (type === 'checkbox' || type === 'radio') {
     // Per-element containment: THIS input sits inside a fieldset whose
     // <legend> closes before the input starts. The previous content-wide

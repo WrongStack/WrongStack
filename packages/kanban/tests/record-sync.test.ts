@@ -293,6 +293,49 @@ describe('Kanban record sync (ADR-61e8d248 acceptance)', () => {
     expect(board.columns[0]).not.toHaveProperty('description');
   });
 
+  it('clears a card description and type a peer removed (F3705)', async () => {
+    await replicate();
+    await a.mutateBoard('board-1', (board) => {
+      board.tasks[0]!.description = 'Temporary';
+      board.tasks[0]!.type = 'bugfix';
+    });
+    const added = await a.syncRecords({ ...own(), incoming: [] });
+    await b.syncRecords({ ...peer(), incoming: added.outgoing });
+    expect((await b.readBoard('board-1'))?.tasks[0]).toMatchObject({
+      description: 'Temporary',
+      type: 'bugfix',
+    });
+
+    await a.mutateBoard('board-1', (board) => {
+      delete board.tasks[0]!.description;
+      delete board.tasks[0]!.type;
+    });
+    const removed = await a.syncRecords({ ...own(), incoming: [] });
+    await b.syncRecords({ ...peer(), incoming: removed.outgoing });
+    const task = (await b.readBoard('board-1'))!.tasks[0]!;
+    expect(task.description).toBeUndefined();
+    expect(task.type).toBeUndefined();
+  });
+
+  it("keeps a note's author and date when a peer edits the card (F3706)", async () => {
+    await replicate();
+    const createdAt = '2026-02-02T00:00:00.000Z';
+    await b.mutateBoard('board-1', (board) => {
+      board.tasks[0]!.notes = [{ id: 'n1', author: 'ayse', content: 'checked', createdAt }];
+    });
+    const noted = await b.syncRecords({ ...peer(), incoming: [] });
+    await a.syncRecords({ ...own(), incoming: noted.outgoing });
+    await a.mutateBoard('board-1', (board) => {
+      board.tasks[0]!.title = 'Renamed by a peer';
+      board.tasks[0]!.notes![0]!.content = 'checked twice';
+    });
+    const renamed = await a.syncRecords({ ...own(), incoming: [] });
+    await b.syncRecords({ ...peer(), incoming: renamed.outgoing });
+    const task = (await b.readBoard('board-1'))!.tasks[0]!;
+    expect(task.title).toBe('Renamed by a peer');
+    expect(task.notes).toEqual([{ id: 'n1', author: 'ayse', content: 'checked twice', createdAt }]);
+  });
+
   it('propagates a board deletion as tombstones', async () => {
     await replicate();
     await a.deleteBoard('board-1');

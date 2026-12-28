@@ -44,6 +44,7 @@
  */
 import type { HookInvocationContext, Plugin } from '@wrongstack/contracts/types';
 import { releaseHandle } from '../runtime/index.js';
+import { safePrefix } from '../runtime/string-boundaries.js';
 import { formatDuration, topN, truncate } from './recap-format.js';
 import { readTranscriptTail } from './transcript-tail.js';
 
@@ -466,16 +467,15 @@ const plugin: Plugin = {
           if (e.type !== undefined) entry.type = e.type;
           if (e.ts !== undefined) entry.ts = e.ts;
           if (e.role !== undefined) entry.role = e.role;
-          if (typeof e.content === 'string') entry.preview = e.content.slice(0, 200);
+          if (typeof e.content === 'string') entry.preview = safePrefix(e.content, 200);
           return [entry];
         }),
       };
 
-      const subject =
-        `${cfg.subjectPrefix}${recap.session.id ?? 'session'} — ${duration}, ${recap.tools.totalCalls} tool calls, ${recap.tokens.total.input + recap.tokens.total.output} tokens`.slice(
-          0,
-          200,
-        );
+      const subject = safePrefix(
+        `${cfg.subjectPrefix}${recap.session.id ?? 'session'} — ${duration}, ${recap.tools.totalCalls} tool calls, ${recap.tokens.total.input + recap.tokens.total.output} tokens`,
+        200,
+      );
 
       // Optional natural-language summary from the LLM (best-effort). The
       // metrics-only recap is always posted; the prose is a bonus prepended
@@ -484,6 +484,10 @@ const plugin: Plugin = {
       if (cfg.aiSummary && api.llm) {
         try {
           const topTools = recap.tools.top.map(([n, c]) => `${n}×${c}`).join(', ') || 'none';
+          const activity = recap.transcriptTail
+            .map((e) => e.preview ?? e.type ?? '')
+            .filter(Boolean)
+            .join(' | ');
           const result = await api.llm.complete(
             'Summarize this coding-agent session in 2-3 sentences for a teammate catching up. ' +
               'Focus on what was worked on and the scale of activity. Be concrete and terse.\n\n' +
@@ -492,11 +496,7 @@ const plugin: Plugin = {
               `Commits: ${recap.commits}\n` +
               `Tokens: ${recap.tokens.total.input} in / ${recap.tokens.total.output} out\n` +
               (recap.transcriptTail.length > 0
-                ? `Recent activity: ${recap.transcriptTail
-                    .map((e) => e.preview ?? e.type ?? '')
-                    .filter(Boolean)
-                    .join(' | ')
-                    .slice(0, 500)}`
+                ? `Recent activity: ${safePrefix(activity, 500)}`
                 : ''),
             {
               system:

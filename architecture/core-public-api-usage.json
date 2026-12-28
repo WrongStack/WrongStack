@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 127,
+      "files": 132,
       "typeOnly": 26,
-      "runtimeOrMixed": 116
+      "runtimeOrMixed": 121
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1114,
+      "files": 1115,
       "typeOnly": 83,
-      "runtimeOrMixed": 1067
+      "runtimeOrMixed": 1068
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -4386,6 +4386,36 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/cli/tests/slash-autonomy.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/slash-brain-council-dispatch.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/slash-brain-llm.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/slash-brain-remove.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/slash-brain-rules.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/cli/tests/slash-brain-voters.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -19488,6 +19518,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/webui-server/tests/profile-usage-summary.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/webui-server/tests/prompt-queue-order-and-goal-answers.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

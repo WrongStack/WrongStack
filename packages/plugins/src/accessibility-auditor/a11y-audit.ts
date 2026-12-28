@@ -9,6 +9,7 @@ import {
   collectSpans,
   escapeRegExp,
   FIELDSET_SPAN,
+  findOpenTags,
   hasAccessibleName,
   hasButtonValue,
   hasDescriptionRef,
@@ -16,13 +17,10 @@ import {
   hasMeaningfulAlt,
   hasPlaceholderText,
   hasTitleName,
-  INPUT_BUTTON,
+  inputType,
   isInsideSpan,
   LABEL_SPAN,
   SINGLE_FILE_LABEL_NOTE,
-  TAG_BUTTON,
-  TAG_IMG,
-  TAG_INPUT,
 } from './a11y-heuristics.js';
 
 /**
@@ -72,7 +70,7 @@ export async function auditFile(filePath: string, projectRoot: string): Promise<
     });
   }
 
-  // First pass: collect ids and per-line tags.
+  // Collect ids per line.
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
     const lineNo = i + 1;
@@ -85,93 +83,36 @@ export async function auditFile(filePath: string, projectRoot: string): Promise<
       idsByValue.set(id, list);
     }
     ATTR_ID.lastIndex = 0;
+  }
 
-    // Missing alt on images.
-    for (const imgMatch of line.matchAll(TAG_IMG)) {
-      const tag = imgMatch[0]!;
+  const lineOf = (offset: number): number => {
+    let low = 0;
+    let high = lineStarts.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (lineStarts[mid]! <= offset) low = mid;
+      else high = mid - 1;
+    }
+    return low + 1;
+  };
+
+  const lastButtonClose = content.toLowerCase().lastIndexOf('</button>');
+  for (const { name, text: tag, start, end } of findOpenTags(content)) {
+    const lineNo = lineOf(start);
+
+    if (name === 'img') {
       if (!hasMeaningfulAlt(tag)) {
         add(lineNo, 'missing-alt', 'error', '<img> is missing meaningful alt text');
       }
+      continue;
     }
-    TAG_IMG.lastIndex = 0;
 
-    // Inputs.
-    for (const inputMatch of line.matchAll(TAG_INPUT)) {
-      const tag = inputMatch[0]!;
-      const typeMatch = tag.match(/\btype\s*=\s*["']?([^"'\s>]*)["']?/i);
-      const type = typeMatch ? typeMatch[1]!.toLowerCase() : 'text';
-      // Hidden/submit/button/reset inputs are not text-field a11y concerns;
-      // input[type=submit|button|reset] is handled separately below.
-      if (
-        type === 'hidden' ||
-        type === 'button' ||
-        type === 'submit' ||
-        type === 'reset' ||
-        type === 'image'
-      ) {
-        continue;
-      }
-
-      const hasAriaLabel = hasAccessibleName(tag);
-      const hasDescribedBy = hasDescriptionRef(tag);
-      const hasTitle = hasTitleName(tag);
-      const idMatchLocal = tag.match(/(?<![-\w])id\s*=\s*["']([^"']+)["']/i);
-      const id = idMatchLocal ? idMatchLocal[1] : null;
-
-      let hasLabelFor = false;
-      if (id) {
-        const labelForRe = new RegExp(
-          // JSX spells the attribute `htmlFor`; `\bfor` never matched it, so
-          // every React label/input pair was reported unlabelled.
-          `<label\\b[^>]*(?<![-\\w])(?:html)?for\\s*=\\s*["']${escapeRegExp(id)}["']`,
-          'i',
-        );
-        hasLabelFor = labelForRe.test(content);
-      }
-      const inputStart = (lineStarts[i] ?? 0) + (inputMatch.index ?? 0);
-      const wrappedInLabel = isInsideSpan(labelSpans, inputStart);
-      const hasLegend = hasFieldsetLegendLabel(tag, content, fieldsetSpans, inputStart);
-      const hasPrimaryLabel =
-        hasAriaLabel || hasTitle || hasLabelFor || wrappedInLabel || hasLegend;
-
-      // aria-describedby is supplementary, not a primary name.
-      if (!hasPrimaryLabel && hasDescribedBy) {
-        add(
-          lineNo,
-          'low-contrast-placeholder',
-          'warning',
-          `<input type="${type}"> uses aria-describedby as a description (supplementary, not a primary label)`,
-        );
-      } else if (!hasPrimaryLabel) {
-        add(
-          lineNo,
-          'missing-input-label',
-          'error',
-          `<input type="${type}"> is missing an associated label`,
-          SINGLE_FILE_LABEL_NOTE,
-        );
-      }
-
-      // Placeholder used as a label proxy is a common low-contrast / usability issue.
-      if (!hasPrimaryLabel && hasPlaceholderText(tag)) {
-        add(
-          lineNo,
-          'low-contrast-placeholder',
-          'warning',
-          '<input> uses placeholder text (often low contrast and disappears on input)',
-        );
-      }
-    }
-    TAG_INPUT.lastIndex = 0;
-
-    // Buttons.
-    for (const buttonMatch of line.matchAll(TAG_BUTTON)) {
-      const tag = buttonMatch[0]!;
-      const inner = buttonMatch[1] ?? '';
-      const hasText = inner.replace(/\s+/g, '').length > 0;
-      const hasAriaLabel = hasAccessibleName(tag);
-      const hasTitle = hasTitleName(tag);
-      if (!hasText && !hasAriaLabel && !hasTitle) {
+    if (name === 'button') {
+      const close =
+        tag.endsWith('/>') || end > lastButtonClose ? -1 : content.slice(end).search(/<\/button>/i);
+      if (close === -1) continue;
+      const hasText = content.slice(end, end + close).trim().length > 0;
+      if (!hasText && !hasAccessibleName(tag) && !hasTitleName(tag)) {
         add(
           lineNo,
           'missing-button-text',
@@ -179,22 +120,71 @@ export async function auditFile(filePath: string, projectRoot: string): Promise<
           '<button> has no visible text or accessible label',
         );
       }
+      continue;
     }
-    TAG_BUTTON.lastIndex = 0;
 
+    const type = inputType(tag);
+    if (type === 'hidden' || type === 'image') continue;
     // input[type=submit|button|reset] without value.
-    for (const inputButtonMatch of line.matchAll(INPUT_BUTTON)) {
-      const tag = inputButtonMatch[0]!;
+    if (type === 'button' || type === 'submit' || type === 'reset') {
       if (!hasButtonValue(tag) && !hasAccessibleName(tag) && !hasTitleName(tag)) {
         add(
           lineNo,
           'missing-button-text',
           'error',
-          `<input type="${inputButtonMatch[1]}"> is missing value/aria-label/title`,
+          `<input type="${type}"> is missing value/aria-label/title`,
         );
       }
+      continue;
     }
-    INPUT_BUTTON.lastIndex = 0;
+
+    const hasAriaLabel = hasAccessibleName(tag);
+    const hasDescribedBy = hasDescriptionRef(tag);
+    const hasTitle = hasTitleName(tag);
+    const idMatchLocal = tag.match(/(?<![-\w])id\s*=\s*["']([^"']+)["']/i);
+    const id = idMatchLocal ? idMatchLocal[1] : null;
+
+    let hasLabelFor = false;
+    if (id) {
+      const labelForRe = new RegExp(
+        // JSX spells the attribute `htmlFor`; `\bfor` never matched it, so
+        // every React label/input pair was reported unlabelled.
+        `<label\\b[^>]*(?<![-\\w])(?:html)?for\\s*=\\s*["']${escapeRegExp(id)}["']`,
+        'i',
+      );
+      hasLabelFor = labelForRe.test(content);
+    }
+    const wrappedInLabel = isInsideSpan(labelSpans, start);
+    const hasLegend = hasFieldsetLegendLabel(tag, content, fieldsetSpans, start);
+    const hasPrimaryLabel = hasAriaLabel || hasTitle || hasLabelFor || wrappedInLabel || hasLegend;
+
+    // aria-describedby is supplementary, not a primary name.
+    if (!hasPrimaryLabel && hasDescribedBy) {
+      add(
+        lineNo,
+        'low-contrast-placeholder',
+        'warning',
+        `<input type="${type}"> uses aria-describedby as a description (supplementary, not a primary label)`,
+      );
+    } else if (!hasPrimaryLabel) {
+      add(
+        lineNo,
+        'missing-input-label',
+        'error',
+        `<input type="${type}"> is missing an associated label`,
+        SINGLE_FILE_LABEL_NOTE,
+      );
+    }
+
+    // Placeholder used as a label proxy is a common low-contrast / usability issue.
+    if (!hasPrimaryLabel && hasPlaceholderText(tag)) {
+      add(
+        lineNo,
+        'low-contrast-placeholder',
+        'warning',
+        '<input> uses placeholder text (often low contrast and disappears on input)',
+      );
+    }
   }
 
   // Duplicate ids across the file.

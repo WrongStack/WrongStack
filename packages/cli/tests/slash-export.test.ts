@@ -99,6 +99,7 @@ describe('/fork slash command', () => {
     const cmd = buildForkCommand({
       cwd: dir,
       sessionStore: store,
+      context: { session: writer },
     } as never);
     expect(cmd.aliases).toContain('clone');
 
@@ -112,9 +113,23 @@ describe('/fork slash command', () => {
     expect(child).toBeDefined();
     expect(child?.id).not.toBe('sess-parent-001');
 
-    const invalidAt = await cmd.run('--at 0', { session: writer } as never);
-    expect(invalidAt?.message).toContain('Invalid --at value');
-
-    await writer.close();
+    try {
+      await writer.append({
+        type: 'checkpoint',
+        ts: '2026-12-07T12:00:01Z',
+        promptIndex: 1,
+        promptPreview: 'Start refactoring auth module',
+      });
+      const valid = await cmd.run('--at 1');
+      expect(valid?.message).toContain('Forked session sess-parent-001');
+      const count = (await store.list(10)).length;
+      for (const value of ['0', '1.5', '1junk', '1e2', '9007199254740993', '']) {
+        const invalidAt = await cmd.run(`--at ${value}`);
+        expect(invalidAt?.message, value).toContain('Invalid --at value');
+        expect(await store.list(10)).toHaveLength(count);
+      }
+    } finally {
+      await writer.close();
+    }
   });
 });

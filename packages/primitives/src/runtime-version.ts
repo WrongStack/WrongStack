@@ -5,9 +5,9 @@ export const WRONGSTACK_RUNTIME_VERSION: string = packageInfo.version;
 
 /** Explicit upgrade/restart succeeds only after the replacement reports our release. */
 export function assertDaemonRuntimeVersion(daemonVersion: unknown): void {
-  if (daemonVersion === WRONGSTACK_RUNTIME_VERSION) return;
-  const actual =
-    typeof daemonVersion === 'string' && daemonVersion ? daemonVersion : 'unknown (legacy)';
+  const trimmed = typeof daemonVersion === 'string' ? daemonVersion.trim() : '';
+  if (trimmed === WRONGSTACK_RUNTIME_VERSION) return;
+  const actual = trimmed || 'unknown (legacy)';
   throw new Error(
     `Daemon version ${actual}; expected ${WRONGSTACK_RUNTIME_VERSION}. Align the daemon and client installations before retrying restart.`,
   );

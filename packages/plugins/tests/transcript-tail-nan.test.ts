@@ -4,7 +4,23 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readTranscriptTail } from '../src/session-recap/transcript-tail.js';
 
-describe('readTranscriptTail non-finite count guard', () => {
+describe('readTranscriptTail', () => {
+  it('skips non-event JSON values while keeping neighboring records in order', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ws-tr-t-'));
+    try {
+      const file = join(dir, 'session.jsonl');
+      const first = { content: 'first-example' };
+      const last = { content: 'last-example' };
+      for (const invalid of ['null', '[]', '42', 'false', '"text"', '{broken']) {
+        writeFileSync(file, `${JSON.stringify(first)}\n${invalid}\n${JSON.stringify(last)}\n`);
+        expect(await readTranscriptTail(file, 3)).toEqual([first, last]);
+        expect(await readTranscriptTail(file, 1)).toEqual([last]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('returns empty array when n is NaN or Infinity', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ws-tr-t-'));
     const file = join(dir, 'session.jsonl');

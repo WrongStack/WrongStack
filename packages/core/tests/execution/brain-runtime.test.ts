@@ -42,6 +42,47 @@ function baseOpts(
 }
 
 describe('createBrainRuntime', () => {
+  it('applies and persists breaker changes without losing the cooldown when disabled', async () => {
+    const writes: BrainConfig[] = [];
+    const rt = createBrainRuntime(
+      baseOpts(
+        { llm: { maxTokens: 512 } },
+        {
+          persist: async (cfg) => {
+            writes.push(cfg);
+          },
+        },
+      ),
+    );
+    try {
+      const enabled = { failureThreshold: 5, cooldownMs: 30000 };
+      await rt.apply({ llm: { circuitBreaker: enabled } }).persisted;
+      expect(rt.getConfig().llm?.circuitBreaker).toEqual(enabled);
+      const disabled = { failureThreshold: 0, cooldownMs: 30000 };
+      await rt.apply({ llm: { circuitBreaker: { failureThreshold: 0 } } }).persisted;
+      expect(rt.getConfig().llm?.circuitBreaker).toEqual(disabled);
+      expect(writes.map((cfg) => cfg.llm)).toEqual([
+        { maxTokens: 512, circuitBreaker: enabled },
+        { maxTokens: 512, circuitBreaker: disabled },
+      ]);
+    } finally {
+      rt.dispose();
+    }
+  });
+
+  it.each([{ failureThreshold: -1 }, { cooldownMs: Number.NaN }])(
+    'rejects invalid breaker settings %o before updating the runtime',
+    (circuitBreaker) => {
+      const rt = createBrainRuntime(baseOpts(undefined));
+      try {
+        expect(() => rt.apply({ llm: { circuitBreaker } })).toThrow(/circuitBreaker/);
+        expect(rt.getConfig().llm?.circuitBreaker).toBeUndefined();
+      } finally {
+        rt.dispose();
+      }
+    },
+  );
+
   it('serializes persistence so an older settings write cannot overwrite a newer one', async () => {
     let release!: () => void;
     const firstWrite = new Promise<void>((resolve) => {

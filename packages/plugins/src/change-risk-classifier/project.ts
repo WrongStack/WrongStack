@@ -1,6 +1,7 @@
 import { parseUnifiedDiff } from '../evidence-analyzer/diff.js';
 import { analyzeEvidence, type EvidenceRule } from '../evidence-analyzer/index.js';
 import {
+  changedFiles,
   type EvidenceFinding,
   gitRead,
   isTestPath,
@@ -88,7 +89,9 @@ export async function collectChangeRisk(
     .filter(Boolean);
   const files = parseUnifiedDiff(diff);
   const findings: EvidenceFinding[] = [];
-  const paths = [...new Set([...files.map((f) => f.path), ...untracked])];
+  // A binary file (`bun.lockb`) or a mode change has no `+++` header.
+  const named = (await changedFiles(root, signal)) ?? [];
+  const paths = [...new Set([...files.map((f) => f.path), ...named, ...untracked])];
   for (const path of paths) {
     if (isTestPath(path)) continue;
     for (const risk of PATH_RISKS) {

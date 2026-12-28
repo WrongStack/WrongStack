@@ -92,14 +92,26 @@ function expandTemplate(
 }
 
 function expandConditionals(template: string, variables: Record<string, string>): string {
-  // Handle {{#if variable}}...{{/if}}
-  return template.replace(
-    /\{\{#if\s+([\w.-]+)\s*\}\}([\s\S]*?)\{\{\/if\}\}/g,
-    (_, key, content) => {
-      const val = Object.hasOwn(variables, key) ? variables[key] : undefined;
-      return val !== undefined && val !== '' && val !== 'false' && val !== '0' ? content : '';
-    },
-  );
+  // Skip complete loops: their conditions need the iteration's bindings.
+  const tokens =
+    /\{\{#each\s+[\w.-]+\s*\}\}[\s\S]*?\{\{\/each\}\}|\{\{#if\s+([\w.-]+)\s*\}\}|\{\{\/if\}\}/g;
+  let open: { key: string; start: number; body: number } | undefined;
+  let result = '';
+  let cursor = 0;
+  for (const match of template.matchAll(tokens)) {
+    if (match[1] && !open) {
+      open = { key: match[1], start: match.index, body: match.index + match[0].length };
+    } else if (open && match[0] === '{{/if}}') {
+      result += template.slice(cursor, open.start);
+      const val = Object.hasOwn(variables, open.key) ? variables[open.key] : undefined;
+      if (val !== undefined && val !== '' && val !== 'false' && val !== '0') {
+        result += template.slice(open.body, match.index);
+      }
+      cursor = match.index + match[0].length;
+      open = undefined;
+    }
+  }
+  return result + template.slice(cursor);
 }
 
 function expandLoopBody(
@@ -110,12 +122,14 @@ function expandLoopBody(
 ): string {
   const val = Object.hasOwn(variables, key) ? variables[key] : undefined;
   if (!val) return '';
+  const renderItem = (item: string): string => {
+    const scope = { ...variables, [key]: item, item };
+    return expandTemplate(expandConditionals(content, scope), scope, escapeValue);
+  };
   // If the variable value is a comma-separated list, expand each
   if (typeof val === 'string' && val.includes(',')) {
     const items = val.split(',').map((s) => s.trim());
-    return items
-      .map((item) => expandTemplate(content, { ...variables, [key]: item, item }, escapeValue))
-      .join('\n');
+    return items.map(renderItem).join('\n');
   }
   // A newline-separated list (LF or CRLF — the natural shape of pasted
   // multi-line output) iterates once per line, binding both the loop
@@ -128,9 +142,7 @@ function expandLoopBody(
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
-    return items
-      .map((item) => expandTemplate(content, { ...variables, [key]: item, item }, escapeValue))
-      .join('\n');
+    return items.map(renderItem).join('\n');
   }
   // A one-element list iterates once: bind the iteration variable the
   // same way the comma branch does, so the documented block syntax
@@ -138,7 +150,7 @@ function expandLoopBody(
   // resolves for a single value too. `{{items}}` keeps resolving to the
   // whole value — `variables[key]` already is `val`, so nothing pinned
   // changes.
-  return expandTemplate(content, { ...variables, [key]: val, item: val }, escapeValue);
+  return renderItem(val);
 }
 
 function expandLoopsAndVariables(

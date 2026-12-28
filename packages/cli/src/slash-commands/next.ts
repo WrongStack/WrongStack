@@ -127,9 +127,9 @@ function handleSelection(
 ): { message: string; runText?: string } {
   // Parse numbers: "1 2 3" or "1,2,3" or "1, 2, 3"
   const parts = input.split(/[\s,]+/).filter(Boolean);
-  const indices = parts.map((p) => Number.parseInt(p, 10)).filter((n) => !Number.isNaN(n) && n > 0);
+  const indices = parts.map((p) => Number.parseInt(p, 10));
 
-  if (indices.length === 0) {
+  if (!indices.some((n) => n > 0)) {
     return {
       message: color.amber('No valid suggestion numbers found. Use /next 1, /next 1 2 3, etc.'),
     };
@@ -149,7 +149,7 @@ function handleSelection(
   }
 
   // Validate indices
-  const invalid = indices.filter((i) => i > suggestions.length);
+  const invalid = indices.filter((i) => i < 1 || i > suggestions.length);
   if (invalid.length > 0) {
     const max = suggestions.length;
     return {

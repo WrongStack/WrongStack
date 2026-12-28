@@ -8,6 +8,11 @@ export interface CronSchedule {
 
 /** Five-field numeric cron only: no seconds, random fields or implicit local timezone. */
 export function validateCronSchedule(schedule: CronSchedule): void {
+  nextCronTime(schedule, Date.UTC(2026, 0, 1));
+}
+
+export function nextCronTime(schedule: CronSchedule, after: number): number {
+  if (!Number.isFinite(after)) throw new Error('Invalid schedule timestamp');
   if (
     schedule?.type !== 'cron' ||
     Object.keys(schedule).some((key) => !['type', 'expression', 'timezone'].includes(key)) ||
@@ -20,11 +25,6 @@ export function validateCronSchedule(schedule: CronSchedule): void {
   )
     throw new Error('Use a five-field cron expression and an IANA timezone');
   new Intl.DateTimeFormat('en', { timeZone: schedule.timezone }).format(0);
-  nextCronTime(schedule, Date.UTC(2026, 0, 1));
-}
-
-export function nextCronTime(schedule: CronSchedule, after: number): number {
-  if (!Number.isFinite(after)) throw new Error('Invalid schedule timestamp');
   const end = new Date(after);
   end.setUTCFullYear(end.getUTCFullYear() + 8);
   return CronExpressionParser.parse(schedule.expression, {

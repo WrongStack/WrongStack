@@ -130,7 +130,8 @@ export function stripCodeFences(s: string): string | null {
   const trimmed = s.trim();
   // Closing fences must be at least as long as the opening backtick run.
   // The closer remains optional for truncated provider output.
-  const opener = /^(`{3,})[\w+-]*[ \t]*(\r?\n)?/.exec(trimmed);
+  // Only consume a space-separated label on a header line, not an inline JSON value.
+  const opener = /^(`{3,})(?:(?:[ \t]*[\w+-]+)?[ \t]*(\r?\n)|[\w+-]*[ \t]*)/.exec(trimmed);
   if (opener?.[1]) {
     const body = trimmed.slice(opener[0].length);
     const fencePattern = opener[1] + '`*';
@@ -145,7 +146,9 @@ export function stripCodeFences(s: string): string | null {
   // Fence embedded in prose: extract the first complete fenced block.
   // Inline backticks are content until a run matches the opening fence.
   const embedded =
-    /(?<!`)(`{3,})[\w+-]*(?:[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*|[ \t]([^\n]*?))\1`*/.exec(trimmed);
+    /(?<!`)(`{3,})(?:(?:[ \t]*[\w+-]+)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*|[\w+-]*[ \t]([^\n]*?))\1`*/.exec(
+      trimmed,
+    );
   if (embedded) {
     const inner = (embedded[2] ?? embedded[3] ?? '').trim();
     return inner.length > 0 ? inner : null;

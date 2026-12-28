@@ -30,7 +30,9 @@ export function testStem(path: string): string {
     .toLowerCase();
 }
 
-const FOCUS_RULE = /\b(?:(?:it|test|describe|context)\.only\(|f(?:it|describe)\()/;
+// `.only.each(…)` focuses as well; `model.fit(…)` and `def fit(…)` do not.
+const FOCUS_RULE =
+  /\b(?:it|test|describe|context)\.only(?:\.\w+)*\s*[(`]|(?<![\w$.]|\bdef\s|\bfunction\s)f(?:it|describe)\(/;
 const SKIP_RULE =
   /\b(?:(?:it|test|describe)\.(?:skip|todo)\(|x(?:it|describe|test)\(|@pytest\.mark\.skip|t\.Skip\()/;
 

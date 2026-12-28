@@ -93,13 +93,13 @@ function columnMemory(value: unknown, existing?: KanbanColumn): KanbanColumn {
   };
 }
 
-function noteMemory(value: unknown): KanbanNote {
+function noteMemory(value: unknown, existing?: KanbanNote): KanbanNote {
   const source = (value ?? {}) as Portable;
   return {
+    // Author and date are not transported; keep this device's values.
+    ...(existing ?? { author: 'sync', createdAt: new Date().toISOString() }),
     id: String(source['id']),
-    author: 'sync',
     content: String(source['content'] ?? ''),
-    createdAt: new Date().toISOString(),
   };
 }
 
@@ -111,8 +111,11 @@ function taskMemory(
 ): KanbanTask {
   const source = (value ?? {}) as Portable;
   const now = new Date().toISOString();
+  const localNotes = new Map(existing?.notes?.map((note) => [note.id, note]));
   const notes = Array.isArray(source['notes'])
-    ? (source['notes'] as unknown[]).map(noteMemory)
+    ? (source['notes'] as unknown[]).map((note) =>
+        noteMemory(note, localNotes.get(String((note as Portable | null)?.['id']))),
+      )
     : [];
   const dependsOn = Array.isArray(source['dependsOn']) ? (source['dependsOn'] as string[]) : [];
   return {
@@ -131,8 +134,9 @@ function taskMemory(
     updatedAt: now,
     // `completedAt` stays local, so a peer's reopening must end the mark bound to it.
     ...(source['status'] !== 'completed' ? { doneByPersonAt: undefined } : {}),
-    ...(typeof source['description'] === 'string' ? { description: source['description'] } : {}),
-    ...(typeof source['type'] === 'string' ? { type: source['type'] as KanbanTask['type'] } : {}),
+    // Absent means a peer cleared it, as for a board or column description.
+    description: typeof source['description'] === 'string' ? source['description'] : undefined,
+    type: typeof source['type'] === 'string' ? (source['type'] as KanbanTask['type']) : undefined,
   };
 }
 

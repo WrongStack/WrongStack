@@ -131,6 +131,23 @@ describe('file-author-tracker', () => {
     expect(map.get('a.ts')!.action).toBe('create');
   });
 
+  it('archives every entry exactly once when keeping zero', async () => {
+    for (const filePath of ['a', 'b']) {
+      await recordFileAction(opts, { filePath, action: 'edit', agentId: 'leader' });
+    }
+    const original = await getFullLog(opts);
+    expect(await compactLog(opts, 0)).toEqual({ archived: 2, kept: 0 });
+    expect((await getFullLog(opts)).entries).toEqual([]);
+    expect(await compactLog(opts, 0)).toEqual({ archived: 0, kept: 0 });
+
+    const archives = (await fs.readdir(tmpDir)).filter((name) =>
+      name.startsWith('file-authors-archive-'),
+    );
+    expect(archives).toHaveLength(1);
+    const archive = await fs.readFile(path.join(tmpDir, archives.join('')), 'utf8');
+    expect(JSON.parse(archive)).toMatchObject({ entries: original.entries });
+  });
+
   it('compacts log and archives old entries', async () => {
     for (let i = 0; i < 10; i++) {
       await recordFileAction(opts, { filePath: `f${i}.ts`, action: 'create', agentId: 'x' });

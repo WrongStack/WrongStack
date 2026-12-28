@@ -70,8 +70,15 @@ export interface SessionPromptQueueDeps {
    * `onStart` runs synchronously once the turn holds the run lock and before
    * the run emits anything. Resolves `true` once the run started, `false` when
    * the session was busy or not ready — the prompt then keeps its place.
+   * `isQueued` is false once the user removed the prompt while its turn waited
+   * to start: such a turn must not run and resolves `false`.
    */
-  startTurn: (sessionId: string, prompt: QueuedPrompt, onStart: () => void) => Promise<boolean>;
+  startTurn: (
+    sessionId: string,
+    prompt: QueuedPrompt,
+    onStart: () => void,
+    isQueued: () => boolean,
+  ) => Promise<boolean>;
   /** Session-scoped broadcast to every page showing the session. */
   broadcast: (message: OutboundMessage) => void;
   warn?: ((message: string) => void) | undefined;
@@ -226,6 +233,8 @@ export function createSessionPromptQueue(deps: SessionPromptQueueDeps): SessionP
   const draining = new Map<string, Promise<void>>();
   const turnDecided = new Set<string>();
   const redrain = new Set<string>();
+  /** Adds take their place in the order they arrive, however long an attachment takes. */
+  const adds = new Map<string, Promise<unknown>>();
   /** Serialises file writes per session so an older snapshot never lands last. */
   const writes = new Map<string, Promise<boolean>>();
   const legacyUpdates = new Map<string, () => Promise<boolean>>();
@@ -398,16 +407,21 @@ export function createSessionPromptQueue(deps: SessionPromptQueueDeps): SessionP
           };
           let started = false;
           try {
-            started = await deps.startTurn(sessionId, front, () => {
-              turnDecided.add(sessionId);
-              removeFront();
-              // Pages add the user bubble from this, ahead of the run's own events.
-              deps.broadcast({
-                type: 'queue.drained',
-                payload: { sessionId, item: drainedView(front) },
-              });
-              publish(sessionId);
-            });
+            started = await deps.startTurn(
+              sessionId,
+              front,
+              () => {
+                turnDecided.add(sessionId);
+                removeFront();
+                // Pages add the user bubble from this, ahead of the run's own events.
+                deps.broadcast({
+                  type: 'queue.drained',
+                  payload: { sessionId, item: drainedView(front) },
+                });
+                publish(sessionId);
+              },
+              () => items.includes(front),
+            );
           } catch (err) {
             deps.warn?.(`queued prompt for ${sessionId} failed to start: ${toErrorMessage(err)}`);
           } finally {
@@ -416,6 +430,8 @@ export function createSessionPromptQueue(deps: SessionPromptQueueDeps): SessionP
           if (!started) {
             // Lost the lock (another turn got there first) or the session is not
             // open yet: the prompt keeps its place and runs after that turn.
+            // One the user removed meanwhile leaves its turn to the next prompt.
+            if (!items.includes(front)) redrain.add(sessionId);
             await changed(sessionId);
             if (!redrain.has(sessionId)) return;
             continue;
@@ -440,42 +456,60 @@ export function createSessionPromptQueue(deps: SessionPromptQueueDeps): SessionP
     return run;
   };
 
+  const addAfter = async (
+    earlier: Promise<unknown> | undefined,
+    sessionId: string,
+    prompt: Parameters<SessionPromptQueue['add']>[1],
+  ): Promise<AddPromptResult> => {
+    const text = prompt.text.trim();
+    const images = prompt.images?.length ? prompt.images : undefined;
+    if (!text && !images) return { ok: false, reason: 'A queued prompt needs text or an image.' };
+    const items = await load(sessionId);
+    if (items.length >= QUEUE_MAX_ITEMS) {
+      return { ok: false, reason: `The queue is full (${QUEUE_MAX_ITEMS} prompts).` };
+    }
+    const item: QueuedPrompt = {
+      id: nextId(),
+      text,
+      addedAt: Date.now(),
+      blocks: await queuedPromptBlocks(text, images),
+      ...(typeof prompt.journalRaw === 'string' && prompt.journalRaw !== text
+        ? { journalRaw: prompt.journalRaw }
+        : {}),
+      ...(prompt.requestId ? { requestId: prompt.requestId } : {}),
+    };
+    await earlier;
+    // Another add can fill the last slot while attachments are being prepared.
+    if (items.length >= QUEUE_MAX_ITEMS) {
+      return { ok: false, reason: `The queue is full (${QUEUE_MAX_ITEMS} prompts).` };
+    }
+    const itemBytes = bytesOf(toPersisted(item));
+    if (itemBytes > QUEUE_MAX_ITEM_BYTES) {
+      return { ok: false, reason: 'This prompt is too large to queue.' };
+    }
+    if (bytesOf(items.map(toPersisted)) + itemBytes > QUEUE_MAX_BYTES) {
+      return { ok: false, reason: 'The queue is full; remove a prompt first.' };
+    }
+    if (prompt.front === true) items.unshift(item);
+    else items.push(item);
+    await changed(sessionId);
+    // Queued while idle: nothing will end to drain it, so start it now.
+    void drain(sessionId);
+    return { ok: true, item: clonePrompt(item) };
+  };
+
   return {
-    async add(sessionId, prompt) {
-      const text = prompt.text.trim();
-      const images = prompt.images?.length ? prompt.images : undefined;
-      if (!text && !images) return { ok: false, reason: 'A queued prompt needs text or an image.' };
-      const items = await load(sessionId);
-      if (items.length >= QUEUE_MAX_ITEMS) {
-        return { ok: false, reason: `The queue is full (${QUEUE_MAX_ITEMS} prompts).` };
-      }
-      const item: QueuedPrompt = {
-        id: nextId(),
-        text,
-        addedAt: Date.now(),
-        blocks: await queuedPromptBlocks(text, images),
-        ...(typeof prompt.journalRaw === 'string' && prompt.journalRaw !== text
-          ? { journalRaw: prompt.journalRaw }
-          : {}),
-        ...(prompt.requestId ? { requestId: prompt.requestId } : {}),
-      };
-      // Another add can fill the last slot while attachments are being prepared.
-      if (items.length >= QUEUE_MAX_ITEMS) {
-        return { ok: false, reason: `The queue is full (${QUEUE_MAX_ITEMS} prompts).` };
-      }
-      const itemBytes = bytesOf(toPersisted(item));
-      if (itemBytes > QUEUE_MAX_ITEM_BYTES) {
-        return { ok: false, reason: 'This prompt is too large to queue.' };
-      }
-      if (bytesOf(items.map(toPersisted)) + itemBytes > QUEUE_MAX_BYTES) {
-        return { ok: false, reason: 'The queue is full; remove a prompt first.' };
-      }
-      if (prompt.front === true) items.unshift(item);
-      else items.push(item);
-      await changed(sessionId);
-      // Queued while idle: nothing will end to drain it, so start it now.
-      void drain(sessionId);
-      return { ok: true, item: clonePrompt(item) };
+    add(sessionId, prompt) {
+      const earlier = adds.get(sessionId);
+      const added = addAfter(earlier, sessionId, prompt);
+      // The next add takes its place after this one, taken or refused. A refusal
+      // can come before the earlier adds are done, so those count too.
+      const settled = Promise.allSettled([earlier, added]);
+      adds.set(sessionId, settled);
+      void settled.then(() => {
+        if (adds.get(sessionId) === settled) adds.delete(sessionId);
+      });
+      return added;
     },
 
     async remove(sessionId, id) {

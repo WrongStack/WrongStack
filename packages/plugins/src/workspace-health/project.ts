@@ -14,15 +14,29 @@ import {
 
 const MAX_PACKAGES = 300;
 
+/** Options that run the script of another package. */
+const OTHER_PACKAGE =
+  /\s(?:--(?:prefix|workspaces?|cwd|dir|filter|recursive)(?=[\s=]|$)|-[CFrw](?=\s|$))/;
+
+/** Package a `workspace:` alias (`workspace:@scope/pkg@^1`) names, or `null`. */
+function workspaceAlias(spec: string): string | null {
+  return /^workspace:(@[^/@\s]+\/[^@\s]+|[A-Za-z][^/@\s]*)@/.exec(spec)?.[1] ?? null;
+}
+
 /** `"build": "bun run compile && npm run test:unit"` → [{manager:'bun',name:'compile'}, …]. */
 export function referencedScripts(command: string): Array<{ manager: string; name: string }> {
   const refs: Array<{ manager: string; name: string }> = [];
   const pattern = /\b(npm|pnpm|yarn|bun)\s+run\s+([A-Za-z0-9:_.@-]+)/g;
-  for (const match of command.matchAll(pattern)) {
-    const name = match[2]!;
-    // `bun run scripts/build.ts` runs a file, not a script.
-    if (/[/\\]|\.[cm]?[jt]sx?$/.test(name) || name.startsWith('-')) continue;
-    refs.push({ manager: match[1]!, name });
+  for (const part of command.split(/&&|\|\||[;|&\n]/)) {
+    // After a `cd` the scripts of another manifest run, which is not read here.
+    if (/^[\s({]*(?:cd|pushd)\s/.test(part)) break;
+    if (OTHER_PACKAGE.test(part.split(/\s--(?:\s|$)/)[0]!)) continue;
+    for (const match of part.matchAll(pattern)) {
+      const name = match[2]!;
+      // `bun run scripts/build.ts` runs a file, not a script.
+      if (/[/\\]|\.[cm]?[jt]sx?$/.test(name) || name.startsWith('-')) continue;
+      refs.push({ manager: match[1]!, name });
+    }
   }
   return refs;
 }
@@ -160,7 +174,11 @@ export async function collectWorkspaceHealth(
     ]) {
       const deps = asRecord(pkg[field]) ?? {};
       for (const [dep, spec] of Object.entries(deps)) {
-        if (typeof spec === 'string' && spec.startsWith('workspace:') && !workspaceNames.has(dep)) {
+        if (typeof spec !== 'string' || !spec.startsWith('workspace:')) continue;
+        if (!workspaceNames.has(workspaceAlias(spec) ?? dep)) {
+          // Yarn also takes the package's path: `workspace:packages/ui`.
+          const path = spec.slice('workspace:'.length);
+          if (path.includes('/') && (await exists(root, `${path}/package.json`))) continue;
           findings.push({
             rule: 'workspace resolution failure',
             severity: 'error',

@@ -82,6 +82,21 @@ describe('template_expand', () => {
     expect(res.result).toBe('YES');
   });
 
+  it('evaluates loop conditions with the same bindings as placeholders', async () => {
+    const tools = setup();
+    const res = await tools.template_expand!.execute({
+      template: '{{#each items}}[{{#if item}}{{item}}{{/if}}]{{/each}}',
+      variables: { items: 'go,false' },
+    });
+    expect(res.result).toBe('[go]\n[]');
+
+    const scoped = await tools.template_expand!.execute({
+      template: '{{#if show}}{{#each rows}}[{{#if rows}}{{item}}{{/if}}]{{/each}}{{/if}}{{item}}',
+      variables: { show: 'yes', rows: '0\n<ok>', item: 'outside' },
+    });
+    expect(scoped.result).toBe('[]\n[&lt;ok&gt;]outside');
+  });
+
   it('expands a comma-list loop and a single-value loop', async () => {
     const tools = setup();
     const listRes = await tools.template_expand!.execute({

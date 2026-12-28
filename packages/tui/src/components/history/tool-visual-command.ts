@@ -17,6 +17,11 @@ export function visualCommand(
   const json = tryParseJson(text);
   if (json && typeof json === 'object') {
     const obj = json as Record<string, unknown>;
+    if (
+      toolName === 'pwsh' &&
+      !['exit_code', 'exitCode', 'stdout', 'stderr', 'output', 'error'].some((key) => key in obj)
+    )
+      return undefined;
     return commandRows({
       exit: numOf(obj['exit_code']) ?? numOf(obj['exitCode']),
       timedOut: obj['timed_out'] === true || obj['timedOut'] === true,
@@ -28,6 +33,9 @@ export function visualCommand(
 
   const header = parseHeaderLine(text);
   const sections = parseNamedSections(text);
+  if (toolName === 'pwsh' && !header.fields['exit_code'] && !header.fields['exitCode']) {
+    return undefined;
+  }
   return commandRows({
     exit:
       numberFromParsedField(header.fields, 'exit_code') ??
@@ -68,5 +76,7 @@ function commandRows(opts: {
   });
   appendOutputPreview(rows, opts.stdout, 'stdout');
   appendOutputPreview(rows, opts.stderr, 'stderr');
-  return rows.length > 0 ? rows.slice(0, VISUAL_MAX_LINES) : undefined;
+  // The card header already marks success. Keep status for silent commands and failures.
+  if (statusKind === 'ok' && rows[1]?.kind === 'stdout') rows.shift();
+  return rows.slice(0, VISUAL_MAX_LINES);
 }

@@ -59,9 +59,13 @@ export function versionDrift(
   }
   const versions = [...counts]
     .map(([version, count]) => ({ version, count }))
-    .sort(
-      (a, b) => (compareVersions(b.version, a.version) ?? 0) || a.version.localeCompare(b.version),
-    );
+    .sort((a, b) => {
+      // Keep non-release labels separate so lexical order cannot reverse release order.
+      const aRelease = SEMVER.test(a.version);
+      const bRelease = SEMVER.test(b.version);
+      if (aRelease !== bRelease) return aRelease ? -1 : 1;
+      return compareVersions(b.version, a.version) || a.version.localeCompare(b.version);
+    });
   return { hub, reporting, versions, behind, ahead, mixed: versions.length > 1 };
 }
 
