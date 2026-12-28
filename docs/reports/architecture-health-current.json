@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T17:50:52.649Z",
+  "generatedAt": "2026-12-28T19:35:57.959Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7124,
-    "testFiles": 7366,
+    "testFiles": 7367,
     "sourceLines": 1470900,
     "workspaceEdges": 274,
     "moduleEdges": 21183,
@@ -1260,7 +1260,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 37,
-      "testFiles": 30,
+      "testFiles": 31,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1275,7 +1275,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 30
+          "testFiles": 31
         }
       ]
     },
@@ -38345,6 +38345,12 @@
       },
       {
         "file": "packages/webui-protocol/tests/replay-payload.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-protocol/tests/roster.test.ts",
         "projects": [
           "root-node"
         ]
