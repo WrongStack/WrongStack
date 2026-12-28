@@ -159,7 +159,7 @@
       "relativeImports": 4
     },
     "packages/kanban/src/server/sqlite-storage.ts": {
-      "lines": 717,
+      "lines": 722,
       "relativeImports": 9
     },
     "packages/loom/src/engine/runner-core.ts": {
@@ -343,7 +343,7 @@
       "relativeImports": 12
     },
     "packages/vibeui/src/lib/use-session.ts": {
-      "lines": 760,
+      "lines": 758,
       "relativeImports": 11
     },
     "packages/webui/src/components/ChimeraReviewsView.tsx": {
@@ -373,6 +373,10 @@
     "packages/webui-protocol/src/loom.ts": {
       "lines": 821,
       "relativeImports": 0
+    },
+    "packages/webui-server/src/server/agent-roster-handlers.ts": {
+      "lines": 720,
+      "relativeImports": 3
     },
     "packages/webui-server/src/server/completion-handlers.ts": {
       "lines": 744,
@@ -442,10 +446,6 @@
       "lines": 955,
       "relativeImports": 21
     },
-    "apps/desktop-v2/src/ProjectAgentRoster.tsx": {
-      "lines": 1589,
-      "relativeImports": 19
-    },
     "apps/desktop-v2/src/ProjectChimera.tsx": {
       "lines": 965,
       "relativeImports": 11
@@ -479,8 +479,8 @@
       "relativeImports": 16
     },
     "apps/desktop-v2/src/RosterRuntimeEditor.tsx": {
-      "lines": 800,
-      "relativeImports": 11
+      "lines": 711,
+      "relativeImports": 12
     },
     "apps/desktop-v2/src/SessionComposer.tsx": {
       "lines": 1060,

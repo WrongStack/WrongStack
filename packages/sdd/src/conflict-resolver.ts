@@ -162,6 +162,12 @@ function unfence(text: string, original: string): string {
   return m?.[1] !== undefined ? m[1] : text.trim();
 }
 
+/** `unfence` cuts the end of the reply; give the file back the newline it ended with. */
+function withFinalNewline(resolved: string, original: string): string {
+  if (!original.endsWith('\n') || resolved.endsWith('\n')) return resolved;
+  return `${resolved}${original.endsWith('\r\n') && resolved.includes('\r\n') ? '\r\n' : '\n'}`;
+}
+
 /** Original line count ignoring conflict-marker lines (the resolution baseline). */
 function nonMarkerLineCount(text: string): number {
   return text.split('\n').filter((l) => !ANY_MARKER_LINE.test(l)).length;
@@ -225,7 +231,7 @@ export function makeLlmConflictResolver(opts: LlmConflictResolverOptions) {
         return false;
       }
       try {
-        await io.write(abs, resolved);
+        await io.write(abs, withFinalNewline(resolved, content));
       } catch {
         return false;
       }

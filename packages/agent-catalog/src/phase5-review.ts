@@ -97,7 +97,7 @@ export const REVIEW_AGENTS: AgentDefinition[] = [
     capability: {
       phase: 'review',
       summary:
-        'WCAG/a11y review of UI: checks semantics, ARIA, keyboard, contrast; maps findings to success criteria.',
+        'Static WCAG/a11y review of UI semantics and ARIA; specifies keyboard, contrast and screen-reader checks for a browser worker.',
       keywords: [
         'accessibility',
         'a11y',

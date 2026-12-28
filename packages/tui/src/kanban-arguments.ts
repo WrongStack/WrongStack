@@ -244,11 +244,11 @@ function tokenize(raw: string): string[] {
       current += ch;
       continue;
     }
-    if (ch === '"') {
+    if (ch === '"' && closesDouble(raw, i + 1)) {
       inDouble = true;
       continue;
     }
-    if (ch === "'") {
+    if (ch === "'" && raw.includes("'", i + 1)) {
       inSingle = true;
       continue;
     }
@@ -263,4 +263,13 @@ function tokenize(raw: string): string[] {
   }
   if (current.length > 0) tokens.push(current);
   return tokens;
+}
+
+/** Whether a double quote opened before `from` is closed by an unescaped one. */
+function closesDouble(raw: string, from: number): boolean {
+  for (let i = from; i < raw.length; i++) {
+    if (raw[i] === '"') return true;
+    if (raw[i] === '\\' && (raw[i + 1] === '"' || raw[i + 1] === '\\')) i++;
+  }
+  return false;
 }

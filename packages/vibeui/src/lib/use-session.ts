@@ -20,7 +20,7 @@ import {
   type SessionState,
   text,
 } from './session';
-import { SessionSwitch } from './session-switch';
+import { endTransition, lostTransitionNotice, SessionSwitch } from './session-switch';
 import { type Connection, VibeTransport } from './transport';
 import { useMessageDelivery } from './use-message-delivery';
 
@@ -160,14 +160,7 @@ export function useSession() {
         // re-lock the UI.
         const { pending, held } = pendingSwitch.current.cancel();
         if (pending) {
-          const kind = clearingSession.current
-            ? 'clear'
-            : transition.current
-              ? 'switch'
-              : 'restore';
-          clearingSession.current = '';
-          transition.current = '';
-          setSessionTransition('');
+          const kind = endTransition(clearingSession, transition, setSessionTransition);
           setReady(true);
           notice(pendingOpFailureNotice(kind));
         }
@@ -323,6 +316,14 @@ export function useSession() {
           setReady(false);
           // The server re-sends prompts that are still pending on reconnect.
           update(dropConnectionScopedPrompts);
+          // The reconnect's `session.start` must not answer a clear or a switch still pending.
+          const lost = lostTransitionNotice(
+            endTransition(clearingSession, transition, setSessionTransition),
+          );
+          if (lost) {
+            notice(lost);
+            pendingSwitch.current.cancel();
+          }
           return;
         }
         requestedModels.current.clear();
@@ -354,7 +355,7 @@ export function useSession() {
       clearTimeout(treeTimeout.current);
       clearTimeout(compactTimeout.current);
     };
-  }, [send, update, requestModels, refreshWorkspace, setQueuePaused, delivery]);
+  }, [send, update, notice, requestModels, refreshWorkspace, setQueuePaused, delivery]);
 
   const dispatch = useCallback(
     (content: string, images: Attachment[], id = clientId()): boolean => {
@@ -504,8 +505,7 @@ export function useSession() {
         setReady(false);
         pendingSwitch.current.begin(id ?? '', 30_000, () => {
           setReady(true);
-          transition.current = '';
-          setSessionTransition('');
+          endTransition(clearingSession, transition, setSessionTransition);
           notice('Session did not open. Check the connection and try again.');
         });
       }
@@ -587,9 +587,7 @@ export function useSession() {
       setSessionTransition(transition.current);
       setReady(false);
       pendingSwitch.current.begin(s.id, 30_000, () => {
-        clearingSession.current = '';
-        transition.current = '';
-        setSessionTransition('');
+        endTransition(clearingSession, transition, setSessionTransition);
         setReady(false);
         notice('Clear was not confirmed. Reconnect before sending another message.');
       });

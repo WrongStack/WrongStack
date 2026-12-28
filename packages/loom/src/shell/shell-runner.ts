@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, promises as fsp, openSync } from 'node:fs';
 import * as path from 'node:path';
 import type { ShellRequest, ShellResult, ShellRunner } from '../ports.js';
-import { killTree } from './process-control.js';
+import { killTree, reportSpawn } from './process-control.js';
 
 const isWin = process.platform === 'win32';
 const LOG_CAP = 256 * 1024;
@@ -95,10 +95,14 @@ export class FileShellRunner implements ShellRunner {
       });
       child.once('close', (code) => resolve(code));
     });
-    if (child.pid) await request.onSpawn?.(child.pid);
-    const exitCode = await exited;
-    if (timer) clearTimeout(timer);
-    request.signal.removeEventListener('abort', onAbort);
+    let exitCode: number | null;
+    try {
+      if (child.pid) await reportSpawn(child.pid, request.onSpawn, exited);
+      exitCode = await exited;
+    } finally {
+      if (timer) clearTimeout(timer);
+      request.signal.removeEventListener('abort', onAbort);
+    }
     const output = await readCapped(request.outputFile);
     const log = spawnError
       ? [output, `Could not run ${bin}: ${spawnError.message}`].filter(Boolean).join('\n')

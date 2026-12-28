@@ -68,6 +68,8 @@ export function AgentMonitor({ agents, connected }: { agents: AgentEntry[]; conn
           </span>
           <span>
             <strong>{item.name}</strong>
+            {item.role && item.role !== item.name && <small>Role: {item.role}</small>}
+            {item.name !== item.id && <small>Worker: {item.id}</small>}
             {isAcpProvider(item.provider) && (
               <span className="acp-runtime-badge">ACP subagent</span>
             )}

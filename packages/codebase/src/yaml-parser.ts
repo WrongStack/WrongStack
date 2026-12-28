@@ -18,6 +18,13 @@ export function parseSymbols(opts: {
   }
 }
 
+/**
+ * A mapping key as one capture group. A colon ends a plain key only before a
+ * space or the line end: `build:prod:` is one key, `https://x` and `8080:80`
+ * are values. After a quoted key it needs no space.
+ */
+const KEY = String.raw`((?:"[^"\s]*"|'[^'\s]*')(?=\s*:)|[^:#\s](?:[^:#\s]|:(?!\s|$))*(?=\s*:(?:\s|$)))`;
+
 // ─── Regex parser ───────────────────────────────────────────────────────────
 
 function regexParse(opts: { file: string; content: string; lang: SymbolLang }): FileSymbols {
@@ -100,7 +107,7 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
   // ── 2. Top-level and nested key: value pairs ───────────────────────────────
   // Matches `key: value` (but not block scalars or document markers)
   // Uses negative lookbehind and context to avoid false positives
-  const kvRegex = /^([ \t]*)([^:#\s][^:#\s]*)\s*:/gm;
+  const kvRegex = new RegExp(`^([ \\t]*)${KEY}\\s*:`, 'gm');
   for (let match = kvRegex.exec(content); match !== null; match = kvRegex.exec(content)) {
     const indent = match[1]?.length ?? 0;
     const key = unquoteKey(match[2] ?? '');
@@ -143,7 +150,7 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
   // The gap after `-` stays on the dash's line: `\s+` crossed the newline of a
   // bare `-` item (`-\n    name: x`), re-emitting the next line's key on the
   // dash's line with a column past its end (section 2 already owns that key).
-  const listItemRegex = /^([ \t]*)-([ \t]+)([^:#\s][^:#\s]*)\s*:/gm;
+  const listItemRegex = new RegExp(`^([ \\t]*)-([ \\t]+)${KEY}\\s*:`, 'gm');
   for (
     let match = listItemRegex.exec(content);
     match !== null;
@@ -173,7 +180,7 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
 
   // ── 4. Block scalar keys (key: | or key: >) ────────────────────────────────
   // Indentation/chomping indicators (`|-`, `>+`, `|2`) are part of the header.
-  const blockScalarRegex = /^([ \t]*)([^:#\s][^:#\s]*)\s*:[ \t]*[|>][-+0-9]*(?=[ \t]|$)/gm;
+  const blockScalarRegex = new RegExp(`^([ \\t]*)${KEY}\\s*:[ \\t]*[|>][-+0-9]*(?=[ \\t]|$)`, 'gm');
   for (
     let match = blockScalarRegex.exec(content);
     match !== null;

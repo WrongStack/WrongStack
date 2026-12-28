@@ -124,7 +124,11 @@ function displayName(
   entry: FleetEntry,
   roster: Record<string, { name: string }> | undefined,
 ): string {
-  const rosterName = roster?.[entry.id]?.name;
+  // A spawned copy has a per-worker suffix; match only a known role ID.
+  const role = entry.id.replace(/-[a-f0-9]{8}$/i, '');
+  const rosterName =
+    roster?.[entry.id]?.name ??
+    (entry.name === entry.id || !entry.name ? roster?.[role]?.name : undefined);
   const name = rosterName || entry.name || entry.id;
   return normalizeInlineText(name) || entry.id.slice(0, 8);
 }

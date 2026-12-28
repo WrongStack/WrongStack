@@ -148,22 +148,35 @@ function* balancedContainers(text: string, open: '{' | '['): Generator<string> {
   }
 }
 
+/**
+ * The content of a code block. A fence inside a JSON string (a code sample in a
+ * spec) ends the match too early; the JSON then reaches as far as its brackets do.
+ */
+function fencedBlock(text: string, fence: RegExp): string | undefined {
+  const match = fence.exec(text);
+  const block = match?.[1]?.trim();
+  if (!match || !block) return undefined;
+  const open = block[0];
+  if (open !== '{' && open !== '[') return block;
+  const [whole] = balancedContainers(text.slice(text.indexOf(block, match.index)), open);
+  if (whole === undefined || whole.length <= block.length) return block;
+  try {
+    JSON.parse(whole);
+    return whole;
+  } catch {
+    return block;
+  }
+}
+
 /** Extract JSON from AI output (handles ```json blocks and raw JSON). */
 export function extractJSONFromText(text: string): string | null {
   // Try ```json ... ``` first
-  const codeBlockMatch = text.match(/```json\s*([\s\S]*?)```/);
-  if (codeBlockMatch?.[1]) {
-    return codeBlockMatch[1].trim();
-  }
+  const jsonBlock = fencedBlock(text, /```json\s*([\s\S]*?)```/);
+  if (jsonBlock) return jsonBlock;
 
   // Try ``` ... ``` without language tag
-  const genericBlockMatch = text.match(/```\s*([\s\S]*?)```/);
-  if (genericBlockMatch?.[1]) {
-    const trimmed = genericBlockMatch[1].trim();
-    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-      return trimmed;
-    }
-  }
+  const block = fencedBlock(text, /```\s*([\s\S]*?)```/);
+  if (block?.startsWith('{') || block?.startsWith('[')) return block;
 
   // Try raw JSON object one balanced group at a time, so trailing prose that
   // contains its own braces cannot extend the candidate past a complete object.
@@ -181,11 +194,8 @@ export function extractJSONFromText(text: string): string | null {
 
 /** Extract a JSON array from AI output (for task lists). */
 export function extractJSONArrayFromText(text: string): string | null {
-  const codeBlockMatch = text.match(/```json\s*([\s\S]*?)```/);
-  if (codeBlockMatch?.[1]) {
-    const trimmed = codeBlockMatch[1].trim();
-    if (trimmed.startsWith('[')) return trimmed;
-  }
+  const block = fencedBlock(text, /```json\s*([\s\S]*?)```/);
+  if (block?.startsWith('[')) return block;
 
   for (const candidate of balancedContainers(text, '[')) {
     try {

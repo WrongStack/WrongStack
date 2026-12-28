@@ -50,6 +50,8 @@ export interface HqClientHelloPayload {
   startsSessions?: boolean;
   /** Additive hello flag: older servers can still accept this client. */
   acpSettings?: boolean;
+  /** Target-advertised built-in roles, never an authorization grant. */
+  spawnRoles?: readonly string[];
 }
 
 export interface HqClientHeartbeatPayload {
@@ -63,6 +65,8 @@ export interface HqClientHeartbeatPayload {
 }
 
 export interface HqClientRecord {
+  /** Target-advertised built-in roles, never an authorization grant. */
+  spawnRoles?: readonly string[];
   clientId: string;
   kind: HqClientKind;
   machineId: string;

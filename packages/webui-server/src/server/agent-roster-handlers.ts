@@ -18,7 +18,11 @@
  *   agent-roster.clear-consolidated { role } → cleared
  */
 
-import { parseStructuredLearnedEntries } from '@wrongstack/agent-catalog';
+import {
+  parseStructuredLearnedEntries,
+  requiredProfileSkills,
+  rosterPlacement,
+} from '@wrongstack/agent-catalog';
 import type { Provider } from '@wrongstack/contracts/types';
 import {
   captureLearnedFromAgentOutputDetailed,
@@ -131,6 +135,7 @@ export class AgentRosterWSHandler {
         const resolvedRoster = createProjectAgentRoster(FLEET_ROSTER, projectRoot);
         const catalog = roles.map((catalogRole) => {
           const profile = loadProjectAgentProfile(catalogRole, projectRoot);
+          const placement = rosterPlacement(catalogRole) ?? (profile ? 'custom' : 'system');
           const config = resolvedRoster[catalogRole];
           const budget = {
             timeoutMs: config?.timeoutMs,
@@ -142,8 +147,17 @@ export class AgentRosterWSHandler {
           };
           return {
             role: catalogRole,
+            placement,
+            dispatchMode:
+              placement === 'system'
+                ? 'system'
+                : placement === 'essential' || placement === 'custom'
+                  ? 'automatic'
+                  : 'explicit',
+            requiredSkills: requiredProfileSkills(catalogRole),
             name: profile?.name ?? config?.name ?? catalogRole,
-            summary: profile?.purpose ?? rosterPromptSummary(config?.prompt),
+            summary:
+              profile?.purpose ?? config?.dispatch?.summary ?? rosterPromptSummary(config?.prompt),
             tools: config?.tools?.length ?? 0,
             custom: Boolean(profile),
             systemProtected: !profile && Boolean(FLEET_ROSTER[catalogRole]),
@@ -570,7 +584,10 @@ export class AgentRosterWSHandler {
       // ── Skill layer: what this project has developed for each role skill ──
       case 'agent-roster.skills': {
         if (!role) return { type, payload: { error: 'role required' } };
-        const candidates = resolveRoleSkillCandidates(role, projectRoot);
+        const requiredSkills = requiredProfileSkills(role);
+        const candidates = [
+          ...new Set([...requiredSkills, ...resolveRoleSkillCandidates(role, projectRoot)]),
+        ];
         const developed = listProjectSkillAugmentations(role, projectRoot);
         const affinity = loadSkillAffinity(role, projectRoot);
         // Raw counters do not say which skills actually get loaded — that is the
@@ -578,11 +595,18 @@ export class AgentRosterWSHandler {
         // skill the role was last seen unable to load never makes the cut,
         // whatever it scores: it used to be shown as loaded while every spawn
         // dropped it.
-        const eager = new Set(eagerRoleSkills(role, candidates, projectRoot));
+        const optional = candidates.filter((name) => !requiredSkills.includes(name));
+        const eager = new Set(
+          eagerRoleSkills(role, optional, projectRoot).slice(
+            0,
+            Math.max(0, DEFAULT_EAGER_SKILL_LIMIT - requiredSkills.length),
+          ),
+        );
         return {
           type,
           payload: {
             role,
+            requiredSkills,
             eagerLimit: DEFAULT_EAGER_SKILL_LIMIT,
             skills: candidates.map((skill) => ({
               skill,
@@ -590,6 +614,7 @@ export class AgentRosterWSHandler {
               affinity: affinity.entries[skill] ?? null,
               score:
                 scoreSkillAffinity(affinity.entries[skill]) + (developed.includes(skill) ? 1 : 0),
+              required: requiredSkills.includes(skill),
               eager: eager.has(skill),
               // Unloadable for this role; a developed one is still delivered
               // as its project addendum alone.
@@ -640,6 +665,11 @@ export class AgentRosterWSHandler {
         if (!role || !skill || typeof p.pinned !== 'boolean') {
           return { type, payload: { error: 'role, skill and boolean pinned required' } };
         }
+        if (requiredProfileSkills(role).includes(skill))
+          return {
+            type,
+            payload: { error: 'Required profile skills are not optional preferences.' },
+          };
         const affinity = setSkillPinned(role, skill, p.pinned, projectRoot);
         return { type, payload: { role, skill, pinned: p.pinned, affinity, success: true } };
       }

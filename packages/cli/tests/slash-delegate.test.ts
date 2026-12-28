@@ -27,6 +27,19 @@ describe('buildDelegateCommand', () => {
     expect(res?.message).toContain('Phase 1');
   });
 
+  it('distinguishes automatic roles from profiles that require an explicit ID', async () => {
+    const cmd = buildDelegateCommand(ctx());
+    const result = await cmd.run('list');
+    const rows = result?.message?.split('\n') ?? [];
+    expect(rows.filter((line) => line.includes('[auto]'))).toHaveLength(20);
+    expect(rows.filter((line) => line.includes('[--role only]'))).toHaveLength(59);
+    expect(rows.some((line) => /debugger\b.*\[auto\]/.test(line))).toBe(true);
+    expect(
+      rows.some((line) => /database\b.*\[--role only\].*database-development/.test(line)),
+    ).toBe(true);
+    expect(rows.some((line) => /android\b.*\[--role only\].*kotlin-android/.test(line))).toBe(true);
+  });
+
   it('ls alias also lists roles', async () => {
     const cmd = buildDelegateCommand(ctx());
     const res = await cmd.run('ls');

@@ -81,12 +81,12 @@ const FLEET_COORDINATOR_META = {
     'result aggregation',
   ] as const,
   differentiatesFrom:
-    'planner designs ordered steps for one worker; fleet-coordinator runs many workers in parallel and merges their results.',
+    'planner orders tasks; fleet-coordinator proposes worker briefs for the leader and merges reported results.',
 } satisfies RoleDispatcherSignal;
 
 const PLUGIN_AUTHOR_META = {
   rationale:
-    'Plugin author: build, package and ship runnable WrongStack plugins. The production counterpart to `skill-manage`.',
+    'Plugin author: write WrongStack plugin source, manifests and test harnesses. The production counterpart to `skill-manage`.',
   signals: [
     'plugin',
     'plugin api',
@@ -128,7 +128,7 @@ export const WAVE4_AGENTS: AgentDefinition[] = [
     capability: {
       phase: 'meta',
       summary:
-        'Plugin author: build, package and ship runnable WrongStack plugins with full lifecycle, health and teardown.',
+        'Plugin author: write WrongStack plugin source, manifests and test harnesses with full lifecycle, health and teardown.',
       rationale: PLUGIN_AUTHOR_META,
       keywords: [
         ...PLUGIN_AUTHOR_META.signals,
@@ -245,7 +245,7 @@ export const WAVE4_AGENTS: AgentDefinition[] = [
     capability: {
       phase: 'meta',
       summary:
-        'Fleet coordinator: own multi-agent job partitioning, capacity planning and result synthesis across many parallel workers.',
+        'Fleet coordinator: plans worker assignments and capacity for the leader, then synthesizes reported results.',
       rationale: FLEET_COORDINATOR_META,
       keywords: [
         ...FLEET_COORDINATOR_META.signals,

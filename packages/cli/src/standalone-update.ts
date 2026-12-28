@@ -96,6 +96,9 @@ export async function findStandaloneRelease(
   return { version: release.version, assetName, asset, sums };
 }
 
+/** The bytes are not the release's build, as opposed to a check that could not be made. */
+export class ReleaseChecksumError extends Error {}
+
 /**
  * Throws unless `sha256` is the release's own build of the asset: listed in
  * its SHA256SUMS, equal to the digest GitHub computed at upload, and vouched
@@ -110,11 +113,13 @@ export async function verifyStandaloneDigest(
     await downloadReleaseAsset(release.sums.browser_download_url, 30_000, MAX_CHECKSUM_BYTES)
   ).toString('utf8');
   if (parseSha256Sums(sumsText).get(release.assetName) !== sha256) {
-    throw new Error('checksum does not match the release SHA256SUMS');
+    throw new ReleaseChecksumError('checksum does not match the release SHA256SUMS');
   }
   const digest = release.asset.digest;
   if (typeof digest === 'string' && digest !== `sha256:${sha256}`) {
-    throw new Error('checksum does not match the digest GitHub recorded for the asset');
+    throw new ReleaseChecksumError(
+      'checksum does not match the digest GitHub recorded for the asset',
+    );
   }
   await verifyReleaseAttestation(
     { assetName: release.assetName, sha256, version: release.version },

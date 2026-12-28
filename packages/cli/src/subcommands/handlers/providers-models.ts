@@ -45,7 +45,7 @@ export const providersCmd: SubcommandHandler = async (args, deps) => {
     const families: WireFamily[] = showUnsupported
       ? ['unsupported']
       : showAll
-        ? ['anthropic', 'openai', 'google', 'openai-compatible', 'unsupported']
+        ? (Object.keys(byFamily) as WireFamily[])
         : ['anthropic', 'openai', 'google', 'openai-compatible'];
     for (const family of families) {
       const list = byFamily[family];

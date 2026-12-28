@@ -1,3 +1,4 @@
+import { ESSENTIAL_ROLES, PROFILE_SKILLS } from '@wrongstack/agent-catalog';
 import type { Logger } from '@wrongstack/contracts/types';
 import type { Director } from '@wrongstack/coordination';
 import { FLEET_ROSTER } from '@wrongstack/coordination';
@@ -72,11 +73,14 @@ export async function ensureDirectorAndAnnounce(args: {
       directorToolNames.push(tool.name);
     }
     toolRegistry.exposeToProvider(directorToolNames);
+    const permanent = ESSENTIAL_ROLES.length,
+      profiles = Object.keys(PROFILE_SKILLS).length;
+    const rosterSummary = `${permanent} automatic · ${profiles} on-demand · ${Object.keys(FLEET_ROSTER).length - permanent - profiles} system`;
     const browserSurface = flags.webui === true;
     if (browserSurface) {
-      report(`Director mode enabled (${Object.keys(FLEET_ROSTER).length} roles) → ${fleetRoot}`);
+      report(`Director mode enabled (${rosterSummary}) → ${fleetRoot}`);
     } else {
-      report(`Director mode enabled. Roster: ${Object.keys(FLEET_ROSTER).join(', ')}`);
+      report(`Director mode enabled. Roster: ${rosterSummary} — /fleet list`);
       report(`  fleet root → ${fleetRoot}`);
       report(`  manifest   → ${manifestPath}`);
       report(`  scratchpad → ${sharedScratchpadPath}`);

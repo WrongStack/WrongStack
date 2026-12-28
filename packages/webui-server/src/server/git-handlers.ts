@@ -12,6 +12,7 @@ import nodePath from 'node:path';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { gitIsolationEnv } from '@wrongstack/primitives';
 import type { WebSocket } from 'ws';
+import { renamedFrom, restoreOrigins } from './git-discard-renames.js';
 import { makeGit } from './git-history.js';
 import {
   cacheRepoRoot,
@@ -573,6 +574,13 @@ export async function handleGitDiscard(
     return;
   }
 
+  const renames = await renamedFrom(projectRoot, safe);
+  if (renames.error) {
+    const payload = { action: 'discard', ok: false, error: renames.error };
+    send(ws, { type: 'git.action_result', payload });
+    return;
+  }
+
   // Restore tracked changes (both staged index AND worktree) back to HEAD per
   // path, unstage any staged-new (`A `) entries absent from HEAD, then clean
   // untracked files. Per-path execution prevents an untracked sibling from
@@ -614,15 +622,13 @@ export async function handleGitDiscard(
     }
   }
   const cleanRes = await execGit(cwd, ['clean', '-fd', '--', ...safe], { literalPathspecs: true });
-  if (!cleanRes.ok && !benign.test(cleanRes.stderr)) {
-    send(ws, {
-      type: 'git.action_result',
-      payload: {
-        action: 'discard',
-        ok: false,
-        error: cleanRes.stderr || cleanRes.error || 'git clean failed',
-      },
-    });
+  const failure =
+    !cleanRes.ok && !benign.test(cleanRes.stderr)
+      ? cleanRes.stderr || cleanRes.error || 'git clean failed'
+      : await restoreOrigins(cwd, renames.origins);
+  if (failure) {
+    const payload = { action: 'discard', ok: false, error: failure };
+    send(ws, { type: 'git.action_result', payload });
     return;
   }
 

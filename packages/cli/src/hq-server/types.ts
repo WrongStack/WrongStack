@@ -72,6 +72,7 @@ export interface ConnectedClient {
   pid?: number;
   version?: string;
   capabilities: readonly string[];
+  spawnRoles?: readonly string[];
   /** Auth token used for this socket; absent only in explicit open mode. */
   authToken?: HqToken;
   /** Client-declared privacy policy; operator overrides are clamped dynamically. */

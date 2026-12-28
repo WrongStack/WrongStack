@@ -193,7 +193,7 @@ export const VERIFY_AGENTS: AgentDefinition[] = [
     capability: {
       phase: 'verify',
       summary:
-        'Security scanner: detects hardcoded secrets, injection vectors, insecure patterns, and supply-chain risks with remediation.',
+        'Security scanner: interprets supplied defensive reports, redacts sensitive evidence and lists remediation and coverage gaps.',
       keywords: [
         'security',
         'scan',

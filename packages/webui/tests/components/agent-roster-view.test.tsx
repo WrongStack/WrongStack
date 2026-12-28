@@ -1,4 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ── Mock the external seams the component touches ──────────────────────────
@@ -48,7 +56,40 @@ vi.mock('@/stores', () => {
 
 import { AgentRosterView } from '@/components/AgentRosterView';
 
+import { useAgentRosterData } from '@/components/useAgentRosterData';
+
 const ROLE = 'executor';
+
+it('keeps the newest roster and stats together when refreshes overlap', async () => {
+  let finishOlder: (value: unknown) => void = () => {
+    throw Error('Missing request');
+  };
+  const older = new Promise<unknown>((resolve) => {
+    finishOlder = resolve;
+  });
+  sendRosterMessage.mockReturnValueOnce(older).mockResolvedValueOnce({
+    catalog: [{ role: 'android' }],
+    stats: [makeStat('android')],
+  });
+  const { result, unmount } = renderHook(useAgentRosterData);
+  try {
+    expect(result.current.rosterLoading).toBe(true);
+    await act(() => result.current.loadRoster());
+    await act(async () => {
+      finishOlder({ catalog: [], stats: [] });
+      await older;
+    });
+    expect(result.current.catalog.map((row) => row.role)).toEqual(['android']);
+    expect(result.current.customStats.map((row) => row.role)).toEqual(['android']);
+    sendRosterMessage.mockResolvedValueOnce({ stats: [] });
+    await act(() => result.current.loadRoster());
+    expect(result.current.rosterError).toBe('Roster catalog unavailable');
+    expect(result.current.customStats.map((row) => row.role)).toEqual(['android']);
+    expect(result.current.rosterLoading).toBe(false);
+  } finally {
+    unmount();
+  }
+});
 
 function makeStat(role: string) {
   return {
@@ -105,7 +146,11 @@ describe('AgentRosterView — bulk optimize refreshes the selected consolidated 
 
     // Wait for the initial roster load (agent-roster.list) to seed stats.
     await waitFor(() => {
-      expect(sendRosterMessage).toHaveBeenCalledWith('agent-roster.list', {});
+      expect(sendRosterMessage).toHaveBeenCalledWith(
+        'agent-roster.list',
+        {},
+        expect.any(AbortSignal),
+      );
     });
 
     // Navigate to the Self-Learning tab.

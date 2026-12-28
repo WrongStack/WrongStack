@@ -103,8 +103,16 @@ function objectKeys(content: string, open: number): ObjectKey[] {
       if (depth === 1) {
         const colon = skipTrivia(content, j + 1);
         if (content[colon] === ':') {
+          let key = content.slice(i + 1, j);
+          if (key.includes('\\')) {
+            try {
+              key = JSON.parse(content.slice(i, j + 1)) as string;
+            } catch {
+              // Keep the raw key when indexing an unfinished JSONC edit.
+            }
+          }
           keys.push({
-            key: content.slice(i + 1, j),
+            key,
             offset: i,
             valueStart: skipTrivia(content, colon + 1),
           });

@@ -94,6 +94,14 @@ async function finishedGoal(title = 'Add a feature', phases = ['Build it for @so
   };
 }
 
+it('cuts a long title and phase name without splitting an emoji', async () => {
+  const goal = await finishedGoal(`${'a'.repeat(71)}🚀`, [`${'b'.repeat(99)}🚀`]);
+  const plan = await goal.preview();
+  expect(plan.title).toBe('a'.repeat(71));
+  expect(plan.body).toContain(`- \`${'b'.repeat(99)}\``);
+  expect(plan.body.isWellFormed()).toBe(true);
+});
+
 it('publishes exactly what was shown, and later updates the same pull request', async () => {
   const goal = await finishedGoal('--draft & "more"');
   const plan = await goal.preview();

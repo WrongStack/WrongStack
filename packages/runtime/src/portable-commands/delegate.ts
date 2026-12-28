@@ -1,5 +1,10 @@
 import type { AgentPhase } from '@wrongstack/agent-catalog';
-import { AGENT_CATALOG, AGENTS_BY_PHASE } from '@wrongstack/agent-catalog';
+import {
+  AGENT_CATALOG,
+  AGENTS_BY_PHASE,
+  requiredProfileSkills,
+  rosterPlacement,
+} from '@wrongstack/agent-catalog';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import { dispatchAgent } from '@wrongstack/coordination';
 import { color, toErrorMessage } from '@wrongstack/core/utils';
@@ -38,11 +43,11 @@ export function buildDelegateCommand(host: FleetCommandHost): SlashCommand {
       'Examples:',
       '  /delegate "audit packages/core for null-deref bugs"',
       '  /delegate --role=bug-hunter "find the race condition in session.ts"',
-      '  /delegate --role=security-scanner --name=sec-audit "scan configs for secrets"',
+      '  /delegate --role=database "review the checkout schema"',
       '',
-      'Smart dispatch uses the same engine as /fleet dispatch: heuristic keyword',
-      'matching with LLM fallback when ambiguous. The chosen agent is shown before',
-      'spawning so you can confirm or cancel.',
+      'Smart dispatch selects from permanent roles using keyword matching and',
+      'an optional classifier. Use --role for on-demand profiles. Run /delegate list',
+      'to see each profile’s required skills.',
       '',
       'Requires director mode — Director Mode is always active in this session.',
       '',
@@ -206,8 +211,14 @@ function listRoles(): { message: string } {
     for (const def of agents.sort((a, b) =>
       (a.config.role ?? '').localeCompare(b.config.role ?? ''),
     )) {
-      const role = (def.config.role ?? 'unknown').padEnd(20);
-      lines.push(`    ${color.bold(role)} ${color.dim(def.capability.summary)}`);
+      const role = def.config.role ?? 'unknown';
+      const mode =
+        rosterPlacement(role) === 'essential'
+          ? '[auto]'
+          : `[--role only] requires: ${requiredProfileSkills(role).join(', ')}`;
+      lines.push(
+        `    ${color.bold(role.padEnd(20))} ${mode} — ${color.dim(def.capability.summary)}`,
+      );
     }
   }
 

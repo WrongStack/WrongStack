@@ -19,7 +19,25 @@
  */
 
 import type { AgentPhase, DispatchOutcomeCounts } from '@wrongstack/agent-catalog';
-import { AGENT_CATALOG, type AgentDefinition, getAgentDefinition } from '@wrongstack/agent-catalog';
+import {
+  AGENT_CATALOG,
+  type AgentDefinition,
+  getAgentDefinition,
+  rosterPlacement,
+} from '@wrongstack/agent-catalog';
+
+// Keep the full registry addressable for explicit spawns and project overlays.
+// Operational workers only run through their dedicated host paths.
+const operational = new Set(['generic', 'shadow-agent', 'explore-companion', 'chaos-monkey']);
+export function automaticRoster<T>(registry: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(registry).filter(([id]) => {
+      const placement = rosterPlacement(id);
+      return placement ? placement === 'essential' : !operational.has(id);
+    }),
+  );
+}
+
 import type { SubagentConfig } from '@wrongstack/contracts/types/multi-agent';
 import {
   readBundledInstructionText,
@@ -128,7 +146,7 @@ export interface DispatchOptions {
   confidenceThreshold?: number | undefined;
   /** How many top candidates to offer the classifier. Default 6. */
   maxCandidates?: number | undefined;
-  /** Override the catalog (testing). Defaults to the full `AGENT_CATALOG`. */
+  /** Override the candidate pool explicitly. Defaults to permanent roles only. */
   catalog?: Record<string, AgentDefinition> | undefined;
 }
 
@@ -259,7 +277,7 @@ export async function dispatchAgent(
   task: string,
   opts: DispatchOptions = {},
 ): Promise<DispatchResult> {
-  const catalog = opts.catalog ?? AGENT_CATALOG;
+  const catalog = opts.catalog ?? automaticRoster(AGENT_CATALOG);
   const threshold = opts.confidenceThreshold ?? 0.4;
   const maxCandidates = opts.maxCandidates ?? 6;
 
@@ -375,7 +393,7 @@ export function rosterDispatchCatalog(
   roster: Record<string, SubagentConfig>,
 ): Record<string, AgentDefinition> {
   return Object.fromEntries(
-    Object.entries(roster).map(([role, config]) => {
+    Object.entries(automaticRoster(roster)).map(([role, config]) => {
       const builtIn = getAgentDefinition(role);
       if (builtIn) {
         // A project may teach a built-in role new work via its config.json.
@@ -445,7 +463,7 @@ const MENU_PHASE_ORDER: readonly (AgentPhase | 'other')[] = [
  */
 export function rosterRoleMenu(roster: Record<string, SubagentConfig>): string {
   const groups = new Map<string, string[]>();
-  for (const role of Object.keys(roster)) {
+  for (const role of Object.keys(automaticRoster(roster))) {
     const phase = getAgentDefinition(role)?.capability.phase ?? 'other';
     const ids = groups.get(phase) ?? [];
     ids.push(role);

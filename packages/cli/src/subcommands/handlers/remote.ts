@@ -21,6 +21,7 @@ import type { TerminalRenderer } from '../../renderer.js';
 import {
   findStandaloneRelease,
   MAX_BINARY_BYTES,
+  ReleaseChecksumError,
   verifyStandaloneDigest,
 } from '../../standalone-update.js';
 import { CLI_VERSION, STANDALONE_TARGET } from '../../version.js';
@@ -47,6 +48,25 @@ function flagString(flags: Record<string, string | boolean>, name: string): stri
   return typeof value === 'string' && value ? value : undefined;
 }
 
+const DOWNLOAD_TIMEOUT_MS = 10 * 60_000;
+
+/**
+ * Remove partial downloads of `file` whose process was killed. One younger than
+ * the download timeout may still be another process's download.
+ */
+async function removeStalePartials(file: string): Promise<void> {
+  const dir = path.dirname(file);
+  const prefix = `${path.basename(file)}.`;
+  for (const name of await fsp.readdir(dir)) {
+    if (!name.startsWith(prefix) || !/^\d+\.tmp$/.test(name.slice(prefix.length))) continue;
+    const partial = path.join(dir, name);
+    const stat = await fsp.stat(partial).catch(() => undefined);
+    if (stat && Date.now() - stat.mtimeMs > DOWNLOAD_TIMEOUT_MS) {
+      await fsp.rm(partial, { force: true }).catch(() => undefined);
+    }
+  }
+}
+
 /** The build for the remote machine: an explicit file, this binary, or a verified release. */
 async function resolveBinary(
   buildTarget: string,
@@ -67,20 +87,30 @@ async function resolveBinary(
   const file = releaseCacheFile(wstackGlobalRoot(), release.version, release.assetName);
   const cached = await cachedFile(file);
   if (cached) {
-    await verifyStandaloneDigest(release, await sha256File(cached));
-    return { file: cached, version: release.version };
+    try {
+      await verifyStandaloneDigest(release, await sha256File(cached));
+      return { file: cached, version: release.version };
+    } catch (err) {
+      // An older version could leave a cut-off download here; every later
+      // connection then failed on it. Any other failure says nothing about the file.
+      if (!(err instanceof ReleaseChecksumError)) throw err;
+    }
   }
   log(`Downloading WrongStack ${release.version} for ${buildTarget}…`);
   await fsp.mkdir(path.dirname(file), { recursive: true });
-  await fsp.rm(file, { force: true });
-  const sha = await downloadReleaseAssetToFile(release.asset.browser_download_url, file, {
-    timeoutMs: 10 * 60_000,
-    maxBytes: MAX_BINARY_BYTES,
-  });
+  // The cache path only ever gets a complete, verified build.
+  const partial = `${file}.${process.pid}.tmp`;
+  await removeStalePartials(file);
+  await fsp.rm(partial, { force: true });
   try {
+    const sha = await downloadReleaseAssetToFile(release.asset.browser_download_url, partial, {
+      timeoutMs: DOWNLOAD_TIMEOUT_MS,
+      maxBytes: MAX_BINARY_BYTES,
+    });
     await verifyStandaloneDigest(release, sha);
+    await fsp.rename(partial, file);
   } catch (err) {
-    await fsp.rm(file, { force: true });
+    await fsp.rm(partial, { force: true });
     throw err;
   }
   return { file, version: release.version };

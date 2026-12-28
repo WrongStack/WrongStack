@@ -118,10 +118,18 @@ export function stripXmlComments(content: string): string {
 
 export function xmlTagValue(source: string, tag: string): string | undefined {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const value = new RegExp(`<${escaped}(?:\\s[^>]*)?>\\s*([^<]+?)\\s*</${escaped}>`, 'i')
+  const value = new RegExp(
+    `<${escaped}(?:\\s(?:[^>"']|"[^"]*"|'[^']*')*)?>((?:<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|[^<])+?)</${escaped}>`,
+    'i',
+  )
     .exec(source)?.[1]
     ?.trim();
-  return value === undefined ? undefined : decodeXmlEntities(value);
+  if (value === undefined) return undefined;
+  return value
+    .split(/(<!\[CDATA\[[\s\S]*?\]\]>)/g)
+    .map((part) => (part.startsWith('<![CDATA[') ? part.slice(9, -3) : decodeXmlEntities(part)))
+    .join('')
+    .trim();
 }
 
 function decodeXmlEntities(value: string): string {

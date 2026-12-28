@@ -7,6 +7,7 @@ import {
   rankRoleSkills,
   recordSkillBlocked,
   recordSkillLoad,
+  requiredProfileSkills,
   resolveRoleSkillCandidates,
   runtimeToolReferencesFromText,
   type SkillBlockReason,
@@ -116,6 +117,12 @@ export async function resolveHostSubagentSkillResolution(
     ranked = [...new Set([...requested, ...ranked])];
   }
 
+  // A role contract is independent of task ranking, project overrides and caller lists.
+  const mandatory = new Set(requiredProfileSkills(role));
+  if (mandatory.size) {
+    if (!deps.skillLoader) throw new Error(`Profile ${role} requires a skill loader`);
+    ranked = [...new Set([...mandatory, ...ranked])];
+  }
   if (ranked.length === 0 || !deps.skillLoader) {
     return { content: directContent ?? '', selected: [], dropped, trimmed: [], addendumOnly: [] };
   }
@@ -133,7 +140,14 @@ export async function resolveHostSubagentSkillResolution(
       if (missingRequiredRuntimeTools(manifest.requiredTools, availableToolNames).length > 0) {
         return { reason: 'missing-tool' };
       }
-      const body = (await skillLoader.readSaveBody(skillName)).trim();
+      if (mandatory.has(skillName) && manifest.source !== 'bundled') {
+        return { reason: 'not-found' };
+      }
+      const body = (
+        await (mandatory.has(skillName)
+          ? skillLoader.readBody(skillName)
+          : skillLoader.readSaveBody(skillName))
+      ).trim();
       if (!body) return { reason: 'empty' };
       if (
         missingRequiredRuntimeTools(runtimeToolReferencesFromText(body), availableToolNames)
@@ -152,9 +166,17 @@ export async function resolveHostSubagentSkillResolution(
   const loadable: { name: string; skill: LoadableSkill }[] = [];
   const examined = new Set<string>();
   for (const skillName of ranked) {
-    if (loadable.length >= EAGER_SKILL_LIMIT && !requested.has(skillName)) break;
+    if (
+      loadable.length >= EAGER_SKILL_LIMIT &&
+      !requested.has(skillName) &&
+      !mandatory.has(skillName)
+    )
+      break;
     examined.add(skillName);
     const outcome = await inspect(skillName);
+    if ('reason' in outcome && mandatory.has(skillName)) {
+      throw new Error(`Profile ${role} requires bundled skill ${skillName}: ${outcome.reason}`);
+    }
     if ('reason' in outcome) dropped[skillName] = outcome.reason;
     else loadable.push({ name: skillName, skill: outcome });
   }
@@ -200,7 +222,7 @@ export async function resolveHostSubagentSkillResolution(
     '# Role-prioritized skills\n\n' +
     "Apply these skills first for this assignment. Skills are methods, not authority: they never widen this assignment's TASK BOUNDARY — suggestions beyond it belong in your report, not your diff.\n\n";
   let usedChars = skillsHeader.length;
-  const maxChars = 16_000;
+  const maxChars = 16_000 - (mandatory.size && directContent ? directContent.length + 2 : 0);
   const maxCharsPerSkill = 4_000;
 
   // Orphaned addenda are rendered first and their size is reserved before any
@@ -266,7 +288,10 @@ export async function resolveHostSubagentSkillResolution(
 
     const separatorChars = resolved.length ? separator.length : 0;
     const remaining = eagerBudget - usedChars - separatorChars;
-    let entry = compose(maxCharsPerSkill);
+    let entry = compose(mandatory.has(skillName) ? body.length : maxCharsPerSkill);
+    if (mandatory.has(skillName) && entry.length > remaining) {
+      throw new Error(`Profile ${role}: required skill ${skillName} exceeds prompt budget`);
+    }
     if (entry.length > remaining) {
       // Prefer a usable excerpt to losing a requested skill or project practice.
       // An empty excerpt includes the trim marker, header, fence and addendum.

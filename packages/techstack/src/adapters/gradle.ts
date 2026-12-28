@@ -49,8 +49,10 @@ const GRADLE_CONFIGURATIONS = [
   'implementation',
   'api',
   'compileOnly',
+  'compileOnlyApi',
   'runtimeOnly',
   'testImplementation',
+  'testCompileOnly',
   'testRuntimeOnly',
   'annotationProcessor',
 ] as const;
@@ -150,10 +152,8 @@ function parseGradleManifest(
   // A commented-out declaration is not a dependency.
   const content = stripSlashComments(source);
   const deps: GradleDependency[] = [];
-  const coordinateRegex = new RegExp(
-    `\\b(${GRADLE_CONFIGURATION_ALTERNATION})\\s*(?:\\(|\\s)\\s*["']([^"']+)["']`,
-    'g',
-  );
+  const dependencyPrefix = `\\b(${GRADLE_CONFIGURATION_ALTERNATION})\\s*(?:\\(|\\s)\\s*(?:(?:platform|enforcedPlatform)\\s*\\(\\s*)?`;
+  const coordinateRegex = new RegExp(`${dependencyPrefix}["']([^"']+)["']`, 'g');
   for (const match of content.matchAll(coordinateRegex)) {
     const configuration = match[1];
     const value = match[2];
@@ -171,31 +171,36 @@ function parseGradleManifest(
   // and Kotlin `implementation(group = "g", name = "a", version = "v")`. The
   // coordinate collector needs a quote right after the configuration, so these
   // declarations were silently missing from the inventory.
+  // Named coordinates are independent of their order in Groovy and Kotlin.
+  const namedCoordinate = `(?:group|name|version)\\s*[:=]\\s*["'][^"']+["']`;
   const mapRegex = new RegExp(
-    `\\b(${GRADLE_CONFIGURATION_ALTERNATION})\\s*\\(?\\s*group\\s*[:=]\\s*["']([^"']+)["']\\s*,\\s*name\\s*[:=]\\s*["']([^"']+)["'](?:\\s*,\\s*version\\s*[:=]\\s*["']([^"']+)["'])?`,
+    `\\b(${GRADLE_CONFIGURATION_ALTERNATION})\\s*\\(?\\s*(${namedCoordinate}(?:\\s*,\\s*${namedCoordinate})*)`,
     'g',
   );
   for (const match of content.matchAll(mapRegex)) {
     const configuration = match[1];
-    const group = match[2];
-    const artifact = match[3];
+    const fields = new Map<string, string>();
+    for (const field of (match[2] ?? '').matchAll(
+      /(group|name|version)\s*[:=]\s*["']([^"']+)["']/g,
+    )) {
+      if (field[1] && field[2]) fields.set(field[1], field[2]);
+    }
+    const group = fields.get('group');
+    const artifact = fields.get('name');
     if (!configuration || !group || !artifact) continue;
     deps.push({
       name: `${group}:${artifact}`,
-      requested: match[4],
+      requested: fields.get('version'),
       scope: scopeForConfiguration(configuration),
     });
   }
 
   // Kotlin DSL calls `implementation(libs.x)`; Groovy also allows the
   // parenthesis-free `implementation libs.x`, which real Gradle resolves too.
-  const aliasRegex = new RegExp(
-    `\\b(${GRADLE_CONFIGURATION_ALTERNATION})(?:\\s*\\(\\s*libs\\.([\\w.]+)\\s*\\)|\\s+libs\\.([\\w.]+))`,
-    'g',
-  );
+  const aliasRegex = new RegExp(`${dependencyPrefix}libs\\.([\\w.]+)`, 'g');
   for (const match of content.matchAll(aliasRegex)) {
     const configuration = match[1];
-    const alias = match[2] ?? match[3];
+    const alias = match[2];
     if (!configuration || !alias) continue;
     const coordinates = catalog.get(alias);
     if (!coordinates) continue;

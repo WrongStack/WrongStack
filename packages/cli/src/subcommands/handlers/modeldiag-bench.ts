@@ -7,7 +7,7 @@
 import { color, toErrorMessage } from '@wrongstack/core/utils';
 import type { makeProviderFromConfig } from '@wrongstack/providers';
 import type { SubcommandDeps } from '../contracts.js';
-import { createProviderForId, type ModelDiagConfig } from './modeldiag-eval.js';
+import { createProviderForId, type ModelDiagConfig, responseText } from './modeldiag-eval.js';
 import { type CacheProvider, fmtMs, rankModels, roleCat, scoreBar } from './modeldiag-profiles.js';
 
 export async function runModeldiagBench(
@@ -138,10 +138,7 @@ export async function runModeldiagBench(
         { signal: AbortSignal.timeout(30_000) },
       );
       const latency = Date.now() - start;
-      const firstText: string =
-        resp.content[0] && 'text' in resp.content[0]
-          ? (resp.content[0] as { text: string }).text
-          : '';
+      const firstText = responseText(resp.content);
       const firstLineClean = firstText.replace(/\n/g, ' ').slice(0, 80) || color.dim('(empty)');
 
       const provColor = c.provider === config.provider ? color.green : color.cyan;

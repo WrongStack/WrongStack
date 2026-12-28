@@ -180,7 +180,7 @@ describe('AudienceMemoryPanel', () => {
     );
     expect(sends).toContainEqual({
       type: 'memory.sage.update',
-      payload: { id: reviewerMemory.id, audience: undefined },
+      payload: { id: reviewerMemory.id, audience: {} },
     });
 
     fireEvent.click(

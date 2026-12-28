@@ -363,6 +363,9 @@ export function handleClient(
         ...(payload.client.pid ? { pid: payload.client.pid } : {}),
         ...(payload.client.version ? { version: payload.client.version } : {}),
         capabilities: acceptedCapabilities,
+        ...(acceptedCapabilities.includes('control.receive') && payload.spawnRoles
+          ? { spawnRoles: payload.spawnRoles }
+          : {}),
         ...(auth.token !== undefined ? { authToken: auth.token } : {}),
         declaredRedactionPolicy,
         lastEventSeq: 0,

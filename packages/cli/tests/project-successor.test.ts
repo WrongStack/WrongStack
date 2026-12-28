@@ -347,7 +347,7 @@ describe('launch flags of the next project', () => {
       ...['no-banner', 'no-tui', 'no-menu', 'no-interactive', 'no-recovery', 'no-check'],
       ...['no-models-refresh', 'no-tool-coach', 'no-llm', 'no-desktop', 'no-auto-update'],
       ...['no-tools', 'no-diagnostics', 'no-browser', 'no-key', 'no-probe'],
-      'strict-port',
+      ...['no-open', 'no-hq', 'strict-port'],
       ...['no-vision', 'no-reasoning', 'no-streaming', 'no-json-mode'],
     ];
     const undecided = [...BOOLEAN_FLAGS].filter(

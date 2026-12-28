@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T02:02:00.039Z",
+  "generatedAt": "2026-12-28T17:17:18.365Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,15 +12,15 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7115,
-    "testFiles": 7334,
-    "sourceLines": 1469916,
+    "sourceFiles": 7124,
+    "testFiles": 7366,
+    "sourceLines": 1470893,
     "workspaceEdges": 274,
-    "moduleEdges": 21148,
+    "moduleEdges": 21183,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 40,
+    "testsWithoutTypecheck": 43,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1138
   },
@@ -116,7 +116,7 @@
     {
       "name": "@wrongstack/agent-catalog",
       "dir": "packages/agent-catalog",
-      "sourceFiles": 46,
+      "sourceFiles": 47,
       "testFiles": 27,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -140,7 +140,7 @@
       "name": "@wrongstack/bench",
       "dir": "packages/bench",
       "sourceFiles": 34,
-      "testFiles": 73,
+      "testFiles": 75,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -153,7 +153,7 @@
         {
           "path": "packages/bench/tsconfig.test.json",
           "error": null,
-          "testFiles": 73
+          "testFiles": 75
         }
       ]
     },
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 699,
-      "testFiles": 834,
+      "testFiles": 840,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 834
+          "testFiles": 840
         }
       ]
     },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 37,
+      "testFiles": 40,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 262,
+      "testFiles": 264,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 262
+          "testFiles": 264
         }
       ]
     },
@@ -428,7 +428,7 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 635,
+      "sourceFiles": 641,
       "testFiles": 452,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 59,
+      "testFiles": 60,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 59
+          "testFiles": 60
         }
       ]
     },
@@ -492,7 +492,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 32,
-      "testFiles": 58,
+      "testFiles": 60,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 58
+          "testFiles": 60
         }
       ]
     },
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 115,
-      "testFiles": 150,
+      "testFiles": 152,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 150
+          "testFiles": 152
         }
       ]
     },
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 59,
-      "testFiles": 30,
+      "testFiles": 31,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 30
+          "testFiles": 31
         }
       ]
     },
@@ -790,7 +790,7 @@
       "name": "@wrongstack/primitives",
       "dir": "packages/primitives",
       "sourceFiles": 28,
-      "testFiles": 63,
+      "testFiles": 64,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -801,7 +801,7 @@
         {
           "path": "packages/primitives/tsconfig.test.json",
           "error": null,
-          "testFiles": 63
+          "testFiles": 64
         }
       ]
     },
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 356,
-      "testFiles": 80,
+      "testFiles": 82,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 80
+          "testFiles": 82
         }
       ]
     },
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 53,
-      "testFiles": 82,
+      "testFiles": 83,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 82
+          "testFiles": 83
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 68,
-      "testFiles": 95,
+      "testFiles": 97,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 95
+          "testFiles": 97
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 525,
-      "testFiles": 535,
+      "testFiles": 537,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 535
+          "testFiles": 537
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 116,
-      "testFiles": 76,
+      "testFiles": 77,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 76
+          "testFiles": 77
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 642,
+      "testFiles": 643,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,14 +1252,14 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 642
+          "testFiles": 643
         }
       ]
     },
     {
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
-      "sourceFiles": 36,
+      "sourceFiles": 37,
       "testFiles": 30,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1282,8 +1282,8 @@
     {
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
-      "sourceFiles": 397,
-      "testFiles": 508,
+      "sourceFiles": 398,
+      "testFiles": 510,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 508
+          "testFiles": 510
         }
       ]
     },
@@ -1327,7 +1327,7 @@
       "name": "@wrongstack/worktree",
       "dir": "packages/worktree",
       "sourceFiles": 17,
-      "testFiles": 28,
+      "testFiles": 29,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -1341,7 +1341,7 @@
         {
           "path": "packages/worktree/tsconfig.test.json",
           "error": null,
-          "testFiles": 28
+          "testFiles": 29
         }
       ]
     },
@@ -5158,6 +5158,12 @@
         ]
       },
       {
+        "file": "packages/bench/tests/orchestrate-regrade-retry.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/bench/tests/orchestrate.test.ts",
         "projects": [
           "root-node"
@@ -5369,6 +5375,12 @@
       },
       {
         "file": "packages/bench/tests/swebench-patch-extra.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/bench/tests/swebench-patch-quoted-paths.test.ts",
         "projects": [
           "root-node"
         ]
@@ -6803,6 +6815,12 @@
       },
       {
         "file": "packages/cli/tests/arg-parser-auth-flags.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/arg-parser-subcommand-switches.test.ts",
         "projects": [
           "root-node"
         ]
@@ -8572,6 +8590,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/hq-token-flag-values.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/hq-token-subcommand.test.ts",
         "projects": [
           "root-node"
@@ -8896,6 +8920,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/loom-prune-flags.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/loom-subcommand.test.ts",
         "projects": [
           "root-node"
@@ -9041,6 +9071,12 @@
       },
       {
         "file": "packages/cli/tests/modelcaps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/modeldiag-eval-results.test.ts",
         "projects": [
           "root-node"
         ]
@@ -9443,6 +9479,12 @@
       },
       {
         "file": "packages/cli/tests/remaining-wiring-smoke.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/remote-release-cache.test.ts",
         "projects": [
           "root-node"
         ]
@@ -10618,6 +10660,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/subcommand-flag-values.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/subcommand-handlers.test.ts",
         "projects": [
           "root-node"
@@ -11698,6 +11746,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/graph-rank-seeds.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/indexer-writer-regressions.test.ts",
         "projects": [
           "root-node"
@@ -11705,6 +11759,12 @@
       },
       {
         "file": "packages/codebase/tests/ipc-client-framing-and-reconnect.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/json-parser-escaped-keys.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11801,6 +11861,12 @@
       },
       {
         "file": "packages/codebase/tests/yaml-parser-block-scalar.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/yaml-parser-plain-scalars.test.ts",
         "projects": [
           "root-node"
         ]
@@ -12401,6 +12467,18 @@
       },
       {
         "file": "packages/coordination/tests/delegate-timeout-preempt.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/delegate-tool-edges.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/delegate-tool-lifecycle.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19366,6 +19444,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/specialist-profiles.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/status-broadcast-removed-timer.test.ts",
         "projects": [
           "root-node"
@@ -19523,6 +19607,12 @@
       },
       {
         "file": "packages/goal/tests/goal-lease-admission.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/goal-plan-task-indices.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19757,6 +19847,12 @@
       },
       {
         "file": "packages/goal/tests/task-execution-ownership.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/verification-root-nested-mix.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21784,6 +21880,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/git-output-quoted-paths.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/goal-metric-id-boundary.test.ts",
         "projects": [
           "root-node"
@@ -22192,6 +22294,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/test-summary-failed-suite.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/test-support-session.test.ts",
         "projects": [
           "root-node"
@@ -22517,6 +22625,12 @@
       },
       {
         "file": "packages/loom/tests/script.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/spawn-failure-and-http-body.test.ts",
         "projects": [
           "root-node"
         ]
@@ -25828,6 +25942,12 @@
         ]
       },
       {
+        "file": "packages/primitives/tests/safe-json-unicode-keys.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/primitives/tests/scrubber-api-key-header-text.test.ts",
         "projects": [
           "root-node"
@@ -25937,6 +26057,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/codemap-diff-rule-parity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/codemap-flow-missing-target.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26243,6 +26369,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/sage-health-panel-remount.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/sage-stale-reply-and-unscope.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -29884,6 +30016,12 @@
         ]
       },
       {
+        "file": "packages/sdd/tests/llm-text-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sdd/tests/parallel-controls-retry-guard.test.ts",
         "projects": [
           "root-node"
@@ -30701,6 +30839,18 @@
       },
       {
         "file": "packages/techstack/tests/adapters/transitive-inventory.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/xml-cdata.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/xml-quoted-angle.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35284,6 +35434,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/kanban-arguments-quotes.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/kanban-audit.test.ts",
         "projects": [
           "root-node"
@@ -35483,6 +35639,12 @@
       },
       {
         "file": "packages/tui/tests/memory-panel.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/memory-slash-filter-paging.test.ts",
         "projects": [
           "root-node"
         ]
@@ -37792,6 +37954,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/reconnect-pending-open.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/reduce-frame-characterization.test.ts",
         "projects": [
           "root-node"
@@ -39046,6 +39214,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/git-discard-rename.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/git-handlers.test.ts",
         "projects": [
           "root-node"
@@ -40259,6 +40433,12 @@
       },
       {
         "file": "packages/webui-server/tests/resolve-webui-dist-dir.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/roster-placement.test.ts",
         "projects": [
           "root-node"
         ]
@@ -44356,6 +44536,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/lib/ws-client-file-memories.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/lib/ws-client-git.test.ts",
         "projects": [
           "webui-jsdom"
@@ -45148,6 +45334,12 @@
         ]
       },
       {
+        "file": "packages/worktree/tests/linked-modules-failed-link.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/worktree/tests/linked-modules.test.ts",
         "projects": [
           "root-node"
@@ -45572,6 +45764,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/graph-rank-seeds.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/indexer-writer-regressions.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -45580,6 +45779,13 @@
       },
       {
         "file": "packages/codebase/tests/ipc-client-framing-and-reconnect.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/json-parser-escaped-keys.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -45692,6 +45898,13 @@
       },
       {
         "file": "packages/codebase/tests/yaml-parser-block-scalar.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/yaml-parser-plain-scalars.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -47093,7 +47306,7 @@
     },
     {
       "file": "packages/kanban/src/server/sqlite-storage.ts",
-      "lines": 717,
+      "lines": 722,
       "relativeImports": 9
     },
     {
@@ -47323,7 +47536,7 @@
     },
     {
       "file": "packages/vibeui/src/lib/use-session.ts",
-      "lines": 760,
+      "lines": 758,
       "relativeImports": 11
     },
     {
@@ -47360,6 +47573,11 @@
       "file": "packages/webui-protocol/src/loom.ts",
       "lines": 821,
       "relativeImports": 0
+    },
+    {
+      "file": "packages/webui-server/src/server/agent-roster-handlers.ts",
+      "lines": 720,
+      "relativeImports": 3
     },
     {
       "file": "packages/webui-server/src/server/completion-handlers.ts",
@@ -47447,11 +47665,6 @@
       "relativeImports": 21
     },
     {
-      "file": "apps/desktop-v2/src/ProjectAgentRoster.tsx",
-      "lines": 1589,
-      "relativeImports": 19
-    },
-    {
       "file": "apps/desktop-v2/src/ProjectChimera.tsx",
       "lines": 965,
       "relativeImports": 11
@@ -47493,8 +47706,8 @@
     },
     {
       "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
-      "lines": 800,
-      "relativeImports": 11
+      "lines": 711,
+      "relativeImports": 12
     },
     {
       "file": "apps/desktop-v2/src/SessionComposer.tsx",
@@ -47523,11 +47736,6 @@
     }
   ],
   "hotspots": [
-    {
-      "file": "apps/desktop-v2/src/ProjectAgentRoster.tsx",
-      "lines": 1589,
-      "relativeImports": 19
-    },
     {
       "file": "packages/core/src/execution/design-dna.ts",
       "lines": 1519,
@@ -47659,11 +47867,6 @@
       "relativeImports": 63
     },
     {
-      "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
-      "lines": 800,
-      "relativeImports": 11
-    },
-    {
       "file": "packages/runtime/src/portable-commands/acp.ts",
       "lines": 800,
       "relativeImports": 8
@@ -47772,6 +47975,16 @@
       "file": "packages/tui/src/reducers/panel-pickers.ts",
       "lines": 762,
       "relativeImports": 5
+    },
+    {
+      "file": "apps/desktop-v2/src/useDesktop.ts",
+      "lines": 761,
+      "relativeImports": 17
+    },
+    {
+      "file": "packages/vector-memory/src/store.ts",
+      "lines": 760,
+      "relativeImports": 8
     }
   ],
   "testOnlyExports": [

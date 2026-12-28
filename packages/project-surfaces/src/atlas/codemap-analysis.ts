@@ -354,7 +354,7 @@ export function sliceCanvasExecutionFlow(
   const safeMaxSteps = Number.isFinite(maxSteps) ? Math.max(1, Math.floor(maxSteps)) : 6;
   while (nodes.length < safeMaxSteps) {
     const outgoing = graph.edges
-      .filter((e) => e.source === currentId && e.target !== currentId && !visited.has(e.target))
+      .filter((e) => e.source === currentId && byId.has(e.target) && !visited.has(e.target))
       .sort((a, b) => b.weight - a.weight || a.target.localeCompare(b.target));
     const best = outgoing[0];
     if (!best) break;

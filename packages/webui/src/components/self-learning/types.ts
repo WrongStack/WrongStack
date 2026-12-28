@@ -29,7 +29,8 @@ export interface RoleSkill {
   } | null;
   /** Project affinity score. Higher ranks earlier; ties keep the curated order. */
   score?: number;
-  /** Whether this skill makes the eager cut and is actually loaded at spawn. */
+  required?: boolean;
+  /** Preferred by ranking; not proof of delivery. */
   eager?: boolean;
   /**
    * Why the last spawn of this role could not load the skill at all. A

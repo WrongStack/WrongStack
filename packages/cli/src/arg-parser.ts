@@ -158,6 +158,18 @@ export const BOOLEAN_FLAGS = new Set([
   'ws',
   'force',
   'no-browser',
+  // `wstack up`: `up --no-open status` started the servers instead of probing.
+  'no-open',
+  'no-hq',
+  // `wstack hq keys push --again <provider>`, `hq enroll --replace <url> <token>`,
+  // `hq unenroll --remove-keys`.
+  'again',
+  'replace',
+  'remove-keys',
+  // `wstack bench --keep-sandbox run`, `bench --docker run`, `sage --restart-service sync`.
+  'keep-sandbox',
+  'docker',
+  'restart-service',
   // `wstack auth local` booleans
   'no-key',
   'skip-key',

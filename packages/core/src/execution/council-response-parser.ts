@@ -44,14 +44,23 @@ export function parseObject(
   }
 }
 
-/** Starts scanned by {@link lastBalancedObject}; bounds the quadratic worst case. */
-const MAX_OBJECT_STARTS = 256;
+/** Limit candidate starts per end to bound the cost of matching nested braces. */
+const MAX_STARTS_PER_END = 256;
 
 function lastBalancedObject(text: string): Record<string, unknown> | undefined {
   let best: { start: number; end: number; value: Record<string, unknown> } | undefined;
-  let starts = 0;
-  for (let start = text.indexOf('{'); start >= 0; start = text.indexOf('{', start + 1)) {
-    if (++starts > MAX_OBJECT_STARTS) break;
+  // Keep the original prefix for trailing notes, and the suffix for long reasoning.
+  const starts: number[] = [];
+  let left = text.indexOf('{');
+  let right = text.lastIndexOf('{');
+  for (let i = 0; i < MAX_STARTS_PER_END && left >= 0 && left <= right; i++) {
+    starts.push(left);
+    if (left === right) break;
+    starts.push(right);
+    left = text.indexOf('{', left + 1);
+    right = text.lastIndexOf('{', right - 1);
+  }
+  for (const start of starts) {
     const end = matchingBrace(text, start);
     if (end < 0 || (best && end <= best.end)) continue;
     try {

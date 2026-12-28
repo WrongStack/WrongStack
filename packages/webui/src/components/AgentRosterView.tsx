@@ -336,11 +336,13 @@ function CustomizationTab({
                 }
                 className="h-9 w-full rounded border border-border bg-card px-2"
               >
-                {[...catalog]
+                {catalog
+                  .filter((entry) => entry.placement !== 'system' || entry.role === 'generic')
                   .sort((a, b) => a.name.localeCompare(b.name))
                   .map((entry) => (
                     <option key={entry.role} value={entry.role}>
                       {entry.name} ({entry.role})
+                      {entry.dispatchMode === 'explicit' ? ' · On-demand' : ''}
                     </option>
                   ))}
               </select>

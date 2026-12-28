@@ -91,6 +91,7 @@ describe('role dispatch rationale', () => {
     const target = WAVE2_AGENTS[0]!;
     const role = target.config.role as string;
     await dispatchAgent('an entirely unclassifiable request with no signal words', {
+      catalog: AGENT_CATALOG,
       // Force the classifier path: no keyword can match this task text.
       classifier: async (_task, candidates) => {
         seen = candidates;

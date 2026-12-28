@@ -85,9 +85,18 @@ describe('useMemoryForFile', () => {
   it('requests with the documented defaults', () => {
     renderHook(() => useMemoryForFile({ filePath: 'src/a.ts' }));
     expect(findMemoriesForFile).toHaveBeenCalledWith(
-      { filePath: 'src/a.ts', limit: 50, showSuperseded: true, showDeleted: false },
-      undefined,
+      {
+        filePath: 'src/a.ts',
+        limit: 50,
+        showSuperseded: true,
+        showDeleted: false,
+        requestId: expect.any(String),
+      },
+      { requestId: expect.any(String) },
     );
+    // One id in both places: the client sends the option's id when it stamps a request.
+    const [payload, options] = findMemoriesForFile.mock.calls[0] ?? [];
+    expect(options.requestId).toBe(payload.requestId);
   });
 
   it('omits lineStart/lineEnd entirely when not supplied', () => {
@@ -109,8 +118,9 @@ describe('useMemoryForFile', () => {
         showDeleted: false,
         lineStart: 10,
         lineEnd: 25,
+        requestId: expect.any(String),
       },
-      undefined,
+      { requestId: expect.any(String) },
     );
   });
 
@@ -135,7 +145,10 @@ describe('useMemoryForFile', () => {
     renderHook(() =>
       useMemoryForFile({ filePath: 'src/a.ts', sendOptions: { echoToChat: false } }),
     );
-    expect(findMemoriesForFile.mock.calls[0]?.[1]).toEqual({ echoToChat: false });
+    expect(findMemoriesForFile.mock.calls[0]?.[1]).toEqual({
+      echoToChat: false,
+      requestId: expect.any(String),
+    });
   });
 
   // ── responses ─────────────────────────────────────────────────────────────

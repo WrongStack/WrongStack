@@ -246,12 +246,18 @@ export async function runBenchmark(opts: RunBenchmarkOptions): Promise<BenchRepo
   /**
    * Grade each failed row once more, after every unit has run, on the workdir
    * the agent left. Only rows the grader judged: a crash already forced FAIL,
-   * and a re-grade cannot change it. A Ctrl-C keeps the first verdicts.
+   * and a re-grade cannot change it; an exported row (`graded: false`) has no
+   * verdict to change. A Ctrl-C keeps the first verdicts.
    */
   async function lastChance(rows: TaskResult[]): Promise<TaskResult[]> {
     const candidates = rows.filter((row) => {
       const ctx = regradable.get(unitKey(row.taskId, row.cell.label, row.attempt));
-      return !row.grade.passed && ctx !== undefined && ctx.run.status !== 'crashed';
+      return (
+        !row.grade.passed &&
+        row.grade.graded !== false &&
+        ctx !== undefined &&
+        ctx.run.status !== 'crashed'
+      );
     });
     if (candidates.length === 0) return rows;
     progress(
@@ -303,18 +309,7 @@ export async function runBenchmark(opts: RunBenchmarkOptions): Promise<BenchRepo
   }): Promise<TaskResult | undefined> {
     {
       const { task, cell, attempt } = unit;
-      let workdir: string;
-      try {
-        workdir = await prepareWorkdir(
-          sandbox,
-          task.templateDir,
-          task.id,
-          cell.label,
-          task.templateExclude,
-          attempt,
-        );
-        await task.prepareWorkdir?.(workdir);
-      } catch (err) {
+      const copyFailed = async (err: unknown): Promise<TaskResult | undefined> => {
         // A task whose template cannot be copied (missing/broken template dir,
         // fs error) must not abort the whole benchmark — persist the failure as
         // a crashed, ungraded row so the report shows WHAT was skipped while the
@@ -359,6 +354,20 @@ export async function runBenchmark(opts: RunBenchmarkOptions): Promise<BenchRepo
           }
         }
         return result;
+      };
+      let workdir: string;
+      try {
+        workdir = await prepareWorkdir(
+          sandbox,
+          task.templateDir,
+          task.id,
+          cell.label,
+          task.templateExclude,
+          attempt,
+        );
+        await task.prepareWorkdir?.(workdir);
+      } catch (err) {
+        return copyFailed(err);
       }
 
       const runOnce = () =>
@@ -394,15 +403,19 @@ export async function runBenchmark(opts: RunBenchmarkOptions): Promise<BenchRepo
           `  ↻ ${cell.label} · ${task.id}: CLI failed to load, retry ${retry}/${BOOT_CRASH_RETRIES}`,
         );
         await new Promise((resolve) => setTimeout(resolve, opts.bootRetryDelayMs ?? 20_000));
-        workdir = await prepareWorkdir(
-          sandbox,
-          task.templateDir,
-          task.id,
-          cell.label,
-          task.templateExclude,
-          attempt,
-        );
-        await task.prepareWorkdir?.(workdir);
+        try {
+          workdir = await prepareWorkdir(
+            sandbox,
+            task.templateDir,
+            task.id,
+            cell.label,
+            task.templateExclude,
+            attempt,
+          );
+          await task.prepareWorkdir?.(workdir);
+        } catch (err) {
+          return copyFailed(err);
+        }
         run = await runOnce();
       }
       if (aborted()) return undefined;

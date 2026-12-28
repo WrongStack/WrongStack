@@ -113,7 +113,7 @@ export const exportCmd: SubcommandHandler = async (args, deps) => {
       deps.renderer.writeError(`Export failed: ${toErrorMessage(err)}`);
       return 1;
     }
-    deps.renderer.write(`Wrote ${rendered.length} bytes to ${output}\n`);
+    deps.renderer.write(`Wrote ${Buffer.byteLength(rendered)} bytes to ${output}\n`);
   } else {
     deps.renderer.write(rendered);
     if (!rendered.endsWith('\n')) deps.renderer.write('\n');

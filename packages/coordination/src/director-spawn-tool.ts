@@ -34,7 +34,7 @@ export function makeSpawnTool(
       description: {
         type: 'string',
         description:
-          'What the subagent has to do, in free form. PREFER THIS over `role`: the dispatcher scores it against the capability metadata of every agent in the roster and picks the specialist, which is more reliable than recalling a role id from a list of 77. Only reach for `role` when you are certain which one you want.',
+          'What the subagent has to do, in free form. PREFER THIS for automatic selection among permanent roles. For an on-demand profile, specify its exact `role` instead.',
       },
       role: {
         type: 'string',
@@ -139,7 +139,7 @@ export function makeSpawnTool(
     description:
       'Create a new subagent under this director (own LLM context, own budget). NON-BLOCKING: returns a `subagentId` immediately without triggering any model call. Pair with `assign_task` to send work and `await_tasks` to retrieve the result later — this is the async-delegation pattern that lets the leader keep working while the subagent runs in its own context.',
     usageHint:
-      'Pass `description` (what the work is — dispatched to the best-matching specialist), or `role` when you are certain of the id, or `name` + `provider`/`model`. Returns `{ subagentId }`. The roster is deep and specialised: there is very likely an agent built for this exact job, so describe the work rather than defaulting to a generalist. Use this instead of `delegate` when you want to fan out to multiple subagents or keep the leader unblocked while work runs in parallel.',
+      'Pass `description` (what the work is — dispatched to the best-matching specialist), or `role` when you are certain of the id, or `name` + `provider`/`model`. Returns `{ subagentId }`. On-demand profiles such as database and android require an explicit role. Use this instead of `delegate` when you want to fan out to multiple subagents or keep the leader unblocked while work runs in parallel.',
     selection: {
       doNotUseWhen:
         'handing off a single bounded task where automatic result delivery via [DELEGATION RESULT] is sufficient.',

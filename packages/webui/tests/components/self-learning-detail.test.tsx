@@ -9,7 +9,6 @@ const noop = () => {};
 
 // The badges are identified by their tooltips rather than their text: the panel
 // copy itself contains the word "loaded", so a text query matches prose too.
-const LOADED_TITLE = 'Ranked high enough to be loaded into a spawn of this role';
 const ADDENDUM_TITLE =
   'This role lacks the tools the skill needs; only its project addendum is delivered';
 const CANT_LOAD_TITLE = 'This role lacks the tools the skill needs, so it is never loaded';
@@ -94,7 +93,7 @@ describe('SelfLearningDetail — a skill this role cannot load', () => {
 
     expect(screen.getByTitle(ADDENDUM_TITLE).textContent).toBe('addendum only');
     expect(screen.queryByTitle(CANT_LOAD_TITLE)).toBeNull();
-    expect(screen.queryByTitle(LOADED_TITLE)).toBeNull();
+    expect(screen.queryByText('Preferred')).toBeNull();
   });
 
   it('says it cannot load when the project has nothing developed for it', () => {
@@ -114,7 +113,7 @@ describe('SelfLearningDetail — a skill this role cannot load', () => {
 
     expect(screen.getByTitle(CANT_LOAD_TITLE).textContent).toBe("can't load");
     expect(screen.queryByTitle(ADDENDUM_TITLE)).toBeNull();
-    expect(screen.queryByTitle(LOADED_TITLE)).toBeNull();
+    expect(screen.queryByText('Preferred')).toBeNull();
   });
 
   it('leaves a loadable skill unmarked', () => {
@@ -124,8 +123,21 @@ describe('SelfLearningDetail — a skill this role cannot load', () => {
       />,
     );
 
-    expect(screen.getByTitle(LOADED_TITLE).textContent).toBe('loaded');
+    expect(screen.getByText('Preferred')).toBeTruthy();
     expect(screen.queryByTitle(CANT_LOAD_TITLE)).toBeNull();
     expect(screen.queryByTitle(ADDENDUM_TITLE)).toBeNull();
+  });
+
+  it('locks a skill the profile requires', () => {
+    render(
+      <SelfLearningDetail
+        {...props([
+          { skill: 'testing', developed: false, affinity: null, eager: true, required: true },
+        ])}
+      />,
+    );
+
+    expect(screen.getByText('Required')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'locked' })).toHaveProperty('disabled', true);
   });
 });

@@ -6,6 +6,7 @@ export interface AgentEntry {
   sequence: number;
   id: string;
   name: string;
+  role?: string;
   status: string;
   task: string;
   provider: string;
@@ -55,6 +56,7 @@ export function updateAgent<S extends { agents: AgentEntry[] }>(
         entries: [],
       };
   const isTimeline = type === 'agent.timeline.message';
+  if (!isTimeline && text(p.role)) agent.role = text(p.role);
   const name = text(p.agentName) || (!isTimeline ? text(p.name) : '');
   if (name && (name !== id || agent.name === id)) agent.name = name;
   if (!isTimeline && (text(p.description) || text(p.task)))

@@ -32,6 +32,7 @@ export function buildProjectDetail(
     lastSeenAt: c.lastSeenAt,
     projectId: c.projectId,
     capabilities: c.capabilities as readonly HqClientCapability[],
+    ...(c.spawnRoles ? { spawnRoles: c.spawnRoles } : {}),
   }));
 
   const reports = latestMailboxReports(projectClients);

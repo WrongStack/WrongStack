@@ -187,7 +187,7 @@ export function createDelegateTool(opts: CreateDelegateToolOptions): Tool {
         type: 'string',
         description:
           rosterIds.length > 0
-            ? 'Roster role id (listed by phase in the Delegation section). Set it only when you are sure of the id. Omit both `role` and `name` and the task is routed to the best-matching specialist for you.'
+            ? 'Permanent role or explicit on-demand profile id (for example database or android). Omit both `role` and `name` for automatic selection among permanent roles.'
             : 'No roster configured — pass `name` instead.',
       },
       name: {

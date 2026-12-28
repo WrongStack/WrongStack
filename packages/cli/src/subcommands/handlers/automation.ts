@@ -305,7 +305,8 @@ export const automationCmd: SubcommandHandler = async (args, deps) => {
       return 0;
     }
     if (action === 'prune') {
-      const days = Number(value('days') ?? 30);
+      // A blank value (`--days=$UNSET`) must not read as 0: that prunes everything.
+      const days = flags['days'] === undefined ? 30 : Number(value('days')?.trim() || Number.NaN);
       if (!Number.isFinite(days) || days < 0) throw new Error('Prune days must be nonnegative');
       const count = await store.prune(Date.now() - days * 86_400_000);
       deps.renderer.write(

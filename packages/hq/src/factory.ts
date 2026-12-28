@@ -254,6 +254,8 @@ export interface CreateHqPublisherOptions {
   /** Announce `start-session` support in the hello (see HqClientHelloPayload). */
   startsSessions?: boolean;
   acpSettings?: boolean;
+  /** Target-advertised built-in roles, never an authorization grant. */
+  spawnRoles?: readonly string[];
   /** Bound offline telemetry retained by this client. */
   maxQueuedMessages?: number;
   /** Forwarded to the HqPublisher constructor (Phase 4 control plane). */
@@ -317,6 +319,7 @@ export function createHqPublisherFromEnv(
     ...(options.capabilities !== undefined ? { capabilities: options.capabilities } : {}),
     ...(options.startsSessions === true ? { startsSessions: true } : {}),
     ...(options.acpSettings === true ? { acpSettings: true } : {}),
+    ...(options.spawnRoles ? { spawnRoles: options.spawnRoles } : {}),
     ...(options.maxQueuedMessages !== undefined
       ? { maxQueuedMessages: options.maxQueuedMessages }
       : {}),

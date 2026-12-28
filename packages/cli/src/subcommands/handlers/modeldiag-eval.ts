@@ -4,6 +4,7 @@
  * @module subcommands/handlers/modeldiag-eval
  */
 
+import type { ContentBlock } from '@wrongstack/contracts/types';
 import { color } from '@wrongstack/core/utils';
 import { makeProviderFromConfig } from '@wrongstack/providers';
 import type { SubcommandDeps } from '../contracts.js';
@@ -44,6 +45,11 @@ export function createProviderForId(
   }
 }
 
+/** The answer text of a response. Reasoning models put a thinking block before it. */
+export function responseText(content: readonly ContentBlock[]): string {
+  return content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+}
+
 async function rankResponses(
   provider: ReturnType<typeof makeProviderFromConfig>,
   leaderModel: string,
@@ -80,10 +86,7 @@ async function rankResponses(
       { signal: AbortSignal.timeout(30_000) },
     );
 
-    const text: string =
-      resp.content[0] && 'text' in resp.content[0]
-        ? (resp.content[0] as { text: string }).text
-        : '';
+    const text = responseText(resp.content);
     const rankings: number[] = [];
     for (const line of text.split('\n')) {
       const m = line.match(/^\s*(\d+)[.)]\s*Response\s+([A-Z])/i);
@@ -95,7 +98,8 @@ async function rankResponses(
         }
       }
     }
-    return rankings.length > 0 ? rankings : responses.map((_, i) => i);
+    // What the leader left out goes below what it ranked, in input order.
+    return [...rankings, ...responses.map((_, i) => i).filter((i) => !rankings.includes(i))];
   } catch {
     return responses.map((_, i) => i);
   }
@@ -151,9 +155,10 @@ export async function runModeldiagEval(
   const modelsPerCat = quick ? 1 : maxModels;
 
   const roleFilter = evalArgs.find((a) => !a.startsWith('--'));
+  const categoryOf = (name: string) => (EVAL_CATEGORIES.includes(name) ? name : roleCat(name));
   const targetCategories = roleFilter
-    ? EVAL_CATEGORIES.includes(roleCat(roleFilter))
-      ? [roleCat(roleFilter)]
+    ? EVAL_CATEGORIES.includes(categoryOf(roleFilter))
+      ? [categoryOf(roleFilter)]
       : []
     : EVAL_CATEGORIES;
 
@@ -277,10 +282,7 @@ export async function runModeldiagEval(
             },
             { signal: AbortSignal.timeout(45_000) },
           );
-          const respText =
-            resp.content[0] && 'text' in resp.content[0]
-              ? (resp.content[0] as { text: string }).text
-              : '';
+          const respText = responseText(resp.content);
           const respUsage = resp.usage;
           collected.get(cat)?.set(modelKey, {
             model: modelKey,

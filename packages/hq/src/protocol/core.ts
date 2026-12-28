@@ -198,6 +198,13 @@ function isHqClientHelloPayload(x: unknown): x is HqClientHelloPayload {
     ) &&
     (v.redactionPolicy === undefined || isHqRedactionPolicy(v.redactionPolicy)) &&
     (v.startsSessions === undefined || typeof v.startsSessions === 'boolean') &&
+    (v.spawnRoles === undefined ||
+      (Array.isArray(v.spawnRoles) &&
+        v.spawnRoles.length <= 256 &&
+        new Set(v.spawnRoles).size === v.spawnRoles.length &&
+        v.spawnRoles.every(
+          (role) => typeof role === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(role),
+        ))) &&
     (v.acpSettings === undefined || typeof v.acpSettings === 'boolean')
   );
 }

@@ -18,6 +18,39 @@ export interface TestResult {
 const operationOf = (status: string): FileDiffEntry['operation'] =>
   status.startsWith('A') ? 'create' : status.startsWith('D') ? 'delete' : 'modify';
 
+function decodeGitPath(value: string): string {
+  if (!value.startsWith('"') || !value.endsWith('"')) return value;
+  const escapes: Record<string, string> = {
+    a: '\x07',
+    b: '\b',
+    t: '\t',
+    n: '\n',
+    v: '\v',
+    f: '\f',
+    r: '\r',
+    '\\': '\\',
+    '"': '"',
+  };
+  const bytes: Buffer[] = [];
+  const content = value.slice(1, -1);
+  let start = 0;
+  for (let i = 0; i < content.length; i++) {
+    if (content[i] !== '\\') continue;
+    bytes.push(Buffer.from(content.slice(start, i)));
+    const octal = /^[0-7]{1,3}/.exec(content.slice(i + 1))?.[0];
+    if (octal) {
+      bytes.push(Buffer.from([Number.parseInt(octal, 8)]));
+      i += octal.length;
+    } else {
+      const escaped = content[++i] ?? '';
+      bytes.push(Buffer.from(escapes[escaped] ?? escaped));
+    }
+    start = i + 1;
+  }
+  bytes.push(Buffer.from(content.slice(start)));
+  return Buffer.concat(bytes).toString('utf8');
+}
+
 /**
  * Parse `git diff --name-status` into file-operation evidence. Accepts the
  * `-z` form too, whose paths are raw — the line form C-quotes any path with a
@@ -46,7 +79,7 @@ export function parseGitNameStatus(output: string): Map<string, FileDiffEntry['o
     const [status = '', ...pathParts] = line.split('\t');
     const filePath = /^[RC]/.test(status) ? pathParts.at(-1) : pathParts.join('\t');
     if (!filePath) continue;
-    operations.set(filePath, operationOf(status));
+    operations.set(decodeGitPath(filePath), operationOf(status));
   }
   return operations;
 }
@@ -86,7 +119,7 @@ export function parseGitNumstat(
       if (parts.length < 3) return null;
       const added = parseInt(parts[0]!, 10) || 0;
       const removed = parseInt(parts[1]!, 10) || 0;
-      const filePath = parts.slice(2).join('\t');
+      const filePath = decodeGitPath(parts.slice(2).join('\t'));
       return {
         path: filePath,
         operation: operations.get(filePath) ?? 'modify',
@@ -205,8 +238,18 @@ export function tryParseTestJson(
       // says 0 must not erase a failed assertion, and a suite that failed to
       // load (no assertions, numFailedTests 0) still fails the run.
       const failedSuites = parsed['numFailedTestSuites'];
+      const suiteFailed =
+        Array.isArray(parsed['testResults']) &&
+        parsed['testResults'].some(
+          (suite: unknown) =>
+            suite !== null &&
+            typeof suite === 'object' &&
+            (suite as Record<string, unknown>)['status'] === 'failed',
+        );
       const runFailed =
-        successValue === false || (isTestCount(failedSuites) && failedSuites > 0) ? 1 : 0;
+        successValue === false || suiteFailed || (isTestCount(failedSuites) && failedSuites > 0)
+          ? 1
+          : 0;
       const numFailed = Math.max(
         aggregated?.failed ?? 0,
         isTestCount(numFailedTestsValue) ? numFailedTestsValue : 0,

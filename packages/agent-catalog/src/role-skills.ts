@@ -2,6 +2,7 @@
 // (agent-prompts → project-agent-identity → project-agent-skill-layer → here).
 import { cloneWithLazyPrompt } from './agent-prompt-clone.js';
 import { inferRuntimeCapabilities } from './capability-manifest.js';
+import { requiredProfileSkills } from './specialist-profiles.js';
 import type { AgentDefinition } from './types.js';
 
 /**
@@ -122,7 +123,7 @@ export const ROLE_SKILL_SETS = {
   browser: skillSet('testing', 'react-modern', 'security-scanner', 'research-web'),
   performance: skillSet('observability', 'testing', 'node-modern', 'audit-log'),
   chaos: skillSet('testing', 'observability', 'security-scanner', 'audit-log'),
-  'security-scanner': skillSet('security-scanner', 'bug-hunter', 'api-design', 'tech-stack'),
+  'security-scanner': skillSet('output-standards', 'audit-log', 'codebase-navigation'),
   'bug-hunter': skillSet('bug-hunter', 'typescript-strict', 'testing', 'security-scanner'),
   'audit-log': skillSet('audit-log', 'observability', 'bug-hunter', 'output-standards'),
 
@@ -178,13 +179,7 @@ export const ROLE_SKILL_SETS = {
   'tech-stack': skillSet('tech-stack', 'research-web', 'security-scanner', 'node-modern'),
 
   // ── Wave 1: Platform and systems engineering ──────────────────────────
-  android: skillSet(
-    'react-modern',
-    'typescript-strict',
-    'testing',
-    'security-scanner',
-    'tech-stack',
-  ),
+  android: skillSet('testing', 'security-scanner', 'tech-stack'),
   desktop: skillSet(
     'node-modern',
     'typescript-strict',
@@ -377,7 +372,12 @@ export function assignSkillsToAgents(definitions: readonly AgentDefinition[]): A
         `Missing curated skill set for roster role: "${role ?? definition.config.name}"`,
       );
     }
-    const skills = ROLE_SKILL_SETS[role as CatalogRoleWithSkills];
+    const skills = [
+      ...new Set([
+        ...requiredProfileSkills(role),
+        ...ROLE_SKILL_SETS[role as CatalogRoleWithSkills],
+      ]),
+    ];
     // Descriptor copy, not a spread: the phase definitions carry `prompt` as a
     // lazy accessor, and spreading would resolve all 75 role briefs from disk
     // right here — at module load, for every importer of the catalog.

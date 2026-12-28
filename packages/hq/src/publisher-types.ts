@@ -49,6 +49,8 @@ export interface HqPublisherOptions {
   /** Announce that this client opens sessions on HQ's `start-session` (hello `startsSessions`). */
   startsSessions?: boolean;
   acpSettings?: boolean;
+  /** Target-advertised built-in roles, never an authorization grant. */
+  spawnRoles?: readonly string[];
   socketFactory?: HqSocketFactory;
   now?: () => string;
   idFactory?: () => string;

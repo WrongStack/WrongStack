@@ -63,6 +63,11 @@ export function reviewProblem(
     return 'The target client no longer accepts commands. Nothing was sent.';
   }
   if (
+    review.type === 'spawn' &&
+    (typeof review.payload.role !== 'string' || !client.spawnRoles?.includes(review.payload.role))
+  )
+    return 'The target no longer offers this role. Choose a role again.';
+  if (
     review.sessionId !== undefined &&
     !sessionsForClient(client, sessions).some((session) => session.sessionId === review.sessionId)
   ) {

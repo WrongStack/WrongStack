@@ -94,20 +94,20 @@ function isHarnessArtifact(p: string): boolean {
 export function extractPatchPaths(patch: string): Set<string> {
   const paths = new Set<string>();
   for (const line of patch.split('\n')) {
-    const git = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
+    const git = gitHeaderPaths(line);
     if (git) {
-      paths.add(git[1] as string);
-      paths.add(git[2] as string);
+      paths.add(git[0]);
+      paths.add(git[1]);
       continue;
     }
     const minus = /^--- (?:a\/)?(.+)$/.exec(line);
     if (minus) {
-      const p = stripTimestamp(minus[1] as string);
+      const p = headerPath(minus[1] as string);
       if (p !== '/dev/null') paths.add(p);
     }
     const plus = /^\+\+\+ (?:b\/)?(.+)$/.exec(line);
     if (plus) {
-      const p = stripTimestamp(plus[1] as string);
+      const p = headerPath(plus[1] as string);
       if (p !== '/dev/null') paths.add(p);
     }
   }
@@ -152,17 +152,17 @@ export function filterPatchSections(
   // leaking a lone `---`/`+++` header.
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] as string;
-    const header = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
+    const header = gitHeaderPaths(line);
     if (header) {
       gitFormat = true;
-      skipping = shouldDrop(header[1] as string, header[2] as string);
+      skipping = shouldDrop(...header);
     } else if (!gitFormat) {
       const minus = /^--- (?:a\/)?(.+)$/.exec(line);
       const nextLine = i + 1 < lines.length ? (lines[i + 1] as string) : undefined;
       const plus = nextLine !== undefined ? /^\+\+\+ (?:b\/)?(.+)$/.exec(nextLine) : null;
       if (minus && plus) {
-        const rawA = stripTimestamp(minus[1] as string);
-        const rawB = stripTimestamp(plus[1] as string);
+        const rawA = headerPath(minus[1] as string);
+        const rawB = headerPath(plus[1] as string);
         const aPath = rawA === '/dev/null' ? '' : rawA;
         const bPath = rawB === '/dev/null' ? '' : rawB;
         skipping = shouldDrop(aPath, bPath);
@@ -177,6 +177,47 @@ export function filterPatchSections(
   }
   if (out.length === 0) return '';
   return trailingNewline ? `${out.join('\n')}\n` : out.join('\n');
+}
+
+/**
+ * Both paths of a `diff --git` header. git C-quotes a side whose name holds
+ * non-ASCII or special bytes (`"b/\303\251.py"`); an unrecognized header made
+ * its section inherit the fate of the one before it.
+ */
+function gitHeaderPaths(line: string): [string, string] | undefined {
+  const match =
+    /^diff --git (?:a\/(.+?)|("(?:[^"\\]|\\.)*")) (?:b\/(.+)|("(?:[^"\\]|\\.)*"))$/.exec(line);
+  if (!match) return undefined;
+  return [match[1] ?? unquotePath(match[2] ?? ''), match[3] ?? unquotePath(match[4] ?? '')];
+}
+
+/** The path of a `---`/`+++` line, without its timestamp and git quoting. */
+function headerPath(raw: string): string {
+  const value = stripTimestamp(raw);
+  return /^".*"$/.test(value) ? unquotePath(value) : value;
+}
+
+const C_ESCAPES: Readonly<Record<string, number>> = {
+  a: 7,
+  b: 8,
+  t: 9,
+  n: 10,
+  v: 11,
+  f: 12,
+  r: 13,
+};
+
+/** Undo git's C quoting (`\NNN` are UTF-8 bytes) and drop the `a/` or `b/` prefix. */
+function unquotePath(quoted: string): string {
+  const bytes: Buffer[] = [];
+  for (const [part, octal, escaped] of quoted.slice(1, -1).matchAll(/\\([0-7]{3})|\\(.)|[^\\]+/g)) {
+    if (octal) bytes.push(Buffer.of(Number.parseInt(octal, 8)));
+    else if (escaped) bytes.push(Buffer.of(C_ESCAPES[escaped] ?? escaped.charCodeAt(0)));
+    else bytes.push(Buffer.from(part));
+  }
+  return Buffer.concat(bytes)
+    .toString('utf8')
+    .replace(/^[ab]\//, '');
 }
 
 /** Strip a trailing tab+timestamp some diff tools append to `+++`/`---` paths. */

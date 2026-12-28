@@ -165,10 +165,11 @@ async function startServer(deps: SubcommandDeps): Promise<number> {
     deps.renderer.writeError(`${cause instanceof Error ? cause.message : String(cause)}\n`);
     return 1;
   }
-  const rawTtl = typeof flags['hq-token-ttl'] === 'string' ? flags['hq-token-ttl'] : undefined;
+  const rawTtl = flags['hq-token-ttl'];
   let tokenTtlMs: number | undefined;
-  if (rawTtl !== undefined && rawTtl.length > 0) {
-    const parsed = parseTtlValue(rawTtl);
+  if (rawTtl !== undefined) {
+    // A bare flag must not start HQ with first-run tokens that never expire.
+    const parsed = parseTtlValue(typeof rawTtl === 'string' ? rawTtl : '');
     if (parsed.error) {
       deps.renderer.writeError(`Invalid --hq-token-ttl: ${parsed.error}\n`);
       return 1;

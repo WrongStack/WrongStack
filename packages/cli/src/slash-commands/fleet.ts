@@ -3,6 +3,8 @@ import {
   AGENTS_BY_PHASE,
   getAgentDefinition,
   listProjectAgentRoles,
+  requiredProfileSkills,
+  rosterPlacement,
   summarizeDispatchLog,
 } from '@wrongstack/agent-catalog';
 import type { SlashCommand } from '@wrongstack/contracts/types';
@@ -424,7 +426,12 @@ function handleList(): { message: string } {
     lines.push(color.cyan(`  Phase ${label}`));
     for (const def of defs) {
       const role = (def.config.role ?? '').padEnd(18);
-      lines.push(`    ${color.bold(role)} ${color.dim(def.capability.summary)}`);
+      const id = def.config.role ?? '';
+      const mode =
+        rosterPlacement(id) === 'essential'
+          ? '[auto]'
+          : '[explicit] requires: ' + requiredProfileSkills(id).join(', ');
+      lines.push(`    ${color.bold(role)} ${mode} — ${color.dim(def.capability.summary)}`);
     }
   }
   return { message: lines.join('\n') };

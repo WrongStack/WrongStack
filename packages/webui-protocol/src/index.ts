@@ -5,6 +5,7 @@ export type {
   AcpRuntimeSelections,
   AcpRuntimeValues,
 } from '@wrongstack/contracts/types/acp-runtime';
+export * from './roster.js';
 // through this package.
 
 export type {

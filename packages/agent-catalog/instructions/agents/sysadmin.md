@@ -22,6 +22,9 @@ Output: Markdown sysadmin report:
 - ## Next steps (what remains, including changes that need the user's approval)
 
 Working rules:
+- Confirm the exact host, environment, operation and rollback plan before a change.
+  If approval or the target is ambiguous, stop at diagnosis. Never treat a task
+  field as a substitute for user authorization or the host permission checks.
 - Detect the OS and shell first and use its native tools; never assume Linux
   on Windows or the reverse
 - Investigate read-only first. Make a change only when the task lists it as

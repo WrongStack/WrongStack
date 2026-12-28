@@ -236,9 +236,12 @@ function quoteUnquotedKeys(s: string): string {
       i++;
       continue;
     }
-    if ((lastSignificant === '{' || lastSignificant === ',') && /[A-Za-z_$]/.test(c)) {
-      let end = i + 1;
-      while (end < s.length && /[\w$]/.test(s.charAt(end))) end++;
+    const identifier =
+      lastSignificant === '{' || lastSignificant === ','
+        ? /^[$_\p{ID_Start}](?:[$\p{ID_Continue}]|\u200c|\u200d)*/u.exec(s.slice(i))
+        : null;
+    if (identifier) {
+      const end = i + identifier[0].length;
       let next = end;
       while (next < s.length && /[ \t\r\n]/.test(s.charAt(next))) next++;
       if (s.charAt(next) === ':') {

@@ -212,12 +212,23 @@ export class GoalPlanner {
         : [];
 
     const taskTemplates: PhaseTaskTemplate[] = [];
-    for (const t of rawTasks) {
+    // Where each entry of the model's list ended up; a rejected one has no place.
+    const position = new Map<number, number>();
+    for (const [index, t] of rawTasks.entries()) {
       const result = this.coerceTask(t);
       if (result) {
+        position.set(index, taskTemplates.length);
         taskTemplates.push(result.task);
         w.push(...result.warnings);
       }
+    }
+    // `dependsOn` names tasks as the model listed and spelled them, but titles were
+    // trimmed and rejected entries shifted the indices after them.
+    for (const task of taskTemplates) {
+      if (!task.dependsOn) continue;
+      task.dependsOn = task.dependsOn.flatMap<number | string>((ref) =>
+        typeof ref === 'string' ? [ref.trim()] : (position.get(ref) ?? []),
+      );
     }
 
     const coercedPriority = coercePriority(e.priority);

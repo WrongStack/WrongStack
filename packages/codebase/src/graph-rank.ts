@@ -335,10 +335,19 @@ export function pageRank(graph: WiringGraph, options: PageRankOptions = {}): Flo
   let seedTotal = 0;
   if (seeds && seeds.size > 0) {
     for (const [node, weight] of seeds) {
-      if (node < 0 || node >= size) continue;
-      if (!(weight > 0)) continue;
+      if (!Number.isInteger(node) || node < 0 || node >= size) continue;
+      if (!Number.isFinite(weight) || weight <= 0) continue;
       restartDist[node] = (restartDist[node] as number) + weight;
       seedTotal += weight;
+    }
+  }
+  if (!Number.isFinite(seedTotal)) {
+    // The individual weights are finite. Rescale before summing them again.
+    seedTotal = 0;
+    for (let u = 0; u < size; u++) {
+      const scaled = (restartDist[u] as number) / Number.MAX_VALUE;
+      restartDist[u] = scaled;
+      seedTotal += scaled;
     }
   }
   if (seedTotal > 0) {

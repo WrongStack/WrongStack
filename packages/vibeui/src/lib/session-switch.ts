@@ -103,3 +103,26 @@ export class SessionSwitch<Frame = unknown> {
     return held;
   }
 }
+
+type Held = { current: string };
+
+/** Forgets the clear or switch that was under way, and answers what it was. */
+export function endTransition(
+  clearing: Held,
+  transition: Held,
+  show: (label: string) => void,
+): 'clear' | 'switch' | 'restore' {
+  const kind = clearing.current ? 'clear' : transition.current ? 'switch' : 'restore';
+  clearing.current = '';
+  transition.current = '';
+  show('');
+  return kind;
+}
+
+/** What to say when the connection closed before the answer came; nothing for a restore. */
+export function lostTransitionNotice(kind: 'clear' | 'switch' | 'restore'): string | undefined {
+  if (kind === 'restore') return undefined;
+  return kind === 'clear'
+    ? 'The connection was lost before the clear was confirmed. Check the conversation before you send a message.'
+    : 'The connection was lost before the session changed. Try again.';
+}

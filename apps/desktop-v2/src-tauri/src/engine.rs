@@ -342,6 +342,25 @@ fn journal_write_guard() -> std::sync::MutexGuard<'static, ()> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// Opens a journal for appending. A line its last writer left unfinished is ended first, so the
+/// next frame does not become part of it.
+fn open_journal(path: &Path) -> std::io::Result<File> {
+    let mut log = OpenOptions::new()
+        .create(true)
+        .read(true)
+        .append(true)
+        .open(path)?;
+    if log.metadata()?.len() > 0 {
+        let mut last = [0; 1];
+        log.seek(SeekFrom::End(-1))?;
+        log.read_exact(&mut last)?;
+        if last != *b"\n" {
+            log.write_all(b"\n")?;
+        }
+    }
+    Ok(log)
+}
+
 /// Records a lifecycle frame while no engine process is writing this journal (the start
 /// failed before the connection existed). Repeated identical failures are collapsed.
 pub(crate) fn record_engine_status(path: &Path, frame: &Value) {
@@ -349,7 +368,7 @@ pub(crate) fn record_engine_status(path: &Path, frame: &Value) {
     if last_journal_frame_is(path, frame) {
         return;
     }
-    let Ok(mut log) = OpenOptions::new().create(true).append(true).open(path) else {
+    let Ok(mut log) = open_journal(path) else {
         return;
     };
     let Ok(mut line) = serde_json::to_vec(frame) else {
@@ -809,11 +828,7 @@ impl Engine {
             .get_mut()
             .set_read_timeout(Some(Duration::from_millis(20)))
             .map_err(err)?;
-        let mut log = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(path)
-            .map_err(err)?;
+        let mut log = open_journal(path).map_err(err)?;
         let (sender, receiver) = sync_channel::<Value>(128);
         let (notices, notice_receiver) = sync_channel::<Value>(32);
         let engine = Arc::new(Self {
@@ -1051,6 +1066,7 @@ impl Engine {
         let mut reader = BufReader::new(file);
         reader.seek(SeekFrom::Start(offset)).map_err(err)?;
         let mut events = Vec::new();
+        let mut lines = 0;
         let mut cursor = offset;
         let mut line = Vec::new();
         for _ in 0..PAGE_EVENTS {
@@ -1060,12 +1076,17 @@ impl Engine {
                 break;
             }
             cursor += read as u64;
-            events.push(serde_json::from_slice::<Value>(&line).map_err(err)?);
+            lines += 1;
+            // A crash or a full disk can leave a damaged line. It costs that frame, not the
+            // conversation: failing here failed every later read from this offset too.
+            if let Ok(event) = serde_json::from_slice::<Value>(&line) {
+                events.push(event);
+            }
             if cursor - offset >= PAGE_BYTES {
                 break;
             }
         }
-        let has_more = events.len() == PAGE_EVENTS || cursor - offset >= PAGE_BYTES;
+        let has_more = lines == PAGE_EVENTS || cursor - offset >= PAGE_BYTES;
         Ok(json!({"offset":cursor,"events":events,"hasMore":has_more,"size":size}))
     }
     /// Where a reader that wants only about the last `window` bytes of a journal starts: the
@@ -1195,5 +1216,41 @@ mod regression_tests {
         let _ = std::fs::remove_file(&path);
         assert_eq!(second["events"].as_array().unwrap().len(), 1);
         assert_eq!(second["events"][0]["payload"]["content"], "🦀");
+    }
+
+    /// A crash or a full disk leaves half a line; the engine started next appends to it. One such
+    /// line used to fail every read of the journal from there on, so the conversation stayed shut.
+    #[test]
+    fn a_damaged_journal_line_does_not_hide_the_frames_around_it() {
+        let path = std::env::temp_dir().join(format!(
+            "desktop-engine-damaged-{}.events.jsonl",
+            uuid::Uuid::new_v4()
+        ));
+        let read = |body: &str| {
+            std::fs::write(&path, body).unwrap();
+            Engine::events(&path, 0).map(|page| {
+                let types: Vec<_> = page["events"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|event| event["type"].as_str().unwrap().to_owned())
+                    .collect();
+                (types, page["offset"].as_u64().unwrap() == body.len() as u64)
+            })
+        };
+        let whole = read("{\"type\":\"a\"}\n{\"type\":\"b\"}\n");
+        assert_eq!(whole, Ok((vec!["a".to_owned(), "b".into()], true)));
+        let damaged =
+            read("{\"type\":\"a\"}\n{\"type\":\"cut{\"type\":\"lost\"}\n{\"type\":\"b\"}\n");
+        std::fs::write(&path, "{\"type\":\"cut").unwrap();
+        record_engine_failure(&path, "after the cut");
+        let after = Engine::events(&path, 0);
+        let _ = std::fs::remove_file(seed_path(&path));
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(damaged, Ok((vec!["a".to_owned(), "b".into()], true)));
+        assert_eq!(
+            after.unwrap()["events"][0]["payload"]["message"],
+            "after the cut"
+        );
     }
 }

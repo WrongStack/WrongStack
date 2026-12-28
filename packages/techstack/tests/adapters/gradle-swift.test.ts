@@ -38,6 +38,52 @@ function fixture(
 }
 
 describe('GradleAdapter', () => {
+  it.each([
+    'implementation(name = "library", version = "1.0", group = "org.example")',
+    "implementation version: '1.0', group: 'org.example', name: 'library'",
+  ])('inventories reordered named coordinates %s', async (source) => {
+    const { root, workspace } = fixture('gradle', { 'build.gradle.kts': source }, [
+      'build.gradle.kts',
+    ]);
+    const deps = await gradleAdapter.inventory(workspace, { projectRoot: root });
+    expect(deps).toHaveLength(1);
+    expect(deps[0]).toMatchObject({ name: 'org.example:library', requested: '1.0' });
+  });
+
+  it.each([
+    'implementation(platform("org.example:bom:1.0"))',
+    "implementation enforcedPlatform('org.example:bom:1.0')",
+    'implementation(platform(libs.example.bom))',
+    'implementation enforcedPlatform(libs.example.bom)',
+  ])('inventories platform dependency %s', async (source) => {
+    const { root, workspace } = fixture(
+      'gradle',
+      {
+        'build.gradle.kts': source,
+        'gradle/libs.versions.toml': '[libraries]\nexample-bom = "org.example:bom:1.0"',
+      },
+      ['build.gradle.kts'],
+    );
+    const deps = await gradleAdapter.inventory(workspace, { projectRoot: root });
+    expect(deps).toHaveLength(1);
+    expect(deps[0]).toMatchObject({ name: 'org.example:bom', requested: '1.0', direct: true });
+  });
+
+  it.each(['compileOnlyApi', 'testCompileOnly'])(
+    'inventories %s dependencies',
+    async (configuration) => {
+      const { root, workspace } = fixture(
+        'gradle',
+        { 'build.gradle.kts': `${configuration}("org.example:library:1.0")` },
+        ['build.gradle.kts'],
+      );
+      const deps = await gradleAdapter.inventory(workspace, { projectRoot: root });
+      expect(deps).toHaveLength(1);
+      expect(deps[0]?.name).toBe('org.example:library');
+      expect(deps[0]?.scope).toBe(configuration.startsWith('test') ? 'development' : 'build');
+    },
+  );
+
   it('parses DSL coordinates, version catalogs, lockfiles, and transitives', async () => {
     const { root, workspace } = fixture(
       'gradle',

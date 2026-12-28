@@ -137,7 +137,8 @@ export function parseSchemaArgs(
       }
     }
     const coerced = coerce(value, field.schema, `--${key}`);
-    if (type === 'array' && !value.trim().startsWith('[')) {
+    // Only a real JSON array states the whole field; `[a-z]+` is one more item.
+    if (type === 'array' && !isJsonArray(value)) {
       const prior = out[field.name];
       out[field.name] = Array.isArray(prior) ? [...prior, ...(coerced as unknown[])] : coerced;
     } else {
@@ -285,6 +286,14 @@ function coerce(value: string, schema: JSONSchema, label: string): unknown {
         return value;
       }
     }
+  }
+}
+
+function isJsonArray(value: string): boolean {
+  try {
+    return Array.isArray(JSON.parse(value));
+  } catch {
+    return false;
   }
 }
 

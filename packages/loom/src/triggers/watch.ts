@@ -6,9 +6,13 @@ export function globToRegExp(glob: string): RegExp {
   for (let i = 0; i < glob.length; i += 1) {
     const ch = glob.charAt(i);
     if (ch === '*' && glob.charAt(i + 1) === '*') {
-      out += '.*';
+      // As a whole segment, `**/` is zero or more folders: `**/x.ts` is not `my-x.ts`.
+      const segment = i === 0 || glob.charAt(i - 1) === '/';
       i += 1;
-      if (glob.charAt(i + 1) === '/') i += 1;
+      if (glob.charAt(i + 1) === '/') {
+        i += 1;
+        out += segment ? '(?:.*/)?' : '.*';
+      } else out += '.*';
     } else if (ch === '*') out += '[^/]*';
     else if (ch === '?') out += '[^/]';
     else out += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');

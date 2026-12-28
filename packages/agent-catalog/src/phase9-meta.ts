@@ -57,13 +57,13 @@ export const META_AGENTS: AgentDefinition[] = [
       id: 'context',
       name: 'Context',
       role: 'context',
-      tools: [...TOOLS.inspect, 'remember', 'forget'],
+      tools: [...TOOLS.inspect],
     },
     budget: LIGHT_BUDGET,
     capability: {
       phase: 'meta',
       summary:
-        'Memory + context-window management: compaction, recall, and curation within a token budget.',
+        'Advises the host on context retention and compaction without modifying sessions or durable memory.',
       keywords: [
         'context',
         'context window',

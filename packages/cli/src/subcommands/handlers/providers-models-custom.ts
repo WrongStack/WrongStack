@@ -319,11 +319,12 @@ export function subcommandFlags(
   return { ...(deps.flags ?? {}), ...parseFlags(args) };
 }
 
-/** Parse a boolean flag like "--tools" / "--no-tools". */
+/** Parse a boolean flag like "--tools" / "--no-tools", also written "--tools=false". */
 function parseBoolFlag(flags: Record<string, string | boolean>, key: string): boolean | undefined {
   if (flags[key] === true || flags[key] === 'true') return true;
-  if (flags[`no-${key}`] !== undefined) return false;
-  return undefined;
+  if (flags[key] === false || flags[key] === 'false') return false;
+  const negated = flags[`no-${key}`];
+  return negated === undefined || negated === false || negated === 'false' ? undefined : false;
 }
 
 export async function modelsAdd(
@@ -343,6 +344,18 @@ export async function modelsAdd(
     return 1;
   }
 
+  const sizes: Partial<Record<'max-context' | 'max-output', number>> = {};
+  for (const name of ['max-context', 'max-output'] as const) {
+    const raw = flags[name];
+    if (raw === undefined) continue;
+    const size = typeof raw === 'string' ? parseSizeFlag(raw) : undefined;
+    if (size === undefined) {
+      deps.renderer.writeError(`--${name} needs a size such as 128k, 1M or 200000.`);
+      return 1;
+    }
+    sizes[name] = size;
+  }
+
   const existing = deps.config.models?.[modelId];
   if (existing) {
     deps.renderer.writeWarning(`Model "${modelId}" already defined. Overwriting.`);
@@ -360,9 +373,7 @@ export async function modelsAdd(
   const jsonModeVal = parseBoolFlag(flags, 'json-mode');
   if (jsonModeVal !== undefined) capabilities.jsonMode = jsonModeVal;
 
-  const maxContextRaw = typeof flags['max-context'] === 'string' ? flags['max-context'] : undefined;
-  const maxContext = parseSizeFlag(maxContextRaw);
-  if (maxContext !== undefined) capabilities.maxContext = maxContext;
+  if (sizes['max-context'] !== undefined) capabilities.maxContext = sizes['max-context'];
 
   const def: CustomModelDefinition = {};
   const nameFlag = typeof flags['name'] === 'string' ? flags['name'] : undefined;
@@ -371,9 +382,7 @@ export async function modelsAdd(
   if (providerFlag) def.provider = providerFlag;
   if (Object.keys(capabilities).length > 0) def.capabilities = capabilities;
 
-  const maxOutputRaw = typeof flags['max-output'] === 'string' ? flags['max-output'] : undefined;
-  const maxOutput = parseSizeFlag(maxOutputRaw);
-  if (maxOutput !== undefined) def.maxOutput = maxOutput;
+  if (sizes['max-output'] !== undefined) def.maxOutput = sizes['max-output'];
 
   await mutateModelsConfig(deps, (models) => {
     models[modelId] = def;

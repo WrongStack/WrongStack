@@ -536,6 +536,7 @@ export class HqPublisher {
         redactionPolicy: this.resolvedRedactionPolicy,
         ...(this.options.startsSessions === true ? { startsSessions: true } : {}),
         ...(this.options.acpSettings === true ? { acpSettings: true } : {}),
+        ...(this.options.spawnRoles ? { spawnRoles: this.options.spawnRoles } : {}),
       },
     };
   }

@@ -10,6 +10,8 @@
  * dispatcher routes free-form tasks against `capability` metadata here.
  */
 
+export * from './specialist-profiles.js';
+
 import { DISCOVERY_AGENTS } from './phase1-discovery.js';
 import { PLANNING_AGENTS } from './phase2-planning.js';
 import { BUILD_AGENTS } from './phase3-build.js';
@@ -60,8 +62,8 @@ export * from './project-agent-paths.js';
 export * from './project-agent-profile.js';
 export * from './project-agent-quarantine.js';
 export * from './project-agent-roster.js';
-export * from './project-shared-learning.js';
 export * from './project-agent-skill-layer.js';
+export * from './project-shared-learning.js';
 export * from './role-skills.js';
 export * from './types.js';
 export {

@@ -5,6 +5,7 @@ import {
   composeSubagentPrompt,
   rosterSummaryFromConfigs,
 } from './director-prompts.js';
+import { automaticRoster } from './dispatcher.js';
 import type { DefaultMultiAgentCoordinator } from './multi-agent-coordinator.js';
 
 export interface DirectorPromptHost {
@@ -19,7 +20,7 @@ export function directorLeaderPrompt(host: DirectorPromptHost, basePrompt?: stri
   return composeDirectorPrompt({
     basePrompt: basePrompt ?? host.coordinator.config.leaderSystemPrompt,
     directorPreamble: host.directorPreamble,
-    rosterSummary: host.roster ? rosterSummaryFromConfigs(host.roster) : undefined,
+    rosterSummary: host.roster ? rosterSummaryFromConfigs(automaticRoster(host.roster)) : undefined,
   });
 }
 

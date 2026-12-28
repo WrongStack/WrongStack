@@ -170,7 +170,12 @@ class LinkTree implements LinkedModules {
         // Tools keep caches in dot folders; those must not be shared.
       } else if (!entry.name.startsWith('.') || entry.name === '.bin') names.push(entry.name);
     }
-    await Promise.all(names.map((name) => this.mirrorEntry(source, target, name)));
+    // All of them, also when one fails: a link made after release() would stay.
+    const made = await Promise.allSettled(
+      names.map((name) => this.mirrorEntry(source, target, name)),
+    );
+    const failed = made.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
   }
 
   private async mirrorEntry(source: string, target: string, name: string): Promise<void> {

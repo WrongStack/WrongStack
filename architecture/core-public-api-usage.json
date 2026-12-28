@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 327,
+      "files": 328,
       "typeOnly": 33,
-      "runtimeOrMixed": 297
+      "runtimeOrMixed": 298
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1115,
-      "typeOnly": 83,
-      "runtimeOrMixed": 1068
+      "files": 1117,
+      "typeOnly": 84,
+      "runtimeOrMixed": 1069
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -9035,6 +9035,12 @@
     },
     {
       "specifier": "@wrongstack/core/security",
+      "file": "packages/cli/tests/subcommand-flag-values.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
       "file": "packages/cli/tests/telegram-pairing.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -15461,6 +15467,12 @@
     },
     {
       "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/modeldiag-eval-results.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/permission-prompt.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -15510,6 +15522,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/remaining-entrypoints-smoke.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/remote-release-cache.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

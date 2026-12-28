@@ -69,6 +69,9 @@ const EMPTY_RESPONSE: MemoryForFileResponse = {
   reviewPendingCount: 0,
 };
 
+/** Shared by every drawer, so two of them never use the same id. */
+let requestCounter = 0;
+
 export function useMemoryForFile(options: UseMemoryForFileOptions): UseMemoryForFileResult {
   const {
     filePath,
@@ -131,10 +134,16 @@ export function useMemoryForFile(options: UseMemoryForFileOptions): UseMemoryFor
     // a *different* hook instance (or a previous query for another file)
     // can't cross-wire into this hook's state.
     const requestedFilePath = filePath;
+    // The server echoes this id. The path alone does not tell two questions about
+    // one file apart (another cursor range, deleted memories shown or not).
+    const requestId =
+      sendOptionsRef.current?.requestId ?? `for-file-${Date.now()}-${++requestCounter}`;
 
     const unsubscribe = client.on('memory.sage.forFile', (message) => {
       if (seq !== requestSeq.current) return; // stale (re-fired)
       if (!message?.payload || typeof message.payload !== 'object') return;
+      const echoed = (message.payload as { requestId?: unknown }).requestId;
+      if (echoed !== undefined && echoed !== requestId) return;
       const response = message.payload.response;
       const payloadFilePath =
         response?.filePath ??
@@ -171,12 +180,13 @@ export function useMemoryForFile(options: UseMemoryForFileOptions): UseMemoryFor
       limit,
       showSuperseded,
       showDeleted,
+      requestId,
       ...(lineStart !== undefined ? { lineStart } : {}),
       ...(lineEnd !== undefined ? { lineEnd } : {}),
     };
 
     try {
-      client.findMemoriesForFile(payload, sendOptionsRef.current ?? undefined);
+      client.findMemoriesForFile(payload, { ...sendOptionsRef.current, requestId });
     } catch (err) {
       unsubscribe();
       if (unsubscribeRef.current === unsubscribe) unsubscribeRef.current = null;

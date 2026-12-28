@@ -194,6 +194,12 @@ describe('retryAfterMsFromHeaders', () => {
     expect(ms).toBe(30_000);
   });
 
+  it('does not interpret a negative retry delay as a future year', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    expect(retryAfterMsFromHeaders(fakeHeaders({ 'retry-after': '-2030' }))).toBeUndefined();
+  });
+
   it('returns undefined for garbage, negative, zero, and past-date values', () => {
     expect(retryAfterMsFromHeaders(fakeHeaders({ 'retry-after': 'soon' }))).toBeUndefined();
     expect(retryAfterMsFromHeaders(fakeHeaders({ 'retry-after': '-5' }))).toBeUndefined();

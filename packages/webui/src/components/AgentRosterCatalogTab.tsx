@@ -1,3 +1,4 @@
+import { rosterGroup, rosterGroups, rosterRequirements } from '@wrongstack/webui-protocol';
 import { Activity, Bot, ChevronDown, Database, FileText, Search, Settings, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useAppTranslation } from '@/i18n';
@@ -20,9 +21,22 @@ export function RosterCatalogTab({
   );
   const roleSummary = useCallback(
     (r: RosterAgentEntry) =>
-      t(`activity:rosterRoles.${r.role}.summary`, { defaultValue: r.summary }),
+      r.custom ||
+      r.placement === 'redesigned' ||
+      ['fleet-coordinator', 'distributed-systems', 'plugin-author'].includes(r.role)
+        ? r.summary
+        : t(`activity:rosterRoles.${r.role}.summary`, { defaultValue: r.summary }),
     [t],
   );
+  const [group, setGroup] = useState('all');
+  const [copyStatus, setCopyStatus] = useState('');
+  const labels = {
+    permanent: 'Permanent',
+    specialists: 'On-demand',
+    custom: 'Custom',
+    system: 'System',
+    unknown: 'Unreported',
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRole, setExpandedRole] = useState<string | null>(null);
   const customRoles = useMemo(
@@ -36,15 +50,16 @@ export function RosterCatalogTab({
   );
 
   const filtered = useMemo(() => {
-    if (!searchQuery.trim()) return catalog;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return catalog.filter(
       (r) =>
-        r.role.includes(q) ||
-        roleName(r).toLowerCase().includes(q) ||
-        roleSummary(r).toLowerCase().includes(q),
+        (group === 'all' || rosterGroup(r.placement) === group) &&
+        (r.role.toLowerCase().includes(q) ||
+          rosterRequirements(r.requiredSkills).some((name) => name.toLowerCase().includes(q)) ||
+          roleName(r).toLowerCase().includes(q) ||
+          roleSummary(r).toLowerCase().includes(q)),
     );
-  }, [catalog, searchQuery, roleName, roleSummary]);
+  }, [catalog, searchQuery, roleName, roleSummary, group]);
 
   const customRoleStats = useCallback(
     (role: string) => customStats.find((s) => s.role === role),
@@ -55,7 +70,24 @@ export function RosterCatalogTab({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      {/* Search bar */}
+      <label className="flex items-center gap-2 px-3 pt-2 text-xs">
+        Activation
+        <select
+          className="min-w-0 flex-1 border border-border bg-background p-2"
+          value={group}
+          onChange={(event) => setGroup(event.target.value)}
+        >
+          <option value="all">All roles ({catalog.length})</option>
+          {rosterGroups.map((g) => {
+            const total = catalog.filter((r) => rosterGroup(r.placement) === g).length;
+            return total ? (
+              <option key={g} value={g}>
+                {labels[g]} ({total})
+              </option>
+            ) : null;
+          })}
+        </select>
+      </label>
       <div className="shrink-0 px-3 py-2 border-b border-border/50">
         <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-background px-3 py-1.5">
           <Search className="h-3.5 w-3.5 text-muted-foreground" />
@@ -99,7 +131,11 @@ export function RosterCatalogTab({
               >
                 <button
                   type="button"
-                  onClick={() => setExpandedRole(isExpanded ? null : role.role)}
+                  aria-expanded={isExpanded}
+                  onClick={() => {
+                    setCopyStatus('');
+                    setExpandedRole(isExpanded ? null : role.role);
+                  }}
                   className="w-full text-left p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -118,7 +154,7 @@ export function RosterCatalogTab({
                     />
                   </div>
                   <p className="text-[10px] text-muted-foreground mt-1 leading-relaxed line-clamp-2">
-                    {roleSummary(role)}
+                    <strong>{labels[rosterGroup(role.placement)]}</strong> · {roleSummary(role)}
                   </p>
                   <div className="flex items-center gap-2 mt-1.5">
                     <span className="text-[9px] text-muted-foreground tabular-nums">
@@ -149,6 +185,32 @@ export function RosterCatalogTab({
                 {/* Expanded details */}
                 {isExpanded && (
                   <div className="border-t border-border/50 px-3 py-2 space-y-2">
+                    {rosterRequirements(role.requiredSkills).length > 0 && (
+                      <p className="text-xs break-words">
+                        Required: <code>{rosterRequirements(role.requiredSkills).join(', ')}</code>
+                      </p>
+                    )}
+                    {role.dispatchMode === 'explicit' && (
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        <button
+                          type="button"
+                          className="border border-border p-2 hover:bg-muted"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(
+                                '/delegate --role=' + role.role + ' ',
+                              );
+                              setCopyStatus('Copied');
+                            } catch {
+                              setCopyStatus('Copy failed: /delegate --role=' + role.role);
+                            }
+                          }}
+                        >
+                          Copy /delegate command
+                        </button>
+                        <span role="status">{copyStatus}</span>
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-2">
                       <div className="rounded bg-muted/30 p-1.5">
                         <span className="text-[8px] text-muted-foreground uppercase tracking-wider">

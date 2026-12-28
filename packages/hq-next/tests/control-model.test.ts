@@ -21,6 +21,14 @@ const client = (clientId: string, extra: Partial<HqClientRecord> = {}): HqClient
   capabilities: ['control.receive'],
   ...extra,
 });
+it('requires the reviewed target to still offer the selected spawn role', () => {
+  const request = review({ type: 'spawn', sessionId: undefined, payload: { role: 'database' } });
+  expect(reviewProblem(request, [client('c1', { spawnRoles: ['database'] })], [])).toBeNull();
+  expect(
+    reviewProblem(request, [client('c1'), client('c2', { spawnRoles: ['database'] })], []),
+  ).toMatch(/role/);
+  expect(reviewProblem(request, [client('c1', { spawnRoles: ['executor'] })], [])).toMatch(/role/);
+});
 const session = (sessionId: string, extra: Partial<HqSessionSnapshotPayload> = {}) =>
   ({
     sessionId,

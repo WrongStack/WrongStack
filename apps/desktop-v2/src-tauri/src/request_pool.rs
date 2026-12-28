@@ -19,6 +19,16 @@ struct Shared {
     handler: Box<dyn Fn(TcpStream) + Send + Sync>,
 }
 
+/// One taken connection slot, given back on drop.
+struct Slot<'a>(&'a Shared);
+
+impl Drop for Slot<'_> {
+    fn drop(&mut self) {
+        *self.0.live.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+        self.0.changed.notify_one();
+    }
+}
+
 pub struct RequestPool {
     shared: Arc<Shared>,
 }
@@ -57,22 +67,12 @@ impl RequestPool {
             .name("desktop-connection".into())
             .stack_size(CONNECTION_STACK_BYTES)
             .spawn(move || {
+                // Released on unwind too: a panicking request must not use a slot up for good.
+                let _slot = Slot(&shared);
                 (shared.handler)(stream);
-                let mut live = shared
-                    .live
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner);
-                *live -= 1;
-                shared.changed.notify_one();
             });
         if spawned.is_err() {
-            let mut live = self
-                .shared
-                .live
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
-            *live -= 1;
-            self.shared.changed.notify_one();
+            drop(Slot(&self.shared));
         }
     }
 }
@@ -165,5 +165,36 @@ mod tests {
         pool.submit(server);
         finished.recv_timeout(Duration::from_secs(3)).unwrap();
         drop(client);
+    }
+
+    #[test]
+    fn a_handler_that_panics_gives_its_slot_back() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let panics = Arc::new(AtomicUsize::new(0));
+        let remaining = Arc::clone(&panics);
+        let (served_tx, served) = channel();
+        let pool = Arc::new(RequestPool::new(move |_stream| {
+            if remaining.load(Ordering::SeqCst) > 0 {
+                remaining.fetch_sub(1, Ordering::SeqCst);
+                panic!("handler failed");
+            }
+            served_tx.send(()).unwrap();
+        }));
+        let submit = || {
+            let (client, server) = pair(&listener);
+            let pool = Arc::clone(&pool);
+            thread::spawn(move || pool.submit(server));
+            client
+        };
+        let _first = submit();
+        served.recv_timeout(Duration::from_secs(3)).unwrap();
+        panics.store(MAX_CONNECTIONS, Ordering::SeqCst);
+        let mut clients: Vec<_> = (0..MAX_CONNECTIONS).map(|_| submit()).collect();
+        while panics.load(Ordering::SeqCst) > 0 {
+            thread::yield_now();
+        }
+        clients.push(submit());
+        let next = served.recv_timeout(Duration::from_secs(3));
+        assert_eq!(next, Ok(()), "every slot was lost to a panic");
     }
 }

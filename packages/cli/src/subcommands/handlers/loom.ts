@@ -47,6 +47,16 @@ function approvalSeqFlag(value: string | boolean | undefined): number | undefine
   return seq;
 }
 
+/** A `prune` retention flag. A missing or blank value must not read as 1 or 0: it deletes runs. */
+function retentionFlag(name: string, value: string | boolean | undefined, fallback: number) {
+  if (value === undefined) return fallback;
+  const count = typeof value === 'string' && value.trim() ? Number(value) : Number.NaN;
+  if (!Number.isInteger(count) || count < 0) {
+    throw new UsageError(`--${name} must be a non-negative integer`);
+  }
+  return count;
+}
+
 async function pipelineSource(
   arg: string,
   cwd: string,
@@ -304,15 +314,14 @@ async function main(args: string[], deps: SubcommandDeps): Promise<number> {
       return asked ? 0 : 1;
     }
     case 'prune': {
-      const daysRaw = flags['days'];
-      const days = daysRaw === undefined ? 30 : Number(daysRaw);
-      if (!Number.isInteger(days) || days < 0) {
-        throw new UsageError('--days must be a non-negative integer');
-      }
-      const keepRaw = flags['keep'];
-      const keep = keepRaw === undefined ? 20 : Number(keepRaw);
-      if (!Number.isInteger(keep) || keep < 0) {
-        throw new UsageError('--keep must be a non-negative integer');
+      const days = retentionFlag('days', flags['days'], 30);
+      // `--keep` is a switch for `wstack remote`, so the parser leaves the
+      // number of `--keep <n>` behind as a positional.
+      const [bareCount, ...extra] = args.slice(1);
+      const keepIsBare = flags['keep'] === true;
+      const keep = retentionFlag('keep', keepIsBare ? (bareCount ?? '') : flags['keep'], 20);
+      if (extra.length > 0 || (bareCount !== undefined && !keepIsBare)) {
+        throw new UsageError('prune [--days <n>] [--keep <n>] [--yes]');
       }
       const before = Date.now() - days * 86_400_000;
       const plan = await runs.prunePlan({ before, keep });

@@ -37,6 +37,25 @@ describe('/next slash command', () => {
       expect(getAutoSuggestions()).toEqual(['B']);
     });
 
+    it.each([true, false])(
+      'consumes callback suggestions with shared storage %s',
+      async (shared) => {
+        if (!shared) clearSuggestions();
+        let queue = ['A', 'B'];
+        const command = buildNextCommand(
+          makeCtx({
+            onSuggestions: (next) => {
+              if (next) queue = next;
+              return queue;
+            },
+          }),
+        );
+        expect((await command.run('1'))?.runText).toBe('A');
+        expect((await command.run('1'))?.runText).toBe('B');
+        expect((await command.run('1'))?.runText).toBeUndefined();
+      },
+    );
+
     it('selects the first suggestion and clears the auto queue', async () => {
       const result = await buildNextCommand(makeCtx()).run('1');
       expect(result?.runText).toBe('A');

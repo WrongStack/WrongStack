@@ -246,7 +246,8 @@ export function AudienceMemoryPanel() {
 
   const handleClearScope = (id: string) => {
     setFeedback(null);
-    ws.updateSage(id, { audience: undefined }, { echoToChat: false });
+    // An empty selector clears the scope; `undefined` would not survive JSON.
+    ws.updateSage(id, { audience: {} }, { echoToChat: false });
   };
 
   const confirmDelete = () => {

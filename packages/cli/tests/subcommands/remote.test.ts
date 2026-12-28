@@ -36,6 +36,7 @@ vi.mock('../../src/remote/remote-session.js', async (importOriginal) => ({
 }));
 vi.mock('../../src/standalone-update.js', () => ({
   MAX_BINARY_BYTES: 1234,
+  ReleaseChecksumError: class extends Error {},
   findStandaloneRelease: h.findStandaloneRelease,
   verifyStandaloneDigest: h.verifyStandaloneDigest,
 }));
@@ -220,7 +221,10 @@ describe('wstack remote: remote build', () => {
   });
 
   it('downloads and verifies a release build that is not cached', async () => {
-    h.download.mockResolvedValue('cd'.repeat(32));
+    h.download.mockImplementation(async (_url: string, file: string) => {
+      fs.writeFileSync(file, 'the build');
+      return 'cd'.repeat(32);
+    });
     const { opts, lines } = await sessionOptions();
     const binary = await opts.resolveBinary('bun-linux-x64', []);
     expect(binary).toEqual({
@@ -228,12 +232,15 @@ describe('wstack remote: remote build', () => {
       version: '2.0.0',
     });
     expect(lines).toContain('Downloading WrongStack 2.0.0 for bun-linux-x64…');
-    expect(h.download).toHaveBeenCalledWith(release.asset.browser_download_url, binary.file, {
-      timeoutMs: 600_000,
-      maxBytes: 1234,
-    });
+    expect(h.download).toHaveBeenCalledWith(
+      release.asset.browser_download_url,
+      // Not the cache path itself: a cut-off download must not be found there.
+      expect.stringMatching(/\.tmp$/),
+      { timeoutMs: 600_000, maxBytes: 1234 },
+    );
+    expect(fs.readFileSync(binary.file, 'utf8')).toBe('the build');
+    expect(fs.readdirSync(path.dirname(binary.file))).toHaveLength(1);
     expect(h.verifyStandaloneDigest).toHaveBeenCalledWith(release, 'cd'.repeat(32));
-    expect(fs.existsSync(path.dirname(binary.file))).toBe(true);
   });
 
   it('deletes a download whose digest does not verify', async () => {
@@ -246,5 +253,6 @@ describe('wstack remote: remote build', () => {
     await expect(opts.resolveBinary('bun-linux-x64', [])).rejects.toThrow('digest mismatch');
     const file = path.join(h.root, 'remote-builds', `2.0.0-${release.assetName}`);
     expect(fs.existsSync(file)).toBe(false);
+    expect(fs.readdirSync(path.dirname(file))).toEqual([]);
   });
 });

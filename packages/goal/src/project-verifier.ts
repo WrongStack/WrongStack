@@ -261,9 +261,14 @@ export async function resolveVerificationRoot(
       if (
         (
           await Promise.all(
-            ['Cargo.toml', 'go.mod', 'pyproject.toml', 'Package.swift', 'pubspec.yaml'].map(
-              (file) => exists(path.join(root, file)),
-            ),
+            [
+              'Cargo.toml',
+              'go.mod',
+              'pyproject.toml',
+              'Package.swift',
+              'pubspec.yaml',
+              'mix.exs',
+            ].map((file) => exists(path.join(root, file))),
           )
         ).some(Boolean)
       )

@@ -17,6 +17,7 @@ import {
 } from '@wrongstack/core/utils';
 import { openProjectGit, type ProjectGit, reviewGoalDelivery } from './goal-delivery.js';
 import { claimedGoalGraph } from './goal-run-lifecycle.js';
+import { cutHead } from './phase-orchestrator-queries.js';
 import type { PhaseStore } from './phase-store.js';
 import type { PhaseGraph } from './types.js';
 import { runCaptured } from './verify-command.js';
@@ -205,7 +206,7 @@ function describe(graph: PhaseGraph, unchecked: boolean): { title: string; body:
   const names = [...graph.phases.values()].map((phase) => phase.name);
   const phases = names
     .slice(0, MAX_PHASES)
-    .map((name) => `- \`${line(name).replaceAll('`', "'").slice(0, 100)}\``);
+    .map((name) => `- \`${cutHead(line(name).replaceAll('`', "'"), 100)}\``);
   if (names.length > MAX_PHASES) phases.push(`- and ${names.length - MAX_PHASES} more`);
   const tests = graph.finalVerification?.tests;
   const check = unchecked
@@ -214,7 +215,7 @@ function describe(graph: PhaseGraph, unchecked: boolean): { title: string; body:
       ? "The final check passed, with the project's tests."
       : "The final check passed. The project's tests did not run.";
   return {
-    title: line(graph.title).slice(0, 72) || 'Goal',
+    title: cutHead(line(graph.title), 72) || 'Goal',
     body: [...(phases.length ? ['Phases:', '', ...phases, ''] : []), check, ''].join('\n'),
   };
 }

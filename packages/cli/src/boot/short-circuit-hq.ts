@@ -240,11 +240,15 @@ export async function handleHqShortCircuit(
 
   // --hq-token-ttl: optional TTL stamped on first-run tokens (e.g. "1h", "7d", "86400000").
   let tokenTtlMs: number | undefined;
+  const flagTtl = flags['hq-token-ttl'];
+  // A bare flag must not start HQ with first-run tokens that never expire.
   const rawTtl =
-    typeof flags['hq-token-ttl'] === 'string'
-      ? flags['hq-token-ttl']
-      : (process.env.WRONGSTACK_HQ_TOKEN_TTL as string | undefined);
-  if (rawTtl !== undefined && rawTtl.length > 0) {
+    flagTtl === undefined
+      ? process.env.WRONGSTACK_HQ_TOKEN_TTL || undefined
+      : typeof flagTtl === 'string'
+        ? flagTtl
+        : '';
+  if (rawTtl !== undefined) {
     const { parseTokenTtlValue } = await import('../utils/hq-ttl.js');
     const parsed = parseTokenTtlValue(rawTtl);
     if (parsed.error) {

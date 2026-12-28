@@ -71,14 +71,6 @@ const KINDS: { type: ControlCommandType; label: string; hint: string; danger?: b
   },
 ];
 
-const SPAWN_ROLES = [
-  'bug-hunter',
-  'refactor-planner',
-  'critic',
-  'security-scanner',
-  'code-reviewer',
-];
-
 export function ControlView(): ReactNode {
   // Targets come from the operator's scope; a target that leaves it mid-review
   // is refused like any other that disappears.
@@ -102,7 +94,12 @@ export function ControlView(): ReactNode {
   const [to, setTo] = useState('leader');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [spawnRole, setSpawnRole] = useState(SPAWN_ROLES[0] ?? 'critic');
+  const [selection, setSelection] = useState<{ clientId: string; role: string } | null>(null);
+  const roles = client?.spawnRoles ?? [];
+  const spawnRole =
+    selection && selection.clientId === client?.clientId && roles.includes(selection.role)
+      ? selection.role
+      : '';
   const [spawnTask, setSpawnTask] = useState('');
   const [abortTarget, setAbortTarget] = useState<'leader' | 'fleet'>('leader');
   const [runCommand, setRunCommand] = useState('');
@@ -301,6 +298,7 @@ export function ControlView(): ReactNode {
                       id={`${id}-client`}
                       value={client?.clientId ?? ''}
                       onChange={(event) => {
+                        setSelection(null);
                         setClientId(event.target.value);
                         setSessionId(null);
                       }}
@@ -430,10 +428,17 @@ export function ControlView(): ReactNode {
                         <select
                           id={`${id}-role`}
                           value={spawnRole}
-                          onChange={(event) => setSpawnRole(event.target.value)}
+                          disabled={!roles.length}
+                          onChange={(event) =>
+                            client &&
+                            setSelection({ clientId: client.clientId, role: event.target.value })
+                          }
                           className={field}
                         >
-                          {SPAWN_ROLES.map((role) => (
+                          <option value="">
+                            {roles.length ? 'Choose a role' : 'No roles reported by target'}
+                          </option>
+                          {roles.map((role) => (
                             <option key={role} value={role}>
                               {role}
                             </option>

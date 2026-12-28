@@ -92,6 +92,8 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
     return this.exclusive(async () => {
       this.db.exec('BEGIN IMMEDIATE');
       try {
+        // Sync can delete board rows directly through the record adapter.
+        delete this.summaryCache;
         const result = syncRecords(
           this.db,
           this.projectRoot,
@@ -134,20 +136,20 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
 
   async listBoardSummaries() {
     return this.exclusive(() => {
-      // total_changes covers this connection (including sync); data_version
-      // covers other writers. Neither timestamps nor board revisions alone
-      // detect a same-revision replacement. Cache raw, not live, presence.
-      const stamp = JSON.stringify(
-        this.db
-          .prepare('SELECT total_changes() AS writes, data_version FROM pragma_data_version')
-          .get(),
-      );
+      // Local board writes invalidate explicitly. Unlike total_changes(), this
+      // ignores local metadata and event updates while still catching external
+      // commits, including replacements with an unchanged board revision.
+      const stamp = JSON.stringify(this.db.prepare('PRAGMA data_version').get());
       if (this.summaryCache?.stamp !== stamp) {
         const rows = this.db.prepare('SELECT id FROM kanban_boards ORDER BY id').all();
+        // IDs are exact. Reuse one lookup without buffering every payload at once.
+        const lookup = this.db.prepare('SELECT payload FROM kanban_boards WHERE id = ?');
         const summaries = [];
         for (const row of rows) {
-          const board = this.readBoardUnlocked(String(row.id));
-          if (board) summaries.push(summarizeBoard(board));
+          const id = String(row.id);
+          assertValidBoardId(id);
+          const board = lookup.get(id) as Pick<BoardRow, 'payload'> | undefined;
+          if (board) summaries.push(summarizeBoard(normalizeBoard(JSON.parse(board.payload))));
         }
         summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         this.summaryCache = { stamp, summaries };
@@ -243,6 +245,7 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
           }
         }
         this.db.prepare('DELETE FROM kanban_events WHERE board_id = ?').run(boardId);
+        delete this.summaryCache;
         const result = this.db.prepare('DELETE FROM kanban_boards WHERE id = ?').run(boardId);
         this.db.exec('COMMIT');
         return { boardId, deleted: Number(result.changes) > 0 };
@@ -277,6 +280,7 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
           return { boardId: null, deleted: false };
         }
         this.db.prepare('DELETE FROM kanban_events WHERE board_id = ?').run(board.id);
+        delete this.summaryCache;
         const result = this.db.prepare('DELETE FROM kanban_boards WHERE id = ?').run(board.id);
         this.db.exec('COMMIT');
         return { boardId: board.id, deleted: Number(result.changes) > 0 };
@@ -639,6 +643,7 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
         } does not match read revision ${expectedRevision}. Rerun the operation.`,
       );
     }
+    delete this.summaryCache;
     const payload = JSON.stringify(normalized);
     this.warnIfOversized(normalized.id, payload, normalized.tasks?.length ?? 0);
     this.db

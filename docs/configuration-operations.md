@@ -108,6 +108,35 @@ The structural index that backs `codebase-search`, `codebase-context`,
 | `indexTimeoutMs` | `240000` | Watchdog for a full run; an overrun is aborted and counts against the index circuit breaker. |
 | `service` | `local` | Which engine maintains and serves the index: `local`, `auto` or `wrongindex` (see below). Not settable from a repo config; `WRONGSTACK_INDEX_SERVICE` overrides it. |
 
+### Keep SAGE and indexing local
+
+WrongMemory and WrongIndex are inactive experiments. Keep `Sage.service.mode`
+and `indexing.service` at their `local` defaults for normal projects. `auto`
+can reconnect to an existing owner. Check for an inherited profile setting or
+`WRONGSTACK_INDEX_SERVICE` override before opening a project after an experiment.
+
+Do not register, adopt or claim a working project during setup, diagnostics or
+smoke tests. If explicitly testing an integration, use a disposable project,
+isolated profile and separate service data roots. In teardown (including after
+failure), release only claims created by the test, restore any overrides and
+verify local access before discarding the isolated service data.
+
+- **WrongMemory:** Stopping the daemon or changing mode does not undo adoption.
+  `wrongmemory-adopted.json` can still block local SAGE. For an adopted store,
+  run `wstack sage service status` from the affected project. If needed, start
+  the daemon with `wrongmemory daemon start` against the original data root.
+  Confirm the project ID and `adopted` store kind before running
+  `wrongmemory project detach <project-id>` against that same root. This keeps
+  the project files. For a `managed` store, use `wstack sage service use local`
+  to preview export and release; review the active profile change before applying
+  with `--yes`. Verify `mode: local`, `store: local SAGE` and the expected
+  memory counts with `wstack sage service status` and `wstack sage doctor`.
+- **WrongIndex:** Release the claim with `wrongindex project release <project-id>`
+  and verify local indexing. Closing a session only releases its watch lease.
+
+If ownership is uncertain, stop and resolve it with the original service.
+Never delete markers or locks to force a second writer.
+
 ### `indexing.service` — experimental WrongIndex integration
 
 [WrongIndex](https://github.com/WrongStack/wrongindex) is a per-user service that

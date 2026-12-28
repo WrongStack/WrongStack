@@ -57,6 +57,17 @@ describe('council response parsing', () => {
     });
   });
 
+  it('uses the final ballot even when reasoning exhausts the brace scan budget', () => {
+    const text = `<think>{"optionId":"b"}${'{x}'.repeat(255)}</think>\n{"optionId":"a"}`;
+    expect(parseVote(text, withOptions, '__r__')).toEqual({ ok: true, vote: { optionId: 'a' } });
+    expect(parseJudge(text, withOptions, '__r__')).toEqual({ ok: true, value: { optionId: 'a' } });
+  });
+
+  it('keeps an initial ballot followed by a long note with placeholders', () => {
+    const text = `{"optionId":"a"}\nNote: ${'{x}'.repeat(300)}`;
+    expect(parseVote(text, withOptions, '__r__')).toEqual({ ok: true, vote: { optionId: 'a' } });
+  });
+
   it('still rejects an envelope without the stance, and an empty response', () => {
     expect(parseVote('{"rationale":"because"}', open, '__r__').ok).toBe(false);
     expect(parseVote('   ', open, '__r__').ok).toBe(false);

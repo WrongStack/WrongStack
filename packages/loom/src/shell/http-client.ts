@@ -17,44 +17,47 @@ export class FetchHttpClient implements HttpClient {
     if (!req.allowPrivate) await this.assertPublic(url.hostname);
     const timeout = AbortSignal.timeout(req.timeoutMs);
     const signal = AbortSignal.any([req.signal, timeout]);
-    let res: Response;
     try {
-      res = await fetch(url, {
+      const res = await fetch(url, {
         method: req.method,
         headers: req.headers,
         ...(req.body !== undefined ? { body: req.body } : {}),
         redirect: 'manual',
         signal,
       });
+      const headers: Record<string, string> = {};
+      res.headers.forEach((value, key) => {
+        headers[key] = value;
+      });
+      // The body can stall or break after the headers: same errors as above it.
+      return { status: res.status, headers, ...(await readBody(res)) };
     } catch (err) {
       if (req.signal.aborted) throw new LoomError('cancelled', 'Cancelled');
       if (timeout.aborted)
         throw new LoomError('node-failed', `HTTP request timed out after ${req.timeoutMs} ms`);
       throw new LoomError('node-failed', `HTTP request failed: ${(err as Error).message}`);
     }
-    const headers: Record<string, string> = {};
-    res.headers.forEach((value, key) => {
-      headers[key] = value;
-    });
-    const reader = res.body?.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    let truncated = false;
-    if (reader) {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (size + value.byteLength > BODY_CAP) {
-          chunks.push(value.subarray(0, BODY_CAP - size));
-          truncated = true;
-          await reader.cancel();
-          break;
-        }
-        chunks.push(value);
-        size += value.byteLength;
-      }
-    }
-    const body = new TextDecoder().decode(Buffer.concat(chunks));
-    return { status: res.status, headers, body, truncated };
   }
+}
+
+async function readBody(res: Response): Promise<{ body: string; truncated: boolean }> {
+  const reader = res.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  let truncated = false;
+  if (reader) {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (size + value.byteLength > BODY_CAP) {
+        chunks.push(value.subarray(0, BODY_CAP - size));
+        truncated = true;
+        await reader.cancel();
+        break;
+      }
+      chunks.push(value);
+      size += value.byteLength;
+    }
+  }
+  return { body: new TextDecoder().decode(Buffer.concat(chunks)), truncated };
 }

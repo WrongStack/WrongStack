@@ -166,7 +166,10 @@ function handleSelection(
 
   // Remove selected items from the store so they cannot be re-selected.
   // Indices are 1-based user numbers; convert to 0-based for the store.
-  removeSuggestions(indices.map((i) => i - 1));
+  const removed = indices.map((i) => i - 1);
+  removeSuggestions(removed);
+  // The session callback becomes the source again when the shared list empties.
+  opts.onSuggestions?.(suggestions.filter((_, i) => !removed.includes(i)));
 
   if (selected.length === 1) {
     const text = selected[0] ?? '';

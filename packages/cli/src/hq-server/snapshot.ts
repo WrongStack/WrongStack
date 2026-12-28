@@ -213,6 +213,7 @@ export function buildSnapshot(
         lastSeenAt: client.lastSeenAt,
         projectId: client.projectId,
         capabilities: client.capabilities as readonly HqClientCapability[],
+        ...(client.spawnRoles ? { spawnRoles: client.spawnRoles } : {}),
       });
     }
 

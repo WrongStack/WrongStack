@@ -83,6 +83,11 @@ function readFlagValue(
   return undefined;
 }
 
+/** `host` as it stands in a URL: an IPv6 address needs brackets. */
+function urlHost(host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
 function hasBoolFlag(
   args: readonly string[],
   flags: Record<string, unknown>,
@@ -183,7 +188,8 @@ function createDefaultUpHost(): UpServiceHost {
       const scheme = handle.tls ? 'https' : 'http';
       return {
         name: 'hq',
-        url: handle.firstRunSetup?.browserUrl ?? `${scheme}://${handle.host}:${handle.port}`,
+        url:
+          handle.firstRunSetup?.browserUrl ?? `${scheme}://${urlHost(handle.host)}:${handle.port}`,
         async stop() {
           await handle.close();
         },
@@ -198,7 +204,7 @@ function createDefaultUpHost(): UpServiceHost {
       });
       return {
         name: 'webui',
-        url: `http://${host}:${started.httpPort}`,
+        url: `http://${urlHost(host)}:${started.httpPort}`,
         async stop() {
           // Standalone WebUI installs its own signal teardown; nothing extra required here.
         },
@@ -252,11 +258,12 @@ export async function runUpCommand(
   }
 
   if (parsed.action === 'status') {
+    const host = urlHost(parsed.host);
     const probes: Promise<UpHealthProbeResult>[] = [
-      hostImpl.probeHealth('webui', `http://${parsed.host}:${parsed.port}/api/health`),
+      hostImpl.probeHealth('webui', `http://${host}:${parsed.port}/api/health`),
     ];
     if (parsed.withHq) {
-      probes.push(hostImpl.probeHealth('hq', `http://${parsed.host}:${parsed.hqPort}/health`));
+      probes.push(hostImpl.probeHealth('hq', `http://${host}:${parsed.hqPort}/health`));
     }
     const services = await Promise.all(probes);
     const healthyCount = services.filter((s) => s.healthy).length;

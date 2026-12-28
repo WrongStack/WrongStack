@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, promises as fsp, openSync } from 'node:fs';
 import * as path from 'node:path';
 import type { AgentRequest, AgentResult, AgentRunner } from '../ports.js';
-import { killTree } from '../shell/process-control.js';
+import { killTree, reportSpawn } from '../shell/process-control.js';
 import { buildAgentArgs, resolveWstackCommand, type WstackCommand } from './argv.js';
 import { parseLines, resultFrom, sessionIdOf } from './stream-json.js';
 
@@ -108,7 +108,7 @@ export class ChildAgentRunner implements AgentRunner {
       seen = Math.max(seen, lines.length);
     };
     try {
-      if (child.pid) await request.onSpawn?.(child.pid);
+      if (child.pid) await reportSpawn(child.pid, request.onSpawn, exitPromise);
       poller = setInterval(() => void follow(), POLL_MS);
       exit = await exitPromise;
     } finally {

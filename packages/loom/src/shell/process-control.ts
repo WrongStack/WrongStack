@@ -41,6 +41,24 @@ export async function killTree(pid: number): Promise<void> {
   }
 }
 
+/**
+ * Tell the engine about a started child. When that fails the node fails and its
+ * write lock is released, so the child must be gone before the error leaves.
+ */
+export async function reportSpawn(
+  pid: number,
+  onSpawn: ((pid: number) => void | Promise<void>) | undefined,
+  exited: Promise<unknown>,
+): Promise<void> {
+  try {
+    await onSpawn?.(pid);
+  } catch (err) {
+    await killTree(pid);
+    await exited;
+    throw err;
+  }
+}
+
 export const defaultProcessControl: ProcessControl = {
   isAlive: isProcessAlive,
   kill: killTree,

@@ -60,6 +60,8 @@ const DEFAULT_TOKEN_CAPABILITIES: Record<TokenScope, readonly string[]> = {
 function resolveTokenScope(args: string[], deps: SubcommandDeps): TokenScope {
   return deps.flags?.['client'] === true ||
     deps.flags?.['c'] === true ||
+    // The top-level parser expands `-c` to `--continue`.
+    deps.flags?.['continue'] === true ||
     args.some((a) => a === '--client' || a === '-c')
     ? 'client'
     : 'browser';
@@ -202,11 +204,16 @@ interface ResolvedTtl {
   error?: string | undefined;
 }
 
+const TTL_VALUE_REQUIRED = '--ttl requires a value (e.g. --ttl 1h, --ttl 7d, --ttl 3600s)';
+
 function resolveTokenTtl(args: string[], deps: SubcommandDeps): ResolvedTtl {
   // parseArgs may have already lifted `--ttl <value>` into deps.flags.
   const flagValue = deps.flags?.['ttl'];
-  if (typeof flagValue === 'string' && flagValue.length > 0) {
-    return parseTtlValue(flagValue);
+  if (flagValue !== undefined) {
+    // Without a usable value the token would never expire.
+    return typeof flagValue === 'string' && flagValue.trim()
+      ? parseTtlValue(flagValue)
+      : { error: TTL_VALUE_REQUIRED };
   }
   // Inline `--ttl=1h`.
   const inline = args.find((a) => a?.startsWith('--ttl='));
@@ -218,7 +225,7 @@ function resolveTokenTtl(args: string[], deps: SubcommandDeps): ResolvedTtl {
   if (idx >= 0) {
     const raw = args[idx + 1];
     if (raw === undefined || raw.startsWith('-')) {
-      return { error: '--ttl requires a value (e.g. --ttl 1h, --ttl 7d, --ttl 3600s)' };
+      return { error: TTL_VALUE_REQUIRED };
     }
     return parseTtlValue(raw);
   }

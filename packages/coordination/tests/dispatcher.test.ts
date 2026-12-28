@@ -156,22 +156,22 @@ describe('scoreAgents', () => {
 describe('rosterDispatchCatalog', () => {
   it("lets a project override a built-in role's routing metadata", async () => {
     const catalog = rosterDispatchCatalog({
-      database: {
-        role: 'database',
-        name: 'Database',
+      architect: {
+        role: 'architect',
+        name: 'Architect',
         dispatch: {
           summary: 'Owns vector search and embedding indexes.',
           keywords: ['embedding', 'vector index'],
         },
       },
     });
-    const def = catalog['database'];
+    const def = catalog['architect'];
     expect(def?.capability.summary).toBe('Owns vector search and embedding indexes.');
     expect(def?.capability.keywords).toContain('embedding');
     // The catalog prompt/phase survive — only routing metadata is replaced.
     expect((def?.config.prompt ?? '').length).toBeGreaterThan(50);
     const routed = await dispatchAgent('tune the embedding index', { catalog });
-    expect(routed.role).toBe('database');
+    expect(routed.role).toBe('architect');
   });
 });
 
@@ -212,6 +212,7 @@ describe('dispatchAgent (LLM fallback)', () => {
     const r = await dispatchAgent(
       'investigate why the windows CI job times out after the dependency upgrade',
       {
+        catalog: AGENT_CATALOG,
         classifier: async (_task, candidates) => {
           pool = candidates.map((c) => c.role);
           return { role: 'devops', reason: 'CI timeout investigation' };

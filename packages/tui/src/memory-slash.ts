@@ -41,6 +41,9 @@ const DEFAULT_MEMORY_LIMIT = 50;
  */
 const MAX_MEMORY_LIMIT = 500;
 
+/** Full pages a tag or path filter reads past the first one before it gives up. */
+const MAX_FILTER_PAGES = 10;
+
 /**
  * Parse `--key value` style arguments from an args string.
  */
@@ -305,8 +308,26 @@ export function createMemorySlashCommand(deps: MemorySlashDeps) {
           // to `listSage()` and slice to the configured limit.
           const stats = await Sage.stats();
 
+          const tag = parsed.tag?.toLowerCase();
+          const pathIds = parsed.path
+            ? new Set(
+                (
+                  await Sage.retrieveForPath({
+                    path: parsed.path,
+                    limit: parsed.limit,
+                    includeAncestors: true,
+                  })
+                ).map((m) => m.id),
+              )
+            : undefined;
+          const matches = (m: SageLike) =>
+            (!tag || m.tags.some((t) => t.toLowerCase() === tag)) &&
+            (!pathIds || pathIds.has(m.id));
+
           let allMemories: SageLike[];
           let sageTotal: number | undefined;
+          let filteredMemories: SageLike[];
+          let olderUnread = false;
 
           if (Sage.listSagePage) {
             const page = await Sage.listSagePage({
@@ -316,10 +337,28 @@ export function createMemorySlashCommand(deps: MemorySlashDeps) {
             });
             allMemories = page.memories as unknown as SageLike[];
             sageTotal = page.total;
+            // The listing cannot filter by tag or path, so read on until the
+            // limit is filled: a match may be older than the first page.
+            let cursor = tag || pathIds ? page.nextCursor : null;
+            const wanted = Math.min(parsed.limit, pathIds?.size ?? parsed.limit);
+            filteredMemories = allMemories.filter(matches);
+            let pages = 0;
+            while (cursor && filteredMemories.length < wanted && pages++ < MAX_FILTER_PAGES) {
+              const next = await Sage.listSagePage({
+                limit: MAX_MEMORY_LIMIT,
+                cursor,
+                includeAllSessions: true,
+              });
+              const older = next.memories as unknown as SageLike[];
+              filteredMemories.push(...older.filter(matches));
+              cursor = next.nextCursor;
+            }
+            olderUnread = Boolean(cursor) && filteredMemories.length < wanted;
           } else {
             const full = (await Sage.listSage()) as unknown as SageLike[];
             sageTotal = full.length;
             allMemories = full.slice(0, parsed.limit);
+            filteredMemories = full.filter(matches);
           }
 
           if (sageTotal === 0 || allMemories.length === 0) {
@@ -331,31 +370,7 @@ export function createMemorySlashCommand(deps: MemorySlashDeps) {
             // no-match message below.
           }
 
-          // Apply filters on the (already bounded) page. We filter after
-          // paging so the limit budget is used for the slice the user sees;
-          // for very narrow filters the page can come back smaller than
-          // `parsed.limit`, which is expected.
-          let filteredMemories = allMemories;
-
-          // Tag filter
-          if (parsed.tag) {
-            const tagLower = parsed.tag.toLowerCase();
-            filteredMemories = filteredMemories.filter((m) =>
-              m.tags.some((t) => t.toLowerCase() === tagLower),
-            );
-          }
-
-          // Path filter — use retrieveForPath for path-based queries. We still
-          // bound the resulting intersection by `parsed.limit`.
-          if (parsed.path) {
-            const pathMemories = await Sage.retrieveForPath({
-              path: parsed.path,
-              limit: parsed.limit,
-              includeAncestors: true,
-            });
-            const pathIds = new Set(pathMemories.map((m) => m.id));
-            filteredMemories = filteredMemories.filter((m) => pathIds.has(m.id));
-          }
+          filteredMemories = filteredMemories.slice(0, parsed.limit);
 
           const parts: string[] = [];
 
@@ -367,6 +382,11 @@ export function createMemorySlashCommand(deps: MemorySlashDeps) {
             parts.push(...renderSageEntries(filteredMemories, parsed.compact, Date.now()));
           } else {
             parts.push('*No entries matched the filter.*');
+            parts.push('');
+          }
+
+          if (olderUnread) {
+            parts.push('*Only the newest memories were searched; older ones may match too.*');
             parts.push('');
           }
 

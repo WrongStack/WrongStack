@@ -85,6 +85,14 @@ describe('parseHqFrame', { retry: 1 }, () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.frame.type).toBe('client.hello');
+      const withRoles = (spawnRoles: string[]) =>
+        parseHqFrame(JSON.stringify({ ...frame, payload: { ...frame.payload, spawnRoles } }));
+      expect(withRoles(['debugger', 'prompt-evaluator'])).toMatchObject({
+        ok: true,
+        frame: { payload: { spawnRoles: ['debugger', 'prompt-evaluator'] } },
+      });
+      expect(withRoles(['bad role'])).toMatchObject({ ok: false });
+      expect(withRoles(['debugger', 'debugger'])).toMatchObject({ ok: false });
     }
   });
 

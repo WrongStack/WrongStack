@@ -73,7 +73,7 @@ const REALTIME_META = {
 
 const DISTRIBUTED_SYSTEMS_META = {
   rationale:
-    'Distributed-systems engineer: consistency, partitioning, idempotency, saga and distributed coordination. Implementation-level specialist; architect designs the surface, distributed-systems implements the failure semantics.',
+    'Distributed-systems engineer: consistency, partitioning, idempotency, saga and distributed coordination. The architect defines boundaries; this role specifies failure and recovery behavior for implementers.',
   signals: [
     'distributed systems',
     'consensus',
@@ -85,7 +85,7 @@ const DISTRIBUTED_SYSTEMS_META = {
     'replication',
   ] as const,
   differentiatesFrom:
-    'architect designs the system surface; distributed-systems implements the failure semantics and coordination protocols.',
+    'architect defines component boundaries; distributed-systems specifies coordination protocols and recovery tests.',
 } satisfies RoleDispatcherSignal;
 
 const CONCURRENCY_META = {
@@ -189,7 +189,7 @@ export const WAVE1_AGENTS: AgentDefinition[] = [
     capability: {
       phase: 'domain',
       summary:
-        'Distributed-systems engineer: consistency, partitioning, idempotency, saga and coordination at the implementation level.',
+        'Distributed-systems engineer: specifies consistency, partitioning, idempotency, saga recovery and tests for implementers.',
       rationale: DISTRIBUTED_SYSTEMS_META,
       keywords: [
         ...DISTRIBUTED_SYSTEMS_META.signals,

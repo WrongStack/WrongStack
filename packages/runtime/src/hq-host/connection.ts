@@ -3,6 +3,8 @@
  * project's Kanban and SAGE sync it owns. Shared by the CLI (`hq-publisher.ts`, which adds
  * its version and socket) and the standalone engine behind WebUI/desktop.
  */
+
+import { AGENT_CATALOG } from '@wrongstack/agent-catalog';
 import type { Config } from '@wrongstack/contracts/types';
 import type { CreateHqPublisherOptions, HqPublisher } from '@wrongstack/hq';
 import { createHqPublisherFromEnv, resolveHqConfig } from '@wrongstack/hq';
@@ -50,6 +52,9 @@ const HQ_DISCOVERY_CONNECTION_KEY = '<discover>';
 
 export function createHqHostPublisher(options: HqHostPublisherOptions): HqPublisher | undefined {
   return createHqPublisherFromEnv({
+    ...(options.onCommand && options.capabilities?.includes('control.receive')
+      ? { spawnRoles: Object.keys(AGENT_CATALOG).sort() }
+      : {}),
     ...(options.version !== undefined ? { clientVersion: options.version } : {}),
     ...options,
   });

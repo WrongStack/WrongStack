@@ -315,9 +315,8 @@ export function SelfLearningDetail({
             </span>
           </div>
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            A developed skill carries a project addendum injected right after the bundled skill body
-            — the agent reads one skill, refined for this codebase. Only the highest-ranked few are
-            loaded per spawn; <span className="text-primary">loaded</span> marks those.
+            Required skills must load before a worker can run. Preferred skills are ranked
+            suggestions, not proof of delivery.
           </p>
           <div className="space-y-1">
             {skills.map((entry) => (
@@ -336,14 +335,9 @@ export function SelfLearningDetail({
                   >
                     {entry.skill}
                   </button>
-                  {entry.eager && (
-                    <span
-                      className="text-[9px] rounded bg-primary/15 text-foreground px-1.5 py-0.5"
-                      title={t('activity:agentRoster.eagerTooltip', {
-                        defaultValue: 'Ranked high enough to be loaded into a spawn of this role',
-                      })}
-                    >
-                      loaded
+                  {(entry.required || entry.eager) && (
+                    <span className="text-xs bg-primary/15 text-foreground px-1.5 py-0.5">
+                      {entry.required ? 'Required' : 'Preferred'}
                     </span>
                   )}
                   {entry.blocked && (
@@ -355,7 +349,11 @@ export function SelfLearningDetail({
                           : 'This role lacks the tools the skill needs, so it is never loaded'
                       }
                     >
-                      {entry.developed ? 'addendum only' : "can't load"}
+                      {entry.required
+                        ? 'Blocked'
+                        : entry.developed
+                          ? 'addendum only'
+                          : "can't load"}
                     </span>
                   )}
                   {entry.developed && (
@@ -380,6 +378,7 @@ export function SelfLearningDetail({
                     </span>
                   )}
                   <button
+                    disabled={entry.required}
                     type="button"
                     onClick={() =>
                       toggleSkillPin(selectedRole, entry.skill, !entry.affinity?.pinned)
@@ -391,7 +390,7 @@ export function SelfLearningDetail({
                         : 'border-border/50 text-muted-foreground hover:bg-accent',
                     )}
                   >
-                    {entry.affinity?.pinned ? 'pinned' : 'pin'}
+                    {entry.required ? 'locked' : entry.affinity?.pinned ? 'pinned' : 'pin'}
                   </button>
                 </div>
                 {openSkill?.skill === entry.skill && (
