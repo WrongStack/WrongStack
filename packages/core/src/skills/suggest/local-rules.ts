@@ -280,6 +280,13 @@ export const LOCAL_SKILL_RULES: readonly LocalSkillRule[] = [
     priority: 90,
   },
   {
+    name: 'accessibility-review',
+    domain: 'design',
+    match:
+      /\b(?:(?:static|read.?only)(?: \w+)? (?:accessibility|a11y|wcag) (?:review|audit)|statik erisilebilirlik)\b/i,
+    priority: 95,
+  },
+  {
     name: 'visual-regression',
     domain: 'design',
     match:

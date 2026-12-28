@@ -1,6 +1,108 @@
-# Changelog history — Volume 018: 1.8.2 to 1.7.34
+# Changelog history — Volume 018: 1.8.5 to 1.7.34
 
 [Current changelog](../../../CHANGELOG.md) · [History index](../README.md)
+
+## [1.8.5] — 2026-12-09
+
+Fixes for the 1.8.4 release gate, an audit round of lifecycle, ownership and
+security fixes, a WebUI Export HTML button, more ToolFlow examples and more
+localized project pages.
+See the [full release notes](../../releases/1.8.5.md).
+
+### Added
+
+- WebUI session inspector: one-click Export HTML download of the offline report.
+- ToolFlow one-line examples for `exec`, `patch`, `git`, `diff`, `fetch`,
+  `search` and `replace`.
+
+### Changed
+
+- ACP clients and doctor pages, the context dashboard and the session branch
+  pill are localized across all nine display languages.
+
+### Fixed
+
+- The launch menu's Tailscale status probe uses `buildChildEnv()` instead of
+  passing provider API keys and the vault passphrase to the Tailscale CLI.
+- The TUI sign-in panel keeps `Esc close` visible in narrow terminals.
+- The ACP permission bridge matches the longest registered MCP server name
+  first, so `github-enterprise-*` tools are not checked as `github` tools.
+- MCP: a full background-call list evicts finished calls before running ones,
+  and events from a replaced HTTP/SSE connection are ignored.
+- Worktrees: removing one worktree no longer frees a slug another live
+  worktree still uses.
+- Loom: only the holder releases a lease; the run journal tolerates a torn
+  line only at the end of the file.
+- WebUI server: shutdown waits for a running auto-heal pass and survives a
+  failing listener; a Kanban board binds to a Goal only after its phase graph
+  is built.
+- Compaction no longer replaces a small stale tool result with a longer
+  placeholder.
+- The LSP plugin writes server settings atomically.
+- Smaller fixes in the codebase indexer, goal verification, SDD auto-execution,
+  ToolFlow signatures, WrongTrace helpers, IPv6 Tailscale addresses, and the
+  WebUI and Desktop sign-in forms.
+
+## [1.8.4] — 2026-12-08
+
+Interactive HTML session export, strict modern MCP, managed plugin updates,
+and a plain-text screen-reader mode. See the [full release notes](../../releases/1.8.4.md).
+
+### Added
+
+- **Strict stateless MCP (`protocolMode: "modern"`) & `.mcp.json` normalization:** Require `2026-07-28` (`server/discover`) without legacy `initialize` fallback; `.mcp.json` / `--mcp-config` now normalize `protocol` revisions (`2026-07-28` → `modern`, older revisions → `legacy`), `transport: "http"`, URL-only `streamable-http` inference, and top-level `$schema`.
+- **Self-contained interactive HTML session export (`wstack export --format html`, `/export`, & WebUI `GET /api/sessions/:id/export`):** Export sessions from CLI, TUI, or WebUI to offline, CSP/XSS-hardened HTML reports with dark/light theme, sticky timeline outline navigation, live transcript/outline search, and collapsible tool/thinking cards (auto-detected from `.html`/`.htm` output paths).
+- **Screen-reader accessibility mode (`--screen-reader` / `--ax-screen-reader` / `WRONGSTACK_SCREEN_READER=1`):** Forces linear plain-text REPL output (`--no-tui`, `--no-banner`, `NO_COLOR=1`) without ANSI escapes, screen clears, or box-drawing borders for VoiceOver, NVDA, and JAWS.
+- **MCP zero-tool visibility & auto-backgrounding:** `/mcp list` and `wstack mcp list` explicitly flag connected MCP servers that expose `0 tools`; long-running MCP tool calls exceeding `WRONGSTACK_MCP_AUTO_BACKGROUND_MS` (or `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS`) automatically transition to the background via `MCPBackgroundCallRegistry` without cancelling the remote call.
+- **Configurable reasoning summaries (`/settings reasoning-summary`):** Set `modelRuntime.reasoning.summary` to `auto`, `concise`, `detailed`, or `none` (omitting `summary` when `none`) for OpenAI Responses and Codex requests across REPL, TUI, and WebUI.
+- **Per-tool ToolFlow / Code Mode overrides (`toolflow` / `codemode`):** Tools and plugins can customize their ToolFlow `description`, compact `inputSchema`, one-line `api()` `example`, or hide direct-only tools (`hidden: true`) from ToolFlow discovery and subagent task-priming.
+- **Plugin update & changelog workflow:** Added `wstack plugin update [name|--all]`, `wstack plugin changelog <name|path> [--from <ver>] [--all]` (supporting `wrongstack.changelogPath`, `pi.changelogPath`, and `CHANGELOG.md` safely within the package directory), automatic upgrade changelog diffs on install/update, and a 24h-cached non-blocking startup update check for managed plugins.
+- **OpenRouter image generation:** `OpenAIProvider.generateImage()` now routes dedicated OpenRouter image models (`flux`, `recraft`, `seedream`, `ideogram`, `riverflow`) to `POST /api/v1/images`, routes multimodal chat image models (Gemini/GPT-5 image) to `POST /api/v1/chat/completions` with `modalities: ["image", "text"]`, and falls back automatically when `/images` is unsupported.
+- **Interactive session branching (`/fork`, alias `/clone`):** Flush and fork the active session into a non-destructive child branch via `SessionStore.fork()`, with optional branch naming, `--at <promptIndex>` / `--before` checkpoint targeting, and SHA-256 checkpoint hash reporting.
+- **Local GGUF `modelsDirs` discovery:** `ProviderConfig.modelsDirs` and `DiscoverOptions.modelsDirs` now flow end-to-end into unloaded `llamacpp` / `llama-cpp` GGUF model discovery.
+
+### Changed
+
+- MCP backgrounding can be configured per server with `autoBackgroundMs`.
+- The WebUI server exposes managed plugin update and changelog endpoints.
+- Desktop aligns chat cards, the transcript, and the composer in one column.
+
+### Fixed
+
+- Codex ACP sign-in supports headless device-code login.
+- Kanban preserves task prerequisites when starting a goal run, and WebUI
+  integration probes no longer apply superseded results.
+- Loom rejects overlong schema patterns during linting; Chronicle orders
+  custom-named journal partitions numerically for retention.
+- The website wraps install commands instead of clipping them on narrow screens.
+
+## [1.8.3] — 2026-12-07
+
+ToolFlow `api()` discovery, task-primed ToolFlow for subagents, MCP
+declarability warnings, safer ACP settings writes, and WebUI touch and
+narrow-width polish.
+See the [full release notes](../../releases/1.8.3.md).
+
+### Added
+
+- ToolFlow `api()` / `api("namespace")` / `api("query")` signature discovery
+  inside `tool_script`.
+- Delegated subagents with `tool_script` start with a task-primed ToolFlow API
+  index.
+- MCP connections warn about tools strict providers would reject.
+
+### Changed
+
+- Titled MCP text blocks keep their title.
+- WebUI wraps instead of clipping at narrow widths; larger touch targets and
+  labelled API key fields.
+- Desktop design-token polish.
+
+### Fixed
+
+- WebUI ACP settings writes resolve the profile through the bootstrap rules and
+  read/write BOM-safe and fail-closed instead of overwriting an unreadable
+  profile with `{}`.
 
 ## [1.8.2] — 2026-12-07
 

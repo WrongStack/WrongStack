@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.28',
-  title: 'Better checks, fewer false alarms',
+  version: '1.8.29',
+  title: 'Predictable agents, safer commands',
   summary:
-    'Plugins check more of the installs your agent runs and block fewer valid commits, and Desktop shows a year of commits.',
+    'You see which agent takes a task, specialists start when you name them, and commands refuse a flag without a value.',
   socialDescription:
-    'WrongStack 1.8.28 checks more of the package installs your agent runs, blocks fewer valid commits, and shows a year of commits in Desktop.',
+    'WrongStack 1.8.29 shows which agent takes a task, refuses flags without a value, and removes only the runs you asked it to remove.',
   cards: [
     {
-      title: 'Install checks that see more',
-      body: 'Package installs with pip options, or run through PowerShell, now meet the dependency, license and vulnerability checks.',
+      title: 'Know who takes the task',
+      body: 'Tasks without a role go to 20 permanent roles. Specialists start by name, with the skills they need.',
+      href: '/interfaces',
+      linkLabel: 'See the interfaces',
+    },
+    {
+      title: 'Only what you asked for',
+      body: 'Cleanup commands and access tokens refuse a flag without a value instead of guessing one.',
       href: '/security',
       linkLabel: 'Read about security',
     },
     {
-      title: 'A year of commits',
-      body: 'The project page in Desktop shows how many commits were made on each day of the past year.',
-      href: '/interfaces',
-      linkLabel: 'See the interfaces',
-    },
-    {
-      title: 'Queued prompts in order',
-      body: 'Prompts you add while the agent works run in the order you sent them, and one you remove does not start.',
-      href: '/interfaces',
-      linkLabel: 'See the interfaces',
+      title: 'Goal plans that hold together',
+      body: 'Dependencies between planned tasks stay correct, and nested Elixir projects are checked too.',
+      href: '/goal',
+      linkLabel: 'Read about goals',
     },
   ],
 } as const;

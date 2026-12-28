@@ -1,4 +1,4 @@
-// Changelog — middle 1.x era (1.7.1 → 1.1.0); 1.7.2 and later live in changelog-1x.ts and
+// Changelog — middle 1.x era (1.7.2 → 1.1.0); 1.7.3 and later live in changelog-1x.ts and
 // 1.0.x in changelog-1x-early.ts. Historical entries mirror CHANGELOG.md release
 // notes. 1.1.0 absorbs the 1.0.38 bump, which was never published.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -10,6 +10,19 @@
 import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1xMid: ChangelogEntry[] = [
+  {
+    version: '1.7.2',
+    date: '2026-11-14',
+    tagline: 'An engine restart after updates, terminal-friendly pickers and safer concurrency',
+    highlights: [
+      'When conversations still run on an earlier desktop engine, a confirmed restart moves them onto the new one; they resume through Reconnect',
+      'The engine release notice points at the restart when the application is already current',
+      'The first release 1.7.1 desktops can install in place on Windows and macOS',
+      'Browser and webview terminals get portable glyphs; help and command pickers fit small panes',
+      'Fleet spawn admission, budget extensions and same-file writes are serialized; OAuth retries cancel on abort',
+      'Patch containment survives zero-line hunks, globstar patterns are bounded and ACP paths are shell-quoted',
+    ],
+  },
   {
     version: '1.7.1',
     date: '2026-11-14',

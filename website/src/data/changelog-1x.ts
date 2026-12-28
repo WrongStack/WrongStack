@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.28 → 1.7.2); 1.7.1 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.29 → 1.7.3); 1.7.2 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.29',
+    date: '2026-12-28',
+    tagline: 'Predictable agents and safer commands',
+    latest: true,
+    highlights: [
+      'A task without a role goes to one of 20 permanent roles; specialists start when you name them',
+      'loom prune --keep keeps the number of runs you give, and flags without a value are refused',
+      'A client or browser token never loses its expiry without a warning',
+      'wstack remote recovers from a download that was cut off',
+      'Goal plans keep their dependencies, and /memory finds entries older than the first page',
+    ],
+  },
+  {
     version: '1.8.28',
     date: '2026-12-28',
     tagline: 'Plugins that check more and complain less',
-    latest: true,
     highlights: [
       'The install checks also see pip commands with options and commands run through PowerShell',
       'Valid commit messages from a heredoc are no longer blocked, and the scanners report fewer false findings',
@@ -768,19 +780,6 @@ export const changelog1x: ChangelogEntry[] = [
       'Long ACP, LSP, collaboration, verification, update and scan deadlines are chunked within platform timer limits',
       'Role, model, plugin, language and telemetry lookups ignore inherited object properties',
       'Checkpoint paths, vector-memory directory symlinks and static asset symlinks can no longer escape their roots',
-    ],
-  },
-  {
-    version: '1.7.2',
-    date: '2026-11-14',
-    tagline: 'An engine restart after updates, terminal-friendly pickers and safer concurrency',
-    highlights: [
-      'When conversations still run on an earlier desktop engine, a confirmed restart moves them onto the new one; they resume through Reconnect',
-      'The engine release notice points at the restart when the application is already current',
-      'The first release 1.7.1 desktops can install in place on Windows and macOS',
-      'Browser and webview terminals get portable glyphs; help and command pickers fit small panes',
-      'Fleet spawn admission, budget extensions and same-file writes are serialized; OAuth retries cancel on abort',
-      'Patch containment survives zero-line hunks, globstar patterns are bounded and ACP paths are shell-quoted',
     ],
   },
 ];

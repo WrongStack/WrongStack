@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@wrongstack/core",
-  "packageVersion": "1.8.28",
+  "packageVersion": "1.8.29",
   "policy": "Root is compatibility-only; new imports use owned domain subpaths.",
   "subpaths": [
     {
@@ -1222,7 +1222,7 @@
       "classification": "product feature",
       "intendedOwner": "skills implementation package or Runtime",
       "sourceFiles": 29,
-      "sourceLines": 6074
+      "sourceLines": 6081
     },
     {
       "directory": "statusline",

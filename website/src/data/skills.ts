@@ -13,6 +13,10 @@ export const skills = [
     description: 'Semantic controls, keyboard/focus behavior and evidenced WCAG checks',
   },
   {
+    name: 'accessibility-review',
+    description: 'Static WCAG review of markup and focus logic, without edits or a browser.',
+  },
+  {
     name: 'algorithmic-art',
     description:
       'Code-driven visual art with p5.js, Canvas2D or WebGPU shaders — flow fields, particle systems and seeded generative patterns',

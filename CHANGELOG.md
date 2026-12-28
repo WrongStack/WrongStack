@@ -9,6 +9,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.29] — 2026-12-28
+
+### Added
+
+- Agents: the web UI, Desktop, the TUI and `/fleet list` show for each role whether it is chosen automatically or only by name, and which skills it needs. The new `accessibility-review` skill covers reviews without a browser.
+- HQ: the list of roles for a new agent comes from the computer that runs it.
+
+### Changed
+
+- Agents: a task without a role now goes only to one of the 20 permanent roles or to a role of your project. Specialists such as `database` or `android` start when you name them, and do not start without the skills they need.
+- `context` advises about memory but no longer writes it, and `security-scanner` interprets reports instead of scanning.
+- Flags without a usable value are refused: `--keep` and `--days` of `loom prune`, `--days` of `automation prune`, `--ttl` of `hq token create`, `--hq-token-ttl` of `hq serve`, and the sizes of `models add`.
+
+### Fixed
+
+- `loom prune --keep 5` kept one run and removed the others. `automation prune --days=` removed the data of all finished runs.
+- `hq token create --ttl` without a value created a token that never expires, and `-c` created a browser token instead of a client token.
+- Switches such as `up --no-open`, `up --no-hq`, `hq enroll --replace` and `bench --keep-sandbox` took the next word as their value, so `up --no-open status` started the servers.
+- `wstack remote`: a download that was cut off no longer blocks every later connection.
+- `up status --host ::1` works. `providers --all` lists every provider family. `export` reports the size in bytes. `models add --tools=false` is honored.
+- `tools run`: a repeated list field keeps all values, also when one starts with `[`.
+- `modeldiag eval` and `bench`: answers of reasoning models are read, a partial ranking keeps every model, and category names are accepted.
+- Bench: SWE-bench patches keep changes to files with non-ASCII names, rows without a verdict are not graded twice, and one failed copy no longer stops the run.
+- Goals: dependencies stay correct when a planned task is dropped, nested Elixir projects are checked, and a pull request title is not cut inside an emoji.
+- `/kanban add Don't …` keeps the apostrophe and the column. `/memory --tag` and `--path` also find entries older than the first page. `/next` no longer offers a suggestion that you already chose.
+- Kanban: the board list is read again only after a change, and test results show suites that failed to load and files with non-ASCII names.
+- Loom: a command that cannot start and an HTTP answer without an end are reported instead of hanging.
+- Council: the last vote after a long explanation counts.
+- Git panel: discarding a staged rename restores the old file. Linked worktrees leave no links behind when one fails.
+- VibeUI: a session you were opening is opened after a reconnect. Desktop: a busy engine keeps its waiting requests in order.
+- SAGE: removing the audience of a memory works from the panel, and the file drawer shows only the newest answer.
+- Tech stack: Gradle coordinates in any order, `enforcedPlatform`, CDATA and `>` in XML attributes are read.
+- Code index: escaped JSON keys and plain YAML values are read as written.
+- A negative retry delay from a provider no longer means a wait of years.
+
 ## [1.8.28] — 2026-12-28
 
 ### Added
@@ -578,105 +613,3 @@ keyboard and screen-reader support.
 This update also fixes session export selection, ToolFlow argument signatures,
 CLI usage accounting, ACP fork ownership, project service reconnects, and HQ
 sync and sign-in retries. See the [full release notes](docs/releases/1.8.6.md).
-
-## [1.8.5] — 2026-12-09
-
-Fixes for the 1.8.4 release gate, an audit round of lifecycle, ownership and
-security fixes, a WebUI Export HTML button, more ToolFlow examples and more
-localized project pages.
-See the [full release notes](docs/releases/1.8.5.md).
-
-### Added
-
-- WebUI session inspector: one-click Export HTML download of the offline report.
-- ToolFlow one-line examples for `exec`, `patch`, `git`, `diff`, `fetch`,
-  `search` and `replace`.
-
-### Changed
-
-- ACP clients and doctor pages, the context dashboard and the session branch
-  pill are localized across all nine display languages.
-
-### Fixed
-
-- The launch menu's Tailscale status probe uses `buildChildEnv()` instead of
-  passing provider API keys and the vault passphrase to the Tailscale CLI.
-- The TUI sign-in panel keeps `Esc close` visible in narrow terminals.
-- The ACP permission bridge matches the longest registered MCP server name
-  first, so `github-enterprise-*` tools are not checked as `github` tools.
-- MCP: a full background-call list evicts finished calls before running ones,
-  and events from a replaced HTTP/SSE connection are ignored.
-- Worktrees: removing one worktree no longer frees a slug another live
-  worktree still uses.
-- Loom: only the holder releases a lease; the run journal tolerates a torn
-  line only at the end of the file.
-- WebUI server: shutdown waits for a running auto-heal pass and survives a
-  failing listener; a Kanban board binds to a Goal only after its phase graph
-  is built.
-- Compaction no longer replaces a small stale tool result with a longer
-  placeholder.
-- The LSP plugin writes server settings atomically.
-- Smaller fixes in the codebase indexer, goal verification, SDD auto-execution,
-  ToolFlow signatures, WrongTrace helpers, IPv6 Tailscale addresses, and the
-  WebUI and Desktop sign-in forms.
-
-## [1.8.4] — 2026-12-08
-
-Interactive HTML session export, strict modern MCP, managed plugin updates,
-and a plain-text screen-reader mode. See the [full release notes](docs/releases/1.8.4.md).
-
-### Added
-
-- **Strict stateless MCP (`protocolMode: "modern"`) & `.mcp.json` normalization:** Require `2026-07-28` (`server/discover`) without legacy `initialize` fallback; `.mcp.json` / `--mcp-config` now normalize `protocol` revisions (`2026-07-28` → `modern`, older revisions → `legacy`), `transport: "http"`, URL-only `streamable-http` inference, and top-level `$schema`.
-- **Self-contained interactive HTML session export (`wstack export --format html`, `/export`, & WebUI `GET /api/sessions/:id/export`):** Export sessions from CLI, TUI, or WebUI to offline, CSP/XSS-hardened HTML reports with dark/light theme, sticky timeline outline navigation, live transcript/outline search, and collapsible tool/thinking cards (auto-detected from `.html`/`.htm` output paths).
-- **Screen-reader accessibility mode (`--screen-reader` / `--ax-screen-reader` / `WRONGSTACK_SCREEN_READER=1`):** Forces linear plain-text REPL output (`--no-tui`, `--no-banner`, `NO_COLOR=1`) without ANSI escapes, screen clears, or box-drawing borders for VoiceOver, NVDA, and JAWS.
-- **MCP zero-tool visibility & auto-backgrounding:** `/mcp list` and `wstack mcp list` explicitly flag connected MCP servers that expose `0 tools`; long-running MCP tool calls exceeding `WRONGSTACK_MCP_AUTO_BACKGROUND_MS` (or `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS`) automatically transition to the background via `MCPBackgroundCallRegistry` without cancelling the remote call.
-- **Configurable reasoning summaries (`/settings reasoning-summary`):** Set `modelRuntime.reasoning.summary` to `auto`, `concise`, `detailed`, or `none` (omitting `summary` when `none`) for OpenAI Responses and Codex requests across REPL, TUI, and WebUI.
-- **Per-tool ToolFlow / Code Mode overrides (`toolflow` / `codemode`):** Tools and plugins can customize their ToolFlow `description`, compact `inputSchema`, one-line `api()` `example`, or hide direct-only tools (`hidden: true`) from ToolFlow discovery and subagent task-priming.
-- **Plugin update & changelog workflow:** Added `wstack plugin update [name|--all]`, `wstack plugin changelog <name|path> [--from <ver>] [--all]` (supporting `wrongstack.changelogPath`, `pi.changelogPath`, and `CHANGELOG.md` safely within the package directory), automatic upgrade changelog diffs on install/update, and a 24h-cached non-blocking startup update check for managed plugins.
-- **OpenRouter image generation:** `OpenAIProvider.generateImage()` now routes dedicated OpenRouter image models (`flux`, `recraft`, `seedream`, `ideogram`, `riverflow`) to `POST /api/v1/images`, routes multimodal chat image models (Gemini/GPT-5 image) to `POST /api/v1/chat/completions` with `modalities: ["image", "text"]`, and falls back automatically when `/images` is unsupported.
-- **Interactive session branching (`/fork`, alias `/clone`):** Flush and fork the active session into a non-destructive child branch via `SessionStore.fork()`, with optional branch naming, `--at <promptIndex>` / `--before` checkpoint targeting, and SHA-256 checkpoint hash reporting.
-- **Local GGUF `modelsDirs` discovery:** `ProviderConfig.modelsDirs` and `DiscoverOptions.modelsDirs` now flow end-to-end into unloaded `llamacpp` / `llama-cpp` GGUF model discovery.
-
-### Changed
-
-- MCP backgrounding can be configured per server with `autoBackgroundMs`.
-- The WebUI server exposes managed plugin update and changelog endpoints.
-- Desktop aligns chat cards, the transcript, and the composer in one column.
-
-### Fixed
-
-- Codex ACP sign-in supports headless device-code login.
-- Kanban preserves task prerequisites when starting a goal run, and WebUI
-  integration probes no longer apply superseded results.
-- Loom rejects overlong schema patterns during linting; Chronicle orders
-  custom-named journal partitions numerically for retention.
-- The website wraps install commands instead of clipping them on narrow screens.
-
-## [1.8.3] — 2026-12-07
-
-ToolFlow `api()` discovery, task-primed ToolFlow for subagents, MCP
-declarability warnings, safer ACP settings writes, and WebUI touch and
-narrow-width polish.
-See the [full release notes](docs/releases/1.8.3.md).
-
-### Added
-
-- ToolFlow `api()` / `api("namespace")` / `api("query")` signature discovery
-  inside `tool_script`.
-- Delegated subagents with `tool_script` start with a task-primed ToolFlow API
-  index.
-- MCP connections warn about tools strict providers would reject.
-
-### Changed
-
-- Titled MCP text blocks keep their title.
-- WebUI wraps instead of clipping at narrow widths; larger touch targets and
-  labelled API key fields.
-- Desktop design-token polish.
-
-### Fixed
-
-- WebUI ACP settings writes resolve the profile through the bootstrap rules and
-  read/write BOM-safe and fail-closed instead of overwriting an unreadable
-  profile with `{}`.

@@ -238,11 +238,12 @@ through `tech-stack` before new setups/upgrades; failed checks remain unverified
 
 ## Bundled skills
 
-WrongStack ships with 116 bundled skills:
+WrongStack ships with 117 bundled skills:
 
 | Skill | Description |
 |---|---|
 | `accessibility` | Semantic controls, keyboard/focus behavior and evidenced WCAG checks |
+| `accessibility-review` | Static WCAG review of markup and focus logic without edits or a browser |
 | `algorithmic-art` | Generative and algorithmic art with p5.js, Canvas2D or WebGPU shaders |
 | `angular-modern` | Build and upgrade Angular applications with typed components, reactive state, dependency injection and verified routing |
 | `api-design` | REST API design, error codes, pagination, auth patterns |

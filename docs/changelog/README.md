@@ -4,9 +4,9 @@
 
 Search for a version below. The entries follow their original order, including both 0.1.0 sections. Per-release notes for 1.7.37 and later are in [docs/releases](../releases/).
 
-## [Volume 018: 1.8.2 to 1.7.34](history/volume-018.md)
+## [Volume 018: 1.8.5 to 1.7.34](history/volume-018.md)
 
-9 entries: 1.8.2, 1.8.1, 1.8.0, 1.7.39, 1.7.38, 1.7.37, 1.7.36, 1.7.35, 1.7.34
+12 entries: 1.8.5, 1.8.4, 1.8.3, 1.8.2, 1.8.1, 1.8.0, 1.7.39, 1.7.38, 1.7.37, 1.7.36, 1.7.35, 1.7.34
 
 ## [Volume 017: 1.7.33 to 1.7.20](history/volume-017.md)
 
