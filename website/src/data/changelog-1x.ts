@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.27 → 1.7.1); 1.7.0 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.28 → 1.7.2); 1.7.1 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.28',
+    date: '2026-12-28',
+    tagline: 'Plugins that check more and complain less',
+    latest: true,
+    highlights: [
+      'The install checks also see pip commands with options and commands run through PowerShell',
+      'Valid commit messages from a heredoc are no longer blocked, and the scanners report fewer false findings',
+      'Desktop shows the commits of a project for the past year',
+      'Tech stack reads more Poetry, Gradle, Maven, Conan, Dart, Ruby and pnpm projects correctly',
+      'Queued prompts in WebUI, VibeUI and Desktop keep their order, and a removed prompt does not run',
+    ],
+  },
+  {
     version: '1.8.27',
     date: '2026-12-27',
     tagline: 'Safer sign-in, secrets masked under load',
-    latest: true,
     highlights: [
       'The address you paste to finish a sign-in is hidden, and its one-time code is exchanged only once',
       'Secrets in a long conversation are masked also on a busy computer, and in the error of a failed run',
@@ -769,21 +781,6 @@ export const changelog1x: ChangelogEntry[] = [
       'Browser and webview terminals get portable glyphs; help and command pickers fit small panes',
       'Fleet spawn admission, budget extensions and same-file writes are serialized; OAuth retries cancel on abort',
       'Patch containment survives zero-line hunks, globstar patterns are bounded and ACP paths are shell-quoted',
-    ],
-  },
-  {
-    version: '1.7.1',
-    date: '2026-11-14',
-    tagline: 'Signed desktop updates, safer session replay and recovery that preserves your work',
-    highlights: [
-      'The desktop checks for updates at launch and every six hours, with Check now and Later controls',
-      'Windows/macOS updater packages authenticate both bytes and version; publication verifies all four targets before exposing latest.json',
-      'Upgrade from 1.7.0 manually once to install the updater public key; later signed updates install from the application',
-      'Rewind resolves project-relative paths and refuses escaping symlink targets; replay-log compaction publishes cache state after a successful disk write',
-      'WebUI stream buffers follow their session and are cleared on context resets and replay; rewind and file-cache resets fence stale state',
-      'Failed file-delete rollback preserves recovery copies, analytics retains split UTF-8 characters, and session cleanup handles protection lookup failures',
-      'Browser opens count as live work, blocked terminal writes release the host lock, and fallback configuration rejects prototype-related names',
-      'Brain risk lookups ignore prototype properties, and delegated human decisions honor the configured terminal policy',
     ],
   },
 ];

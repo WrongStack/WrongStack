@@ -9,6 +9,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.28] — 2026-12-28
+
+### Added
+
+- Desktop: the project page shows a calendar with the commits of each day of the past year, over all branches.
+
+### Changed
+
+- The agent answers a direct question without a separate assessment, and says in one short sentence between steps what it learned or changed.
+- TUI: tool results use the full width of the card, line numbers and paths are aligned, a path that repeats is shown once, and results of `pwsh` look like those of the other shells.
+- VibeUI: a tool call without a result in a session that no longer runs is shown as interrupted, not as running.
+
+### Fixed
+
+- `dep-guard`: installs such as `pip --quiet install x` and `pip3.11 install x` skipped every check. Redirections, archives, quoted paths, option values and GitHub shorthands are no longer read as package names.
+- `license-audit-gate` and `dependency-vulnerability-gate`: installs run through `pwsh` are audited too. Global and dry-run installs are no longer always blocked by the license check, and `npm-shrinkwrap.json` is recognized.
+- `commit-validator`: a valid commit message from a heredoc or with an escaped quote is no longer blocked.
+- `security-hotspot-scanner`: ordinary `function (` and `regex.exec(x)` are no longer reported.
+- `api-compatibility-gate` and `schema-evolution-guard`: more export forms are seen, comments are ignored, and optional fields are not reported as required.
+- `spec-linker`: automatic fixes no longer rewrite URLs, and patterns with a directory match.
+- `test-generator` and `auto-doc`: default exports, `const enum`, generic parameter types and decorators give valid output.
+- `accessibility-auditor`: tags over several lines are checked, and `>` inside an attribute no longer gives false errors.
+- `template-engine`: conditions inside a loop use the values of the current item.
+- `session-recap` returns the requested number of events also when the transcript has damaged lines. The other analysis plugins read more manifests, changelogs, diffs and error formats correctly.
+- Tech stack: Poetry dependency tables, Gradle catalogs in any order, Maven properties in artifact ids, all Conan sections, and Git or path sources in Python, Dart and Ruby are read. Packages that pnpm links locally are not looked up in the registry, and an abandoned Composer package is deprecated, not yanked.
+- WebUI, VibeUI and Desktop: queued prompts keep the order in which you sent them, also with attachments. A prompt that you remove while its turn starts does not run, and the queue continues after a start that failed.
+- WebUI: only a paused goal can be resumed, and two windows that ask for a goal assessment at the same time both get their answer.
+- Brain: a failed digest no longer blocks recovery after an outage, circuit breaker settings are checked and applied, and a changed answer no longer changes the cache.
+- `/brain`: a ledger that cannot be read is reported as such, `/brain rules clear` with extra words is refused, and questions keep their spacing.
+- `/next`, `/plan` and `/fork`: invalid numbers and unknown items give an error instead of a wrong selection.
+- `/shadow`: `--reason=` keeps the whole text, and `/shadow model default` follows the leader again.
+- Kanban sync: notes keep their author and date on this device, and a description or type that a peer cleared is cleared here too.
+- Automation: a GitHub event for a tag no longer matches a branch filter.
+- A model answer in a code fence with a space before its label is read as JSON.
+- HQ: versions with other labels no longer change the order of releases.
+
 ## [1.8.27] — 2026-12-27
 
 ### Changed

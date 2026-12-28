@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.27',
-  title: 'Safer sign-in, steady masking',
+  version: '1.8.28',
+  title: 'Better checks, fewer false alarms',
   summary:
-    'The one-time code of a sign-in stays hidden, secrets are masked also on a busy computer, and more agents start on Windows.',
+    'Plugins check more of the installs your agent runs and block fewer valid commits, and Desktop shows a year of commits.',
   socialDescription:
-    'WrongStack 1.8.27 hides the one-time code when you sign in, keeps secrets masked on a busy computer, and starts more agents on Windows.',
+    'WrongStack 1.8.28 checks more of the package installs your agent runs, blocks fewer valid commits, and shows a year of commits in Desktop.',
   cards: [
     {
-      title: 'Sign in without showing the code',
-      body: 'The address you paste is hidden while you type, and its one-time code is exchanged only once.',
-      href: '/providers',
-      linkLabel: 'See the providers',
-    },
-    {
-      title: 'Masking that holds under load',
-      body: 'Secrets in a long conversation are masked also on a busy computer, and in the error message of a failed run.',
+      title: 'Install checks that see more',
+      body: 'Package installs with pip options, or run through PowerShell, now meet the dependency, license and vulnerability checks.',
       href: '/security',
       linkLabel: 'Read about security',
     },
     {
-      title: 'A code map for everyone',
-      body: 'Tabs and layouts work with the keyboard and screen readers, and cards no longer overlap.',
+      title: 'A year of commits',
+      body: 'The project page in Desktop shows how many commits were made on each day of the past year.',
+      href: '/interfaces',
+      linkLabel: 'See the interfaces',
+    },
+    {
+      title: 'Queued prompts in order',
+      body: 'Prompts you add while the agent works run in the order you sent them, and one you remove does not start.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },

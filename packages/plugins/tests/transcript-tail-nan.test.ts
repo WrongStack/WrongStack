@@ -14,7 +14,21 @@ describe('readTranscriptTail', () => {
       for (const invalid of ['null', '[]', '42', 'false', '"text"', '{broken']) {
         writeFileSync(file, `${JSON.stringify(first)}\n${invalid}\n${JSON.stringify(last)}\n`);
         expect(await readTranscriptTail(file, 3)).toEqual([first, last]);
+        expect(await readTranscriptTail(file, 2)).toEqual([first, last]);
         expect(await readTranscriptTail(file, 1)).toEqual([last]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the latest complete event before a partial write across chunks', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ws-tr-t-'));
+    try {
+      const file = join(dir, 'session.jsonl');
+      for (const suffix of ['', '{"type":', `${'null\n'.repeat(14000)}{"type":`]) {
+        writeFileSync(file, `{"type":"assistant"}\n${suffix}`);
+        expect(await readTranscriptTail(file, 1)).toEqual([{ type: 'assistant' }]);
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
