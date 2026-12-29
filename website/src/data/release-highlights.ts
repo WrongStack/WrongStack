@@ -10,8 +10,8 @@ export const releaseHighlights = {
     {
       title: 'Keep working offline',
       body: 'WrongStack checks the local database before switching storage for your project. Your service data stays intact.',
-      href: '/interfaces',
-      linkLabel: 'Explore the interfaces',
+      href: '/memory',
+      linkLabel: 'Read about memory',
     },
     {
       title: 'Start with a clean terminal',
@@ -22,8 +22,8 @@ export const releaseHighlights = {
     {
       title: 'Track quota resets',
       body: 'Quota reports match models to the right family and show when the next window starts.',
-      href: '/changelog',
-      linkLabel: 'Read the changelog',
+      href: '/providers',
+      linkLabel: 'Explore providers',
     },
   ],
 } as const;
