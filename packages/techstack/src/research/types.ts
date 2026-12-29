@@ -60,7 +60,10 @@ export interface ResearchLlmRequest {
   /** JSON Schema the response should conform to, when the provider supports it. */
   readonly schema: Record<string, unknown>;
   readonly schemaName: string;
-  readonly maxTokens: number;
+  /** Omit it to let the model answer up to its own limit; a fixed cap cuts long answers. */
+  readonly maxTokens?: number | undefined;
+  /** How long this answer may take, unless the caller of the adapter fixed a time. */
+  readonly timeoutMs?: number | undefined;
   readonly signal?: AbortSignal | undefined;
 }
 

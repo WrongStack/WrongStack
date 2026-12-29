@@ -26,6 +26,8 @@ const LICENSE_BLIND_ECOSYSTEMS: ReadonlySet<string> = new Set([
   'nuget',
   'dart',
   'pub',
+  'maven',
+  'gradle',
 ]);
 
 import { compareVersions } from '../policy/status.js';
@@ -199,14 +201,22 @@ export async function runEnrichPhase(
             };
       }
       const rows = group.get(name) ?? [];
-      const floor = rows.flatMap((row) => floors.get(row.id) ?? []).sort(compareVersions)[0];
-      const releases =
-        floor && registryEntry
-          ? await releaseDetails(ecosystem, name, registryEntry, floor, options.signal)
-          : registryEntry?.releases;
+      // Details are bounded per floor. One lookup from the lowest floor spent that bound on
+      // the oldest workspace's release line and left the others without a fix.
+      const details = new Map<string, readonly PublishedRelease[]>();
+      const wanted = new Set(rows.flatMap((row) => floors.get(row.id) ?? []));
+      if (registryEntry)
+        for (const floor of [...wanted].sort(compareVersions))
+          details.set(
+            floor,
+            await releaseDetails(ecosystem, name, registryEntry, floor, options.signal),
+          );
+      const [lowest = registryEntry?.releases] = details.values();
       for (const row of rows) {
         const source =
-          options.releaseCatalogs?.get(row.workspaceId)?.get(`${ecosystem}:${name}`) ?? releases;
+          options.releaseCatalogs?.get(row.workspaceId)?.get(`${ecosystem}:${name}`) ??
+          details.get(floors.get(row.id) ?? '') ??
+          lowest;
         if (source)
           catalogs.set(
             row.id,
@@ -270,6 +280,7 @@ export async function runEnrichPhase(
             ...createVulnerabilityFinding(dependency.id, items),
             evidence: proof ? [proof] : [],
           });
+        // Nobody upgrades a transitive package by itself: only a defect in it is a finding.
         const currency = classifyStatus(
           { ...dependency, status: 'unknown' },
           { ...registryStatus, deprecated: false, yanked: false },
@@ -278,6 +289,7 @@ export async function runEnrichPhase(
           findings.push(createFindingForStatus(dependency.id, 'deprecated'));
         if (registryStatus.yanked) findings.push(createFindingForStatus(dependency.id, 'yanked'));
         if (
+          dependency.direct &&
           currency !== 'current' &&
           (currency !== 'unknown' ||
             (!items?.length && !registryStatus.deprecated && !registryStatus.yanked))
@@ -308,7 +320,11 @@ export async function runEnrichPhase(
   const enrichedDeps = snapshot.dependencies.map(
     (dependency) => enriched.get(dependency.id) ?? dependency,
   );
-  const misalignmentFindings = detectWorkspaceMisalignments(enrichedDeps, snapshot.workspaces);
+  // A lockfile may hold several versions of a transitive package; only declared ones can be aligned.
+  const misalignmentFindings = detectWorkspaceMisalignments(
+    enrichedDeps.filter((dependency) => dependency.direct),
+    snapshot.workspaces,
+  );
   findings.push(...misalignmentFindings);
   return {
     ...snapshot,

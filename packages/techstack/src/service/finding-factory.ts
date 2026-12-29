@@ -29,6 +29,12 @@ export function computeDependencyFingerprint(
 const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'] as const;
 const MAX_LISTED_ADVISORIES = 5;
 
+/** One hole often has two records: a rated GHSA and an unrated GO, PYSEC or RUSTSEC one. */
+function sameHole(a: OsvAdvisory, b: OsvAdvisory): boolean {
+  const ids = new Set([a.id, ...a.aliases]);
+  return [b.id, ...b.aliases].some((id) => ids.has(id));
+}
+
 /** A vulnerability finding that names its advisories and carries the worst severity. */
 export function createVulnerabilityFinding(
   dependencyId: string,
@@ -39,7 +45,16 @@ export function createVulnerabilityFinding(
   const worstFirst = [...advisories].sort(
     (a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity),
   );
-  const worst = worstFirst[0]?.severity;
+  // 'info' is what an advisory without a rating gets, not a harmless one: it counts as `base`,
+  // unless another record of the same hole has the rating.
+  const rated = advisories.filter((advisory) => advisory.severity !== 'info');
+  const unknown = advisories.some(
+    (advisory) => advisory.severity === 'info' && !rated.some((other) => sameHole(advisory, other)),
+  );
+  const worst = [
+    ...rated.map((advisory) => advisory.severity),
+    ...(unknown ? [base.severity] : []),
+  ].sort((a, b) => SEVERITY_ORDER.indexOf(a) - SEVERITY_ORDER.indexOf(b))[0];
   const listed = worstFirst.slice(0, MAX_LISTED_ADVISORIES).map((advisory) => {
     const summary = advisory.summary.replace(/\s+/g, ' ').trim();
     const short = summary.length > 120 ? `${summary.slice(0, 119).trimEnd()}…` : summary;
@@ -49,8 +64,7 @@ export function createVulnerabilityFinding(
   if (more > 0) listed.push(`and ${more} more`);
   return {
     ...base,
-    // 'info' is what an advisory without a rating gets, not a harmless one.
-    severity: worst && worst !== 'info' ? worst : base.severity,
+    severity: worst ?? base.severity,
     rationale: `${advisories.length} known security ${advisories.length === 1 ? 'advisory' : 'advisories'}: ${listed.join('; ')}`,
   };
 }

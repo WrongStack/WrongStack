@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:20:45.469Z",
+  "generatedAt": "2026-12-29T20:21:51.167Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7126,
-    "testFiles": 7381,
-    "sourceLines": 1471846,
+    "testFiles": 7387,
+    "sourceLines": 1471985,
     "workspaceEdges": 274,
     "moduleEdges": 21195,
     "nonCommandSlashImports": 0,
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 69,
-      "testFiles": 105,
+      "testFiles": 111,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 105
+          "testFiles": 111
         }
       ]
     },
@@ -30982,6 +30982,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/enrich-floor-per-workspace.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/enrich-phase-abort.test.ts",
         "projects": [
           "root-node"
@@ -31013,6 +31019,12 @@
       },
       {
         "file": "packages/techstack/tests/http-fetch-body-cap.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/http-fetch-content-encoding.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31186,6 +31198,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/registry/published-metadata.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/relationships.test.ts",
         "projects": [
           "root-node"
@@ -31282,6 +31300,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/research/truncated-response.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/sbom-installed-version.test.ts",
         "projects": [
           "root-node"
@@ -31372,7 +31396,19 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/transitive-findings.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/trend-vulnerable-siblings.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/vulnerability-finding-severity.test.ts",
         "projects": [
           "root-node"
         ]

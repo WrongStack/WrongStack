@@ -30,7 +30,6 @@ export function createProviderLlm(
   options: { readonly timeoutMs?: number | undefined } = {},
 ): ResearchLlm | undefined {
   if (!accessor()) return undefined;
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   return async (req: ResearchLlmRequest): Promise<string> => {
     req.signal?.throwIfAborted();
@@ -42,8 +41,9 @@ export function createProviderLlm(
       model: llm.model,
       system: [{ type: 'text', text: req.system }],
       messages: [{ role: 'user', content: req.prompt }],
-      maxTokens: req.maxTokens,
+      ...(req.maxTokens === undefined ? {} : { maxTokens: req.maxTokens }),
     };
+    const timeoutMs = options.timeoutMs ?? req.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
     if (llm.provider.capabilities.structuredOutput) {
       request.responseFormat = {
@@ -119,7 +119,7 @@ function balancedEnd(text: string, start: number): number | undefined {
 /**
  * Pull the outermost JSON object out of a response.
  *
- * Three salvage passes, in order:
+ * Four salvage passes, in order:
  *
  *   1. Try every `{` and pick the first BALANCED object that parses. Prose
  *      around the object has braces of its own ("see the range {>=1.0}"),
@@ -128,15 +128,16 @@ function balancedEnd(text: string, start: number): number | undefined {
  *      findings were dropped without a trace.
  *   2. If no balanced object exists, the response is a maxTokens-cut prefix
  *      (canonical shape: outermost `{` never closes). Repair the prefix by
- *      closing any unclosed string / object / array, then re-attempt the
- *      balanced scan. A recovered prefix still yields every finding whose
- *      object completed before the cut.
- *   3. Fall through to the raw trimmed text — `JSON.parse` will throw and
+ *      closing any unclosed string / object / array. A recovered prefix
+ *      still yields every finding whose object completed before the cut.
+ *   3. If the unclosed `{` was prose, take the first object behind it that
+ *      did close and parses.
+ *   4. Fall through to the raw trimmed text — `JSON.parse` will throw and
  *      `parseResearchJson` will return null, preserving the r25 promise that
  *      a truly unrecoverable response degrades the cluster to zero findings
  *      rather than failing the analyze job.
  */
-function extractJsonObject(text: string): string {
+function extractJsonObject(text: string): { json: string; complete: boolean } {
   const trimmed = stripOuterFence(text);
 
   // Pass 1: balanced outermost object.
@@ -146,66 +147,64 @@ function extractJsonObject(text: string): string {
     const candidate = trimmed.slice(start, end);
     try {
       JSON.parse(candidate);
-      return candidate;
+      return { json: candidate, complete: true };
     } catch {
       // Braces in prose are not JSON — try the next `{`.
     }
   }
 
-  // Pass 2: truncated-prefix repair. Close any open string / object / array
-  // so the balanced scan above can find a parseable outermost object.
-  const repaired = repairTruncatedJson(trimmed);
-  if (repaired !== null) {
-    for (
-      let start = repaired.indexOf('{');
-      start !== -1;
-      start = repaired.indexOf('{', start + 1)
-    ) {
-      const end = balancedEnd(repaired, start);
-      if (end === undefined) break;
-      const candidate = repaired.slice(start, end);
+  // Pass 2, outermost object first, then pass 3.
+  const { repairs, closed } = scanUnclosed(trimmed);
+  for (const [candidates, complete] of [
+    [repairs, false],
+    [closed, true],
+  ] as const) {
+    for (const candidate of candidates) {
       try {
         JSON.parse(candidate);
-        return candidate;
+        return { json: candidate, complete };
       } catch {
-        // Try the next `{`.
+        // Try the next one.
       }
     }
   }
 
-  // Pass 3: unrecoverable — let `parseResearchJson` return null.
-  return trimmed;
+  // Unrecoverable — let `parseResearchJson` return null.
+  return { json: trimmed, complete: false };
 }
 
+/** Unclosed `{` worth a repair. Real answers have one; the rest is prose or junk. */
+const MAX_REPAIR_STARTS = 16;
+
 /**
- * Close any unclosed string, object, or array in `text` so a truncated JSON
- * prefix becomes parseable. Returns `null` when the prefix has no `{` to
- * anchor on (so there is nothing recoverable).
+ * One pass over a text whose outermost object never closes.
  *
- * String-aware: an open string at the cut point is closed with `"`. A single
- * container stack tracks `{` and `[` in nesting order so the emitted closing
- * sequence is the correct reverse — `{"a":[1,` → `{"a":[1]}` and
- * `{"findings":[{…},{…,"severity":"med` → `{"findings":[{…},{…,"med"}]}`.
+ * `repairs` are prefixes made parseable by closing what the cut left open, for
+ * each unclosed `{` from the outside in. The stack holds `{` and `[` in nesting
+ * order, so the closers come out in reverse: `{"a":[1` → `{"a":[1]}`. Each has
+ * two forms:
  *
- * An escape the cut interrupted is dropped before that quote is appended:
- * landing right after a `\` (inside an intended `\\`) or inside a partial
- * `\uXXXX`, the appended `"` is swallowed by the escape (`\"`) or invalidates
- * it (`\uD83"`), the string never closes, and the repaired object stays
- * unparseable — the cluster degrades to zero findings exactly as if the
- * repair pass did not exist.
+ *  - Closed where the text ends. An open string gets its `"`, after dropping an
+ *    escape the cut interrupted: right after a `\` or inside a partial `\uXXXX`
+ *    the quote would be swallowed (`\"`) or the escape invalid (`\uD83"`).
+ *  - Closed after the last value followed by a `,` or a closer, which is whole.
+ *    The first form is no JSON when the cut fell between values: inside a key,
+ *    after a `:` or `,`, or in a literal.
  *
- * Also strips a dangling element-separator comma that the cut left behind
- * (e.g. `{"items": [1, 2, 3,` → `{"items": [1, 2, 3]}`), since `,` immediately
- * before `]` or `}` is invalid JSON.
+ * `closed` are the outermost objects that did close, in order.
  */
-function repairTruncatedJson(text: string): string | null {
-  if (!text.includes('{')) return null;
+function scanUnclosed(text: string): { repairs: string[]; closed: string[] } {
   let inString = false;
   let escaped = false;
   // Index of the `\` that opened the escape currently being scanned; escapes
   // only exist inside strings, and only the last one can still be incomplete.
   let escapeStart = -1;
-  const stack: string[] = [];
+  const stack: Array<{ closer: string; at: number }> = [];
+  const spans: Array<{ start: number; end: number }> = [];
+  // After the last whole value only openers follow, so the containers around it
+  // are the first `wholeDepth` entries of the final stack.
+  let wholeEnd = 0;
+  let wholeDepth = 0;
   for (let index = 0; index < text.length; index++) {
     const char = text[index];
     if (inString) {
@@ -219,17 +218,24 @@ function repairTruncatedJson(text: string): string | null {
     }
     if (char === '"') {
       inString = true;
-    } else if (char === '{') {
-      stack.push('}');
-    } else if (char === '[') {
-      stack.push(']');
+    } else if (char === '{' || char === '[') {
+      stack.push({ closer: char === '{' ? '}' : ']', at: index });
     } else if (char === '}' || char === ']') {
-      const expected = stack.pop();
+      const opener = stack.pop();
       // Mismatched closer (prose between containers) — bail.
-      if (expected !== char) return null;
+      if (opener?.closer !== char) return { repairs: [], closed: [] };
+      if (char === '}') {
+        while (spans.length > 0 && spans[spans.length - 1]!.start > opener.at) spans.pop();
+        spans.push({ start: opener.at, end: index + 1 });
+      }
+      wholeEnd = index + 1;
+      wholeDepth = stack.length;
+    } else if (char === ',') {
+      wholeEnd = index;
+      wholeDepth = stack.length;
     }
   }
-  let repaired = text;
+  let ended = text;
   if (inString) {
     // The cut landed mid-escape when the text ends right after a `\`, or when
     // everything past an unescaped `\` is `u` plus fewer than 4 hex digits.
@@ -237,23 +243,22 @@ function repairTruncatedJson(text: string): string | null {
     // satisfy either test: the closed string's `"` would sit inside the slice.)
     const incompleteEscape =
       escapeStart >= 0 && (escaped || /^\\u[0-9a-fA-F]{0,3}$/.test(text.slice(escapeStart)));
-    if (incompleteEscape) repaired = text.slice(0, escapeStart);
-    repaired += '"';
+    ended = `${incompleteEscape ? text.slice(0, escapeStart) : text}"`;
   }
-  // Strip a dangling comma the cut left immediately before the next closer.
-  // Walk the repair suffix backwards: the next character is the last emitted
-  // (or pre-existing) one; if it is `,` and the top of stack is `}` or `]`,
-  // drop the comma.
-  while (
-    repaired.endsWith(',') &&
-    (stack[stack.length - 1] === '}' || stack[stack.length - 1] === ']')
-  ) {
-    repaired = repaired.slice(0, -1);
-  }
-  while (stack.length > 0) {
-    repaired += stack.pop();
-  }
-  return repaired;
+  const close = (from: number, to: number): string =>
+    stack
+      .slice(from, to)
+      .reverse()
+      .map((opener) => opener.closer)
+      .join('');
+  const starts = stack
+    .flatMap((opener, depth) => (opener.closer === '}' ? [{ at: opener.at, depth }] : []))
+    .slice(0, MAX_REPAIR_STARTS);
+  const repairs = starts.flatMap(({ at, depth }) => [
+    ended.slice(at) + close(depth, stack.length),
+    ...(wholeDepth > depth ? [text.slice(at, wholeEnd) + close(depth, wholeDepth)] : []),
+  ]);
+  return { repairs, closed: spans.map(({ start, end }) => text.slice(start, end)) };
 }
 
 /**
@@ -264,13 +269,21 @@ function repairTruncatedJson(text: string): string | null {
  * findings, it does not fail the analyze job.
  */
 export function parseResearchJson(text: string): Record<string, unknown> | null {
-  if (!text.trim()) return null;
+  return parseResearchResponse(text).value;
+}
+
+/** {@link parseResearchJson}, plus whether the answer was whole or had to be repaired. */
+export function parseResearchResponse(text: string): {
+  value: Record<string, unknown> | null;
+  complete: boolean;
+} {
+  const { json, complete } = extractJsonObject(text);
   try {
-    const parsed: unknown = JSON.parse(extractJsonObject(text));
+    const parsed: unknown = JSON.parse(json);
     return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
+      ? { value: parsed as Record<string, unknown>, complete }
+      : { value: null, complete: false };
   } catch {
-    return null;
+    return { value: null, complete: false };
   }
 }

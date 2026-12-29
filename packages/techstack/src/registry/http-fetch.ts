@@ -3,6 +3,8 @@
 import type { IncomingHttpHeaders, IncomingMessage, RequestOptions } from 'node:http';
 import { get as httpGet, request as httpRequest } from 'node:http';
 import { get as httpsGet, request as httpsRequest } from 'node:https';
+import type { Readable } from 'node:stream';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 
 export interface HttpResponse {
   readonly statusCode: number;
@@ -83,6 +85,27 @@ export function _delayForTesting(ms: number, signal?: AbortSignal): Promise<void
   return delay(ms, signal);
 }
 
+/**
+ * The body without its Content-Encoding. Some registries compress whatever the
+ * client accepts: NuGet's `registration5-gz-semver2` always answers in gzip.
+ */
+function decodedBody(response: IncomingMessage): Readable {
+  // A revalidation (304) repeats the header without a body; there is nothing to decode.
+  const empty = response.statusCode === 304 || response.headers?.['content-length'] === '0';
+  if (empty) return response;
+  switch (String(response.headers?.['content-encoding'] ?? '').toLowerCase()) {
+    case 'gzip':
+    case 'x-gzip':
+      return response.pipe(createGunzip());
+    case 'deflate':
+      return response.pipe(createInflate());
+    case 'br':
+      return response.pipe(createBrotliDecompress());
+    default:
+      return response;
+  }
+}
+
 function requestOnce(options: HttpRequestOptions): Promise<HttpResponse> {
   return new Promise((resolve, reject) => {
     const method = options.method ?? 'GET';
@@ -100,11 +123,13 @@ function requestOnce(options: HttpRequestOptions): Promise<HttpResponse> {
     const callback = (response: IncomingMessage): void => {
       let body = '';
       let bodyBytes = 0;
-      response.setEncoding?.('utf8');
+      const stream = decodedBody(response);
+      stream.setEncoding?.('utf8');
       // After headers arrive, socket failures belong to the response stream.
       // Reject the attempt so the retry loop owns them instead of EventEmitter.
       response.on('error', reject);
-      response.on('data', (chunk: string | Buffer) => {
+      if (stream !== response) stream.on('error', reject);
+      stream.on('data', (chunk: string | Buffer) => {
         body += chunk.toString();
         bodyBytes += Buffer.byteLength(chunk);
         if (bodyBytes > maxBodyBytes) {
@@ -113,6 +138,7 @@ function requestOnce(options: HttpRequestOptions): Promise<HttpResponse> {
           // timeout). destroy() ends the socket; the retry loop treats it as a
           // transport error.
           response.destroy();
+          if (stream !== response) stream.destroy();
           reject(
             new Error(
               `Response body exceeded ${maxBodyBytes} bytes for ${options.hostname}${options.path}`,
@@ -120,7 +146,7 @@ function requestOnce(options: HttpRequestOptions): Promise<HttpResponse> {
           );
         }
       });
-      response.on('end', () =>
+      stream.on('end', () =>
         resolve({
           statusCode: response.statusCode ?? 0,
           headers: response.headers,

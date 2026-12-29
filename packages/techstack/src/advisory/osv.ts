@@ -21,12 +21,15 @@ interface OsvQueryBatchRequest {
     readonly package: {
       readonly purl: string;
     };
+    readonly page_token?: string;
   }>;
 }
 
 /** OSV query batch response shape */
 interface OsvQueryBatchResponse {
   readonly results: ReadonlyArray<{
+    /** Set when this query has more advisories than the answer holds. */
+    readonly next_page_token?: string;
     readonly vulns?: ReadonlyArray<{
       readonly id: string;
       readonly summary?: string;
@@ -75,6 +78,8 @@ export interface OsvBatchResult {
 const OSV_API_BASE = 'api.osv.dev';
 const OSV_QUERY_BATCH_PATH = '/v1/querybatch';
 export const MAX_BATCH_SIZE = 500;
+/** Guard against a server that repeats its page token. */
+const MAX_PAGES = 100;
 
 // ── Severity mapping ───────────────────────────────────────────────────────
 
@@ -202,10 +207,17 @@ export async function queryOsvBatch(
     batches.push(purls.slice(i, i + MAX_BATCH_SIZE));
   }
 
-  for (const batch of batches) {
+  // One round per page: only the queries that got a `next_page_token` are asked again.
+  const rounds = batches.map((purlsOfBatch) => ({
+    batch: purlsOfBatch.map((purl): { purl: string; token?: string } => ({ purl })),
+    page: 1,
+  }));
+  for (const { batch, page } of rounds) {
+    if (page > MAX_PAGES) throw new Error('Incomplete OSV batch response');
     const requestBody: OsvQueryBatchRequest = {
-      queries: batch.map((purl) => ({
+      queries: batch.map(({ purl, token }) => ({
         package: { purl },
+        ...(token ? { page_token: token } : {}),
       })),
     };
 
@@ -250,13 +262,14 @@ export async function queryOsvBatch(
       )
     )
       throw new Error('Incomplete OSV batch response');
-    for (let i = 0; i < result.results.length; i++) {
-      const purl = batch[i];
-      if (!purl) continue;
-      const vulns = result.results[i]?.vulns;
-      if (!vulns || vulns.length === 0) continue;
-      stubsByPurl.set(purl, vulns);
+    const more: { purl: string; token?: string }[] = [];
+    for (const [i, { purl }] of batch.entries()) {
+      const row = result.results[i];
+      if (row?.vulns?.length)
+        stubsByPurl.set(purl, [...(stubsByPurl.get(purl) ?? []), ...row.vulns]);
+      if (row?.next_page_token) more.push({ purl, token: row.next_page_token });
     }
+    if (more.length) rounds.push({ batch: more, page: page + 1 });
   }
 
   // Hydrate each unique vuln id with its full record. /v1/querybatch returns

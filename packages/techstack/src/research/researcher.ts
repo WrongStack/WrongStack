@@ -14,7 +14,7 @@
  */
 
 import type { DependencyObservation, Evidence, Finding } from '../types.js';
-import { parseResearchJson } from './llm.js';
+import { parseResearchResponse } from './llm.js';
 import { clusterCandidates } from './triage.js';
 import type {
   ResearchCluster,
@@ -30,7 +30,13 @@ import type {
 
 const SEARCH_CONCURRENCY = 4;
 const MAX_SNIPPET_CHARS = 320;
-const MAX_TOKENS_PER_CLUSTER = 2_000;
+/**
+ * Time for one cluster's answer. It grows with the packages asked about: up to
+ * 40 of them (`DEFAULT_TRIAGE_LIMIT`) share a cluster, one entry each. There is
+ * no token cap; a fixed one cut the answer after about fifteen entries.
+ */
+const CLUSTER_TIMEOUT_MS = 45_000;
+const TIMEOUT_PER_PACKAGE_MS = 5_000;
 
 /**
  * Confidence ceiling for anything the LLM produced. `1.0` is reserved for
@@ -144,7 +150,7 @@ const RESEARCH_JSON_SCHEMA: Record<string, unknown> = {
 
 function searchQuery(candidate: TriageCandidate): string {
   const dep = candidate.dependency;
-  const from = dep.locked ?? dep.requested ?? '';
+  const from = dep.locked ?? dep.installed ?? dep.requested ?? '';
   const to = dep.latestStable ?? '';
   switch (candidate.cluster) {
     case 'breaking_change':
@@ -417,13 +423,14 @@ export function createResearcher(options: CreateResearcherOptions): TechStackRes
             prompt: buildPrompt(cluster, entries),
             schema: RESEARCH_JSON_SCHEMA,
             schemaName: `techstack_${cluster}_findings`,
-            maxTokens: MAX_TOKENS_PER_CLUSTER,
+            timeoutMs: CLUSTER_TIMEOUT_MS + TIMEOUT_PER_PACKAGE_MS * members.length,
             signal: opts.signal,
           });
 
-          findings.push(
-            ...parseFindings(parseResearchJson(text), cluster, byName, now().toISOString()),
-          );
+          const { value, complete } = parseResearchResponse(text);
+          // An unreadable or cut answer is missing findings; say so in the report.
+          if (!complete || !Array.isArray(value?.findings)) opts.onIncomplete?.();
+          findings.push(...parseFindings(value, cluster, byName, now().toISOString()));
         } catch {
           opts.onIncomplete?.();
           // This cluster contributed nothing. The others still run, and the

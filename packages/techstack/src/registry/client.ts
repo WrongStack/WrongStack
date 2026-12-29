@@ -1,5 +1,5 @@
 import { forRegistryBatch } from './batch.js';
-import { hexVersions, mavenPath, mavenReleases } from './release-details.js';
+import { hexVersions, mavenLatest, mavenPath, mavenReleases } from './release-details.js';
 import { compatible, type RegistryEntry, readReleases, releaseSummary } from './releases.js';
 /**
  * TechStack — Registry metadata HTTP client.
@@ -151,9 +151,10 @@ function compareRegistryVersions(left: string, right: string): number {
  * Packagist reports `license` as an array (`["MIT"]`), a choice between
  * licenses per Composer's schema — an SPDX `OR`. Passed through raw, the
  * array reached `assessLicense`, whose `.trim()` threw and failed the whole
- * enrich phase for every PHP project.
+ * enrich phase for every PHP project. RubyGems and Hex publish such a list too, without
+ * saying how its entries relate; it is read the same way.
  */
-function composerLicense(value: unknown): string | undefined {
+function declaredLicenses(value: unknown): string | undefined {
   if (typeof value === 'string') return value.trim() || undefined;
   if (!Array.isArray(value)) return undefined;
   const ids = value.filter((id): id is string => typeof id === 'string' && id.trim() !== '');
@@ -235,13 +236,29 @@ export function parseNpmPackument(json: Record<string, unknown>, name: string): 
   };
 }
 
+/**
+ * The newest gem and its license. `readReleases` lists only correction candidates (three
+ * parts, a known Ruby requirement), which hid `8.1.4.1` behind `8.1.4`.
+ */
+function latestGem(rows: unknown): Pick<RegistryEntry, 'latestStable' | 'license'> {
+  let best: { number: string; licenses?: unknown } | undefined;
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (typeof row?.number !== 'string' || !/^\d+(?:\.\d+)*$/.test(row.number)) continue;
+    if (!best || compareVersions(row.number, best.number) > 0) best = row;
+  }
+  return { latestStable: best?.number, license: declaredLicenses(best?.licenses) };
+}
+
 // ── Per-ecosystem fetcher definitions ──────────────────────────────────────
 
 const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
   ruby: {
     host: 'rubygems.org',
     path: (name) => `/api/v1/versions/${encodeURIComponent(name)}.json`,
-    parser: (data, name) => releaseSummary(readReleases('ruby', name, data), 'rubygems.org'),
+    parser: (data, name) => ({
+      ...releaseSummary(readReleases('ruby', name, data), 'rubygems.org'),
+      ...latestGem(data),
+    }),
   },
   elixir: {
     host: 'hex.pm',
@@ -249,6 +266,7 @@ const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
     parser: (data) => ({
       latestStable:
         typeof data.latest_stable_version === 'string' ? data.latest_stable_version : undefined,
+      license: declaredLicenses((data.meta as { licenses?: unknown } | undefined)?.licenses),
       source: 'hex.pm',
       retrievedAt: new Date().toISOString(),
     }),
@@ -395,7 +413,7 @@ const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
 
       return {
         latestStable,
-        license: composerLicense(latest.license),
+        license: declaredLicenses(latest.license),
         // `true`, or the name of the package to use instead. The versions stay
         // installable, so the package is deprecated, not yanked.
         deprecated: latest.abandoned ? true : ((latest.deprecated as boolean) ?? undefined),
@@ -590,7 +608,12 @@ export async function lookupRegistry(
       : (summary.releases ?? readReleases(canonical, name, json));
     const parsed = {
       ...summary,
-      ...(xml ? releaseSummary(releases, fetcher.host) : {}),
+      ...(xml
+        ? {
+            ...releaseSummary(releases, fetcher.host),
+            latestStable: mavenLatest(response.body),
+          }
+        : {}),
       releases,
       candidates: releases.filter((r) => compatible(r)).map((r) => r.version),
       ...(canonical === 'elixir' ? { listed: hexVersions(json.releases) } : {}),

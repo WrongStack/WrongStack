@@ -15,6 +15,30 @@ export function mavenReleases(xml: string) {
     .map((m) => ({ version: String(m[1]), requires: { java: 'unknown' } }))
     .sort((a, b) => compareVersions(a.version, b.version));
 }
+const MAVEN_PREVIEW =
+  /[.-](?:alpha|beta|b|rc|cr|m|milestone|snapshot|preview|pre|dev|ea)(?:[.-]?\d|$)/i;
+/**
+ * The highest release with a plain version. Undefined when a higher one has a qualifier
+ * (`33.8.0-jre`, `6.2.0.Final`): the comparison cannot rank those, and an older plain
+ * release given as the latest made outdated packages look current.
+ */
+export function mavenLatest(xml: string): string | undefined {
+  let best: string | undefined;
+  const qualified: string[] = [];
+  for (const [, version = ''] of xml
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .matchAll(/<version>\s*(\d[^<\s]*)\s*<\/version>/g)) {
+    // A date as a version (`20030203.000550`) is older than the numbered releases.
+    if (/^\d{8}/.test(version) || MAVEN_PREVIEW.test(version)) continue;
+    if (!/^\d+(?:\.\d+)*$/.test(version)) qualified.push(version);
+    else if (!best || compareVersions(version, best) > 0) best = version;
+  }
+  for (const version of qualified) {
+    const number = /^\d+(?:\.\d+)*/.exec(version)?.[0] ?? '';
+    if (!best || compareVersions(number, best) > 0) return undefined;
+  }
+  return best;
+}
 export function hexVersions(rows: unknown) {
   return Array.isArray(rows)
     ? rows.flatMap((row) =>
