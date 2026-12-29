@@ -2,6 +2,8 @@
 // JMESPath subset (from json-path plugin)
 // ---------------------------------------------------------------------------
 
+import { isDeepStrictEqual } from 'node:util';
+
 export const JSON_QUERY_FORMS =
   '@, $, a.b, a[0], [0], [*], a[*].b, [?field==`value`] (no spaces around operator), ' +
   'length(@), keys(@), values(@), type(@).';
@@ -9,6 +11,10 @@ export const JSON_QUERY_FORMS =
 function ownProp(obj: unknown, key: string): unknown {
   if (obj === null || typeof obj !== 'object') return undefined;
   return Object.hasOwn(obj, key) ? (obj as Record<string, unknown>)[key] : undefined;
+}
+
+function project(items: unknown[], rest: string): unknown[] {
+  return items.map((item) => jmespathSearch(item, rest)).filter((value) => value != null);
 }
 
 export function jmespathSearch(data: unknown, query: string): unknown {
@@ -32,14 +38,14 @@ export function jmespathSearch(data: unknown, query: string): unknown {
   }
 
   // Property indexing: foo[0], foo[0].bar, foo[0][1]
-  const propIdxMatch = query.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\[(\d+)\](?:\.?(.*))?$/);
+  const propIdxMatch = query.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\[(\d+)\](?:\.(.+)|(\[.*))?$/);
   if (propIdxMatch) {
     const key = propIdxMatch[1]!;
     if (key === '__proto__' || key === 'prototype' || key === 'constructor') {
       return undefined;
     }
     const idx = Number.parseInt(propIdxMatch[2]!, 10);
-    const rest = propIdxMatch[3] ? propIdxMatch[3] : undefined;
+    const rest = propIdxMatch[3] ?? propIdxMatch[4];
     const arr = ownProp(data, key);
     if (!Array.isArray(arr)) return undefined;
     const val = arr[idx];
@@ -48,11 +54,11 @@ export function jmespathSearch(data: unknown, query: string): unknown {
   }
 
   // Array access: [0], [0].rest, or [0][1]
-  const arrMatch = query.match(/^\[(\d+)\](?:\.?(.*))?$/);
+  const arrMatch = query.match(/^\[(\d+)\](?:\.(.+)|(\[.*))?$/);
   if (arrMatch) {
     if (!Array.isArray(data)) return undefined;
     const idx = Number.parseInt(arrMatch[1]!, 10);
-    const rest = arrMatch[2] ? arrMatch[2] : undefined;
+    const rest = arrMatch[2] ?? arrMatch[3];
     const val = data[idx];
     if (rest === undefined) return val;
     return jmespathSearch(val, rest);
@@ -64,7 +70,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     if (!Array.isArray(data)) return [];
     const rest = wildcardMatch[1];
     if (rest === undefined) return data;
-    return data.map((item) => jmespathSearch(item, rest));
+    return project(data, rest);
   }
 
   // Multi-select: foo.bar[*].baz
@@ -78,7 +84,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     const arr = ownProp(data, key);
     if (!Array.isArray(arr)) return [];
     if (rest === undefined) return arr;
-    return arr.map((item) => jmespathSearch(item, rest));
+    return project(arr, rest);
   }
 
   // Filter: [?foo==`bar`]
@@ -109,7 +115,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     const filtered = arr.filter((item) => {
       // A `null` element (valid JSON) has no fields: JMESPath reads it as null
       // instead of failing the whole query.
-      const itemVal = ownProp(item, field);
+      const itemVal = ownProp(item, field) ?? null;
       // Ordering is number-only in JMESPath; coercion would select nulls,
       // booleans, numeric strings and arrays as if they were numeric fields.
       if (
@@ -121,9 +127,9 @@ export function jmespathSearch(data: unknown, query: string): unknown {
       }
       switch (op) {
         case '==':
-          return itemVal === cmpVal;
+          return itemVal === cmpVal || isDeepStrictEqual(itemVal, cmpVal);
         case '!=':
-          return itemVal !== cmpVal;
+          return itemVal !== cmpVal && !isDeepStrictEqual(itemVal, cmpVal);
         case '>':
           return Number(itemVal) > Number(cmpVal);
         case '<':
@@ -138,7 +144,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
       }
     });
     if (rest === undefined) return filtered;
-    return filtered.map((item) => jmespathSearch(item, rest));
+    return project(filtered, rest);
   }
 
   // Function calls: length(@)
@@ -148,7 +154,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     switch (fn) {
       case 'length':
         if (Array.isArray(data)) return data.length;
-        if (typeof data === 'string') return data.length;
+        if (typeof data === 'string') return Array.from(data).length;
         if (typeof data === 'object' && data !== null) return Object.keys(data as object).length;
         return 0;
       case 'keys':
