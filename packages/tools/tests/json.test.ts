@@ -241,6 +241,14 @@ describe('jsonTool action: query', () => {
     expect(result.query_result).toEqual([1, 2]);
   });
 
+  it('rejects unsupported syntax even when a projection selects no rows', async () => {
+    for (const query of ['items[*].length(foo)', 'items[*].children[*].length(foo)']) {
+      await expect(
+        jsonTool.execute({ action: 'query', data: '{"items":[]}', query }),
+      ).rejects.toThrow(/unsupported query syntax/);
+    }
+  });
+
   it('supports filter expressions', async () => {
     const result = await jsonTool.execute({
       action: 'query',

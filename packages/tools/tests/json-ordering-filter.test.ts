@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { jmespathSearch } from '../src/json-query.js';
 
+it.each([
+  [[1, 2], 'length', undefined],
+  [{}, 'missing.type(@)', 'null'],
+  [[null, {}], '[?x==`null`]', [{}]],
+  [[{ x: "it's" }], "[?x=='it\\'s'].x", ["it's"]],
+  [[{ x: 'a`b' }], '[?x==`"a\\`b"`].x', ['a`b']],
+  [[{ x: [-0] }], '[?x==`[0]`]', [{ x: [-0] }]],
+] satisfies [unknown, string, unknown][])('evaluates %j with %s', (input, query, expected) => {
+  expect(jmespathSearch(input, query)).toEqual(expected);
+});
+
 const data = [
   { n: -1 },
   { n: 0 },

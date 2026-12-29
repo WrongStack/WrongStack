@@ -45,13 +45,121 @@ function jsonEqual(a: unknown, b: unknown): boolean {
   return canonicalJson(a) === canonicalJson(b);
 }
 
+// Compare the parsed numbers in decimal units. A quotient tolerance can hide
+// a real remainder, and division can overflow even with two finite operands.
+function decimalParts(value: number): [bigint, number] {
+  const [mantissa = '', exponent = '0'] = String(value).split('e');
+  const point = mantissa.indexOf('.');
+  const places = point < 0 ? 0 : mantissa.length - point - 1;
+  return [BigInt(mantissa.replace('.', '')), Number(exponent) - places];
+}
+
+function isMultipleOf(value: number, step: number): boolean {
+  if (!Number.isFinite(value) || !Number.isFinite(step)) return false;
+  if (Number.isSafeInteger(value) && Number.isSafeInteger(step)) return value % step === 0;
+  const [a, powerA] = decimalParts(value);
+  const [b, powerB] = decimalParts(step);
+  const scale = Math.min(powerA, powerB);
+  return (a * 10n ** BigInt(powerA - scale)) % (b * 10n ** BigInt(powerB - scale)) === 0n;
+}
+
+type Subschema = boolean | Record<string, unknown>;
+
+const schemaTypes = new Set(['array', 'boolean', 'integer', 'null', 'number', 'object', 'string']);
+
+function isSubschema(value: unknown): value is Subschema {
+  return (
+    typeof value === 'boolean' || (!!value && typeof value === 'object' && !Array.isArray(value))
+  );
+}
+
+function invalidDeclaration(schema: Record<string, unknown>): string | undefined {
+  for (const [key, value] of Object.entries(schema)) {
+    switch (key) {
+      case 'type': {
+        const types = Array.isArray(value) ? value : [value];
+        if (
+          !types.length ||
+          new Set(types).size !== types.length ||
+          types.some((t) => !schemaTypes.has(t))
+        )
+          return key;
+        break;
+      }
+      case 'enum':
+        if (!Array.isArray(value)) return key;
+        break;
+      case 'multipleOf':
+        if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return key;
+        break;
+      case 'minimum':
+      case 'maximum':
+      case 'exclusiveMinimum':
+      case 'exclusiveMaximum':
+        if (!Number.isFinite(value)) return key;
+        break;
+      case 'minLength':
+      case 'maxLength':
+      case 'minItems':
+      case 'maxItems':
+      case 'minProperties':
+      case 'maxProperties':
+        if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return key;
+        break;
+      case 'pattern':
+        if (typeof value !== 'string') return key;
+        break;
+      case 'uniqueItems':
+        if (typeof value !== 'boolean') return key;
+        break;
+      case 'required':
+        if (
+          !Array.isArray(value) ||
+          value.some((k) => typeof k !== 'string') ||
+          new Set(value).size !== value.length
+        )
+          return key;
+        break;
+      case 'properties':
+        if (
+          !value ||
+          typeof value !== 'object' ||
+          Array.isArray(value) ||
+          !Object.values(value).every(isSubschema)
+        )
+          return key;
+        break;
+      case 'items':
+        if (Array.isArray(value) ? !value.every(isSubschema) : !isSubschema(value)) return key;
+        break;
+      case 'additionalProperties':
+        if (!isSubschema(value)) return key;
+        break;
+    }
+  }
+  return undefined;
+}
+
 export function validateJsonSchema(
   data: unknown,
   schema: Record<string, unknown>,
 ): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
+  const checked = new WeakSet<object>();
 
-  function check(value: unknown, s: Record<string, unknown>, path: string): void {
+  function check(value: unknown, s: Subschema, path: string): void {
+    if (typeof s === 'boolean') {
+      if (!s) errors.push(`${path}: value forbidden by false schema`);
+      return;
+    }
+    if (!checked.has(s)) {
+      const invalid = invalidDeclaration(s);
+      if (invalid) {
+        errors.push(`${path}: invalid schema keyword "${invalid}"`);
+        return;
+      }
+      checked.add(s);
+    }
     // A keyword this validator does not evaluate must not read as "satisfied":
     // ignoring it answered `valid: true` for data the schema forbids.
     for (const keyword of UNSUPPORTED_SCHEMA_KEYWORDS) {
@@ -88,15 +196,8 @@ export function validateJsonSchema(
         errors.push(`${path}: must be less than ${s['exclusiveMaximum']}`);
       }
       const step = s['multipleOf'];
-      if (typeof step === 'number' && step > 0) {
-        const quotient = value / step;
-        // Tolerate only floating-point rounding (0.3 / 0.1 = 2.9999999999999996),
-        // which is relative to the quotient's magnitude. A fixed absolute 1e-9
-        // accepted genuine remainders: 1e-10 passed as a multiple of 1.
-        const tolerance = Math.max(1, Math.abs(quotient)) * Number.EPSILON * 4;
-        if (Math.abs(quotient - Math.round(quotient)) > tolerance) {
-          errors.push(`${path}: not a multiple of ${step}`);
-        }
+      if (typeof step === 'number' && step > 0 && !isMultipleOf(value, step)) {
+        errors.push(`${path}: not a multiple of ${step}`);
       }
     }
 
@@ -196,22 +297,23 @@ export function validateJsonSchema(
       errors.push(`${path}: above maximum ${s['maximum']}`);
     }
 
-    if (Array.isArray(value) && s['items']) {
-      if (Array.isArray(s['items'])) {
-        for (let i = 0; i < Math.min(value.length, s['items'].length); i++) {
-          check(value[i], s['items'][i] as Record<string, unknown>, `${path}[${i}]`);
+    if (Array.isArray(value) && s['items'] !== undefined) {
+      const items = s['items'];
+      if (Array.isArray(items)) {
+        for (let i = 0; i < Math.min(value.length, items.length); i++) {
+          check(value[i], items[i] as Subschema, `${path}[${i}]`);
         }
         // Tuple form: items past the tuple are governed by `additionalItems`
         // (it has no meaning when `items` is a single schema).
         const extra = s['additionalItems'];
-        for (let i = s['items'].length; i < value.length; i++) {
+        for (let i = items.length; i < value.length; i++) {
           if (extra === false) errors.push(`${path}[${i}]: unexpected additional item`);
           else if (typeof extra === 'object' && extra !== null)
             check(value[i], extra as Record<string, unknown>, `${path}[${i}]`);
         }
-      } else if (typeof s['items'] === 'object' && s['items'] !== null) {
+      } else if (typeof items === 'boolean' || (typeof items === 'object' && items !== null)) {
         for (let i = 0; i < value.length; i++) {
-          check(value[i], s['items'] as Record<string, unknown>, `${path}[${i}]`);
+          check(value[i], items as Subschema, `${path}[${i}]`);
         }
       }
     }
@@ -231,7 +333,7 @@ export function validateJsonSchema(
     }
 
     if (typeof value === 'object' && value !== null && !Array.isArray(value) && s['properties']) {
-      const props = s['properties'] as Record<string, Record<string, unknown>>;
+      const props = s['properties'] as Record<string, Subschema>;
       const obj = value as Record<string, unknown>;
       for (const [k, propSchema] of Object.entries(props)) {
         if (Object.hasOwn(obj, k)) {

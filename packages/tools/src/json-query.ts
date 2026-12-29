@@ -2,18 +2,36 @@
 // JMESPath subset (from json-path plugin)
 // ---------------------------------------------------------------------------
 
-import { isDeepStrictEqual } from 'node:util';
+// JSON numbers use the same equality at every nesting depth, including -0.
+function equalJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a))
+    return Array.isArray(b) && a.length === b.length && a.every((v, i) => equalJson(v, b[i]));
+  if (Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((k) => Object.hasOwn(b, k) && equalJson(ownProp(a, k), ownProp(b, k)))
+  );
+}
 
 export const JSON_QUERY_FORMS =
   '@, $, a.b, a[0], [0], [*], a[*].b, [?field==`value`] (no spaces around operator), ' +
   'length(@), keys(@), values(@), type(@).';
 
 function ownProp(obj: unknown, key: string): unknown {
-  if (obj === null || typeof obj !== 'object') return undefined;
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return undefined;
   return Object.hasOwn(obj, key) ? (obj as Record<string, unknown>)[key] : undefined;
 }
 
+// A skipped branch still has to parse its suffix. Discard its value, not syntax errors.
+function validateSkippedQuery(rest: string | undefined): void {
+  if (rest) jmespathSearch(undefined, rest);
+}
+
 function project(items: unknown[], rest: string): unknown[] {
+  if (items.length === 0) validateSkippedQuery(rest);
   return items.map((item) => jmespathSearch(item, rest)).filter((value) => value != null);
 }
 
@@ -47,7 +65,10 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     const idx = Number.parseInt(propIdxMatch[2]!, 10);
     const rest = propIdxMatch[3] ?? propIdxMatch[4];
     const arr = ownProp(data, key);
-    if (!Array.isArray(arr)) return undefined;
+    if (!Array.isArray(arr)) {
+      validateSkippedQuery(rest);
+      return undefined;
+    }
     const val = arr[idx];
     if (rest === undefined) return val;
     return jmespathSearch(val, rest);
@@ -56,9 +77,12 @@ export function jmespathSearch(data: unknown, query: string): unknown {
   // Array access: [0], [0].rest, or [0][1]
   const arrMatch = query.match(/^\[(\d+)\](?:\.(.+)|(\[.*))?$/);
   if (arrMatch) {
-    if (!Array.isArray(data)) return undefined;
     const idx = Number.parseInt(arrMatch[1]!, 10);
     const rest = arrMatch[2] ?? arrMatch[3];
+    if (!Array.isArray(data)) {
+      validateSkippedQuery(rest);
+      return undefined;
+    }
     const val = data[idx];
     if (rest === undefined) return val;
     return jmespathSearch(val, rest);
@@ -67,10 +91,8 @@ export function jmespathSearch(data: unknown, query: string): unknown {
   // Wildcard: [*] or [*].rest
   const wildcardMatch = query.match(/^\[\*\](?:\.(.+))?$/);
   if (wildcardMatch) {
-    if (!Array.isArray(data)) return [];
     const rest = wildcardMatch[1];
-    if (rest === undefined) return data;
-    return project(data, rest);
+    return project(Array.isArray(data) ? data : [], rest ?? '@');
   }
 
   // Multi-select: foo.bar[*].baz
@@ -82,14 +104,12 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     }
     const rest = multiMatch[2];
     const arr = ownProp(data, key);
-    if (!Array.isArray(arr)) return [];
-    if (rest === undefined) return arr;
-    return project(arr, rest);
+    return project(Array.isArray(arr) ? arr : [], rest ?? '@');
   }
 
   // Filter: [?foo==`bar`]
   const filterMatch = query.match(
-    /^\[\??([a-zA-Z_][a-zA-Z0-9_]*)(==|!=|<|>|<=|>=)(`[^`]+`|'[^']*')\](?:\.(.+))?$/,
+    /^\[\??([a-zA-Z_][a-zA-Z0-9_]*)(==|!=|<|>|<=|>=)(`(?:[^`\\]|\\.)+`|'(?:[^'\\]|\\.)*')\](?:\.(.+))?$/,
   );
   if (filterMatch) {
     const field = filterMatch[1]!;
@@ -101,9 +121,9 @@ export function jmespathSearch(data: unknown, query: string): unknown {
     const rest = filterMatch[4];
     let cmpVal: unknown;
     if (rawVal.startsWith("'") && rawVal.endsWith("'")) {
-      cmpVal = rawVal.slice(1, -1);
+      cmpVal = rawVal.slice(1, -1).replace(/\\(['\\])/g, '$1');
     } else {
-      const inner = rawVal.slice(1, -1);
+      const inner = rawVal.slice(1, -1).replace(/\\`/g, '`');
       try {
         cmpVal = JSON.parse(inner);
       } catch {
@@ -111,7 +131,10 @@ export function jmespathSearch(data: unknown, query: string): unknown {
       }
     }
     const arr = data as Record<string, unknown>[];
-    if (!Array.isArray(arr)) return [];
+    if (!Array.isArray(arr)) {
+      validateSkippedQuery(rest);
+      return [];
+    }
     const filtered = arr.filter((item) => {
       // A `null` element (valid JSON) has no fields: JMESPath reads it as null
       // instead of failing the whole query.
@@ -127,9 +150,9 @@ export function jmespathSearch(data: unknown, query: string): unknown {
       }
       switch (op) {
         case '==':
-          return itemVal === cmpVal || isDeepStrictEqual(itemVal, cmpVal);
+          return equalJson(itemVal, cmpVal);
         case '!=':
-          return itemVal !== cmpVal && !isDeepStrictEqual(itemVal, cmpVal);
+          return !equalJson(itemVal, cmpVal);
         case '>':
           return Number(itemVal) > Number(cmpVal);
         case '<':
@@ -143,7 +166,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
           return true;
       }
     });
-    if (rest === undefined) return filtered;
+    if (rest === undefined) return filtered.filter((item) => item != null);
     return project(filtered, rest);
   }
 
@@ -166,7 +189,7 @@ export function jmespathSearch(data: unknown, query: string): unknown {
           return Object.values(data as object);
         return [];
       case 'type':
-        if (data === null) return 'null';
+        if (data == null) return 'null';
         if (Array.isArray(data)) return 'array';
         return typeof data;
       /* v8 ignore next 2 -- fn is constrained to the four names by the function regex; default is unreachable. */

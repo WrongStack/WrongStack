@@ -69,7 +69,7 @@ const YAML_NON_STRING_SCALAR =
   /^(?:~|null|true|false|yes|no|on|off|\.inf|\.nan|[-+]?[0-9][0-9_]*|0[xob][0-9a-fA-F_]+|[-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?)$/i;
 
 /** Leading YAML indicator characters (or trimmable whitespace) force quoting. */
-const YAML_NEEDS_QUOTING = /^[-?:,[\]{}#&*!|>'"%@` \t]|[ \t]$/;
+const YAML_NEEDS_QUOTING = /^[-?:,[\]{}#&*!|>'"%@` \t\uFEFF]|^\.\.\.(?:\s|$)|^\+\.inf$|[ \t]$/i;
 
 /** C0 controls (other than tab) and DEL: a raw CR ends a YAML line too. */
 const YAML_CONTROL_CHAR = /[\u0000-\u0008\u000a-\u001f\u007f]/;
@@ -117,6 +117,7 @@ function safeYamlKey(key: string): string {
  * module already prevents for `"123"` and `"true"`.
  */
 function toYamlNumber(value: number): string {
+  if (Object.is(value, -0)) return '-0';
   if (Number.isNaN(value)) return '.nan';
   if (value === Infinity) return '.inf';
   if (value === -Infinity) return '-.inf';
@@ -166,7 +167,9 @@ function toYaml(data: unknown, indent = 0, seen = new WeakSet<object>()): string
       if (entries.length === 0) return '{}\n';
       return entries
         .map(([k, v]) => {
-          const safeKey = safeYamlKey(k);
+          const rendered = safeYamlKey(k);
+          // Longer keys require YAML's explicit key form.
+          const safeKey = rendered.length > 1024 ? `? ${rendered}\n${prefix}` : rendered;
           if (
             typeof v === 'object' &&
             v !== null &&

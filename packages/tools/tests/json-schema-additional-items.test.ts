@@ -20,6 +20,45 @@ async function validate(value: unknown, schema: Record<string, unknown>) {
 
 const tuple = { type: 'array', items: [{ type: 'string' }, { type: 'number' }] };
 
+describe('invalid JSON Schema declarations', () => {
+  it.each([
+    [{ type: ['number', 'bogus'] }, 1],
+    [{ enum: 'abc' }, 'x'],
+    [{ multipleOf: 0 }, 3],
+    [{ exclusiveMaximum: '3' }, 5],
+    [{ minLength: 1.5 }, 'ab'],
+    [{ pattern: false }, 'x'],
+    [{ uniqueItems: 'true' }, [1, 1]],
+    [{ required: [1] }, {}],
+    [{ properties: { a: null } }, { a: 1 }],
+  ] satisfies [Record<string, unknown>, unknown][])('reports invalid %j', async (schema, value) => {
+    const result = await validate(value, schema);
+    expect(result.valid).toBe(false);
+    expect(result.errors?.[0]).toContain('schema');
+  });
+});
+
+describe('boolean subschemas', () => {
+  it('rejects every present item under false but accepts an empty list', async () => {
+    expect((await validate([], { items: false })).valid).toBe(true);
+    expect((await validate([1], { items: false })).valid).toBe(false);
+  });
+
+  it('applies a false tuple schema only to its own position', async () => {
+    const schema = { items: [true, false] };
+    expect((await validate([1], schema)).valid).toBe(true);
+    expect((await validate([1, null], schema)).valid).toBe(false);
+  });
+
+  it('reports the path of a property rejected by a false schema', async () => {
+    const schema = { items: { properties: { hidden: false } } };
+    expect((await validate([{}], schema)).valid).toBe(true);
+    const result = await validate([{ hidden: null }], schema);
+    expect(result.valid).toBe(false);
+    expect(result.errors?.[0]).toContain('$[0].hidden');
+  });
+});
+
 describe('JSON Schema tuple items honour additionalItems', () => {
   it('rejects items past the tuple when additionalItems is false', async () => {
     const result = await validate(['a', 1, true, 'x'], { ...tuple, additionalItems: false });

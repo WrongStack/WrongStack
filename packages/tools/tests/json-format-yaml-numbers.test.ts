@@ -8,6 +8,14 @@
 import { describe, expect, it } from 'vitest';
 import { jsonTool as rawJsonTool } from '../src/json.js';
 import { formatOutput } from '../src/json-format.js';
+import { parseJsonSource } from '../src/json-source.js';
+
+it.each(['...', '+.inf', '\uFEFFhello', -0, { ['a'.repeat(1025)]: 7 }])(
+  'preserves YAML scalar and key identity %#',
+  (value) => {
+    expect(parseJsonSource(formatOutput(value, 'yaml'), 'result.yaml').value).toEqual(value);
+  },
+);
 
 const jsonTool = {
   ...rawJsonTool,

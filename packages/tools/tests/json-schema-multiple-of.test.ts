@@ -24,6 +24,10 @@ describe('JSON Schema multipleOf enforces exact divisibility', () => {
     [1.0000000001, 1],
     [5e-7, 1000],
     [2.000000001, 2],
+    [1e-18, 1],
+    [1e15 + 0.5, 1],
+    [1e-100, 1e250],
+    [1e300, 3e-300],
   ])('rejects %s, which leaves a remainder when divided by %s', async (value, step) => {
     const result = await validate(value, { type: 'number', multipleOf: step });
     expect(result.valid).toBe(false);
@@ -39,6 +43,8 @@ describe('JSON Schema multipleOf enforces exact divisibility', () => {
     [1.1, 0.1],
     [19.99, 0.01],
     [4.35, 0.05],
+    [-1.2e-7, 3e-8],
+    [1e300, 1e-300],
   ])('accepts %s as a multiple of %s despite binary rounding', async (value, step) => {
     const result = await validate(value, { type: 'number', multipleOf: step });
     expect(result.valid).toBe(true);
