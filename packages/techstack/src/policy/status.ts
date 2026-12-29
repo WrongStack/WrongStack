@@ -162,10 +162,19 @@ function pep440Key(version: string): bigint[] | undefined {
       ? [NEG, NEG]
       : [POS, POS];
   const post = hasPost ? BigInt(m[5] ?? (m[7] || '0')) : NEG;
-  const dev = hasDev ? BigInt(m[9] || '0') : POS;
+  // A release without a dev suffix sorts above every dev number, even a huge one.
+  const dev = hasDev ? BigInt(m[9] || '0') : 0n;
   // Fixed layout: epoch, release length, release…, pre, post, dev — release is
   // compared element-wise below, so the key carries its length first.
-  return [BigInt(m[1] ?? '0'), BigInt(release.length), ...release, ...pre, post, dev];
+  return [
+    BigInt(m[1] ?? '0'),
+    BigInt(release.length),
+    ...release,
+    ...pre,
+    post,
+    hasDev ? 0n : 1n,
+    dev,
+  ];
 }
 
 /** Compare two PEP 440 versions; undefined when either is not PEP 440. */
@@ -248,7 +257,11 @@ function isBreakingUpgrade(
   // `^0.0.3` on a patch change. A major-only comparison reported
   // 0.2.x → 0.3.0 as a SAFE upgrade even though the range excludes it (the
   // same package's `caretUpper`/`satisfiesRange` encode the correct rule).
-  if (constraintNorm.startsWith('^')) return crossesCompatibilityAxis(locked, latestStable);
+  if (constraintNorm.startsWith('^')) {
+    if (/^\^\s*v?0$/.test(constraintNorm)) return latestMajor !== '0';
+    if (/^\^\s*v?0\.0$/.test(constraintNorm)) return !/^0\.0(?:\.|$)/.test(latestStable);
+    return crossesCompatibilityAxis(locked, latestStable);
+  }
 
   // `~` — breaking when a component the tilde locks changes. How many it locks
   // depends on what was written: npm/cargo `~1` is <2.0.0 while `~1.2` and
@@ -350,7 +363,7 @@ function hyphenRangeUpperBound(
   constraint: string,
 ): { version: string; inclusive: boolean } | undefined {
   const match =
-    /^v?\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?\s+-\s+v?(\d+)(?:\.(\d+))?(?:\.(\d+)(-[0-9A-Za-z.-]+)?)?$/.exec(
+    /^v?\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\s+-\s+v?(\d+)(?:\.(\d+))?(?:\.(\d+)(-[0-9A-Za-z.-]+)?)?(?:\+[0-9A-Za-z.-]+)?$/.exec(
       constraint,
     );
   if (!match) return undefined;
@@ -372,7 +385,7 @@ function crossesCompatibilityAxis(locked: string, latestStable: string): boolean
   if (lockedMajor !== '0') return false;
   if (lockedMinor !== latestMinor) return true;
   if (lockedMinor !== '0') return false;
-  return lockedPatch !== latestPatch;
+  return lockedPatch.split('-')[0] !== latestPatch.split('-')[0];
 }
 
 // ── Main classification function ───────────────────────────────────────────
