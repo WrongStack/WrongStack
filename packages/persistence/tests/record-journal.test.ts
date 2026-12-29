@@ -194,6 +194,44 @@ describe('project record journal', () => {
     expect(entity('m3')).toEqual({ text: 'waiting' });
   });
 
+  it('keeps a concurrent edit that a remote resolution did not cover, in either delivery order', () => {
+    const base = put('b'.repeat(32), 'm6', [], 1, { text: 'base' });
+    const left = put('b'.repeat(32), 'm6', [base.opId], 2, { text: 'left' });
+    const right = put('c'.repeat(32), 'm6', [base.opId], 1, { text: 'right' });
+    const unseen = put('d'.repeat(32), 'm6', [base.opId], 1, { text: 'unseen' });
+    const resolved: RecordOp = {
+      ...put('b'.repeat(32), 'm6', [left.opId, right.opId], 3, { text: 'resolved' }),
+      kind: 'resolve',
+    };
+    const deliver = (order: RecordOp[]) => {
+      syncRecords(db, root, { ...request(), incoming: [], initialize: true }, adapter);
+      const result = syncRecords(db, root, { ...request(), incoming: order }, adapter);
+      const state = { conflicts: result.conflicts, heads: heads('m6') };
+      db.exec('ROLLBACK');
+      db.exec('BEGIN');
+      return state;
+    };
+    const expected = { conflicts: 1, heads: [unseen.opId, resolved.opId].sort() };
+    expect(deliver([base, left, right, resolved, unseen])).toEqual(expected);
+    expect(deliver([base, left, right, unseen, resolved])).toEqual(expected);
+  });
+
+  it('parks the operations that follow a parked one instead of calling them a fork', () => {
+    syncRecords(db, root, { ...request(), incoming: [], initialize: true }, adapter);
+    const parent = put('c'.repeat(32), 'm7', [], 1, { text: 'parent' });
+    const child = put('b'.repeat(32), 'm7', [parent.opId], 1, { text: 'child' });
+    const next = put('b'.repeat(32), 'm8', [], 2, { text: 'independent' });
+    const parked = syncRecords(db, root, { ...request(), incoming: [child, next] }, adapter);
+    expect(parked.waiting).toBe(2);
+    // A gap that no parked operation explains is still a fork.
+    const gap = put('b'.repeat(32), 'm9', [], 4, { text: 'gap' });
+    expect(() => syncRecords(db, root, { ...request(), incoming: [gap] }, adapter)).toThrow(/forked/i);
+    const promoted = syncRecords(db, root, { ...request(), incoming: [parent] }, adapter);
+    expect(promoted.waiting).toBe(0);
+    expect(entity('m7')).toEqual({ text: 'child' });
+    expect(entity('m8')).toEqual({ text: 'independent' });
+  });
+
   it('keeps untrusted text in review without becoming the applied value', () => {
     syncRecords(db, root, { ...request(), incoming: [], initialize: true }, adapter);
     capture(1, 'm4', { text: 'safe' });

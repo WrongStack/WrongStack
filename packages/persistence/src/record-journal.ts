@@ -87,6 +87,10 @@ export function syncRecords(
       (row) => JSON.parse(row.body) as RecordOp,
     );
   const seqOf = db.prepare('SELECT coalesce(max(seq),0) AS n FROM ps_ops WHERE replica=?');
+  const parkedBetween = db.prepare(
+    'SELECT count(DISTINCT seq) AS n FROM ps_waiting WHERE replica=? AND seq>? AND seq<?',
+  );
+  const lastSeq = (replica: string) => Number((seqOf.get(replica) as { n: number } | undefined)?.n);
   const insert = db.prepare('INSERT INTO ps_ops VALUES(?,?,?,?,?,?)');
   const headOf = db.prepare('SELECT heads, merged, state FROM ps_heads WHERE entity=?');
 
@@ -132,8 +136,14 @@ export function syncRecords(
     }
     if (!local && op.replicaId === replicaId)
       throw new Error('Unrecognized own record publication; re-enroll the device');
-    if (op.seq !== Number((seqOf.get(op.replicaId) as { n: number } | undefined)?.n) + 1)
+    const last = lastSeq(op.replicaId);
+    if (op.seq !== last + 1) {
+      // Operations that follow a parked one wait behind it; any other gap is a fork.
+      const parked = parkedBetween.get(op.replicaId, last, op.seq) as { n: number } | undefined;
+      if (!local && op.seq > last && Number(parked?.n) === op.seq - last - 1)
+        throw new MissingParentError('Waiting for an earlier operation of this replica');
       throw new Error('Forked replica sequence');
+    }
     const all = history(entity);
     if (!parents.every((parent) => all.some((event) => event.opId === parent)))
       throw new MissingParentError('Unknown record parent');
@@ -143,16 +153,16 @@ export function syncRecords(
     )
       throw new Error('Edit after deletion requires an explicit resolution');
     insert.run(opId, entity, op.replicaId, op.seq, JSON.stringify(op), local ? 1 : 0);
-    const merged =
-      op.kind === 'resolve'
-        ? { heads: [opId], conflict: false, value: payload }
-        : mergeVersions([...all, op]);
+    // A resolution settles only the heads it names. A concurrent edit its author had not
+    // seen stays a head, so every replica reaches the same state in any delivery order.
+    const merged = mergeVersions([...all, op]);
+    const settled = op.kind === 'resolve' && merged.heads.length === 1;
     const prior = headOf.get(entity) as { merged: string } | undefined;
     const state = merged.conflict
       ? 'conflict'
       : local && op.kind !== 'resolve'
         ? 'applied'
-        : adapter.apply(entity, merged, op.kind === 'resolve' ? 'resolution' : 'merge');
+        : adapter.apply(entity, merged, settled ? 'resolution' : 'merge');
     // Conflicts and review verdicts keep the previously applied value; the
     // untrusted or competing content stays parked until a resolution lands.
     const stored = state === 'applied' ? JSON.stringify(merged.value) : (prior?.merged ?? 'null');
@@ -189,7 +199,7 @@ export function syncRecords(
         replicaId,
         entityId: entity,
         opId: operationId(),
-        seq: Number((seqOf.get(replicaId) as { n: number } | undefined)?.n) + 1,
+        seq: lastSeq(replicaId) + 1,
         parents,
         kind: expected || deleted ? 'resolve' : value ? 'put' : 'delete',
         payload: value,
@@ -240,6 +250,7 @@ export function syncRecords(
       body: string;
     }>) {
       const op = JSON.parse(row.body) as RecordOp;
+      if (op.seq > lastSeq(op.replicaId) + 1) continue;
       if (!op.parents.every((parent) => history(op.entityId).some((event) => event.opId === parent)))
         continue;
       db.prepare('DELETE FROM ps_waiting WHERE op=?').run(row.op);
