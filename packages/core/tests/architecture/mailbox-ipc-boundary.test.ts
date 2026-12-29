@@ -81,6 +81,9 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//gu, '').replace(/^\s*\/\/.*$/gmu, '');
 }
 
+/** Tests and build output; the Rust `target` alone holds 20,000 generated scripts. */
+const SKIPPED_DIRECTORIES = new Set(['dist', 'node_modules', 'tests', 'target', 'out', '.next']);
+
 async function productionSourceFiles(root: string): Promise<string[]> {
   let entries;
   try {
@@ -90,7 +93,7 @@ async function productionSourceFiles(root: string): Promise<string[]> {
   }
   const files: string[] = [];
   for (const entry of entries) {
-    if (entry.name === 'dist' || entry.name === 'node_modules' || entry.name === 'tests') continue;
+    if (SKIPPED_DIRECTORIES.has(entry.name)) continue;
     const absolute = path.join(root, entry.name);
     if (entry.isDirectory()) files.push(...(await productionSourceFiles(absolute)));
     else if (entry.isFile() && /\.(?:[cm]?[jt]s|tsx)$/u.test(entry.name)) files.push(absolute);
