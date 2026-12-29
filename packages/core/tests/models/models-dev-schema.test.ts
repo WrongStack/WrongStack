@@ -110,12 +110,12 @@ describe('modelsDevModelSchema', () => {
     expect(parsed.status).toBe('deprecated');
     expect(parsed.experimental).toBe(true);
     // tiers is an array upstream — must NOT be rejected by numeric cost rules.
-    expect(parsed.cost?.tiers).toEqual([{ up_to: 200_000, input: 2, output: 8 }]);
+    expect(parsed.cost).toHaveProperty('tiers', [{ up_to: 200_000, input: 2, output: 8 }]);
   });
 
   it('preserves unknown fields on parse (never strips upstream drift)', () => {
     const parsed = modelsDevModelSchema.parse(MODEL_WITH_RARE_FIELDS);
-    expect(parsed.future_field).toEqual({ whatever: true });
+    expect(parsed).toHaveProperty('future_field', { whatever: true });
   });
 
   it('rejects structurally invalid models with actionable errors', () => {

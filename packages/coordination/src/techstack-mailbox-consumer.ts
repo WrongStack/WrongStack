@@ -279,6 +279,20 @@ function extractManifestPath(msg: MailboxMessage): string | undefined {
   return candidates.find(acceptManifestCandidate);
 }
 
+const PACKAGE_NAME = /^@?\w[\w.:/-]{0,213}$/;
+const RANGE_PART = /^(?:[<>=!~^]*v?\d[\w.*+-]*,?|[<>=!~^]+|\|\||[-*x])$/;
+
+/**
+ * A manifest may hold any text as a range, and the task list stands outside the fence that marks
+ * the notification as data. Only version syntax is repeated there.
+ */
+function shownRange(range = ''): string {
+  if (range === 'unspecified') return range;
+  return range.length <= 64 && range.split(/\s+/).every((part) => RANGE_PART.test(part))
+    ? range
+    : 'as in the notification';
+}
+
 /**
  * Parse the `- name@range (section)` lines the dep-watcher writes under
  * "Added packages" / "Version changes".
@@ -296,11 +310,13 @@ function extractAddedPackages(msg: MailboxMessage): string[] {
   const out: string[] = [];
   for (const line of section('Added packages')) {
     const match = /^-\s+(\S+?)(?:@(\S+))?\s*(?:\([^)]*\))?\s*$/.exec(line.trim());
-    if (match?.[1]) out.push(`${match[1]} (declared ${match[2] ?? 'unspecified'})`);
+    if (match?.[1] && PACKAGE_NAME.test(match[1]))
+      out.push(`${match[1]} (declared ${shownRange(match[2] ?? 'unspecified')})`);
   }
   for (const line of section('Version changes')) {
     const match = /^-\s+(\S+):\s+(\S.*?)\s+->\s+(\S.*)$/.exec(line.trim());
-    if (match) out.push(`${match[1]} (${match[2]} -> ${match[3]})`);
+    if (match?.[1] && PACKAGE_NAME.test(match[1]))
+      out.push(`${match[1]} (${shownRange(match[2])} -> ${shownRange(match[3])})`);
   }
   return out;
 }
