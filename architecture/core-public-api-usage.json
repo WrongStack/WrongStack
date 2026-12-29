@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1118,
+      "files": 1119,
       "typeOnly": 84,
-      "runtimeOrMixed": 1070
+      "runtimeOrMixed": 1071
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -15708,6 +15708,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/tests/slash-tasks.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/tests/slash-techstack.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

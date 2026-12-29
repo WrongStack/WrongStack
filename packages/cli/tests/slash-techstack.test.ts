@@ -3,11 +3,12 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import type { Tool } from '@wrongstack/contracts/types';
 import { ToolRegistry } from '@wrongstack/core/registry';
+import { projectSlug } from '@wrongstack/core/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SlashCommandContext } from '../src/slash-commands/index.js';
 import { buildTechStackCommand } from '../src/slash-commands/techstack.js';
 
-const techstackMocks = vi.hoisted(() => ({ close: vi.fn() }));
+const techstackMocks = vi.hoisted(() => ({ close: vi.fn(), open: vi.fn() }));
 vi.mock('@wrongstack/techstack', () => {
   const snapshot = {
     id: 'snapshot-1',
@@ -40,6 +41,9 @@ vi.mock('@wrongstack/techstack', () => {
   return {
     TechStackStore: class {
       close = techstackMocks.close;
+      constructor(options: unknown) {
+        techstackMocks.open(options);
+      }
     },
     TechStackEngine: class {
       async analyze() {
@@ -223,12 +227,23 @@ describe('/techstack', () => {
     expect(spawn).not.toHaveBeenCalled();
   });
 
+  it('opens the database the WebUI reads', async () => {
+    const { command } = rig({ withFetch: false });
+    for (const flag of ['--scan', '--plan']) {
+      techstackMocks.open.mockClear();
+      await command.run(flag, { signal: new AbortController().signal } as never);
+      expect(techstackMocks.open).toHaveBeenCalledWith({ projectSlug: projectSlug(projectRoot) });
+    }
+  });
+
   it('applies through the governed language_package bridge', async () => {
     const executeTool = vi.fn(async () => ({ detail: 'updated' }));
     const { command } = rig({ withFetch: false, executeTool });
-    const result = expectSlashResult(
-      await command.run('--apply', { signal: new AbortController().signal } as never),
-    );
+    const signal = new AbortController().signal;
+    const careful = expectSlashResult(await command.run('--apply', { signal } as never));
+    expect(executeTool).not.toHaveBeenCalled();
+    expect(careful.message).toMatch(/0 applied, 0 failed, 1 skipped.*1 of them are major/);
+    const result = expectSlashResult(await command.run('--apply --major', { signal } as never));
     expect(executeTool).toHaveBeenCalledWith(
       'language_package',
       expect.objectContaining({ operation: 'add', names: ['react@19.0.0'], allowScripts: false }),

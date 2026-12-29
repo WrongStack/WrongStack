@@ -2,7 +2,8 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { SlashCommand } from '@wrongstack/contracts/types';
 import type { Context } from '@wrongstack/core/agent';
-import { color, toErrorMessage } from '@wrongstack/core/utils';
+// The WebUI keys the store with the same function; another slug is another database.
+import { color, projectSlug as slugOf, toErrorMessage } from '@wrongstack/core/utils';
 import type { SlashCommandContext } from './command-context.js';
 
 /**
@@ -191,7 +192,7 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
     aliases: ['tech', 'deps'],
     description:
       'Scan all project dependencies, verify versions against the npm registry, and produce a techstack report. Also triggers the TechStack inventory engine when the WebUI server is active.',
-    argsHint: '[--json] [--init] [--scan] [--plan] [--apply]',
+    argsHint: '[--json] [--init] [--scan] [--plan] [--apply [--major]]',
     help: [
       'Usage:',
       '  /techstack              Scan dependencies + write techstack.md report',
@@ -199,7 +200,8 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
       '  /techstack --init       Init-mode scan (compares scaffolded vs latest)',
       '  /techstack --scan       Run deterministic inventory only (no subagent)',
       '  /techstack --plan       Analyze and preview a structured remediation plan',
-      '  /techstack --apply      Apply approved plan items through language_package',
+      '  /techstack --apply      Apply the patch and minor items of the plan',
+      '  /techstack --apply --major  Apply major upgrades as well (they can break the project)',
       '',
       'Spawns a subagent that:',
       '  1. Reads every package.json in the project',
@@ -230,13 +232,14 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
             TechStackStore,
             toLanguagePackageInput,
           } = await import('@wrongstack/techstack');
-          const projectSlug = opts.projectRoot.replace(/[^a-zA-Z0-9_-]/g, '_');
+          const projectSlug = slugOf(opts.projectRoot);
           store = new TechStackStore({ projectSlug });
           const engine = new TechStackEngine(store);
           const { snapshot } = await engine.analyze(opts.projectRoot, {
             targetRoot: opts.projectRoot,
             requestedBy: 'cli',
             online: true,
+            verifyWithNpm: true,
           });
           const plan = generateUpgradePlan(snapshot);
           if (!isApply) return { message: renderPlanMarkdown(plan) };
@@ -245,13 +248,18 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
               message: 'TechStack apply unavailable: governed tool execution is not wired.',
             };
           }
+          const withMajor = flags.has('--major');
+          let majorsLeft = 0;
           const result = await applyPlan(plan, {
             dryRun: false,
             projectRoot: opts.projectRoot,
-            approve: (item) =>
-              item.action !== 'replace' &&
-              item.action !== 'investigate' &&
-              ['npm', 'python', 'rust', 'go', 'php', 'dotnet'].includes(item.ecosystem),
+            approve: (item) => {
+              if (!['npm', 'python', 'rust', 'go', 'php', 'dotnet'].includes(item.ecosystem))
+                return false;
+              if (item.action !== 'upgrade_major' || withMajor) return true;
+              majorsLeft++;
+              return false;
+            },
             signal: _ctx.signal,
             execute: async (operation) => {
               const workspace = snapshot.workspaces.find(
@@ -265,7 +273,7 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
           const failed = result.items.filter((item) => item.status === 'failed').length;
           const skipped = result.items.filter((item) => item.status === 'skipped').length;
           return {
-            message: `TechStack remediation finished: ${applied} applied, ${failed} failed, ${skipped} skipped.`,
+            message: `TechStack remediation finished: ${applied} applied, ${failed} failed, ${skipped} skipped.${majorsLeft ? ` ${majorsLeft} of them are major upgrades: review them with /techstack --plan, then use /techstack --apply --major.` : ''}`,
           };
         } catch (err) {
           const msg = `TechStack remediation failed: ${toErrorMessage(err)}`;
@@ -282,7 +290,7 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
       if (isScanOnly) {
         try {
           const { TechStackEngine, TechStackStore } = await import('@wrongstack/techstack');
-          const projectSlug = opts.projectRoot.replace(/[^a-zA-Z0-9_-]/g, '_');
+          const projectSlug = slugOf(opts.projectRoot);
           const store = new TechStackStore({ projectSlug });
           const engine = new TechStackEngine(store);
           const snapshot = await engine.inventory(opts.projectRoot, opts.projectRoot);

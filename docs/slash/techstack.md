@@ -14,7 +14,13 @@ The subagent uses the **tech-stack** skill for its verification rules — blocki
 /techstack              Scan dependencies + write techstack.md
 /techstack --json       Write techstack.json instead of markdown
 /techstack --init       Init-mode: compare scaffolded vs latest versions
+/techstack --scan       Read manifests and lockfiles only, without a subagent
+/techstack --plan       Analyze and show a remediation plan
+/techstack --apply      Apply the patch and minor items of that plan
+/techstack --apply --major  Apply its major upgrades as well
 ```
+
+Major upgrades can break a project, so `--apply` leaves them out and says how many there are.
 
 ## Report structure
 
