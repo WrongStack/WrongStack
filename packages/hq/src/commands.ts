@@ -575,14 +575,14 @@ export function summarizeCommandLatency(
   entries: readonly HqCommandAuditEntry[],
   limit = 200,
 ): HqCommandLatencySummary {
-  const window = entries.slice(-limit);
+  const window = limit >= 1 ? entries.slice(-Math.floor(limit)) : [];
   const samples: number[] = [];
   for (const entry of window) {
     const dispatched = entry.dispatchedAt;
     const acknowledged = entry.acknowledgedAt;
     if (typeof dispatched !== 'number' || typeof acknowledged !== 'number') continue;
     const delta = acknowledged - dispatched;
-    if (delta < 0) continue;
+    if (!Number.isFinite(delta) || delta < 0) continue;
     samples.push(delta);
   }
   if (samples.length === 0) return { sampleCount: 0 };
@@ -702,6 +702,6 @@ export class HqCommandAuditLog {
   }
 
   recent(limit = 200): HqCommandAuditEntry[] {
-    return this.entries.slice(-limit);
+    return limit >= 1 ? this.entries.slice(-Math.floor(limit)) : [];
   }
 }
