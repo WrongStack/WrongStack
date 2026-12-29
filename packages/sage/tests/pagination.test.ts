@@ -10,6 +10,7 @@ import {
   MAX_PAGE_LIMIT,
   normalizeListStatuses,
 } from '../src/shared/pagination.js';
+import { decodePageCursor as decodeSqliteCursor } from '../src/sqlite-store-pagination.js';
 import type { Sage, SageStatus } from '../src/types.js';
 
 function sage(id: string, updatedAt: string): Sage {
@@ -17,6 +18,15 @@ function sage(id: string, updatedAt: string): Sage {
 }
 
 describe('pagination helpers', () => {
+  it('rejects invalid characters embedded in a valid cursor in both stores', () => {
+    const token = encodePageCursor({ updatedAt: '2026-01-01T00:00:00.000Z', id: 'memory-1' });
+    const damaged = `${token.slice(0, 4)}!${token.slice(4)}`;
+    expect([decodePageCursor(damaged), decodeSqliteCursor(damaged)]).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('round-trips valid cursors and rejects every malformed shape', () => {
     expect(decodePageCursor(undefined)).toBeUndefined();
     expect(decodePageCursor('')).toBeUndefined();

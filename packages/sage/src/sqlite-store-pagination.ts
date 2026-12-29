@@ -24,19 +24,4 @@ export function formatLegacyEntry(entry: MemoryEntry): string {
   return `- [${entry.ts}]${type} ${entry.text}${tags}`;
 }
 
-/** Decode an opaque cursor token; returns undefined for missing/malformed input. */
-export function decodePageCursor(cursor: string | undefined): PageCursor | undefined {
-  if (!cursor) return undefined;
-  try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
-      u?: unknown;
-      i?: unknown;
-    };
-    if (typeof parsed.u === 'string' && typeof parsed.i === 'string') {
-      return { updatedAt: parsed.u, id: parsed.i };
-    }
-  } catch {
-    // Malformed cursor -> treat as first page.
-  }
-  return undefined;
-}
+export { decodePageCursor } from './shared/pagination.js';

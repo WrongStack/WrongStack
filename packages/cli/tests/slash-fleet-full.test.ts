@@ -48,6 +48,17 @@ function fleetCtx(extra: object = {}): SlashCommandContext {
 }
 
 describe('buildFleetCommand', () => {
+  it.each(['0', '-1', '17'])(
+    'rejects spawn count %s before starting any workers',
+    async (count) => {
+      const onFleetSpawn = vi.fn().mockResolvedValue('worker-id');
+      const cmd = buildFleetCommand({ ...fleetCtx(), onFleetSpawn });
+      const res = await cmd.run(`spawn worker ${count}`, ctx());
+      expect(onFleetSpawn).not.toHaveBeenCalled();
+      expect(res?.message).toContain('Invalid spawn count');
+    },
+  );
+
   it('reports no fleet active when onFleet missing', async () => {
     const cmd = buildFleetCommand(fleetCtx());
     const res = await cmd.run('', ctx());

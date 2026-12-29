@@ -64,7 +64,9 @@ export function encodePageCursor(args: { updatedAt: string; id: string }): strin
 export function decodePageCursor(cursor: string | undefined): PageCursor | undefined {
   if (!cursor) return undefined;
   try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
+    const bytes = Buffer.from(cursor, 'base64url');
+    if (bytes.toString('base64url') !== cursor) return undefined;
+    const parsed = JSON.parse(bytes.toString('utf8')) as {
       u?: unknown;
       i?: unknown;
     };
