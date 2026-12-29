@@ -117,17 +117,22 @@ function asObject(input: unknown): Record<string, unknown> | null {
 export function extractFilePath(input: unknown): string | null {
   const obj = asObject(input);
   if (!obj) return null;
-  const raw = obj['file_path'] ?? obj['path'] ?? obj['file'];
-  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  return firstText(obj, ['file_path', 'path', 'file']);
+}
+
+function firstText(obj: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = obj[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return null;
 }
 
 /** Extract a safe http(s) URL from tool input when present, with a concise host label. */
 export function extractHttpUrl(input: unknown): { href: string; label: string } | null {
   const obj = asObject(input);
   if (!obj) return null;
-  const raw = obj['url'] ?? obj['href'] ?? obj['endpoint'];
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
+  const trimmed = firstText(obj, ['url', 'href', 'endpoint']);
   if (!trimmed) return null;
   try {
     const parsed = new URL(trimmed);
@@ -227,13 +232,19 @@ export function extractTodoPlan(toolName: string | undefined, toolInput: unknown
  * after build banners/progress output.
  */
 export function errorExcerpt(output: string | undefined, lines = 3, fromEnd = false): string {
-  if (!output) return '';
+  if (!output || !(lines >= 1)) return '';
   const all = output
     .split('\n')
     .map((line) => line.trimEnd())
     .filter((line) => line.trim());
   const kept = fromEnd ? all.slice(-lines) : all.slice(0, lines);
-  return kept.map((line) => (line.length > 200 ? `${line.slice(0, 199)}…` : line)).join('\n');
+  return kept
+    .map((line) => {
+      if (line.length <= 200) return line;
+      const last = line.charCodeAt(198);
+      return `${line.slice(0, last >= 0xd800 && last <= 0xdbff ? 198 : 199)}…`;
+    })
+    .join('\n');
 }
 
 export type LookupVerb = 'read' | 'searched' | 'listed';
@@ -311,10 +322,7 @@ export function changedFilesFromTools(messages: readonly ChatMessage[]): Changed
     const verb = stepVerbFor(message.toolName ?? '', false);
     if (verb !== 'edited' && verb !== 'wrote') continue;
     const diff = extractDiffSummary(message.toolName, message.toolInput);
-    const inputRec =
-      message.toolInput && typeof message.toolInput === 'object'
-        ? (message.toolInput as Record<string, unknown>)
-        : undefined;
+    const inputRec = asObject(message.toolInput);
     const rawFiles = Array.isArray(inputRec?.['files'])
       ? inputRec['files'].filter((f): f is string => typeof f === 'string' && f.trim().length > 0)
       : [];
