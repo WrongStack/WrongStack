@@ -105,6 +105,11 @@ function limitHeaderPrefix(limitId: string): string {
   return `x-${limitId.trim().toLowerCase().replaceAll('_', '-')}`;
 }
 
+function resetTime(absolute: number | undefined, after: number | undefined, now: number) {
+  if (absolute !== undefined && absolute > 0) return absolute;
+  return after !== undefined && after > 0 ? Math.floor(now / 1000) + after : undefined;
+}
+
 function parseWindow(
   headers: HeadersLike,
   prefix: string,
@@ -113,18 +118,16 @@ function parseWindow(
 ): ProviderQuotaWindow | undefined {
   const usedPercent = headerNum(headers, `${prefix}-${id}-used-percent`);
   if (usedPercent === undefined) return undefined;
-  const windowMinutes = headerInt(headers, `${prefix}-${id}-window-minutes`);
+  const minutes = headerInt(headers, `${prefix}-${id}-window-minutes`);
+  const windowMinutes = minutes !== undefined && minutes > 0 ? minutes : undefined;
   // The backend sends the reset both ways and does not always fill in both:
   // a live `pro` response carried `x-codex-secondary-reset-after-seconds` with
   // an EMPTY `x-codex-secondary-reset-at`. The relative form is also immune to
   // client clock skew, so it is the fallback rather than an alternative that
   // gets ignored.
   const resetAfterSeconds = headerInt(headers, `${prefix}-${id}-reset-after-seconds`);
-  const resetsAt =
-    headerInt(headers, `${prefix}-${id}-reset-at`) ??
-    (resetAfterSeconds !== undefined && resetAfterSeconds > 0
-      ? Math.floor(now / 1000) + resetAfterSeconds
-      : undefined);
+  const absolute = headerInt(headers, `${prefix}-${id}-reset-at`);
+  const resetsAt = resetTime(absolute, resetAfterSeconds, now);
   // A window reported as a flat zero with no other field carries no signal —
   // upstream treats that as "not metered" rather than "0% used", and showing a
   // fabricated 0%/no-reset bar in the UI would be worse than showing nothing.
@@ -241,8 +244,9 @@ export function parseCodexRateLimitHeaders(
 
   const extra = new Set<string>();
   for (const name of enumerateHeaderNames(headers as EnumerableHeaders)) {
-    if (!name.startsWith('x-') || !name.endsWith('-primary-used-percent')) continue;
-    const family = normalizeLimitId(name.slice(2, name.length - '-primary-used-percent'.length));
+    const match = /^x-(.+)-(?:primary|secondary)-used-percent$/.exec(name);
+    if (!match?.[1]) continue;
+    const family = normalizeLimitId(match[1]);
     if (family && family !== DEFAULT_LIMIT_ID) extra.add(family);
   }
   for (const limitId of [...extra].sort()) {
@@ -300,6 +304,7 @@ function eventWindow(id: string, raw: unknown): ProviderQuotaWindow | undefined 
     typeof w.reset_at === 'number' && Number.isFinite(w.reset_at) && w.reset_at >= 0
       ? Math.trunc(w.reset_at)
       : undefined;
+  if (usedPercent === 0 && !windowMinutes && resetsAt === undefined) return undefined;
   return {
     id,
     usedPercent,
@@ -340,7 +345,8 @@ export function parseCodexRateLimitEvent(
         }
       : undefined;
 
-  const rawMeter = evt['metered_limit_name'] ?? evt['limit_name'];
+  const metered = evt['metered_limit_name'];
+  const rawMeter = typeof metered === 'string' && metered.trim() ? metered : evt['limit_name'];
   const meterId =
     typeof rawMeter === 'string' && rawMeter.trim() ? normalizeLimitId(rawMeter) : DEFAULT_LIMIT_ID;
   const planLabel = typeof evt['plan_type'] === 'string' ? (evt['plan_type'] as string) : undefined;
@@ -381,9 +387,7 @@ function usageWindow(id: string, raw: unknown, now: number): ProviderQuotaWindow
   if (usedPercent === undefined) return undefined;
   const seconds = finite(w.limit_window_seconds);
   const resetAfter = finite(w.reset_after_seconds);
-  const resetsAt =
-    finite(w.reset_at) ??
-    (resetAfter !== undefined && resetAfter > 0 ? Math.floor(now / 1000) + resetAfter : undefined);
+  const resetsAt = resetTime(finite(w.reset_at), resetAfter, now);
   return {
     id,
     usedPercent,
@@ -488,7 +492,7 @@ export function parseCodexUsagePayload(
       };
       const feature = typeof entry.metered_feature === 'string' ? entry.metered_feature : undefined;
       const name = typeof entry.limit_name === 'string' ? entry.limit_name : undefined;
-      const meterId = normalizeLimitId(feature ?? name ?? '');
+      const meterId = normalizeLimitId(feature?.trim() || name || '');
       if (!meterId) continue;
       const snapshot = usageMeter(
         providerId,
