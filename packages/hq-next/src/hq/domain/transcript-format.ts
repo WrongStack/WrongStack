@@ -107,8 +107,9 @@ export function formatDuration(ms: number | undefined): string {
   if (ms === undefined || !Number.isFinite(ms) || ms < 0) return '';
   const roundedMs = Math.round(ms);
   if (roundedMs < 1000) return `${roundedMs}ms`;
+  if (ms < 9950) return `${(Math.round(ms / 100) / 10).toFixed(1)}s`;
   if (ms < 60_000) {
-    const secs = (ms / 1000).toFixed(ms < 9950 ? 1 : 0);
+    const secs = (ms / 1000).toFixed(0);
     // 59.5 s rounds to "60": past the unit, so it renders as minutes below.
     if (Number(secs) < 60) return `${secs}s`;
   }

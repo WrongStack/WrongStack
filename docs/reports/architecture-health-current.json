@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T01:07:58.165Z",
+  "generatedAt": "2026-12-29T02:22:02.570Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,15 +12,15 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7124,
-    "testFiles": 7367,
-    "sourceLines": 1470950,
+    "sourceFiles": 7125,
+    "testFiles": 7370,
+    "sourceLines": 1471032,
     "workspaceEdges": 274,
-    "moduleEdges": 21185,
+    "moduleEdges": 21187,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 43,
+    "testsWithoutTypecheck": 44,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1138
   },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 40,
+      "testFiles": 41,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 927,
+      "testFiles": 928,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 927
+          "testFiles": 928
         }
       ]
     },
@@ -429,7 +429,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 641,
-      "testFiles": 452,
+      "testFiles": 453,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 452
+          "testFiles": 453
         }
       ]
     },
@@ -808,7 +808,7 @@
     {
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
-      "sourceFiles": 356,
+      "sourceFiles": 357,
       "testFiles": 82,
       "workspaceDependencies": [
         "@wrongstack/contracts",
@@ -1475,6 +1475,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/agent-watches.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/agent-working-render.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -11752,6 +11758,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/indexer-batch-retention.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/indexer-writer-regressions.test.ts",
         "projects": [
           "root-node"
@@ -13847,6 +13859,12 @@
       },
       {
         "file": "packages/core/tests/architecture/spawn-convention.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/architecture/staged-evidence-parity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45777,6 +45795,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/indexer-batch-retention.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/indexer-writer-regressions.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -47312,7 +47337,7 @@
     },
     {
       "file": "packages/kanban/src/server/sqlite-storage.ts",
-      "lines": 722,
+      "lines": 735,
       "relativeImports": 9
     },
     {

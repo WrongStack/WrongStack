@@ -85,7 +85,10 @@ export class SessionLoadCache {
    */
   getFresh(id: string, stat: FileStatSnapshot, full: boolean): SessionData | null {
     const cached = this.entries.get(id);
-    if (!cached || cached.mtimeMs !== stat.mtimeMs || cached.size !== stat.size) {
+    if (!cached) return null;
+    if (cached.mtimeMs !== stat.mtimeMs || cached.size !== stat.size) {
+      // Release the obsolete transcript before replay allocates its replacement.
+      this.delete(id);
       return null;
     }
     this.entries.delete(id);

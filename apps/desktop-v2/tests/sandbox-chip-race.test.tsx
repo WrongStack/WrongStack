@@ -5,7 +5,7 @@
 
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SandboxChip } from '../src/SandboxChip.js';
 
 let root: Root | null = null;
@@ -29,6 +29,25 @@ afterEach(async () => {
 });
 
 describe('SandboxChip poll sequence guard', () => {
+  it('does not request hidden status and refreshes on return', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const http = vi.fn(async () => null);
+    try {
+      await act(async () => {
+        root?.render(<SandboxChip sessionId="s" http={http} />);
+      });
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(http).not.toHaveBeenCalled();
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(http).toHaveBeenCalledTimes(1);
+    } finally {
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps fresh-tier when poll 1 resolves late', async () => {
     let resolvePoll1!: (v: unknown) => void;
     let resolvePoll2!: (v: unknown) => void;

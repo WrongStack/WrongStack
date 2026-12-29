@@ -67,6 +67,7 @@ export function wireRollupsToChronicle(options: ChronicleRollupAdapterOptions): 
   // Never below the burst window: a gauge window shorter than the tick that
   // checks it would just reproduce the one-sample-per-rollup behaviour.
   const gaugeWindowMs = Math.max(windowMs, options.gaugeWindowMs ?? DEFAULT_GAUGE_WINDOW_MS);
+  let timer: ReturnType<typeof setInterval> | undefined;
   const bucket = (
     key: string,
     seed: Omit<
@@ -87,6 +88,10 @@ export function wireRollupsToChronicle(options: ChronicleRollupAdapterOptions): 
         resources: new Map(),
       };
       buckets.set(key, value);
+      if (!timer) {
+        timer = setInterval(sweep, windowMs);
+        timer.unref?.();
+      }
     }
     return value;
   };
@@ -114,6 +119,10 @@ export function wireRollupsToChronicle(options: ChronicleRollupAdapterOptions): 
     const value = buckets.get(key);
     if (!value || value.count === 0) return;
     buckets.delete(key);
+    if (buckets.size === 0) {
+      clearInterval(timer);
+      timer = undefined;
+    }
     const context = typeof options.context === 'function' ? options.context() : options.context;
     // A metric that never varied within the window is three copies of one
     // number plus a total: drop `min` and `max`, which say nothing `last` does
@@ -362,7 +371,7 @@ export function wireRollupsToChronicle(options: ChronicleRollupAdapterOptions): 
   // Burst buckets are done when they go quiet; gauge buckets are done when the
   // window has elapsed, because a live gauge keeps pushing `updatedAt` forward
   // and would otherwise never be collected at all.
-  const timer = setInterval(() => {
+  function sweep() {
     const now = Date.now();
     for (const [key, value] of buckets) {
       const due =
@@ -371,8 +380,7 @@ export function wireRollupsToChronicle(options: ChronicleRollupAdapterOptions): 
           : value.startedAt <= now - value.aggregateMs;
       if (due) flush(key);
     }
-  }, windowMs);
-  timer.unref?.();
+  }
   return () => {
     clearInterval(timer);
     offs.forEach((off) => {

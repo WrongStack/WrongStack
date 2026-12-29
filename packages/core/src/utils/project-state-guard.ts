@@ -108,37 +108,46 @@ export async function startProjectStateGuard(
   await ensureProjectGitignore(root).catch((error) => options.onError?.(error));
 
   let watcher: fs.FSWatcher | undefined;
+  let poll: NodeJS.Timeout | undefined;
+  const startPolling = () => {
+    clearInterval(poll);
+    // Keep explicit intervals and fast recovery on filesystems without events.
+    const safetyOnly = watcher && options.pollIntervalMs === undefined;
+    poll = setInterval(scheduleRepair, safetyOnly ? 30_000 : pollIntervalMs);
+    poll.unref?.();
+  };
+  const lostWatcher = () => {
+    if (closed || !watcher) return;
+    const previous = watcher;
+    watcher = undefined;
+    startPolling();
+    scheduleRepair();
+    try {
+      previous.close();
+    } catch (error) {
+      options.onError?.(error);
+    }
+  };
   try {
     watcher = fs.watch(root, { persistent: false }, (_eventType, filename) => {
-      // Windows never emits 'error'/'close' when the watched root is deleted:
-      // libuv reports the root's own absolute path in an endless 'rename'
-      // storm. Stop watching; the poll below stays authoritative.
+      // Windows can signal root removal with repeated absolute rename events.
       if (filename !== null && path.isAbsolute(String(filename))) {
-        try {
-          watcher?.close();
-        } catch {
-          // Watchers can close themselves after an async error.
-        }
-        watcher = undefined;
+        lostWatcher();
         return;
       }
       if (concernsProjectState(filename) || String(filename).toLowerCase() === '.gitignore') {
         scheduleRepair();
       }
     });
+    watcher.on('close', lostWatcher);
     watcher.on('error', (error) => {
+      lostWatcher();
       options.onError?.(error);
-      watcher = undefined;
-      scheduleRepair();
     });
   } catch (error) {
-    // The poll below remains authoritative when the native watcher is not
-    // available (notably some network filesystems).
     options.onError?.(error);
   }
-
-  const poll = setInterval(scheduleRepair, pollIntervalMs);
-  poll.unref?.();
+  startPolling();
 
   return {
     directory,

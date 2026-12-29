@@ -32,6 +32,23 @@ async function waitForDirectory(directory: string, timeoutMs = 2_000): Promise<v
 }
 
 describe('project state guard', () => {
+  it('uses slow safety checks only while the native watcher is healthy', async () => {
+    const root = await temporaryProject();
+    const watch = vi.spyOn(testNodeFs, 'watch');
+    const intervals = vi.spyOn(globalThis, 'setInterval');
+    const guard = await startProjectStateGuard(root);
+    try {
+      expect(intervals).toHaveBeenCalledWith(expect.any(Function), 30_000);
+      const watcher = watch.mock.results[0]?.value;
+      watcher.emit('error', new Error('watch lost'));
+      expect(intervals).toHaveBeenLastCalledWith(expect.any(Function), 1_000);
+    } finally {
+      guard.close();
+      intervals.mockRestore();
+      watch.mockRestore();
+    }
+  });
+
   it('establishes the .wrongstack directory when activated', async () => {
     const root = await temporaryProject();
     const guard = await startProjectStateGuard(root, { pollIntervalMs: 25 });

@@ -6,6 +6,34 @@ import { SqliteKanbanStorage } from '../src/server/sqlite-storage.js';
 import { createBoardObject, listBoardSummaries } from '../src/storage.js';
 import { installKanbanStorageBackend } from '../src/storage-backend.js';
 
+it('only decodes the changed board after a local write, even at the same revision', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'kanban-summary-'));
+  const store = await SqliteKanbanStorage.open(root);
+  try {
+    const boards = Array.from({ length: 32 }, (_, i) => createBoardObject({ title: `board-${i}` }));
+    for (const board of boards) await store.writeBoard(board);
+    await store.listBoardSummaries();
+    const changed = boards[0];
+    expect.assert(changed);
+    await store.writeBoard({ ...changed, title: 'renamed' });
+    const parse = vi.spyOn(JSON, 'parse');
+    try {
+      const summaries = await store.listBoardSummaries();
+      expect(summaries).toHaveLength(boards.length);
+      expect(summaries.find((item) => item.id === changed.id)?.title).toBe('renamed');
+      const payloads = parse.mock.calls.filter(([text]) =>
+        boards.some(({ id }) => text.includes(id)),
+      );
+      expect(payloads.length).toBe(1);
+    } finally {
+      parse.mockRestore();
+    }
+  } finally {
+    store.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('reuses unchanged summaries without decoding task payloads and sees local and external writes', async () => {
   const root = await mkdtemp(join(tmpdir(), 'kanban-summary-'));
   const store = await SqliteKanbanStorage.open(root);

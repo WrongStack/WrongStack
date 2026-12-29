@@ -101,6 +101,30 @@ afterEach(() => {
 
 import { i18n } from '../../src/i18n';
 
+it('pauses background board polls and catches up once on return', () => {
+  vi.useFakeTimers();
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  const view = render(<KanbanView />);
+  try {
+    visibility.mockReturnValue('hidden');
+    fireEvent(document, new Event('visibilitychange'));
+    sendMock.mockClear();
+    act(() => vi.advanceTimersByTime(120_000));
+    const polls = () =>
+      sendMock.mock.calls
+        .map(([frame]) => frame.type)
+        .filter((type) => type === 'kanban.list' || type === 'kanban.workbench');
+    expect(polls()).toEqual([]);
+    visibility.mockReturnValue('visible');
+    fireEvent(document, new Event('visibilitychange'));
+    expect(polls()).toEqual(['kanban.list', 'kanban.workbench']);
+  } finally {
+    view.unmount();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
 describe('KanbanView board deletion guard', () => {
   // Pin the language before rendering: the component renders t()-derived
   // labels, and an unpinned translator can race initialization into raw keys.

@@ -25,7 +25,7 @@ export interface BatchFileRead {
   stat: Stats;
   lang: string;
   parsed: Awaited<ReturnType<typeof parseFileContent>> | null;
-  content?: string;
+  content?: string | undefined;
   contentHash?: string;
   skippedMeta?: FileMeta;
   error?: string;
@@ -131,7 +131,6 @@ export function readBatchFiles(
           stat,
           lang,
           parsed: null,
-          content,
           contentHash,
           skippedMeta: { ...meta, mtimeMs: Math.floor(stat.mtimeMs) },
         };
@@ -187,6 +186,8 @@ export async function parseBatchFiles(
       content: r.content,
       lang: r.lang as SymbolLang,
     });
+    // Only the parse queue needs source text; commit consumes hashes and parsed results.
+    r.content = undefined;
   }
 
   if (toParse.length > 0) {

@@ -131,6 +131,8 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
 
   private summaryCache?: {
     stamp: string;
+    byId: Map<string, ReturnType<typeof summarizeBoard>>;
+    dirty: boolean;
     summaries: import('../types.js').KanbanBoardSummary[];
   };
 
@@ -140,21 +142,28 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
       // ignores local metadata and event updates while still catching external
       // commits, including replacements with an unchanged board revision.
       const stamp = JSON.stringify(this.db.prepare('PRAGMA data_version').get());
-      if (this.summaryCache?.stamp !== stamp) {
-        const rows = this.db.prepare('SELECT id FROM kanban_boards ORDER BY id').all();
-        // IDs are exact. Reuse one lookup without buffering every payload at once.
-        const lookup = this.db.prepare('SELECT payload FROM kanban_boards WHERE id = ?');
-        const summaries = [];
-        for (const row of rows) {
-          const id = String(row.id);
-          assertValidBoardId(id);
-          const board = lookup.get(id) as Pick<BoardRow, 'payload'> | undefined;
-          if (board) summaries.push(summarizeBoard(normalizeBoard(JSON.parse(board.payload))));
+      const cache = this.summaryCache?.stamp === stamp ? this.summaryCache : undefined;
+      if (cache && !cache.dirty) return structuredClone(cache.summaries);
+      const byId = new Map<string, ReturnType<typeof summarizeBoard>>();
+      const rows = this.db.prepare('SELECT id FROM kanban_boards ORDER BY id').all();
+      // IDs are exact. Reuse one lookup without buffering every payload at once.
+      const lookup = this.db.prepare('SELECT payload FROM kanban_boards WHERE id = ?');
+
+      for (const row of rows) {
+        const id = String(row.id);
+        assertValidBoardId(id);
+        const cached = cache?.byId.get(id);
+        if (cached) {
+          byId.set(id, cached);
+          continue;
         }
-        summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-        this.summaryCache = { stamp, summaries };
+        const board = lookup.get(id) as Pick<BoardRow, 'payload'> | undefined;
+        if (board) byId.set(id, summarizeBoard(normalizeBoard(JSON.parse(board.payload))));
       }
-      return structuredClone(this.summaryCache.summaries);
+      const summaries = [...byId.values()];
+      summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      this.summaryCache = { stamp, summaries, byId, dirty: false };
+      return structuredClone(summaries);
     });
   }
 
@@ -643,7 +652,11 @@ export class SqliteKanbanStorage implements KanbanStorageBackend {
         } does not match read revision ${expectedRevision}. Rerun the operation.`,
       );
     }
-    delete this.summaryCache;
+    // Evict before writing: even on rollback the next read uses the persisted row.
+    if (this.summaryCache) {
+      this.summaryCache.byId.delete(normalized.id);
+      this.summaryCache.dirty = true;
+    }
     const payload = JSON.stringify(normalized);
     this.warnIfOversized(normalized.id, payload, normalized.tasks?.length ?? 0);
     this.db

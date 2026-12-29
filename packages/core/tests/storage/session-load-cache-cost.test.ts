@@ -54,6 +54,21 @@ describe('SessionLoadCache sizing', () => {
 });
 
 describe('SessionLoadCache budgeting', () => {
+  it.each([
+    { mtimeMs: 2, size: 10 },
+    { mtimeMs: 1, size: 11 },
+  ])('releases only the stale transcript before rebuilding it: %o', (changed) => {
+    const entries = new Map<string, LoadCacheEntry>();
+    const cache = new SessionLoadCache(entries);
+    const stat = { mtimeMs: 1, size: 10 };
+    cache.set('other', stat, data());
+    cache.set('s', stat, data());
+    expect(cache.getFresh('s', changed, false)).toBeNull();
+    expect([...entries.keys()]).toEqual(['other']);
+    cache.set('s', changed, data());
+    expect(cache.getFresh('s', changed, true)).not.toBeNull();
+  });
+
   it('caches a small transcript that came out of a huge journal', () => {
     const entries = new Map<string, LoadCacheEntry>();
     const cache = new SessionLoadCache(entries);

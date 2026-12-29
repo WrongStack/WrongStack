@@ -28,9 +28,18 @@ import {
   FRESHNESS_REPORT_FILES,
   loadArchitectureInputs,
   renderArchitectureHealthMarkdown,
+  validateHotspotBaseline,
+  validateTestOnlyExportBaseline,
 } from './lib/architecture-health.mjs';
 
 const args = new Set(process.argv.slice(2));
+const stagedEvidence = args.size === 1 && args.has('--write-staged-evidence');
+if (stagedEvidence) {
+  args.clear();
+  args.add('--write-hotspot-baseline');
+  args.add('--write');
+  args.add('--report-only');
+}
 const baselineScopeArg = [...args].find((arg) => arg.startsWith('--baseline-files='));
 const baselineScope = baselineScopeArg
   ? new Set(baselineScopeArg.slice('--baseline-files='.length).split(','))
@@ -121,6 +130,20 @@ if (args.has('--write-hotspot-baseline')) {
     `${JSON.stringify(testOnlyExportBaseline, null, 2)}\n`,
     'utf8',
   );
+}
+
+if (stagedEvidence) {
+  // Only these two validations depend on the refreshed files. The threshold is
+  // unchanged: below-threshold files and absent files both count as stale.
+  const previous = new Set([
+    ...validateHotspotBaseline(report.hotspotCandidates, hotspots).errors,
+    ...validateTestOnlyExportBaseline(report.testOnlyExports, testOnlyExports).errors,
+  ]);
+  report.errors = [
+    ...report.errors.filter((error) => !previous.has(error)),
+    ...validateHotspotBaseline(report.hotspotCandidates, hotspotBaseline).errors,
+    ...validateTestOnlyExportBaseline(report.testOnlyExports, testOnlyExportBaseline).errors,
+  ];
 }
 
 if (args.has('--write')) {

@@ -38,10 +38,18 @@ export function SandboxChip({
         // The engine may still be starting; the last known posture stays.
       }
     };
-    void load();
-    const timer = setInterval(() => void load(), pollMs);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const syncVisibility = () => {
+      clearInterval(timer);
+      if (document.visibilityState === 'hidden') return;
+      void load();
+      timer = setInterval(() => void load(), pollMs);
+    };
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
     return () => {
       alive = false;
+      document.removeEventListener('visibilitychange', syncVisibility);
       clearInterval(timer);
     };
   }, [reader, pollMs]);

@@ -36,6 +36,26 @@ async function harness() {
   return { journal, events, context };
 }
 
+it('only schedules rollup sweeps while there are pending samples', async () => {
+  const options = await harness();
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  const off = wireRollupsToChronicle({ ...options, windowMs: 1000, gaugeWindowMs: 1000 });
+  try {
+    expect(vi.getTimerCount()).toBe(0);
+    health(options.events, 0.1);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(1000);
+    expect(vi.getTimerCount()).toBe(0);
+    health(options.events, 0.2);
+    expect(vi.getTimerCount()).toBe(1);
+  } finally {
+    off();
+  }
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
+  expect(await options.journal.readAll()).toHaveLength(2);
+});
+
 function health(events: EventBus, utilization: number): void {
   events.emit('runtime.health.sampled', {
     sessionId: 's',

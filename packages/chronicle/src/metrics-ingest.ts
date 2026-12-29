@@ -238,9 +238,18 @@ export class ChronicleMetricsIngester {
     propagateErrors: boolean,
   ): void {
     try {
-      const days = source.prepare('SELECT DISTINCT day FROM events ORDER BY day').all() as Array<{
-        day: string;
-      }>;
+      // Seek to each next partition via (day, sequence). DISTINCT scans every
+      // historical event even when all per-day cursors are already current.
+      const days = source
+        .prepare(
+          `WITH RECURSIVE days(day) AS (
+             SELECT MIN(day) FROM events
+             UNION ALL
+             SELECT (SELECT MIN(day) FROM events WHERE day > days.day)
+             FROM days WHERE day IS NOT NULL
+           ) SELECT day FROM days WHERE day IS NOT NULL ORDER BY day`,
+        )
+        .all() as Array<{ day: string }>;
       const read = source.prepare(
         'SELECT sequence, payload FROM events WHERE day = ? AND sequence > ? ORDER BY sequence LIMIT ?',
       );

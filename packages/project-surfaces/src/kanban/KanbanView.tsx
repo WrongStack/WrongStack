@@ -30,6 +30,7 @@ import { auditKanbanBoard } from './kanban-cleaner';
 import { withKanbanRequestId } from './kanban-request-id';
 import { useKanbanStore } from './kanban-store';
 import { useKanbanRegistrySessionIds } from './useKanbanRegistrySessionIds';
+import { visiblePoll } from './visible-poll';
 
 export const TASK_ACTIVITY_LOAD_LIMIT = 5_000;
 const BOARD_PAGE_SIZE = 12;
@@ -251,23 +252,21 @@ export function KanbanView({ onClose }: { onClose?: (() => void) | undefined }) 
   // not broadcast (another session's mirror, an out-of-band write). Slow on
   // purpose: the sidebar is not a live feed.
   useEffect(() => {
-    const interval = setInterval(() => {
+    return visiblePoll(() => {
       ws.send({
         type: 'kanban.list',
         payload: { page: boardPage, pageSize: BOARD_PAGE_SIZE, activeSessionIds },
       });
     }, 30_000);
-    return () => clearInterval(interval);
   }, [activeSessionIds, boardPage, ws]);
 
   // The Workbench spans every board and nothing pushes it, so it is the one
   // surface that genuinely needs a timer. It is also bounded (8 per lane), and
   // the Focus tab re-requests it on selection.
   useEffect(() => {
-    const interval = setInterval(() => {
+    return visiblePoll(() => {
       ws.send({ type: 'kanban.workbench', payload: { limitPerLane: 8, alertLimit: 8 } });
     }, 60_000);
-    return () => clearInterval(interval);
   }, [ws]);
 
   const changeBoardPage = (page: number) => {

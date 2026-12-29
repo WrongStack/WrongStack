@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 import { CheckCircle2, ChevronRight, LoaderCircle, Sparkles, Wrench, XCircle } from 'lucide-react';
 import { useMemo } from 'react';
-import { useNow } from './use-now';
 import { ChatSteps, TurnChanges } from './ChatSteps';
 import { changedFiles, MEASURABLE_MS, stepSeconds, stepsDuration } from './chat-steps-model';
 import { formatTokens, type TurnStats } from './context-usage';
@@ -17,6 +16,7 @@ import { type ActivityRow, activityRows } from './session-activity-model';
 import { ToolKindIcon, toolFamily } from './ToolKindIcon';
 import { toolInputHint } from './tool-input-view';
 import { turnToolSummary } from './turn-tools';
+import { useNow } from './use-now';
 import './session-status.css';
 
 /**
@@ -133,16 +133,16 @@ export function AgentWorking({
   showThinking?: boolean | undefined;
 }) {
   const { t } = useDesktopText();
-  const now = useNow(since ? 1000 : null);
   const step = useMemo(() => {
-    const row = activityRows(timeline)
-      .filter((item) => item.kind === 'tool' || item.kind === 'reasoning')
-      .at(-1);
+    if (waiting) return null;
+    const row = activityRows(timeline).findLast(
+      (item) => item.kind === 'tool' || item.kind === 'reasoning',
+    );
     if (!row) return null;
     if (row.kind === 'reasoning')
       return showThinking && row.output ? { thinking: true, text: lastThought(row.output) } : null;
     return row.status === 'running' ? { thinking: false, text: row.title } : null;
-  }, [timeline, showThinking]);
+  }, [timeline, showThinking, waiting]);
   return (
     <div className={`agent-working${waiting ? ' waiting' : ''}`} role="status">
       <span className="agent-working-orb" aria-hidden="true">
@@ -158,11 +158,9 @@ export function AgentWorking({
               <i />
             </span>
           )}
-          {since ? (
-            <span className="agent-working-elapsed">{formatDuration(now - since)}</span>
-          ) : null}
+          {since ? <WorkingElapsed since={since} /> : null}
         </span>
-        {step && !waiting && (
+        {step && (
           <span className={`agent-working-step${step.thinking ? ' thinking' : ''}`}>
             {step.thinking ? (
               <>
@@ -180,6 +178,12 @@ export function AgentWorking({
     </div>
   );
 }
+
+function WorkingElapsed({ since }: { since: number }) {
+  const now = useNow(1000);
+  return <span className="agent-working-elapsed">{formatDuration(now - since)}</span>;
+}
+
 /** Calls the header strip draws; a longer turn shows its latest ones. */
 const SPECTRUM_LIMIT = 80;
 

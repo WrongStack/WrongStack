@@ -75,8 +75,13 @@ export function main() {
       }
     } else {
       const checker = path.join(source, 'scripts/check-architecture-health.mjs');
-      run(process.execPath, [checker, '--write-hotspot-baseline'], source);
-      run(process.execPath, [checker, '--write', '--report-only'], source);
+      // The staged checker can predate the combined operation during partial staging.
+      if (readFileSync(checker, 'utf8').includes('--write-staged-evidence')) {
+        run(process.execPath, [checker, '--write-staged-evidence'], source);
+      } else {
+        run(process.execPath, [checker, '--write-hotspot-baseline'], source);
+        run(process.execPath, [checker, '--write', '--report-only'], source);
+      }
       if (run('git', ['write-tree'], repoRoot).trim() !== tree) {
         throw new Error('The git index changed during architecture generation; retry the commit.');
       }

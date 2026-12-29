@@ -153,6 +153,13 @@ describe('formatDuration', () => {
     expect(formatDuration(-5)).toBe('');
   });
 
+  it('rounds half-tenths of a second up consistently', () => {
+    expect(formatDuration(1149)).toBe('1.1s');
+    expect(formatDuration(1150)).toBe('1.2s');
+    expect(formatDuration(1151)).toBe('1.2s');
+    expect(formatDuration(1250)).toBe('1.3s');
+  });
+
   it('handles boundary conditions (exact 1s, 10s, 1m)', () => {
     expect(formatDuration(1000)).toBe('1.0s');
     expect(formatDuration(10_000)).toBe('10s'); // ms≥10_000 → toFixed(0)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { surfaceFetch } from '../host';
+import { visiblePoll } from './visible-poll';
 
 export function useKanbanRegistrySessionIds(): string[] {
   const [registrySessionIds, setRegistrySessionIds] = useState<string[]>([]);
@@ -32,11 +33,19 @@ export function useKanbanRegistrySessionIds(): string[] {
         // Standalone/static WebUI builds may not expose /api/sessions.
       }
     };
-    void refreshRegistry();
-    const interval = window.setInterval(refreshRegistry, 8_000);
+    let pending = false;
+    const refresh = () => {
+      if (pending) return;
+      pending = true;
+      void refreshRegistry().finally(() => {
+        pending = false;
+      });
+    };
+    if (document.visibilityState !== 'hidden') refresh();
+    const stop = visiblePoll(refresh, 8_000);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      stop();
     };
   }, []);
 

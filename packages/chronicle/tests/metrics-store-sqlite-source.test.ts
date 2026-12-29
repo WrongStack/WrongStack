@@ -51,6 +51,34 @@ const attempt = (): ChronicleEventInput[] => [
 ];
 
 describe.skipIf(!isChronicleMetricsAvailable())('metrics store over the SQLite journal', () => {
+  it('discovers sparse days and resumes an older partition after reopening', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-sparse-days-'));
+    dirs.push(dir);
+    let day = '2026-03-01';
+    const journal = new ChronicleSqliteJournal({ directory: dir, now: () => new Date(day) });
+    let store = ChronicleMetricsStore.open(dir);
+    try {
+      expect((await store.refresh()).ingestedEvents).toBe(0);
+      await journal.appendBatch(attempt());
+      day = '2026-03-15';
+      await journal.appendBatch(attempt());
+      expect((await store.refresh()).ingestedEvents).toBe(4);
+      store.close();
+      day = '2026-03-01';
+      await journal.appendBatch(attempt());
+      store = ChronicleMetricsStore.open(dir);
+      expect((await store.refresh()).ingestedEvents).toBe(2);
+      expect((await store.refresh()).ingestedEvents).toBe(0);
+      expect(store.providerDaily()).toHaveLength(2);
+      expect(store.providerDaily()).toContainEqual(
+        expect.objectContaining({ day, attempts: 2, completed: 2 }),
+      );
+    } finally {
+      store.close();
+      journal.close();
+    }
+  });
+
   it('ingests the SQLite journal and does not re-count it on the next refresh', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-sqlite-'));
     dirs.push(dir);
