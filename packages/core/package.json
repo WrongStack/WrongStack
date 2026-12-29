@@ -214,13 +214,13 @@
     "clean": "bun -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@oxog/vld": "3.6.5",
     "@wrongstack/agent-catalog": "workspace:*",
     "@wrongstack/contracts": "workspace:*",
     "@wrongstack/kanban": "workspace:*",
     "@wrongstack/persistence": "workspace:*",
     "@wrongstack/primitives": "workspace:*",
-    "yaml": "^2.9.1",
-    "zod": "4.6.7"
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

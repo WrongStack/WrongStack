@@ -71,7 +71,7 @@
     "@wrongstack/core/models": {
       "files": 50,
       "typeOnly": 10,
-      "runtimeOrMixed": 42
+      "runtimeOrMixed": 41
     },
     "@wrongstack/core/notifications": {
       "files": 7,
@@ -5885,9 +5885,9 @@
     },
     {
       "specifier": "@wrongstack/core/models",
-      "file": "packages/webui/tests/lib/zod-jitless-under-csp.test.ts",
+      "file": "packages/webui/tests/lib/models-schema-csp.test.ts",
       "typeOnly": 0,
-      "runtimeOrMixed": 2
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/notifications",

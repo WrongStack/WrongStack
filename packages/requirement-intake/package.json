@@ -34,8 +34,8 @@
     "clean": "bun -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@wrongstack/core": "workspace:*",
-    "zod": "4.6.7"
+    "@oxog/vld": "3.6.5",
+    "@wrongstack/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

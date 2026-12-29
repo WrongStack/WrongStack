@@ -315,13 +315,13 @@
       "name": "@wrongstack/core",
       "version": "1.8.30",
       "dependencies": {
+        "@oxog/vld": "3.6.5",
         "@wrongstack/agent-catalog": "workspace:*",
         "@wrongstack/contracts": "workspace:*",
         "@wrongstack/kanban": "workspace:*",
         "@wrongstack/persistence": "workspace:*",
         "@wrongstack/primitives": "workspace:*",
         "yaml": "^2.9.1",
-        "zod": "4.6.7",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -651,7 +651,6 @@
         "@wrongstack/core": "workspace:*",
         "ai": "7.0.173",
         "ws": "^8.23.0",
-        "zod": "4.6.7",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -663,8 +662,8 @@
       "name": "@wrongstack/requirement-intake",
       "version": "1.8.30",
       "dependencies": {
+        "@oxog/vld": "3.6.5",
         "@wrongstack/core": "workspace:*",
-        "zod": "4.6.7",
       },
       "devDependencies": {
         "@types/node": "^26.6.6",
@@ -1510,6 +1509,8 @@
     "@next/swc-win32-x64-msvc": ["@next/swc-win32-x64-msvc@16.4.6", "", { "os": "win32", "cpu": "x64" }, "sha512-3ZG15/5WIdlTQsIEvc9sPTTSL5XFrlLklIKmfF4fwsDnoAhu6NcBDXsk3mbGxNyo6aVLEGex+fHCv2MahY7a9g=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.156.0", "", {}, "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw=="],
+
+    "@oxog/vld": ["@oxog/vld@3.6.5", "", { "bin": { "vld": "dist/cli/bin.js" } }, "sha512-HYB/OxodgYKL+qchUfIPY80uVqsTNBYSBObKlWgG19gZP/dSFcbf2mpvrNzLlEeJEkhC74TislOxqbTUVZ9nfA=="],
 
     "@playwright/test": ["@playwright/test@1.65.1", "", { "dependencies": { "playwright": "1.65.1" }, "bin": { "playwright": "cli.js" } }, "sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw=="],
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:09:46.701Z",
+  "generatedAt": "2026-12-29T20:12:24.687Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 7125,
     "testFiles": 7373,
-    "sourceLines": 1471441,
+    "sourceLines": 1471429,
     "workspaceEdges": 274,
     "moduleEdges": 21192,
     "nonCommandSlashImports": 0,
@@ -44362,6 +44362,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/lib/models-schema-csp.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/lib/notify.test.ts",
         "projects": [
           "webui-jsdom"
@@ -44699,12 +44705,6 @@
       },
       {
         "file": "packages/webui/tests/lib/ws-swap-lanes-roster-regressions.test.ts",
-        "projects": [
-          "webui-jsdom"
-        ]
-      },
-      {
-        "file": "packages/webui/tests/lib/zod-jitless-under-csp.test.ts",
         "projects": [
           "webui-jsdom"
         ]

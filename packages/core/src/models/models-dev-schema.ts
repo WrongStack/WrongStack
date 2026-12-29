@@ -1,7 +1,7 @@
 /**
  * Runtime-validated mirror of the models.dev/api.json schema.
  *
- * ME-1 (Model Editor board): one zod schema pair shared by config-loader
+ * ME-1 (Model Editor board): one VLD schema pair shared by config-loader
  * validation, WS payloads, WebUI forms, and TUI validation. The static type
  * mirror lives in `../types/models-registry.js` (ModelsDevModel /
  * ModelsDevProvider); the compile-time assertion at the bottom of this file
@@ -19,34 +19,14 @@
  * the known set for UI/editor use.
  */
 
+import { z } from '@oxog/vld';
 import type {
   ModelsDevModel,
   ModelsDevProvider,
 } from '@wrongstack/contracts/types/models-registry';
-import { z } from 'zod';
 import { FORBIDDEN_PROTO_KEYS } from '../utils/deep-merge.js';
 
-/**
- * In a browser, tell zod not to compile validators before building any.
- *
- * Zod's fast path assembles validators with `new Function`, and probes for
- * that capability the first time an object schema is constructed. The WebUI
- * and VibeUI are served under `script-src 'self' 'wasm-unsafe-eval'`
- * (`buildCspHeader`), so the probe is guaranteed to fail there: zod catches
- * the throw and falls back to its interpreted path, but the browser still
- * reports a blocked eval on every page load — from the app's OWN bundle,
- * which is exactly the report you do not want to teach people to ignore.
- *
- * This is the only zod schema that reaches the browser bundle, and the flag
- * has to be set before the first schema below is constructed, so it lives
- * here rather than at an entry point where module evaluation order would
- * decide whether it took effect.
- *
- * Node is untouched and keeps the compiled fast path: the constraint belongs
- * to the page's CSP, not to the schema. The check is `'document' in
- * globalThis` rather than `typeof document` because core compiles without the
- * DOM lib.
- */
+// Browser validators must respect the UI's strict script-src policy.
 if ('document' in globalThis) z.config({ jitless: true });
 
 /** Known values observed in models.dev modality arrays (2026-08-03 census). */
@@ -54,7 +34,7 @@ export const MODELS_DEV_MODALITY_VALUES = ['text', 'image', 'audio', 'video', 'p
 
 /**
  * Mirrors `ReasoningEffort` in `../types/provider.js`. Kept as a runtime
- * literal list because zod needs values, not types — see the sync note in
+ * literal list because VLD needs values, not types — see the sync note in
  * `reasoningOptionSchema` below.
  */
 const REASONING_EFFORT_LITERALS = [

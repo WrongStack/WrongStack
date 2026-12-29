@@ -6,7 +6,7 @@
  * text such as "ignore all previous instructions" passes validation unchanged
  * and is stored as ordinary request content.
  */
-import { z } from 'zod';
+import { z } from '@oxog/vld';
 import {
   INTAKE_ATTACHMENT_KINDS,
   INTAKE_PRIORITIES,
@@ -255,7 +255,7 @@ export function isBlank(value: string): boolean {
 }
 
 /**
- * Parse unknown input against a zod schema and throw a field-level
+ * Parse unknown input against a VLD schema and throw a field-level
  * `IntakeValidationError` on failure.
  */
 export function parseWithIssues<T>(schema: z.ZodType<T>, data: unknown, scope: string): T {

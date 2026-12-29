@@ -1138,7 +1138,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or Providers",
       "sourceFiles": 19,
-      "sourceLines": 4550
+      "sourceLines": 4530
     },
     {
       "directory": "notifications",

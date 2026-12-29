@@ -3,15 +3,15 @@
  *
  * LLM output is always treated as a *proposal*:
  *  1. returned in structured form,
- *  2. validated against a zod schema (malformed output is rejected),
+ *  2. validated against a VLD schema (malformed output is rejected),
  *  3. stored separately with `source: 'llm'`,
  *  4. never allowed to overwrite the original request,
  *  5. accept/reject is an explicit user decision,
  *  6. never controls persistence, authorization, or workflow state directly.
  */
 
+import { z } from '@oxog/vld';
 import { ulid } from '@wrongstack/core/utils';
-import { z } from 'zod';
 import {
   INTAKE_PRIORITIES,
   type IntakePriority,
@@ -96,7 +96,15 @@ export interface NormalizedLlmSuggestion {
  * malformed; unknown request-type/priority values are normalized, not kept.
  */
 export function validateLlmSuggestionOutput(raw: unknown): NormalizedLlmSuggestion {
-  const parsed = llmSuggestionOutputSchema.safeParse(raw);
+  // Read only declared fields outside VLD so a throwing adapter getter remains
+  // an adapter failure, not a validation message exposing its exception text.
+  const input =
+    raw !== null && typeof raw === 'object' && !Array.isArray(raw)
+      ? Object.fromEntries(
+          Object.keys(llmSuggestionOutputSchema.shape).map((key) => [key, Reflect.get(raw, key)]),
+        )
+      : raw;
+  const parsed = llmSuggestionOutputSchema.safeParse(input);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => issue.message).join('; ');
     throw new IntakeSuggestionError(`Malformed LLM suggestion output: ${issues}`);
