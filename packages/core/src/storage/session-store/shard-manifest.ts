@@ -25,11 +25,16 @@ export async function readOrBuildShardManifestEntry(
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       throw new Error('Invalid shard manifest');
     }
-    const entry = parsed as ShardManifestEntry;
-    return {
-      summaries: Array.isArray(entry.summaries) ? entry.summaries : [],
-      ids: Array.isArray(entry.ids) ? entry.ids : [],
-    };
+    const { summaries, ids } = parsed as ShardManifestEntry;
+    if (
+      !Array.isArray(summaries) ||
+      !Array.isArray(ids) ||
+      summaries.some((summary) => typeof summary?.id !== 'string' || !summary.id) ||
+      ids.some((id) => typeof id !== 'string' || !id)
+    ) {
+      throw new Error('Invalid shard manifest entries');
+    }
+    return { summaries, ids };
   } catch {
     // build below
   }
@@ -54,7 +59,11 @@ export async function readOrBuildShardManifestEntry(
       if (manifest) return { summary: manifest, needsBackfill: false };
       const summary = await opts.summaryHeaderFor(ref);
       if (!summary) return null;
-      const hydrated = await opts.summaryFor(summary.id).catch(() => summary);
+      const hydrated = await opts.summaryFor(summary.id).catch(() => {
+        // The second strict read can fail even after an initial manifest miss.
+        transient = true;
+        return summary;
+      });
       return { summary: hydrated, needsBackfill: false };
     },
   );

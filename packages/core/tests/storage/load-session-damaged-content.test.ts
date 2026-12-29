@@ -43,6 +43,13 @@ describe('loadSessionDataFromFile — damaged event content (F2242)', () => {
     return { data, damaged };
   }
 
+  it('recovers session metadata from a resume marker when the start is missing', async () => {
+    const ts = '2026-11-25T00:01:00.000Z';
+    const marker = { type: 'session_resumed', id: 'resumed', ts, model: 'm', provider: 'p' };
+    const { data } = await load('resumed', [marker, { type: 'user_input', ts, content: 'hello' }]);
+    expect(data.metadata).toMatchObject({ startedAt: ts, model: 'm', provider: 'p' });
+  });
+
   it.each([
     ['user_input', { type: 'user_input', ts: '2026-11-25T00:01:00.000Z', content: [null] }],
     [

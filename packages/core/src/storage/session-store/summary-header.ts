@@ -1,6 +1,7 @@
 import * as fsp from 'node:fs/promises';
 import type { SecretScrubber } from '@wrongstack/contracts/types/secret-scrubber';
 import type { SessionSummary } from '@wrongstack/contracts/types/session';
+import { isOwnerEvent } from './replay.js';
 import { iterateSessionEvents } from './summary-builder.js';
 import type { SessionFileRef } from './types.js';
 
@@ -19,7 +20,8 @@ export async function readSessionSummaryHeader(
 
   try {
     for await (const event of iterateSessionEvents(ref.filePath, secretScrubber)) {
-      if (event.type === 'session_start') {
+      if (!isOwnerEvent(event)) continue;
+      if (event.type === 'session_start' || event.type === 'session_resumed') {
         return {
           id: ref.id,
           title: '(empty session)',
@@ -30,17 +32,18 @@ export async function readSessionSummaryHeader(
         };
       }
     }
-    return emptySessionSummary(ref.id, new Date(0).toISOString());
+    return emptySessionSummary(ref.id, mtime);
   } catch {
     return damagedSummary(ref.id, mtime);
   }
 }
 
-function emptySessionSummary(id: string, startedAt: string): SessionSummary {
+function emptySessionSummary(id: string, mtime: string): SessionSummary {
   return {
     id,
     title: '(empty session)',
-    startedAt,
+    startedAt: new Date(0).toISOString(),
+    lastActivityAt: mtime,
     model: 'unknown',
     provider: 'unknown',
     tokenTotal: 0,

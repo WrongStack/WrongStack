@@ -5,6 +5,7 @@ import { sessionContentPreview, userInputTitle } from '../session-helpers.js';
 import { isSessionErrorEvent, resolveSessionOutcome } from '../session-outcome.js';
 import { scrubPersistedSessionEvent } from '../session-read-scrubber.js';
 import { ToolCallCounter } from '../tool-call-counter.js';
+import { isOwnerEvent } from './replay.js';
 import { createTranscriptLineReader, stripTranscriptBom } from './transcript-io.js';
 
 export async function summarizeSessionFile(opts: {
@@ -82,6 +83,19 @@ async function summarizeSessionEventSequence(opts: {
           : 0;
         toolBreakdown[calledTool] = prev + 1;
       }
+      // Include worker costs and operational counts, but only replay the
+      // owner's conversation, route and lifecycle into the picker.
+      if ((e.type === 'llm_response' || e.type === 'enhance_usage') && e.usage) {
+        const usage = e.usage;
+        tokenIn += effectiveInputTokens(usage.input == null ? { ...usage, input: 0 } : usage);
+        tokenOut += usage.output ?? 0;
+      }
+      if (e.type === 'compaction') compactionCount++;
+      else if (e.type === 'in_flight_start') iterationCount++;
+      else if (e.type === 'tool_result' && e.isError) toolErrorCount++;
+      else if (e.type === 'file_snapshot' && Array.isArray(e.files))
+        fileChangeCount += e.files.length;
+      if (!isOwnerEvent(e)) continue;
       lastEventType = e.type;
       const eventActivityMs = Date.parse(e.ts);
       if (
@@ -107,6 +121,7 @@ async function summarizeSessionEventSequence(opts: {
           provider = e.provider ?? 'unknown';
         }
       } else if (e.type === 'session_resumed') {
+        endedAt = undefined;
         if (!sawStart) {
           sawStart = true;
           startedAt = e.ts;
@@ -142,43 +157,13 @@ async function summarizeSessionEventSequence(opts: {
         }
       } else if (e.type === 'llm_response') {
         messageCount++;
-        // Cache buckets included — see totalUsageTokens for why tokenTotal
-        // counts the whole prompt the model loaded, not just the fresh slice.
-        // `usage` is required by the type, but a journal on disk is not a
-        // type — and the catch below turns ANY throw into a whole-session
-        // `(damaged)` summary, so one malformed event would cost the session
-        // its title, its counts and its place in the picker. Guarded here
-        // rather than inside `effectiveInputTokens`, whose non-null contract
-        // three other call sites rely on.
-        if (e.usage) {
-          tokenIn += effectiveInputTokens(e.usage);
-          tokenOut += e.usage.output ?? 0;
-        }
         // A mid-session model switch or fallback rotation is only visible on
         // the response that used it; session_start/session_resumed record the
         // model the session OPENED with. Last writer wins, matching the live
         // tracker so a rebuilt summary equals the one the writer produced.
         if (e.model) model = e.model;
         if (e.provider) provider = e.provider;
-      } else if (e.type === 'enhance_usage') {
-        // Refiner passes are journaled outside llm_response (no messageCount,
-        // no model overwrite) but their tokens belong in tokenTotal. Guarded
-        // like llm_response: a journal on disk is not a type.
-        if (e.usage) {
-          tokenIn += effectiveInputTokens(e.usage);
-          tokenOut += e.usage.output ?? 0;
-        }
-      } else if (e.type === 'compaction') {
-        // Mirrors the other two producers of `SessionSummary.compactionCount`
-        // ("Number of compaction events"): the live writer's tracker
-        // (session-summary-tracker.ts) and the catalog rebuild
-        // (store-rebuild.ts). Without this branch the same transcript reported a
-        // count live and from the catalog, and none from the disk summary path.
-        compactionCount++;
-      } else if (e.type === 'in_flight_start') iterationCount++;
-      else if (e.type === 'tool_result' && e.isError) toolErrorCount++;
-      else if (e.type === 'file_snapshot') fileChangeCount += e.files.length;
-      else if (e.type === 'session_forked') forkedFrom = e.parentSessionId;
+      } else if (e.type === 'session_forked') forkedFrom = e.parentSessionId;
       else if (e.type === 'branch_created') branchNames.set(e.newBranchId, e.name);
       else if (e.type === 'branch_switched') activeBranchId = e.toBranchId;
       else if (e.type === 'branch_status_changed' && e.name) {

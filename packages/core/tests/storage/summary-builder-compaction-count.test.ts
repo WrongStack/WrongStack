@@ -44,6 +44,32 @@ const SNAPSHOT = {
   files: [{ path: 'src/a.ts' }, { path: 'src/b.ts' }],
 };
 
+describe('summarizeSessionFile incomplete journal events', () => {
+  function summarize(events: unknown[]) {
+    const id = 'incomplete';
+    const file = transcript(id, [START, USER, RESPONSE, ...events]);
+    return summarizeSessionFile({
+      id,
+      file,
+      mtime: fs.statSync(file).mtime.toISOString(),
+      secretScrubber: new DefaultSecretScrubber(),
+    });
+  }
+
+  it('keeps valid events when a file snapshot lacks a file list', async () => {
+    const summary = await summarize([{ ...SNAPSHOT, files: undefined }, SNAPSHOT]);
+    expect(summary).toMatchObject({ title: 'do the thing', fileChangeCount: 2, tokenTotal: 160 });
+  });
+
+  it.each(['llm_response', 'enhance_usage'])(
+    'counts available %s tokens when input is missing',
+    async (type) => {
+      const summary = await summarize([{ ...RESPONSE, type, usage: { output: 2, cacheRead: 3 } }]);
+      expect(summary.tokenTotal).toBe(165);
+    },
+  );
+});
+
 describe('summarizeSessionFile compaction count', () => {
   it('counts compaction events, matching the catalog rebuild for one transcript', async () => {
     const id = 'sess_compaction_parity';

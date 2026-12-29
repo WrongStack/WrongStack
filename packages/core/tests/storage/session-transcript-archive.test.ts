@@ -134,6 +134,38 @@ describe('session transcript archive', () => {
     expect(hot?.codec).toBeUndefined();
   });
 
+  it('keeps file activity for an idle transcript without a start marker', async () => {
+    const file = path.join(tmp, 'blank.jsonl');
+    const mtime = new Date('2020-01-02T00:00:00.000Z');
+    await fs.writeFile(file, '\n');
+    await fs.utimes(file, mtime, mtime);
+    await writeClosedSession('recent', new Date().toISOString(), 'recent');
+
+    expect((await store.archiveIdle()).archived).toBe(1);
+    expect((await store.list(10)).find((row) => row.id === 'blank')).toMatchObject({
+      storageState: 'cold',
+      lastActivityAt: mtime.toISOString(),
+    });
+  });
+
+  it('uses the resume marker when an idle transcript has no original start', async () => {
+    const id = 'resumed';
+    const ts = '2020-01-01T00:00:00.000Z';
+    const event: SessionEvent = { type: 'session_resumed', id, ts, model: 'm', provider: 'p' };
+    const file = path.join(tmp, 'resumed.jsonl');
+    await fs.writeFile(file, JSON.stringify(event) + '\n');
+    await fs.utimes(file, new Date(ts), new Date(ts));
+    await writeClosedSession('recent', new Date().toISOString(), 'recent');
+
+    expect((await store.archiveIdle()).archived).toBe(1);
+    expect((await store.list(10)).find((row) => row.id === id)).toMatchObject({
+      storageState: 'cold',
+      startedAt: ts,
+      model: 'm',
+      provider: 'p',
+    });
+  });
+
   it('archiveIdle keeps the newest session hot and gzips the rest', async () => {
     await writeClosedSession('old-a', '2020-01-01T00:00:00.000Z', 'old a');
     await writeClosedSession('old-b', '2020-01-02T00:00:00.000Z', 'old b');

@@ -15,12 +15,13 @@ export function applySessionIndexLines(
     if (!line.trim()) continue;
     try {
       const entry = JSON.parse(line) as SessionIndexEntry;
-      if (entry.action === 'delete' && entry.id) {
+      if (typeof entry.id !== 'string' || !entry.id) continue;
+      if (entry.action === 'delete') {
         deleted.add(entry.id);
         byId.delete(entry.id);
         continue;
       }
-      if (entry.action === 'create' && entry.id) {
+      if (entry.action === 'create') {
         // Tombstone-control record only: it un-deletes the id but must NOT
         // enter byId as a SessionSummary — it carries no title/tokens, and a
         // malformed row would crash scrubbing and blank list(). The real
@@ -29,7 +30,7 @@ export function applySessionIndexLines(
         byId.delete(entry.id);
         continue;
       }
-      if (entry.id && !deleted.has(entry.id)) {
+      if (!deleted.has(entry.id)) {
         // Ordinary rows NEVER override tombstones: a metadata checkpoint or
         // close racing a delete() must not re-publish the deleted session.
         byId.set(entry.id, entry as SessionSummary);

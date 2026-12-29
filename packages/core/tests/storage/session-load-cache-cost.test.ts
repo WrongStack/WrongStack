@@ -26,6 +26,20 @@ function data(overrides: Partial<SessionData> = {}): SessionData {
 }
 
 describe('SessionLoadCache sizing', () => {
+  it('isolates cached arrays from the first caller after a cold load', () => {
+    const cache = new SessionLoadCache();
+    const stat = { mtimeMs: 1, size: 1 };
+    const first = data();
+    cache.set('s', stat, first);
+    const next = cache.getFresh('s', stat, true);
+    expect(next).not.toBeNull();
+    expect(first.messages).not.toBe(next?.messages);
+    expect(first.events).not.toBe(next?.events);
+    first.messages.length = 1;
+    first.events.length = 1;
+    expect(cache.getFresh('s', stat, true)).toMatchObject({ messages: [], events: [] });
+  });
+
   it('refuses an entry whose retained data alone exceeds the whole-cache budget', () => {
     const cache = new SessionLoadCache(new Map());
     const stat = { mtimeMs: 1, size: 1 };

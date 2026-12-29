@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import type { SessionEvent } from '@wrongstack/contracts/types/session';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DefaultSecretScrubber, DefaultSessionStore, EventBus } from '../../src/index.js';
@@ -988,6 +989,35 @@ describe('DefaultSessionStore — best-effort cleanup paths', () => {
     await expect(store.prune(Number.NaN)).rejects.toThrow('Invalid prune age');
     await expect(store.prune(-1)).rejects.toThrow(TypeError);
     await expect(fs.readFile(file, 'utf8')).resolves.toContain('KEEP_ME');
+  });
+
+  it('prune keeps a recent session when an older compressed copy remains', async () => {
+    const hot = path.join(tmp, 'recent.jsonl');
+    const cold = `${hot}.gz`;
+    const line = JSON.stringify({ type: 'session_start', id: 'recent', ts: now() });
+    await fs.writeFile(hot, line);
+    await fs.writeFile(cold, gzipSync(line));
+    const old = new Date('2020-01-01T00:00:00Z');
+    await fs.utimes(cold, old, old);
+
+    expect(await store.prune(30)).toBe(0);
+    expect(await fs.readFile(hot, 'utf8')).toBe(line);
+  });
+
+  it('prune leaves bookkeeping files and empty reserved directories alone', async () => {
+    const cas = path.join(tmp, '_cas');
+    const shared = path.join(tmp, 'shared');
+    await fs.mkdir(cas);
+    await fs.mkdir(shared);
+    const record = path.join(cas, 'record.jsonl');
+    await fs.writeFile(record, 'keep');
+    const old = new Date('2020-01-01T00:00:00Z');
+    await fs.utimes(record, old, old);
+    await fs.utimes(shared, old, old);
+
+    expect(await store.prune(30)).toBe(0);
+    expect(await fs.readFile(record, 'utf8')).toBe('keep');
+    expect((await fs.stat(shared)).isDirectory()).toBe(true);
   });
 
   it('prunes exactly the aged set when the sweep spans several worker generations', async () => {

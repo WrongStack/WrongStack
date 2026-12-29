@@ -63,6 +63,20 @@ describe('session directory scans — sidecar exclusion', () => {
     expect(await store.resolveId('sess_ab')).toBe('sess_abc');
   });
 
+  it('rebuilds the scanned session when its summary belongs to another id', async () => {
+    const id = 'sess_abc';
+    const writer = await store.create({ id, model: 'm', provider: 'p' });
+    await writer.append({ type: 'user_input', ts: new Date().toISOString(), content: 'original' });
+    await writer.close();
+    const file = path.join(tmp, 'sess_abc.summary.json');
+    const summary = JSON.parse(await fs.readFile(file, 'utf8'));
+    await fs.writeFile(file, JSON.stringify({ ...summary, id: 'sess_other', title: 'foreign' }));
+
+    expect(await store.rebuildIndex()).toBe(1);
+    expect(JSON.parse(await fs.readFile(file, 'utf8'))).toMatchObject({ id, title: 'original' });
+    expect((await store.list(50)).map((s) => s.id)).toEqual([id]);
+  });
+
   it('keeps sidecars out of the crash-recovery scan', async () => {
     const writer = await store.create({ id: 'sess_live', model: 'm', provider: 'p' });
     await writer.writeInFlightMarker('iteration 1 / tool: bash');

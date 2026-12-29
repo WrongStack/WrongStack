@@ -1,11 +1,8 @@
 import { createTranscriptLineReader, stripTranscriptBom } from './transcript-io.js';
 
-const EMPTY_SESSION_EVENT_TYPES = new Set([
-  'session_start',
-  'session_resumed',
-  'session_moved',
-  'session_end',
-]);
+function hasText(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
 
 /**
  * Return true only for a well-formed journal containing lifecycle envelope
@@ -26,9 +23,23 @@ export async function isStrictlyEmptySessionFile(file: string): Promise<boolean>
         return false;
       }
       if (event === null || typeof event !== 'object' || Array.isArray(event)) return false;
-      const type = (event as { type?: unknown }).type;
-      if (typeof type !== 'string' || !EMPTY_SESSION_EVENT_TYPES.has(type)) return false;
-      if (type === 'session_start') sawSessionStart = true;
+      const row = event as Record<string, unknown>;
+      if (!hasText(row.ts)) return false;
+      switch (row.type) {
+        case 'session_start':
+        case 'session_resumed':
+          if (!hasText(row.id) || !hasText(row.model) || !hasText(row.provider)) return false;
+          if (row.type === 'session_start') sawSessionStart = true;
+          break;
+        case 'session_moved':
+          if (!hasText(row.checkout)) return false;
+          break;
+        case 'session_end':
+          // Older journals may omit usage on the closing event.
+          break;
+        default:
+          return false;
+      }
     }
   } catch {
     return false;

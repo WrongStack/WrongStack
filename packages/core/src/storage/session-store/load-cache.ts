@@ -115,7 +115,9 @@ export class SessionLoadCache {
       this.delete(oldest);
     }
     if (cost <= LOAD_CACHE_MAX_BYTES) {
-      this.entries.set(id, { mtimeMs: stat.mtimeMs, size: stat.size, data, bytes: cost });
+      // The cold load returns data to its caller, which can mutate both arrays.
+      const snapshot = { ...data, messages: [...data.messages], events: [...data.events] };
+      this.entries.set(id, { mtimeMs: stat.mtimeMs, size: stat.size, data: snapshot, bytes: cost });
       this.bytes += cost;
     }
   }

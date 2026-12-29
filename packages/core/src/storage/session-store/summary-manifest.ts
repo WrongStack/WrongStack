@@ -43,6 +43,8 @@ export async function readSummaryManifestFile(
   try {
     const parsed: unknown = JSON.parse(raw.replace(/^\uFEFF/, ''));
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    // A copied sidecar must not put a different session into the rebuilt index.
+    if (!('id' in parsed) || parsed.id !== id) return null;
     emitSessionStoreRead(events, id, manifestPath, 'summary', 'success', Date.now() - startTime);
     return parsed as SessionSummary;
   } catch {

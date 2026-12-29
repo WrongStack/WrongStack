@@ -21,6 +21,26 @@ async function writeLines(lines: unknown[]): Promise<void> {
 }
 
 describe('isStrictlyEmptySessionFile', () => {
+  const start = {
+    type: 'session_start',
+    ts: '2026-01-01T00:00:00.000Z',
+    id: 'session',
+    model: 'm',
+    provider: 'p',
+  };
+
+  it.each([
+    { ...start, ts: undefined },
+    { ...start, ts: '' },
+    { ...start, id: undefined },
+    { ...start, type: 'session_resumed', model: null },
+    { type: 'session_moved', ts: start.ts },
+    { type: 'session_end', ts: 3 },
+  ])('keeps a journal with a malformed lifecycle event %#', async (event) => {
+    await writeLines(event.type === 'session_start' ? [event] : [start, event]);
+    await expect(isStrictlyEmptySessionFile(file)).resolves.toBe(false);
+  });
+
   it('accepts a lifecycle-only journal', async () => {
     await writeLines([
       {

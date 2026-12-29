@@ -7,6 +7,7 @@ import {
   applySessionIndexLines,
   readFileRange,
 } from '../../src/storage/session-store/index-reader.js';
+import { executeListSessions } from '../../src/storage/session-store/list-sessions.js';
 
 let tmp: string;
 
@@ -19,6 +20,28 @@ afterEach(async () => {
 });
 
 describe('applySessionIndexLines', () => {
+  it('keeps valid sessions visible when a tied index row has a numeric id', async () => {
+    const byId = new Map<string, SessionSummary>();
+    const deleted = new Set<string>();
+    const row = {
+      id: 'a',
+      title: 'A',
+      startedAt: '2026-01-01T00:00:00Z',
+      model: 'm',
+      provider: 'p',
+      tokenTotal: 0,
+    };
+    const raw = [row, { ...row, id: 7 }].map((entry) => JSON.stringify(entry)).join('\n');
+    applySessionIndexLines(raw, byId, deleted);
+    const sessions = await executeListSessions({
+      readIndex: async () => [...byId.values()],
+      listFromDirectoryScan: async () => [],
+      getIndexDeletedIds: () => deleted,
+      scrubSummaries: (rows) => [...rows],
+    });
+    expect(sessions).toEqual([row]);
+  });
+
   it('processes delete, create, and ordinary rows', () => {
     const byId = new Map<string, SessionSummary>();
     const deleted = new Set<string>();

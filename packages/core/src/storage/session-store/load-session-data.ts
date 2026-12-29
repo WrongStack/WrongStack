@@ -84,7 +84,9 @@ export async function loadSessionDataFromFile(params: {
   let parsedEventIndex = 0;
   /** Per-branch newest snapshot still in `events` (O(1) on unbranched journals). */
   const lastSnapshotByBranch = new Map<string, { event: SnapshotEvent; absIndex: number }>();
-  let sessionStartEvent: Extract<SessionEvent, { type: 'session_start' }> | undefined;
+  let sessionStartEvent:
+    | Extract<SessionEvent, { type: 'session_start' | 'session_resumed' }>
+    | undefined;
   let sessionEndEvent: SessionEvent | undefined;
   let sessionModel: string | undefined;
   let sessionProvider: string | undefined;
@@ -234,11 +236,12 @@ export async function loadSessionDataFromFile(params: {
           sessionModel = ev.to.model;
           sessionProvider = ev.to.providerId;
         }
-        if (ev.type === 'session_start' && !sessionStartEvent) {
+        if ((ev.type === 'session_start' || ev.type === 'session_resumed') && !sessionStartEvent) {
           sessionStartEvent = ev;
           sessionModel = ev.model;
           sessionProvider = ev.provider;
         }
+        if (ev.type === 'session_resumed') sessionEndEvent = undefined;
         if (ev.type === 'session_end') {
           sessionEndEvent = ev;
           sessionPendingToolUses = ev.pendingToolUses;

@@ -5,6 +5,7 @@ import {
   stripSessionTranscriptExtension,
 } from '../../utils/session-scoped-path.js';
 import { SESSION_SIDECAR_SUFFIXES } from './delete-session-artifacts.js';
+import { shouldSkipSessionDirectoryEntry } from './directory-scan.js';
 
 /**
  * Prunable === is a transcript. This module held the only complete sidecar
@@ -34,14 +35,13 @@ export async function pruneSessionFiles(
   const cutoff = Date.now() - maxAgeDays * 86_400_000;
   let deleted = 0;
 
-  /**
-   * Age-check one transcript and remove its session. Resolves true when the
-   * session was deleted.
-   */
-  const pruneFile = async (jsonlPath: string, id: string): Promise<boolean> => {
+  // Deletion removes both hot and compressed transcripts. Every copy must be old.
+  const pruneSession = async (id: string, paths: string[]): Promise<boolean> => {
     try {
-      const stat = await fsp.stat(jsonlPath);
-      if (stat.mtimeMs >= cutoff) return false;
+      for (const file of paths) {
+        const stat = await fsp.stat(file);
+        if (stat.mtimeMs >= cutoff) return false;
+      }
       /* v8 ignore start -- defensive: file vanished between readdir and stat */
     } catch {
       return false;
@@ -53,20 +53,24 @@ export async function pruneSessionFiles(
   };
 
   /* v8 ignore next -- defensive: store dir is ensured before prune runs */
-  const entries = await fsp.readdir(storeDir, { withFileTypes: true }).catch(() => []);
+  const entries = (await fsp.readdir(storeDir, { withFileTypes: true }).catch(() => [])).filter(
+    (entry) => !shouldSkipSessionDirectoryEntry(entry.name),
+  );
 
   // Collect every transcript candidate first. The sweep's real cost is the
   // per-session `stat` + delete pair, and issuing those one awaited round trip
   // at a time made a retention run scale its wall time with the number of
   // EXPIRED sessions — exactly the store size a sweep exists to shrink.
-  const candidates: Array<{ jsonlPath: string; id: string }> = [];
+  const candidates = new Map<string, string[]>();
+  const addCandidate = (id: string, file: string) => {
+    const paths = candidates.get(id);
+    if (paths) paths.push(file);
+    else candidates.set(id, [file]);
+  };
   for (const entry of entries) {
     if (entry.isFile()) {
       if (isPrunableSessionJsonl(entry.name)) {
-        candidates.push({
-          jsonlPath: path.join(storeDir, entry.name),
-          id: stripSessionTranscriptExtension(entry.name),
-        });
+        addCandidate(stripSessionTranscriptExtension(entry.name), path.join(storeDir, entry.name));
       }
       continue;
     }
@@ -76,26 +80,24 @@ export async function pruneSessionFiles(
     /* v8 ignore next -- defensive: dateDir came from readdir and is readable */
     const files = await fsp.readdir(dateDir, { withFileTypes: true }).catch(() => []);
     for (const file of files) {
-      if (!file.isFile() || !isPrunableSessionJsonl(file.name)) continue;
+      if (!file.isFile() || shouldSkipSessionDirectoryEntry(file.name)) continue;
+      if (!isPrunableSessionJsonl(file.name)) continue;
       const base = stripSessionTranscriptExtension(file.name);
-      candidates.push({ jsonlPath: path.join(dateDir, file.name), id: `${entry.name}/${base}` });
+      addCandidate(`${entry.name}/${base}`, path.join(dateDir, file.name));
     }
   }
 
   // Fixed-width worker pool over the shared cursor: the same fs operations as
   // before, issued concurrently instead of serialized, with a bound so a store
   // with tens of thousands of expired sessions cannot exhaust file handles.
-  let cursor = 0;
+  const cursor = candidates.entries();
   const worker = async (): Promise<void> => {
-    for (;;) {
-      const index = cursor++;
-      const candidate = candidates[index];
-      if (!candidate) return;
-      if (await pruneFile(candidate.jsonlPath, candidate.id)) deleted++;
+    for (const [id, paths] of cursor) {
+      if (await pruneSession(id, paths)) deleted++;
     }
   };
   await Promise.all(
-    Array.from({ length: Math.min(PRUNE_CONCURRENCY, candidates.length) }, () => worker()),
+    Array.from({ length: Math.min(PRUNE_CONCURRENCY, candidates.size) }, () => worker()),
   );
 
   for (const entry of entries) {
