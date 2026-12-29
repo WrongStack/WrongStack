@@ -6269,7 +6269,8 @@
     "source": {
       "watch": "osservazione {{id}}",
       "timer": "timer {{id}}",
-      "process": "processo {{id}}"
+      "process": "processo {{id}}",
+      "host": "host {{id}}"
     },
     "chip": {
       "watch": "Osservazione: {{label}}, mancano {{remaining}}",

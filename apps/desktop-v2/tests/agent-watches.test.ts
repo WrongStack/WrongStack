@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
+
+import type { AgentWatchNotice } from '@wrongstack/webui-protocol';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AgentWatchNoticeRow } from '../src/AgentWatches';
 import type { EngineState } from '../src/engine-state';
 import { emptyEngineState, reduceEngine } from '../src/engine-state';
+import desktopText from '../src/locales/en/desktop.json';
 import { ScheduledJobs } from '../src/ScheduledJobs';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -141,4 +144,14 @@ describe('agent watches', () => {
     expect(row?.textContent).toContain('line 6');
     view.unmount();
   });
+});
+
+it('has a label for every kind of notice source', () => {
+  const sources: Record<AgentWatchNotice['source'], true> = {
+    watch: true,
+    timer: true,
+    process: true,
+    host: true,
+  };
+  expect(Object.keys(desktopText.agentWatch.source).sort()).toEqual(Object.keys(sources).sort());
 });

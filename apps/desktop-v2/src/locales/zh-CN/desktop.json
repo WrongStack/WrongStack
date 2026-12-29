@@ -9945,7 +9945,8 @@
     "source": {
       "watch": "观看 {{id}}",
       "timer": "定时器 {{id}}",
-      "process": "进程 {{id}}"
+      "process": "进程 {{id}}",
+      "host": "宿主 {{id}}"
     },
     "chip": {
       "watch": "监视：{{label}}，剩余 {{remaining}}",

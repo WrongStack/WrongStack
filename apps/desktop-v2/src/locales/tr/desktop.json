@@ -9945,7 +9945,8 @@
     "source": {
       "watch": "izleme {{id}}",
       "timer": "zamanlayıcı {{id}}",
-      "process": "süreç {{id}}"
+      "process": "süreç {{id}}",
+      "host": "üst süreç {{id}}"
     },
     "chip": {
       "watch": "İzleme: {{label}}, {{remaining}} kaldı",

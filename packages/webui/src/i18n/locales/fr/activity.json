@@ -6269,7 +6269,8 @@
     "source": {
       "watch": "surveillance {{id}}",
       "timer": "minuteur {{id}}",
-      "process": "processus {{id}}"
+      "process": "processus {{id}}",
+      "host": "hôte {{id}}"
     },
     "chip": {
       "watch": "Surveillance : {{label}}, encore {{remaining}}",

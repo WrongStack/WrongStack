@@ -6269,7 +6269,8 @@
     "source": {
       "watch": "觀看 {{id}}",
       "timer": "定時器 {{id}}",
-      "process": "處理程序 {{id}}"
+      "process": "處理程序 {{id}}",
+      "host": "宿主 {{id}}"
     },
     "chip": {
       "watch": "監看：{{label}}，剩餘 {{remaining}}",

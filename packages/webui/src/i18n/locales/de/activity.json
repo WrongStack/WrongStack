@@ -6269,7 +6269,8 @@
     "source": {
       "watch": "Watch {{id}}",
       "timer": "Timer {{id}}",
-      "process": "Prozess {{id}}"
+      "process": "Prozess {{id}}",
+      "host": "Host {{id}}"
     },
     "chip": {
       "watch": "Watch: {{label}}, noch {{remaining}}",

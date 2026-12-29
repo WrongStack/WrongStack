@@ -9945,7 +9945,8 @@
     "source": {
       "watch": "observação {{id}}",
       "timer": "temporizador {{id}}",
-      "process": "processo {{id}}"
+      "process": "processo {{id}}",
+      "host": "host {{id}}"
     },
     "chip": {
       "watch": "Observação: {{label}}, faltam {{remaining}}",

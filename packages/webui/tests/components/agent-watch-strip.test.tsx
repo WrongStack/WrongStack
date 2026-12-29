@@ -149,6 +149,12 @@ describe('agent watch notices in the transcript', () => {
     expect(useAgentWatchStore.getState().notices['s1']?.at(-1)?.handle).toBe('wk-2');
   });
 
+  it.each(['watch', 'timer', 'process', 'host'] as const)('names a %s as the source', (source) => {
+    const notice = { sessionId: 's1', source, handle: 'h-1', title: 'told', ts: 1 };
+    const { container } = render(<AgentWatchNoticeRow notice={notice} />);
+    expect(container.textContent).toContain(`${source} h-1`);
+  });
+
   it('drops a malformed notice', () => {
     const before = useAgentWatchStore.getState().notices['s1']?.length ?? 0;
     handleAgentWatchNotice({ type: 'agent_watch.notice', payload: { source: 'x' } } as never);
