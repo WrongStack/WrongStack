@@ -40,6 +40,32 @@ describe('the output a terminal reports', () => {
     return tail;
   };
 
+  it('drops queued output when the strip resets before the flush', () => {
+    noteTerminalOutput('t', 'old');
+    useTerminalStripStore.getState().clear();
+    useTerminalStripStore.getState().syncTabs([{ id: 't', name: 'New', status: 'running' }]);
+    expect(tailAfter('new')).toEqual(['new']);
+  });
+
+  it('forgets incomplete escapes when a tab closes', () => {
+    tailAfterFrames('\x1b[32');
+    useTerminalStripStore.getState().syncTabs([]);
+    useTerminalStripStore.getState().syncTabs([{ id: 't', name: 'New', status: 'running' }]);
+    expect(tailAfter('message')).toEqual(['message']);
+  });
+
+  it('keeps CRLF intact across flushes and still handles progress redraws', () => {
+    expect(tailAfterFrames('a\r', '\nb\r', 'c')).toEqual(['a', 'c']);
+  });
+
+  it('shows text immediately after a complete title sequence', () => {
+    expect(tailAfter('\x1b]0;title\x07ready')).toEqual(['ready']);
+  });
+
+  it('handles a title terminator split after ESC', () => {
+    expect(tailAfterFrames('\x1b]0;title\x1b', '\\ready')).toEqual(['ready']);
+  });
+
   it('keeps plain text lines across frames, dropping escape sequences and redraws', () => {
     expect(
       tailAfter(

@@ -49,19 +49,26 @@ const COMPLETE_SEQUENCE =
  * sequence (`…\x1b[32` | `m…`): stripped per chunk, the raw bytes would read
  * as text and the completing `m` of the next frame would print. The longest
  * suffix that can still grow into a sequence is held back for the next frame
- * instead. A complete sequence never contains ESC, so the last ESC decides.
+ * instead. OSC can also end with ESC followed by a backslash.
  */
 const MAX_HELD_SEQUENCE = 256;
 const heldSequence = new Map<string, string>();
 
 function trailingPartialSequence(text: string): string {
-  const start = text.lastIndexOf('\x1b');
+  if (text.endsWith('\r')) return '\r';
+  let start = text.lastIndexOf('\x1b');
+  if (start > 0 && start === text.length - 1) {
+    const previous = text.lastIndexOf('\x1b', start - 1);
+    if (previous >= 0 && /^\x1b\][^\x07\x1b]*\x1b$/.test(text.slice(previous))) {
+      start = previous;
+    }
+  }
   if (start === -1) return '';
   const suffix = text.slice(start);
   if (COMPLETE_SEQUENCE.test(suffix)) return '';
   const canStillComplete =
     suffix === '\x1b' ||
-    suffix.startsWith('\x1b]') ||
+    /^\x1b\][^\x07\x1b]*\x1b?$/.test(suffix) ||
     (suffix.startsWith('\x1b[') && /^[0-9;:<=>?]*[ -/]*$/.test(suffix.slice(2))) ||
     // ESC + intermediate bytes still awaiting their final byte (`ESC (`).
     /^\x1b[ -/]+$/.test(suffix);
@@ -96,7 +103,10 @@ function appendTail(tail: readonly string[], chunk: string, keep = TERMINAL_PEEK
 export const useTerminalStripStore = create<TerminalStripState>()((set) => ({
   terminals: [],
   focusRequest: null,
-  syncTabs: (tabs) =>
+  syncTabs: (tabs) => {
+    const active = new Set(tabs.map((tab) => tab.id));
+    for (const id of heldSequence.keys()) if (!active.has(id)) heldSequence.delete(id);
+    for (const id of pending.keys()) if (!active.has(id)) pending.delete(id);
     set((state) => ({
       terminals: tabs.map((tab) => {
         const known = state.terminals.find((t) => t.id === tab.id);
@@ -109,7 +119,8 @@ export const useTerminalStripStore = create<TerminalStripState>()((set) => ({
           tail: known?.tail ?? [],
         };
       }),
-    })),
+    }));
+  },
   appendOutput: (id, lines, at) =>
     set((state) => ({
       terminals: state.terminals.map((t) =>
@@ -120,6 +131,9 @@ export const useTerminalStripStore = create<TerminalStripState>()((set) => ({
     set((state) => ({ focusRequest: { id, nonce: (state.focusRequest?.nonce ?? 0) + 1 } })),
   clear: () => {
     heldSequence.clear();
+    pending.clear();
+    if (flushTimer !== undefined) clearTimeout(flushTimer);
+    flushTimer = undefined;
     set({ terminals: [], focusRequest: null });
   },
 }));
@@ -129,15 +143,14 @@ export const useTerminalStripStore = create<TerminalStripState>()((set) => ({
  * second, so frames are folded per terminal and published together.
  */
 const pending = new Map<string, string>();
-let flushScheduled = false;
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
 const FLUSH_MS = 250;
 
 export function noteTerminalOutput(id: string, data: string): void {
   pending.set(id, (pending.get(id) ?? '') + data);
-  if (flushScheduled) return;
-  flushScheduled = true;
-  setTimeout(() => {
-    flushScheduled = false;
+  if (flushTimer !== undefined) return;
+  flushTimer = setTimeout(() => {
+    flushTimer = undefined;
     const store = useTerminalStripStore.getState();
     const at = Date.now();
     for (const [terminalId, chunk] of pending) {
