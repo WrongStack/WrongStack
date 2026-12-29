@@ -7,7 +7,8 @@
 import type { HqClientRecord } from '@wrongstack/hq';
 
 // Anchored: a prerelease (`1.7.21-rc.1`, a `-dev` build) is not a release.
-const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)(?:\+[0-9A-Za-z.-]+)?$/;
+const SEMVER =
+  /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 /** -1, 0 or 1; null when either side is not a release version. */
 export function compareVersions(left: string, right: string): number | null {
@@ -15,8 +16,10 @@ export function compareVersions(left: string, right: string): number | null {
   const b = SEMVER.exec(right.trim());
   if (a === null || b === null) return null;
   for (let index = 1; index <= 3; index += 1) {
-    const delta = Number(a[index]) - Number(b[index]);
-    if (delta !== 0) return delta < 0 ? -1 : 1;
+    const x = a[index]!;
+    const y = b[index]!;
+    if (x.length !== y.length) return x.length < y.length ? -1 : 1;
+    if (x !== y) return x < y ? -1 : 1;
   }
   return 0;
 }

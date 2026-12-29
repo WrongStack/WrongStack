@@ -109,7 +109,10 @@ export function parseVersion(v: string): [number, number, number] {
 }
 
 export function bumpVersion(version: string, part: BumpType): string {
-  let [major, minor, patch] = parseVersion(version);
+  const match = version.match(/^v?(\d+)\.(\d+)\.(\d+)/);
+  let major = BigInt(match?.[1] ?? 0);
+  let minor = BigInt(match?.[2] ?? 0);
+  let patch = BigInt(match?.[3] ?? 0);
   // A prerelease precedes its release (SemVer §11), so bumping it first lands
   // on that release, as `npm version` does: 1.2.3-beta.1 → patch = 1.2.3,
   // 1.3.0-rc.1 → minor = 1.3.0, 2.0.0-rc.1 → major = 2.0.0. Incrementing
@@ -117,12 +120,12 @@ export function bumpVersion(version: string, part: BumpType): string {
   const prerelease = /^v?\d+\.\d+\.\d+-/.test(version);
 
   if (part === 'major') {
-    if (!(prerelease && minor === 0 && patch === 0)) major++;
-    minor = 0;
-    patch = 0;
+    if (!(prerelease && minor === 0n && patch === 0n)) major++;
+    minor = 0n;
+    patch = 0n;
   } else if (part === 'minor') {
-    if (!(prerelease && patch === 0)) minor++;
-    patch = 0;
+    if (!(prerelease && patch === 0n)) minor++;
+    patch = 0n;
   } else if (part === 'patch') {
     if (!prerelease) patch++;
   } else {
@@ -135,7 +138,7 @@ export function bumpVersion(version: string, part: BumpType): string {
 
 const BREAKING_MENTION = /(?:^|\W)(BREAKING[ -]CHANGES?)(?!\w)/gi;
 /** Words that deny the mention right before it: "no", "not (a)", "without", "zero", "non-". */
-const NEGATED_BEFORE = /(?:\bno|\bnot(?:\s+an?)?|\bwithout|\bzero|\bnon)[\s-]*$/i;
+const NEGATED_BEFORE = /\b(?:no(?:\s+known)?|(?:not|without)(?:\s+an?)?|zero|non)[\s-]*$/i;
 
 /**
  * A body mention of a breaking change, unless that mention is negated —
@@ -143,6 +146,7 @@ const NEGATED_BEFORE = /(?:\bno|\bnot(?:\s+an?)?|\bwithout|\bzero|\bnon)[\s-]*$/
  * lowercase uses, and each forced a MAJOR bump.
  */
 function bodyAnnouncesBreaking(body: string): boolean {
+  if (/^BREAKING[ -]CHANGE:/m.test(body)) return true;
   for (const m of body.matchAll(BREAKING_MENTION)) {
     const start = m.index + m[0].length - m[1]!.length;
     if (!NEGATED_BEFORE.test(body.slice(Math.max(0, start - 16), start))) return true;
