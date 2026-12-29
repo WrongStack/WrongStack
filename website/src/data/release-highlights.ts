@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.29',
-  title: 'Predictable agents, safer commands',
+  version: '1.8.30',
+  title: 'Offline memory recovery',
   summary:
-    'You see which agent takes a task, specialists start when you name them, and commands refuse a flag without a value.',
+    'If WrongMemory goes offline, you can keep working with local data after WrongStack checks it at startup.',
   socialDescription:
-    'WrongStack 1.8.29 shows which agent takes a task, refuses flags without a value, and removes only the runs you asked it to remove.',
+    'WrongStack 1.8.30 checks local data before recovering offline memory, keeps terminal sessions separate and reports provider quota resets more accurately.',
   cards: [
     {
-      title: 'Know who takes the task',
-      body: 'Tasks without a role go to 20 permanent roles. Specialists start by name, with the skills they need.',
+      title: 'Keep working offline',
+      body: 'WrongStack checks the local database before switching storage for your project. Your service data stays intact.',
       href: '/interfaces',
-      linkLabel: 'See the interfaces',
+      linkLabel: 'Explore the interfaces',
     },
     {
-      title: 'Only what you asked for',
-      body: 'Cleanup commands and access tokens refuse a flag without a value instead of guessing one.',
-      href: '/security',
-      linkLabel: 'Read about security',
+      title: 'Start with a clean terminal',
+      body: 'Reset your web terminal without seeing late output from the previous session.',
+      href: '/interfaces',
+      linkLabel: 'See the web UI',
     },
     {
-      title: 'Goal plans that hold together',
-      body: 'Dependencies between planned tasks stay correct, and nested Elixir projects are checked too.',
-      href: '/goal',
-      linkLabel: 'Read about goals',
+      title: 'Track quota resets',
+      body: 'Quota reports match models to the right family and show when the next window starts.',
+      href: '/changelog',
+      linkLabel: 'Read the changelog',
     },
   ],
 } as const;

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.30] — 2026-12-29
+
+### Fixed
+
+- Memory: when WrongMemory is offline, session startup checks the adoption marker and local database before switching the project to local storage. Failed recovery restores the marker and preserves the configured mode.
+- Web UI: resetting a terminal clears pending output from the previous session. Output split across messages stays intact. File lists and structured suggestions retain their contents.
+- Providers: quota windows and reset times now reflect the correct model family.
+- CLI and tools: invalid worker counts, page cursors and turn limits are rejected. JSON queries handle equality, projections, array indexes and character counts correctly.
+- HQ and Desktop: empty history requests stay empty and background polling is bounded.
+- Project tools: version comparisons handle large release numbers, and version bumps recognize breaking changes in commit footers.
+
 ## [1.8.29] — 2026-12-28
 
 ### Added

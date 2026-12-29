@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.29 → 1.7.3); 1.7.2 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.30 → 1.7.3); 1.7.2 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,21 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.30',
+    date: '2026-12-29',
+    tagline: 'Offline memory recovery and cleaner terminal resets',
+    latest: true,
+    highlights: [
+      'When WrongMemory is offline, startup checks the local database before switching storage for the project',
+      'A terminal reset clears pending output from the previous session',
+      'Provider quotas use the correct model family and reset time',
+      'JSON queries handle array indexes and character counts correctly',
+    ],
+  },
+  {
     version: '1.8.29',
     date: '2026-12-28',
     tagline: 'Predictable agents and safer commands',
-    latest: true,
     highlights: [
       'A task without a role goes to one of 20 permanent roles; specialists start when you name them',
       'loom prune --keep keeps the number of runs you give, and flags without a value are refused',

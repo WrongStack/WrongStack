@@ -79,7 +79,7 @@
     {
       "file": "packages/chronicle/tests/metrics-store-sqlite-source.test.ts",
       "kind": "skipIf",
-      "fingerprint": "1b4c70186dfe382c"
+      "fingerprint": "925c86f2a0f1e916"
     },
     {
       "file": "packages/chronicle/tests/metrics-store.test.ts",
