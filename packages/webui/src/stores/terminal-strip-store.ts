@@ -65,7 +65,7 @@ function trailingPartialSequence(text: string): string {
   }
   if (start === -1) return '';
   const suffix = text.slice(start);
-  if (COMPLETE_SEQUENCE.test(suffix)) return '';
+  if (suffix !== '\x1b]' && COMPLETE_SEQUENCE.test(suffix)) return '';
   const canStillComplete =
     suffix === '\x1b' ||
     /^\x1b\][^\x07\x1b]*\x1b?$/.test(suffix) ||
@@ -151,9 +151,13 @@ export function noteTerminalOutput(id: string, data: string): void {
   if (flushTimer !== undefined) return;
   flushTimer = setTimeout(() => {
     flushTimer = undefined;
-    const store = useTerminalStripStore.getState();
     const at = Date.now();
-    for (const [terminalId, chunk] of pending) {
+    // Publishing wakes synchronous subscribers. Leave any new output for the next flush.
+    for (const terminalId of [...pending.keys()]) {
+      const chunk = pending.get(terminalId);
+      if (chunk === undefined) continue;
+      pending.delete(terminalId);
+      const store = useTerminalStripStore.getState();
       const known = store.terminals.find((t) => t.id === terminalId);
       if (!known) continue;
       const text = (heldSequence.get(terminalId) ?? '') + chunk;
@@ -163,6 +167,5 @@ export function noteTerminalOutput(id: string, data: string): void {
       const body = partial ? text.slice(0, -partial.length) : text;
       store.appendOutput(terminalId, appendTail(known.tail, body), at);
     }
-    pending.clear();
   }, FLUSH_MS);
 }

@@ -106,7 +106,8 @@ export function useProjectRoster({
   const mounted = useRef(true),
     catalogSequence = useRef(0),
     detailSequence = useRef(0),
-    busyRef = useRef(false);
+    busyRef = useRef(false),
+    missedUpdate = useRef(false);
   useEffect(() => {
     chrome.set(projectId, { selected, section, query, filter });
   }, [projectId, selected, section, query, filter]);
@@ -151,6 +152,7 @@ export function useProjectRoster({
   }, []);
   const load = useCallback(async () => {
     const version = ++catalogSequence.current;
+    missedUpdate.current = false;
     const reply = await command('agent-roster.list', {}, ['agent-roster.list']);
     if (!mounted.current || catalogSequence.current !== version) return;
     setCatalog(rosterCatalog(reply));
@@ -187,7 +189,8 @@ export function useProjectRoster({
   useEffect(() => {
     if (!changed) return;
     const timer = setTimeout(() => {
-      if (!busyRef.current) void refresh().catch((error) => setError(String(error)));
+      if (busyRef.current) missedUpdate.current = true;
+      else void refresh().catch((error) => setError(String(error)));
     }, 300);
     return () => clearTimeout(timer);
   }, [changed, refresh]);
@@ -246,7 +249,11 @@ export function useProjectRoster({
       if (mounted.current) setError(error instanceof Error ? error.message : String(error));
     } finally {
       busyRef.current = false;
-      if (mounted.current) setBusy(false);
+      if (mounted.current) {
+        setBusy(false);
+        // An update that arrived during the action, unless the action read the roster after it.
+        if (missedUpdate.current) void refresh().catch((error) => setError(String(error)));
+      }
     }
   };
   const link = (url: string) => {

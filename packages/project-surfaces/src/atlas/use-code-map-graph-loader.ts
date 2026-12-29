@@ -241,7 +241,9 @@ export function useCodeMapGraphLoader({
   );
 
   useEffect(() => {
-    let cancelled = false;
+    // A lookup outlives this effect run: another tool starting must not cancel it, because the
+    // in-flight set below keeps the file from being asked for again. The answer names its own
+    // tool use, so the store files it correctly even when that use has finished by then.
     let started = 0;
     for (const activity of activeOperations) {
       if (started >= MAX_SYMBOL_RESOLVE_INFLIGHT) break;
@@ -250,13 +252,9 @@ export function useCodeMapGraphLoader({
       if (symbolResolveInflight.current.has(filePath)) continue;
       symbolResolveInflight.current.add(filePath);
       started += 1;
-      void fetchGraph(
-        { level: 'symbols', file: filePath },
-        false,
-        () => cancelled || !mountedRef.current,
-      )
+      void fetchGraph({ level: 'symbols', file: filePath }, false, () => !mountedRef.current)
         .then((symbolGraph) => {
-          if (cancelled || !mountedRef.current) return;
+          if (!mountedRef.current) return;
           const symbol = resolveSymbolForActivity(activity, symbolGraph.nodes);
           if (!symbol) return;
           resolveActivitySymbol(activity.toolUseId!, filePath, {
@@ -271,9 +269,6 @@ export function useCodeMapGraphLoader({
           symbolResolveInflight.current.delete(filePath);
         });
     }
-    return () => {
-      cancelled = true;
-    };
   }, [activeOperations, fetchGraph, resolveActivitySymbol]);
 
   const rootGraph =

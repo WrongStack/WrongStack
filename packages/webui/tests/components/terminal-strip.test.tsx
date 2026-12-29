@@ -47,6 +47,19 @@ describe('the output a terminal reports', () => {
     expect(tailAfter('new')).toEqual(['new']);
   });
 
+  it('keeps output queued by a subscriber during a flush for the next flush', () => {
+    const unsubscribe = useTerminalStripStore.subscribe(() => {
+      unsubscribe();
+      noteTerminalOutput('t', 'second');
+    });
+    try {
+      expect(tailAfter('first')).toEqual(['first']);
+      expect(tailAfter()).toEqual(['firstsecond']);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it('forgets incomplete escapes when a tab closes', () => {
     tailAfterFrames('\x1b[32');
     useTerminalStripStore.getState().syncTabs([]);
