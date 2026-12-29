@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tech stack: applying an upgrade asks for approval and then runs. It keeps the `^`, `~` or exact form that package.json declares, starts one new analysis at the end instead of one audit per package, and names each failure with its reason.
 - Tech stack: installed versions, licenses and security fixes are read correctly for more npm, Bun, pnpm, Python, Gradle, Dart, Rust, Swift, Maven, Ruby and Hex projects. An exported SPDX file no longer contains the path of your project.
 - Tech stack on Desktop: large scans open, and trends without data say "Not reported".
+- Tech stack audits: text that a manifest carries as a package name or version stays marked as data in the task of the agent, and every changed package is listed.
 - Sessions: a resumed session is no longer shown as ended, and cleanup removes a session only when every copy of its transcript is old.
 - SAGE: feedback mixed with other changes is refused as a whole, and open challenges are kept.
 - Shared projects: an edit made at the same time as a remote conflict resolution is kept.

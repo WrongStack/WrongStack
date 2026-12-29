@@ -151,6 +151,9 @@ export function holdDependencyNotices(projectRoot: string): () => void {
   };
 }
 
+/** Names and ranges are free text in a manifest; each stays on its own line of the notice. */
+const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
 const GIT_TIMEOUT_MS = 5000;
 
 /** `git show HEAD:<path>` under the repository's filter isolation. */
@@ -452,7 +455,9 @@ export function makeDependencyWatcherConfig(
               body.push(
                 '',
                 `Added packages (${delta.added.length}):`,
-                ...delta.added.map((d) => `- ${d.name}@${d.range || 'unspecified'} (${d.section})`),
+                ...delta.added.map(
+                  (d) => `- ${oneLine(d.name)}@${oneLine(d.range) || 'unspecified'} (${d.section})`,
+                ),
               );
             }
             if (delta.changed.length > 0) {
@@ -460,7 +465,8 @@ export function makeDependencyWatcherConfig(
                 '',
                 `Version changes (${delta.changed.length}):`,
                 ...delta.changed.map(
-                  (c) => `- ${c.name}: ${c.from || 'unspecified'} -> ${c.to || 'unspecified'}`,
+                  (c) =>
+                    `- ${oneLine(c.name)}: ${oneLine(c.from) || 'unspecified'} -> ${oneLine(c.to) || 'unspecified'}`,
                 ),
               );
             }
