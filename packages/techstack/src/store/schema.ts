@@ -12,7 +12,9 @@
  * @see docs/archive/specs/techstack-sdd.md §3.2, §4.1
  */
 
-export const SCHEMA_VERSION = 2;
+import { toErrorMessage } from '@wrongstack/core/utils/error';
+
+export const SCHEMA_VERSION = 3;
 
 export const DDL = `
 CREATE TABLE IF NOT EXISTS techstack_schema_version (
@@ -48,7 +50,8 @@ CREATE TABLE IF NOT EXISTS jobs (
   progress_json TEXT,
   depth TEXT
     CHECK(depth IS NULL OR depth IN ('inventory','enrich','full')),
-  model TEXT
+  model TEXT,
+  pid INTEGER
 );
 
 CREATE INDEX IF NOT EXISTS idx_jobs_project_id ON jobs(project_id);
@@ -96,7 +99,12 @@ function addColumnIfMissing(
 ): void {
   const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
   if (columns.some((col) => col.name === column)) return;
-  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+  try {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+  } catch (error) {
+    // Another process that opened the same database added it since the check.
+    if (!/duplicate column/i.test(toErrorMessage(error))) throw error;
+  }
 }
 
 /**
@@ -132,6 +140,8 @@ export function applySchema(db: import('node:sqlite').DatabaseSync): void {
       );
       addColumnIfMissing(db, 'jobs', 'model', 'TEXT');
     }
+    // v2 → v3: the process that runs a job, to notice when it is gone.
+    addColumnIfMissing(db, 'jobs', 'pid', 'INTEGER');
     db.prepare('UPDATE techstack_schema_version SET version = ?').run(SCHEMA_VERSION);
   }
 }

@@ -162,7 +162,7 @@ export { applySchema, DDL } from './store/schema.js';
 export { TechStackStore } from './store/sqlite.js';
 export type { DependencyTrend, SnapshotSource, TrendReport } from './trend.js';
 // ── Cross-snapshot trend analysis ─────────────────────────────────────────
-export { renderTrendMarkdown, TrendStore } from './trend.js';
+export { loadTrend, renderTrendMarkdown, TrendStore } from './trend.js';
 // ── Core domain types (§4.1) ─────────────────────────────────────────────
 export type {
   Coverage,

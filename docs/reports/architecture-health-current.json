@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:21:51.167Z",
+  "generatedAt": "2026-12-29T20:24:10.626Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7126,
-    "testFiles": 7387,
-    "sourceLines": 1471985,
+    "testFiles": 7394,
+    "sourceLines": 1472100,
     "workspaceEdges": 274,
-    "moduleEdges": 21195,
+    "moduleEdges": 21196,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 69,
-      "testFiles": 111,
+      "testFiles": 118,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 111
+          "testFiles": 118
         }
       ]
     },
@@ -31312,6 +31312,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/sbom-standard-fields.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/service-policy-edges.test.ts",
         "projects": [
           "root-node"
@@ -31354,7 +31360,31 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/store/abandoned-jobs.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/store/job-progress-retention.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/store/open-while-locked.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/store/project-path-case.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/store/snapshot-retention.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31367,6 +31397,12 @@
       },
       {
         "file": "packages/techstack/tests/store/store-roundtrip.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/store/wal-switch-retry.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31397,6 +31433,12 @@
       },
       {
         "file": "packages/techstack/tests/transitive-findings.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/trend-load.test.ts",
         "projects": [
           "root-node"
         ]

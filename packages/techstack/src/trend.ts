@@ -1,10 +1,38 @@
 /** Cross-snapshot dependency health and remediation trend analysis. */
 
 import { compareVersions } from './policy/status.js';
+import type { TechStackStore } from './store/sqlite.js';
 import type { Snapshot } from './types.js';
 
 export interface SnapshotSource {
   listSnapshots(projectId: string, limit?: number): Snapshot[];
+}
+
+/** The fields a trend reads. A full snapshot of a large project is several megabytes. */
+function trendRow(snapshot: Snapshot): Snapshot {
+  return {
+    ...snapshot,
+    workspaces: [],
+    findings: [],
+    dependencies: snapshot.dependencies.map(
+      ({ parentIds: _parents, parentCorrections: _fixes, ...dep }) => ({ ...dep, evidence: [] }),
+    ),
+  };
+}
+
+/** Read the snapshots one by one, and let the host answer other requests in between. */
+export async function loadTrend(
+  store: Pick<TechStackStore, 'listSnapshotIds' | 'getSnapshotById'>,
+  projectId: string,
+  limit = 100,
+): Promise<TrendReport> {
+  const rows: Snapshot[] = [];
+  for (const id of store.listSnapshotIds(projectId, limit)) {
+    const snapshot = store.getSnapshotById(id);
+    if (snapshot) rows.push(trendRow(snapshot));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+  return new TrendStore({ listSnapshots: () => rows }).analyze(projectId, limit);
 }
 
 export interface DependencyTrend {

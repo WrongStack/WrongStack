@@ -174,9 +174,9 @@
       "runtimeOrMixed": 1
     },
     "@wrongstack/core/utils/error": {
-      "files": 32,
+      "files": 33,
       "typeOnly": 0,
-      "runtimeOrMixed": 32
+      "runtimeOrMixed": 33
     },
     "@wrongstack/core/utils/expect-defined": {
       "files": 16,
@@ -19776,6 +19776,12 @@
     {
       "specifier": "@wrongstack/core/utils/error",
       "file": "packages/techstack/src/remediation.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils/error",
+      "file": "packages/techstack/src/store/schema.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

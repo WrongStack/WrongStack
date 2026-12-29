@@ -33,7 +33,7 @@ function relationships(snapshot: Snapshot) {
 
 // Unknown names must not be presented as standard identifiers.
 function knownId(value: string) {
-  return /^(?:MIT|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|Unlicense|CC0-1\.0|MPL-2\.0|Zlib|BSL-1\.0|(?:A?GPL|LGPL)-(?:2\.[01]|3\.0)-(?:only|or-later))$/.test(
+  return /^(?:MIT|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|Unlicense|CC0-1\.0|MPL-2\.0|Zlib|BSL-1\.0|(?:L?GPL-(?:2\.0|3\.0)|LGPL-2\.1|AGPL-3\.0)-(?:only|or-later))$/.test(
     value,
   );
 }
@@ -76,7 +76,8 @@ export interface SpdxDocument {
 }
 
 export function toSpdx(snapshot: Snapshot): SpdxDocument {
-  const created = snapshot.createdAt;
+  // SPDX 2.3 §6.9 has no fractional seconds: YYYY-MM-DDThh:mm:ssZ.
+  const created = snapshot.createdAt.replace(/\.\d+(?=Z$)/, '');
   return {
     spdxVersion: 'SPDX-2.3',
     dataLicense: 'CC0-1.0',

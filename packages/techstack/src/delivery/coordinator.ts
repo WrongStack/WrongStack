@@ -140,12 +140,18 @@ function buildSummary(snapshot: Snapshot): string {
     rationale: string;
     dependencyId: string;
   }>;
-  const critical = findings.filter((f) => f.severity === 'critical' || f.severity === 'high');
+  const critical = [
+    ...findings.filter((f) => f.severity === 'critical'),
+    ...findings.filter((f) => f.severity === 'high'),
+  ];
   if (critical.length > 0) {
     lines.push('', `**Top ${Math.min(5, critical.length)} urgent findings:**`);
     for (const f of critical.slice(0, 5)) {
       const dep = snapshot.dependencies.find((d: { id: string }) => d.id === f.dependencyId);
-      lines.push(`  • **${dep?.name ?? f.dependencyId}** — ${f.type}: ${f.rationale}`);
+      const why = f.rationale.replace(/\s+/g, ' ');
+      lines.push(
+        `  • **${dep?.name ?? f.dependencyId}** — ${f.type}: ${why.length > 200 ? `${why.slice(0, 199)}…` : why}`,
+      );
     }
   }
 
