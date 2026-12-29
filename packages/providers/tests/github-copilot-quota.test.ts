@@ -126,6 +126,17 @@ describe('parseCopilotQuotaJson', () => {
     expect(snapshot).toBeUndefined();
   });
 
+  it('skips zero entitlement even when the response includes a percentage', () => {
+    const [snapshot] = parseCopilotQuotaJson('github-copilot', {
+      quota_snapshots: {
+        chat: { entitlement: 0, remaining: 0, percent_remaining: 0 },
+        code: { percent_remaining: 0 },
+      },
+    });
+    expect(snapshot?.windows.map((w) => w.id)).toEqual(['code']);
+    expect(snapshot?.windows[0]?.usedPercent).toBe(100);
+  });
+
   it('reports a pool GitHub adds later', () => {
     // A new allowance the user is being metered on is exactly the thing this
     // exists to show, so an unknown key is included rather than filtered.

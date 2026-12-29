@@ -114,6 +114,7 @@ function parsePool(
   const percentRemaining = num(snapshot.percent_remaining);
   const remaining = num(snapshot.remaining);
   const entitlement = num(snapshot.entitlement);
+  if (entitlement === 0) return undefined;
   // Prefer the reported percentage; derive it from the counts only when the
   // API omits it. Deriving needs a non-zero entitlement — an entitlement of 0
   // means the pool is not part of this plan, not that it is 100% consumed.

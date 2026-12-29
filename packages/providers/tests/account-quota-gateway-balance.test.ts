@@ -375,6 +375,21 @@ describe('prepaid balances', () => {
 describe('quotaEndpoint', () => {
   const baseUrl = 'https://relay.example.com/v1';
 
+  it('keeps a valid window without publishing an overflowing balance', async () => {
+    const url = 'https://relay.example.com/usage';
+    const { fetchImpl } = api({ [url]: { pct: 25, wallet: '9'.repeat(400) } });
+    await refreshProviderAccountQuota({
+      providerId: 'relay',
+      baseUrl,
+      apiKey: 'sk-relay',
+      fetchImpl,
+      quotaEndpoint: { url, percent: 'pct', balance: 'wallet' },
+    });
+    const [snapshot] = getProviderQuota('relay');
+    expect(snapshot?.windows[0]?.usedPercent).toBe(25);
+    expect(snapshot?.credits).toBeUndefined();
+  });
+
   it('reads a window and a balance from the configured paths', async () => {
     const reset = NOW + 5 * HOUR;
     const { fetchImpl, calls } = api({

@@ -52,8 +52,6 @@ function optionalNonNegative(value: unknown): number | undefined {
  */
 export function normalizeOpenAIChatUsage(u: OpenAIChatUsageWire, previous: Usage): Usage {
   const details = u.prompt_tokens_details;
-  const hasDeepSeekCacheFields =
-    u.prompt_cache_hit_tokens !== undefined || u.prompt_cache_miss_tokens !== undefined;
   const cached = nonNegative(
     details?.cached_tokens ??
       u.prompt_cache_hit_tokens ??
@@ -85,13 +83,13 @@ export function normalizeOpenAIChatUsage(u: OpenAIChatUsageWire, previous: Usage
   const freshInputDelta = !hasPromptTotal ? optionalNonNegative(u.input_tokens) : undefined;
   const totalTokens = optionalNonNegative(u.total_tokens);
   const cacheMiss = optionalNonNegative(u.prompt_cache_miss_tokens);
+  // A DeepSeek hit count alone says nothing about fresh input. An explicit
+  // miss count takes precedence below, including when it is zero.
   const reportedPromptTotal = hasPromptTotal
     ? nonNegative(u.prompt_tokens)
-    : hasDeepSeekCacheFields
-      ? nonNegative(u.prompt_cache_hit_tokens) + nonNegative(u.prompt_cache_miss_tokens)
-      : totalTokens !== undefined
-        ? Math.max(0, totalTokens - completion)
-        : prevInput + retainedCacheRead + retainedCacheWrite;
+    : totalTokens !== undefined
+      ? Math.max(0, totalTokens - completion)
+      : prevInput + retainedCacheRead + retainedCacheWrite;
   // Hybrid gateways use Anthropic/MiniMax delta semantics in an OpenAI-shaped
   // envelope: `input_tokens` is fresh-only and the cache counts are separate.
   // `prompt_tokens`, when present, remains OpenAI's total. A broken gateway

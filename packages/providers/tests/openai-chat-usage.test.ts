@@ -70,6 +70,25 @@ describe('normalizeOpenAIChatUsage', () => {
     });
   });
 
+  it('keeps fresh input when a later chunk reports only DeepSeek cache hits', () => {
+    const first = normalizeOpenAIChatUsage(
+      { prompt_cache_hit_tokens: 700, prompt_cache_miss_tokens: 300 },
+      START,
+    );
+    const next = normalizeOpenAIChatUsage({ prompt_cache_hit_tokens: 700 }, first);
+    expect(next).toMatchObject({ input: 300, cacheRead: 700 });
+    const zero = normalizeOpenAIChatUsage({ prompt_cache_miss_tokens: 0 }, next);
+    expect(zero.input).toBe(0);
+  });
+
+  it('uses total and completion when cache hits arrive without a miss count', () => {
+    const usage = normalizeOpenAIChatUsage(
+      { total_tokens: 902, completion_tokens: 2, prompt_cache_hit_tokens: 500 },
+      START,
+    );
+    expect(usage).toMatchObject({ input: 400, output: 2, cacheRead: 500 });
+  });
+
   it('keeps earlier cache counts when a later chunk omits them', () => {
     const first = normalizeOpenAIChatUsage(
       { prompt_tokens: 1000, completion_tokens: 1, cached_tokens: 900 },

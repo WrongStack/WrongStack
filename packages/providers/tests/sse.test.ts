@@ -18,6 +18,17 @@ function bodyFrom(chunks: string[]): ReadableStream<Uint8Array> {
 }
 
 describe('parseSSE', () => {
+  it('strips a BOM only at the start of the stream', async () => {
+    const body = bodyFrom([
+      '\uFEFFdata: first\r',
+      '\n\uFEFFdata: extra\r\n\r\n',
+      '\uFEFFdata: end',
+    ]);
+    const events = [];
+    for await (const msg of parseSSE(body)) events.push(msg);
+    expect(events).toEqual([{ event: 'message', data: 'first' }]);
+  });
+
   it('parses single event with named type and data', async () => {
     const body = bodyFrom(['event: message_start\ndata: {"type":"message_start"}\n\n']);
     const events = [];

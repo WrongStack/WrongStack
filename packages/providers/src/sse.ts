@@ -32,12 +32,8 @@ export interface SSEMessage {
  * joined once, so a large line costs O(n), not O(n²) re-copying.
  */
 const MAX_BUFFER_BYTES = 32 * 1024 * 1024;
-const TEXT_DECODER = new TextDecoder('utf-8');
+const TEXT_DECODER = new TextDecoder('utf-8', { ignoreBOM: true });
 const TEXT_ENCODER = new TextEncoder();
-
-function decodeLine(bytes: Uint8Array): string {
-  return TEXT_DECODER.decode(bytes);
-}
 
 /** JSON lexer position carried between fold windows of one payload. */
 interface JsonScanState {
@@ -114,6 +110,15 @@ export async function* parseSSE(
   body: ReadableStream<Uint8Array> | NodeJS.ReadableStream | null,
 ): AsyncIterable<SSEMessage> {
   if (!body) return;
+
+  // Lines are decoded independently, but only the stream can have a leading BOM.
+  let firstLine = true;
+  const decodeLine = (bytes: Uint8Array): string => {
+    const line = TEXT_DECODER.decode(bytes);
+    if (!firstLine) return line;
+    firstLine = false;
+    return line.startsWith('\uFEFF') ? line.slice(1) : line;
+  };
 
   // Unterminated line tail, kept as a chunk list and joined once at the newline.
   const pendingParts: Uint8Array[] = [];

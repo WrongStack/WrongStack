@@ -301,7 +301,7 @@ function eventWindow(id: string, raw: unknown): ProviderQuotaWindow | undefined 
       ? Math.trunc(w.window_minutes)
       : undefined;
   const resetsAt =
-    typeof w.reset_at === 'number' && Number.isFinite(w.reset_at) && w.reset_at >= 0
+    typeof w.reset_at === 'number' && Number.isFinite(w.reset_at) && w.reset_at >= 1
       ? Math.trunc(w.reset_at)
       : undefined;
   if (usedPercent === 0 && !windowMinutes && resetsAt === undefined) return undefined;
@@ -388,6 +388,7 @@ function usageWindow(id: string, raw: unknown, now: number): ProviderQuotaWindow
   const seconds = finite(w.limit_window_seconds);
   const resetAfter = finite(w.reset_after_seconds);
   const resetsAt = resetTime(finite(w.reset_at), resetAfter, now);
+  if (usedPercent === 0 && !(seconds && seconds > 0) && resetsAt === undefined) return undefined;
   return {
     id,
     usedPercent,

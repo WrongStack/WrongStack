@@ -249,6 +249,17 @@ describe('parseCodexRateLimitHeaders', () => {
 });
 
 describe('parseCodexRateLimitEvent', () => {
+  it('ignores a zero reset on both unmetered and active windows', () => {
+    const snapshot = parseCodexRateLimitEvent({
+      type: 'codex.rate_limits',
+      rate_limits: {
+        primary: { used_percent: 0, window_minutes: 0, reset_at: 0 },
+        secondary: { used_percent: 20, reset_at: 0 },
+      },
+    });
+    expect(snapshot?.windows).toEqual([{ id: 'secondary', usedPercent: 20 }]);
+  });
+
   it('maps the SSE shape onto the same snapshot as the headers', () => {
     const snapshot = parseCodexRateLimitEvent(
       {
