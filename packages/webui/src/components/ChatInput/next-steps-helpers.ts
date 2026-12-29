@@ -23,7 +23,7 @@ function stepsFromLastAssistant(): Array<{ index: number; text: string }> {
   const all = useChatStore.getState().messages;
   for (let i = all.length - 1; i >= 0; i--) {
     const m = all[i];
-    if (m?.role === 'assistant' && m.content) {
+    if (m?.role === 'assistant' && (m.content || m.nextSteps?.steps.length)) {
       return stepsFromMessage(m);
     }
   }
@@ -31,21 +31,7 @@ function stepsFromLastAssistant(): Array<{ index: number; text: string }> {
 }
 
 export function handleNextList(): true {
-  const all = useChatStore.getState().messages;
-  let lastMsg:
-    | {
-        content: string;
-        nextSteps?: { steps: Array<{ index: number; text: string }> } | undefined;
-      }
-    | undefined;
-  for (let i = all.length - 1; i >= 0; i--) {
-    const m = all[i];
-    if (m?.role === 'assistant' && m.content) {
-      lastMsg = m;
-      break;
-    }
-  }
-  const steps = stepsFromMessage(lastMsg);
+  const steps = stepsFromLastAssistant();
   if (steps.length === 0) {
     useChatStore.getState().addMessage({
       role: 'assistant',
@@ -70,8 +56,8 @@ export function handleNextSelect(input: string, sendMsg: (content: string) => vo
     return true;
   }
   const parts = input.split(/[\s,]+/).filter(Boolean);
-  const indices = parts.map((p) => Number.parseInt(p, 10)).filter((n) => !Number.isNaN(n) && n > 0);
-  if (indices.length === 0) {
+  const indices = parts.map(Number);
+  if (!indices.length || parts.some((p) => !/^\d+$/.test(p)) || indices.some((n) => n < 1)) {
     useChatStore
       .getState()
       .addMessage({ role: 'assistant', content: '💡 _No valid suggestion numbers._' });

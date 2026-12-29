@@ -54,7 +54,7 @@ export function runNextStepsModeCommand(
       : /^\d+$/.test(limitArg)
         ? Number.parseInt(limitArg, 10)
         : undefined;
-    if (limit === undefined) {
+    if (limit === undefined || !Number.isSafeInteger(limit)) {
       addMessage({
         role: 'assistant',
         content: `Invalid limit \`${limitArg}\`. Use 5, 10, 20, 50, 100, any whole number, or unlimited.`,
