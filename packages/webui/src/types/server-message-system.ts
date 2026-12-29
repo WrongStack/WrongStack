@@ -117,10 +117,7 @@ export type WSSystemMiscServerMessage =
     }
   | {
       type: 'techstack.snapshot.updated';
-      payload: {
-        snapshot: import('@/stores/techstack-store').TechStackSnapshot;
-        stale?: boolean | undefined;
-      };
+      payload: { jobId: string; snapshotId: string };
     }
   | { type: 'techstack.report.ready'; payload: { reportId: string; summary?: string | undefined } }
   | { type: 'techstack.report.delivered'; payload: { deliveryId: string; sessionId: string } }

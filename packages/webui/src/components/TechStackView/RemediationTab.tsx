@@ -68,15 +68,20 @@ async function fetchPlan(): Promise<{
   return jsonOrThrow(res);
 }
 
-async function postApply(
-  approvedItems: ReadonlyArray<string>,
-): Promise<{ plan: TechStackUpgradePlan; result: TechStackApplyPlanResult }> {
-  const res = await fetch('/api/techstack/remediation/apply', {
+/** The engine answers 409 when the targets it would run differ from the reviewed ones. */
+function postApply(
+  plan: TechStackUpgradePlan,
+  approved: readonly TechStackUpgradePlanItem[],
+): Promise<Response> {
+  return fetch('/api/techstack/remediation/apply', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ approvedItems }),
+    body: JSON.stringify({
+      approvedItems: approved.map(planItemId),
+      expectedSnapshotId: plan.snapshotId,
+      expectedItems: approved,
+    }),
   });
-  return jsonOrThrow(res);
 }
 
 export function RemediationTab() {
@@ -94,15 +99,19 @@ export function RemediationTab() {
   const [applyState, setApplyState] = useState<'idle' | 'applying' | 'error'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<TechStackApplyPlanResult | null>(null);
+  /** Approved items of the last run that did not run, with the engine's reason. */
+  const [notApplied, setNotApplied] = useState<TechStackApplyPlanResult['items']>([]);
 
   const reload = useCallback(async () => {
     if (!snapshot) return;
+    // A newer snapshot starts its own read; the answer to this one is then out of date.
+    const outdated = () => useTechStackStore.getState().snapshot?.id !== snapshot.id;
     setRemediationLoading(true);
     try {
       const fresh = await fetchPlan();
-      setRemediation(fresh.plan, fresh.preview);
+      if (!outdated()) setRemediation(fresh.plan, fresh.preview);
     } catch (cause) {
-      setRemediationError(toErrorMessage(cause));
+      if (!outdated()) setRemediationError(toErrorMessage(cause));
     }
   }, [snapshot, setRemediation, setRemediationError, setRemediationLoading]);
 
@@ -118,7 +127,14 @@ export function RemediationTab() {
       setSelected(new Set());
       return;
     }
-    setSelected(new Set(plan.items.filter((item) => item.executable).map(planItemId)));
+    // A major upgrade can break the project, so the person picks those one by one.
+    setSelected(
+      new Set(
+        plan.items
+          .filter((item) => item.executable && item.action !== 'upgrade_major')
+          .map(planItemId),
+      ),
+    );
   }, [plan?.snapshotId, plan?.generatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = useCallback((id: string) => {
@@ -131,17 +147,34 @@ export function RemediationTab() {
   }, []);
 
   const apply = useCallback(async () => {
+    if (!plan) return;
+    const approved = plan.items.filter((item) => selected.has(planItemId(item)));
     setApplyError(null);
     setApplyState('applying');
     try {
-      const { result } = await postApply([...selected]);
+      const response = await postApply(plan, approved);
+      if (response.status === 409) void reload();
+      const { plan: ran, result } = await jsonOrThrow<{
+        plan: TechStackUpgradePlan;
+        result: TechStackApplyPlanResult;
+      }>(response);
       setLastResult(result);
+      // The engine answers one result per plan item, in plan order.
+      setNotApplied(
+        result.items.filter((entry, index) => {
+          const item = ran.items[index];
+          return (
+            entry.status === 'failed' ||
+            (entry.status === 'skipped' && item !== undefined && selected.has(planItemId(item)))
+          );
+        }),
+      );
       setApplyState('idle');
     } catch (cause) {
       setApplyError(toErrorMessage(cause));
       setApplyState('error');
     }
-  }, [selected]);
+  }, [plan, selected, reload]);
 
   if (!snapshot) {
     return (
@@ -260,6 +293,16 @@ export function RemediationTab() {
                   failed: lastResult.items.filter((i) => i.status === 'failed').length,
                 })}
           </p>
+        )}
+        {lastResult && notApplied.length > 0 && (
+          <ul className="mt-1 max-h-24 overflow-y-auto text-[10px] text-destructive">
+            {notApplied.map((entry, index) => (
+              <li key={`${entry.dependencyName}:${index}`} className="wrap-anywhere">
+                <span className="font-mono">{entry.dependencyName}</span>
+                {entry.detail ? `: ${toErrorMessage(entry.detail)}` : null}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 

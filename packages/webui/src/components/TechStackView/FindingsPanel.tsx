@@ -7,6 +7,7 @@
  */
 
 import { Sparkles } from 'lucide-react';
+import { useMemo } from 'react';
 import { usePagination } from '@/hooks/usePagination';
 import type { TechStackDependency, TechStackFinding } from '@/stores';
 import { cn } from '@/lib/utils';
@@ -26,7 +27,12 @@ export function FindingsPanel({
   onSelectDependency,
 }: FindingsPanelProps) {
   const { t } = useAppTranslation();
-  const findingPage = usePagination(findings, 20);
+  // Order before paging, so the most severe findings are on the first page.
+  const ordered = useMemo(
+    () => SEVERITY_ORDER.flatMap((severity) => findings.filter((f) => f.severity === severity)),
+    [findings],
+  );
+  const findingPage = usePagination(ordered, 20);
   if (findings.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center p-8 text-center">
@@ -54,7 +60,7 @@ export function FindingsPanel({
                   {t(SEVERITY_META[severity].labelKey)}
                 </Badge>
                 <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                  {items.length}
+                  {findings.filter((f) => f.severity === severity).length}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">

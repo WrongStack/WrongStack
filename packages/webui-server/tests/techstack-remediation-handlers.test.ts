@@ -83,7 +83,8 @@ function deps(
 ): TechStackHandlerDeps {
   const store = {
     getSnapshot: () => snapshot,
-    listSnapshots: () => [snapshot],
+    listSnapshotIds: () => ['s'],
+    getSnapshotById: () => snapshot,
   } as never as TechStackStore;
   return { projectId: '/project', projectRoot: '/project', store, executePackageOperation };
 }

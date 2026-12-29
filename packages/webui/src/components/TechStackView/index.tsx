@@ -41,6 +41,7 @@ import {
   type TechStackDependency,
   type TechStackFinding,
   type TechStackSnapshot,
+  useSessionStore,
   useTechStackStore,
 } from '@/stores';
 import { AnalyzeControls } from './AnalyzeControls';
@@ -52,6 +53,16 @@ import { downloadReport, MetricCard, needsAttention, statusMeta, versionDrift } 
 import { type DependencySort, TechStackToolbar } from './TechStackToolbar';
 import { TrendsTab } from './TrendsTab';
 import { EmptyState, LoadingState, WorkspaceList } from './WorkspaceList.js';
+
+interface DeepDive {
+  readonly status: 'idle' | 'loading' | 'error';
+  readonly error: string | null;
+  readonly findings: readonly TechStackFinding[];
+}
+const NO_DEEP_DIVE: DeepDive = { status: 'idle', error: null, findings: [] };
+
+/** How often a running job is asked for its state, in case the socket missed its end. */
+const JOB_CHECK_MS = 10_000;
 
 interface SnapshotResponse {
   snapshot: TechStackSnapshot | null;
@@ -86,11 +97,8 @@ export function TechStackView() {
   const selectedRowRef = useRef<HTMLButtonElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const [deepDiveFindings, setDeepDiveFindings] = useState<readonly TechStackFinding[]>([]);
-  const [deepDive, setDeepDive] = useState<{
-    status: 'idle' | 'loading' | 'error';
-    error: string | null;
-  }>({ status: 'idle', error: null });
+  /** Deep dives of the shown snapshot, by the package they were asked for. */
+  const [deepDives, setDeepDives] = useState<Readonly<Record<string, DeepDive>>>({});
 
   // ── Data ────────────────────────────────────────────────────────────────
 
@@ -140,7 +148,10 @@ export function TechStackView() {
           });
         }
       }
-      const response = await fetch(`/api/techstack/${kind}`, {
+      // The report of an analysis also goes to the conversation that is open here.
+      const chat = kind === 'analyze' ? useSessionStore.getState().session?.id : undefined;
+      const query = chat ? `?sessionId=${encodeURIComponent(chat)}` : '';
+      const response = await fetch(`/api/techstack/${kind}${query}`, {
         method: 'POST',
         ...(body ? { body } : {}),
         ...(Object.keys(headers).length > 0 ? { headers } : {}),
@@ -168,6 +179,19 @@ export function TechStackView() {
     }
   }, []);
 
+  /** Show how a job ended, when the engine says so in an answer instead of on the socket. */
+  const showJobEnd = useCallback(
+    async (jobId: string, status: string | undefined, error?: string) => {
+      if (status === 'completed') {
+        await fetchSnapshot();
+        useTechStackStore.getState().jobEnded(jobId);
+      } else if (status === 'failed') {
+        useTechStackStore.getState().jobFailed(jobId, error ?? 'TechStack job failed');
+      } else if (status === 'cancelled') useTechStackStore.getState().jobCancelled(jobId);
+    },
+    [fetchSnapshot],
+  );
+
   const cancelJob = useCallback(async () => {
     const job = useTechStackStore.getState().activeJob;
     if (!job) return;
@@ -176,14 +200,37 @@ export function TechStackView() {
         method: 'POST',
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      useTechStackStore.getState().jobCancelled(job.id);
+      // The job can have ended before the click; its result then still needs to be shown.
+      const { status } = (await response.json()) as { status?: string };
+      await showJobEnd(job.id, status ?? 'cancelled');
     } catch (cause) {
       useTechStackStore.getState().setError(toErrorMessage(cause));
     }
-  }, []);
+  }, [showJobEnd]);
+
+  const exportSnapshot = useCallback(
+    async (format: Parameters<typeof downloadReport>[1]) => {
+      if (!snapshot) return;
+      try {
+        await downloadReport(snapshot, format);
+      } catch (cause) {
+        useTechStackStore.getState().setError(toErrorMessage(cause));
+      }
+    },
+    [snapshot],
+  );
 
   const runDeepDive = useCallback(async (dependency: TechStackDependency) => {
-    setDeepDive({ status: 'loading', error: null });
+    const asked = useTechStackStore.getState().snapshot?.id;
+    const update = (change: (old: DeepDive) => DeepDive) => {
+      // An answer about an older snapshot may be about a version that is gone.
+      if (useTechStackStore.getState().snapshot?.id !== asked) return;
+      setDeepDives((old) => ({
+        ...old,
+        [dependency.id]: change(old[dependency.id] ?? NO_DEEP_DIVE),
+      }));
+    };
+    update((old) => ({ ...old, status: 'loading', error: null }));
     try {
       const response = await fetch(
         `/api/techstack/deps/${encodeURIComponent(dependency.id)}/research`,
@@ -194,13 +241,9 @@ export function TechStackView() {
         error?: string;
       };
       if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
-      setDeepDiveFindings(body.findings ?? []);
-      setDeepDive({ status: 'idle', error: null });
+      update(() => ({ status: 'idle', error: null, findings: body.findings ?? [] }));
     } catch (cause) {
-      setDeepDive({
-        status: 'error',
-        error: toErrorMessage(cause),
-      });
+      update((old) => ({ ...old, status: 'error', error: toErrorMessage(cause) }));
     }
   }, []);
 
@@ -211,8 +254,7 @@ export function TechStackView() {
   // A new snapshot invalidates the ad-hoc deep-dive results — they were about
   // versions that may no longer be installed.
   useEffect(() => {
-    setDeepDiveFindings([]);
-    setDeepDive({ status: 'idle', error: null });
+    setDeepDives({});
   }, [snapshot?.id]);
 
   // ── Derived ─────────────────────────────────────────────────────────────
@@ -273,13 +315,14 @@ export function TechStackView() {
     }
   }, [selectedId, visibleDetailId]);
 
+  const selectedDive = (selected && deepDives[selected.id]) ?? NO_DEEP_DIVE;
   const selectedFindings = useMemo(() => {
     if (!selected) return [];
-    return [
-      ...findings.filter((f) => f.dependencyId === selected.id),
-      ...deepDiveFindings.filter((f) => f.dependencyId === selected.id),
-    ];
-  }, [findings, deepDiveFindings, selected]);
+    const own = findings.filter((f) => f.dependencyId === selected.id);
+    // A stored answer can repeat what the analysis already put into the snapshot.
+    const known = new Set(own.map((f) => f.id));
+    return [...own, ...selectedDive.findings.filter((f) => !known.has(f.id))];
+  }, [findings, selectedDive, selected]);
 
   const attentionCount = useMemo(() => dependencies.filter(needsAttention).length, [dependencies]);
   const outdatedCount = useMemo(
@@ -304,6 +347,22 @@ export function TechStackView() {
   const jobRunning = Boolean(
     activeJob && !['completed', 'failed', 'cancelled'].includes(activeJob.status),
   );
+
+  const runningJobId = jobRunning ? activeJob?.id : undefined;
+  useEffect(() => {
+    if (!runningJobId) return;
+    const timer = setInterval(() => {
+      void fetch(`/api/techstack/jobs/${encodeURIComponent(runningJobId)}`)
+        .then(async (response) => {
+          if (!response.ok) return;
+          const { job } = (await response.json()) as { job?: { status?: string; error?: string } };
+          await showJobEnd(runningJobId, job?.status, job?.error);
+        })
+        // The next check asks again; the socket usually answers first.
+        .catch(() => undefined);
+    }, JOB_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [runningJobId, showJobEnd]);
 
   const selectDependencyById = useCallback((dependencyId: string) => {
     selectedRowRef.current = null;
@@ -395,19 +454,19 @@ export function TechStackView() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
-                <DropdownMenuItem onClick={() => snapshot && downloadReport(snapshot, 'json')}>
+                <DropdownMenuItem onClick={() => void exportSnapshot('json')}>
                   <FileCode className="mr-2 size-4" />
                   {t('activity:techStack.exportSnapshotAsJson')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => snapshot && downloadReport(snapshot, 'spdx')}>
+                <DropdownMenuItem onClick={() => void exportSnapshot('spdx')}>
                   <Shield className="mr-2 size-4" />
                   {t('activity:techStack.exportSbomSpdx')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => snapshot && downloadReport(snapshot, 'cyclonedx')}>
+                <DropdownMenuItem onClick={() => void exportSnapshot('cyclonedx')}>
                   <ShieldCheck className="mr-2 size-4" />
                   {t('activity:techStack.exportSbomCycloneDx')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => snapshot && downloadReport(snapshot, 'md')}>
+                <DropdownMenuItem onClick={() => void exportSnapshot('md')}>
                   <FileText className="mr-2 size-4" />
                   {t('activity:techStack.exportReportMd')}
                 </DropdownMenuItem>
@@ -561,6 +620,13 @@ export function TechStackView() {
                   dependencies={visible}
                   selectedId={selectedId}
                   hasDependencies={dependencies.length > 0}
+                  listKey={JSON.stringify([
+                    searchQuery,
+                    ecosystemFilter,
+                    statusFilter,
+                    directOnly,
+                    sort,
+                  ])}
                   coverageByWorkspaceId={coverageByWorkspaceId}
                   onSelect={(dependency, trigger) => {
                     selectedRowRef.current = trigger;
@@ -579,7 +645,7 @@ export function TechStackView() {
                   <DependencyDetail
                     dependency={selected}
                     findings={selectedFindings}
-                    deepDive={deepDive}
+                    deepDive={selectedDive}
                     onDeepDive={runDeepDive}
                     backRef={backRef}
                     onBack={() => setSelectedId(null)}

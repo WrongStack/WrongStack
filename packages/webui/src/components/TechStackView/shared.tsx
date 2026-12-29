@@ -400,10 +400,10 @@ export function MetricCard({
   );
 }
 
-export function downloadReport(
+export async function downloadReport(
   snapshot: import('@/stores').TechStackSnapshot,
   format: 'json' | 'spdx' | 'cyclonedx' | 'md',
-): void {
+): Promise<void> {
   let content: string;
   let filename: string;
   let mimeType: string;
@@ -412,47 +412,14 @@ export function downloadReport(
     content = JSON.stringify(snapshot, null, 2);
     filename = 'techstack.json';
     mimeType = 'application/json';
-  } else if (format === 'spdx') {
-    const spdx = {
-      spdxVersion: 'SPDX-2.3',
-      dataLicense: 'CC0-1.0',
-      SPDXID: 'SPDXRef-DOCUMENT',
-      name: `TechStack-SBOM-${snapshot.projectId}`,
-      documentNamespace: `https://wrongstack.dev/spdx/${snapshot.id}`,
-      creationInfo: {
-        created: snapshot.createdAt,
-        creators: ['Tool: WrongStack TechStack Engine'],
-      },
-      packages: snapshot.dependencies.map((dep, index) => ({
-        name: dep.name,
-        SPDXID: `SPDXRef-Package-${index}`,
-        versionInfo: dep.locked ?? dep.requested,
-        downloadLocation: dep.purl ? `https://purl.io/${dep.purl}` : 'NOASSERTION',
-        licenseConcluded: dep.license ?? 'NOASSERTION',
-      })),
-    };
-    content = JSON.stringify(spdx, null, 2);
-    filename = 'techstack-sbom-spdx.json';
-    mimeType = 'application/json';
-  } else if (format === 'cyclonedx') {
-    const cdx = {
-      bomFormat: 'CycloneDX',
-      specVersion: '1.5',
-      version: 1,
-      metadata: {
-        timestamp: snapshot.createdAt,
-        tools: [{ name: 'WrongStack TechStack Engine', version: snapshot.adapterVersion }],
-      },
-      components: snapshot.dependencies.map((dep) => ({
-        type: 'library',
-        name: dep.name,
-        version: dep.locked ?? dep.requested,
-        ...(dep.purl ? { purl: dep.purl } : {}),
-        ...(dep.license ? { licenses: [{ license: { id: dep.license } }] } : {}),
-      })),
-    };
-    content = JSON.stringify(cdx, null, 2);
-    filename = 'techstack-sbom-cyclonedx.json';
+  } else if (format === 'spdx' || format === 'cyclonedx') {
+    // The engine writes the SBOM, so every surface hands out the same valid document.
+    const response = await fetch(
+      `/api/techstack/reports/${encodeURIComponent(snapshot.id)}?format=${format}`,
+    );
+    content = await response.text();
+    if (!response.ok) throw new Error(content || `HTTP ${response.status}`);
+    filename = `techstack-sbom-${format}.json`;
     mimeType = 'application/json';
   } else {
     const lines = [

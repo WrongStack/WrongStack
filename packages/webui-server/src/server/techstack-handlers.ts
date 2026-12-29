@@ -16,128 +16,29 @@
 import { randomUUID } from 'node:crypto';
 import type * as http from 'node:http';
 import type { Provider } from '@wrongstack/contracts/types';
-import { sanitizeApiError } from '@wrongstack/core/security';
+import { sanitizeApiError, scrubErrorDetail } from '@wrongstack/core/security';
 import { isSetupProvider } from '@wrongstack/providers';
 import type {
-  AnalyzeDepth,
   PackageOperation,
-  Snapshot,
   TechStackEngine,
   TechStackJobKind,
   TechStackResearcher,
   TechStackStore,
 } from '@wrongstack/techstack';
+import { chatSessionOf, deliverReportToChat } from './techstack-report-delivery.js';
+import {
+  type AnalyzeRequestOptions,
+  readAnalyzeOptions,
+  readBoundedUtf8Body,
+} from './techstack-request-body.js';
+
+export type { AnalyzeRequestOptions } from './techstack-request-body.js';
 
 /** Upper bound on a single-package deep dive: one search fan-out + one LLM call. */
 const DEEP_DIVE_TIMEOUT_MS = 60_000;
 
-/** Upper bound on the JSON body for POST endpoints that accept options. */
-const ANALYZE_BODY_LIMIT_BYTES = 16 * 1024;
-
-/** Pipeline depth values accepted on the wire. */
-const DEPTH_VALUES: readonly AnalyzeDepth[] = ['inventory', 'enrich', 'full'];
-
-/**
- * Narrow, additive options the WebUI sends with `POST /api/techstack/analyze`.
- *
- * Kept local to the handler module: the engine contract (`AnalyzeOptions`)
- * already covers these, but the handler is the trust boundary that scrubs
- * untrusted JSON before it reaches the engine — the shape is what crosses the
- * wire, not the engine's internal `online` flag.
- */
-export interface AnalyzeRequestOptions {
-  readonly model?: string;
-  readonly depth?: AnalyzeDepth;
-}
-
-function isAnalyzeDepth(value: unknown): value is AnalyzeDepth {
-  return typeof value === 'string' && (DEPTH_VALUES as readonly string[]).includes(value);
-}
-
-async function readBoundedUtf8Body(
-  req: http.IncomingMessage,
-  maxBytes: number,
-): Promise<{ ok: true; raw: string } | { ok: false }> {
-  const chunks: Buffer[] = [];
-  let totalBytes = 0;
-  let oversized = false;
-  for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), 'utf8');
-    totalBytes += buf.length;
-    if (totalBytes > maxBytes) {
-      oversized = true;
-      chunks.length = 0;
-      if (totalBytes > maxBytes * 4) break;
-      continue;
-    }
-    chunks.push(buf);
-  }
-  return oversized ? { ok: false } : { ok: true, raw: Buffer.concat(chunks).toString('utf8') };
-}
-
-/**
- * Read an optional JSON body carrying `AnalyzeRequestOptions`. Anything that
- * is not parseable JSON, exceeds the body limit, or contains the wrong shape
- * degrades to `{}` — the analyze endpoint is idempotent under partial options.
- *
- * Returns `{ ok: false, status?, detail? }` only for the unrecoverable cases
- * (body too large, malformed JSON). The shape decision is reported separately
- * via the helpers below so the caller can give the user a precise reason.
- */
-async function readAnalyzeOptions(
-  req: http.IncomingMessage,
-): Promise<
-  | { ok: true; options: AnalyzeRequestOptions }
-  | { ok: false; status: number; error: string; detail?: string }
-> {
-  const bodyRead = await readBoundedUtf8Body(req, ANALYZE_BODY_LIMIT_BYTES);
-  if (!bodyRead.ok) {
-    return { ok: false, status: 413, error: 'Request body is too large' };
-  }
-  const { raw } = bodyRead;
-  if (raw.trim() === '') {
-    return { ok: true, options: {} };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch (error) {
-    return { ok: false, status: 400, error: 'Invalid request body', detail: errorMessage(error) };
-  }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return { ok: false, status: 400, error: 'Request body must be a JSON object' };
-  }
-  const obj = parsed as Record<string, unknown>;
-  let model: string | undefined;
-  let depth: AnalyzeDepth | undefined;
-  if (obj.model !== undefined) {
-    if (typeof obj.model !== 'string' || obj.model.length > 200) {
-      return {
-        ok: false,
-        status: 400,
-        error: '`model` must be a non-empty string up to 200 characters',
-      };
-    }
-    model = obj.model;
-  }
-  if (obj.depth !== undefined) {
-    if (!isAnalyzeDepth(obj.depth)) {
-      return {
-        ok: false,
-        status: 400,
-        error: `\`depth\` must be one of ${DEPTH_VALUES.join(', ')}`,
-      };
-    }
-    depth = obj.depth;
-  }
-  return {
-    ok: true,
-    options: {
-      ...(model ? { model } : {}),
-      ...(depth ? { depth } : {}),
-    },
-  };
-}
+/** Upper bound for an apply request: it repeats every reviewed plan item. */
+const APPLY_BODY_LIMIT_BYTES = 1024 * 1024;
 
 function sendJson(res: http.ServerResponse, status: number, data: unknown): void {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -216,7 +117,8 @@ export type TechStackEvent =
       type: 'techstack.job.progress';
       payload: { jobId: string; phase: string; completed: number; total: number };
     }
-  | { type: 'techstack.snapshot.updated'; payload: { snapshot: Snapshot; stale: false } }
+  // The snapshot itself can be megabytes; the page that shows it reads it over HTTP.
+  | { type: 'techstack.snapshot.updated'; payload: { jobId: string; snapshotId: string } }
   | { type: 'techstack.job.failed'; payload: { jobId: string; error: string } }
   | { type: 'techstack.job.cancelled'; payload: { jobId: string } }
   | {
@@ -275,6 +177,7 @@ function startJob(
   deps: TechStackHandlerDeps,
   kind: TechStackJobKind,
   requestOptions: AnalyzeRequestOptions = {},
+  chatSession?: string,
 ): void {
   if (!requireJobDeps(res, deps)) return;
 
@@ -282,6 +185,8 @@ function startJob(
   const controller = new AbortController();
   deps.runningJobs?.set(jobId, controller);
   const resolvedDepth = requestOptions.depth ?? (kind === 'inventory' ? 'inventory' : 'full');
+  // An offline refresh has nothing to report beyond the page itself.
+  const sessionId = resolvedDepth === 'inventory' ? undefined : chatSession;
   deps.emit?.({
     type: 'techstack.job.started',
     payload: {
@@ -313,6 +218,8 @@ function startJob(
           : { online: kind === 'analyze' }),
         ...(requestOptions.model ? { model: requestOptions.model } : {}),
         jobId,
+        verifyWithNpm: true,
+        ...(sessionId ? { sessionId, autoDeliver: true } : {}),
         signal: controller.signal,
         researcher,
         onProgress: (phase, completed, total) => {
@@ -347,8 +254,10 @@ function startJob(
       if (controller.signal.aborted) return;
       deps.emit?.({
         type: 'techstack.snapshot.updated',
-        payload: { snapshot, stale: false },
+        payload: { jobId, snapshotId: snapshot.id },
       });
+      // The report is stored either way; a chat that cannot take it must not fail the job.
+      if (sessionId) void deliverReportToChat(deps.store, sessionId).catch(() => undefined);
     })
     .catch((error: unknown) => {
       if (controller.signal.aborted) {
@@ -387,7 +296,7 @@ export async function handleTechStackAnalyze(
     });
     return;
   }
-  startJob(res, deps, 'analyze', parsed.options);
+  startJob(res, deps, 'analyze', parsed.options, chatSessionOf(req.url));
 }
 
 /**
@@ -437,6 +346,12 @@ export function handleTechStackCancel(
   jobId: string,
 ): void {
   const controller = deps.runningJobs?.get(jobId);
+  // A click can arrive after the job ended: its result and status stay as they are.
+  const ended = controller ? undefined : deps.store.getJob(jobId)?.status;
+  if (ended === 'completed' || ended === 'failed' || ended === 'cancelled') {
+    sendJson(res, 200, { jobId, status: ended });
+    return;
+  }
   if (controller && !controller.signal.aborted) controller.abort();
   deps.store.updateJobStatus(jobId, 'cancelled');
   deps.emit?.({ type: 'techstack.job.cancelled', payload: { jobId } });
@@ -470,7 +385,9 @@ export async function handleTechStackDependencyResearch(
   const cacheKey = `research:${dependency.ecosystem}:${dependency.name}:${version}`;
   const cached = deps.store.getCachedResearch(cacheKey);
   if (cached && cached.length > 0) {
-    sendJson(res, 200, { dependencyId, findings: cached, cached: true });
+    // The cache is per package and version; clients match findings by the row they asked for.
+    const findings = cached.map((finding) => ({ ...finding, dependencyId }));
+    sendJson(res, 200, { dependencyId, findings, cached: true });
     return;
   }
 
@@ -526,7 +443,9 @@ export function handleTechStackJobStatus(
     sendJson(res, 404, { error: 'Job not found' });
     return;
   }
-  sendJson(res, 200, { job });
+  sendJson(res, 200, {
+    job: job.error ? { ...job, error: scrubErrorDetail(job.error) } : job,
+  });
 }
 
 /** GET /api/techstack/reports/:id?format=md|json|spdx|cyclonedx */
@@ -567,8 +486,8 @@ export async function handleTechStackTrends(
   deps: TechStackHandlerDeps,
 ): Promise<void> {
   try {
-    const { TrendStore } = await import('@wrongstack/techstack');
-    sendJson(res, 200, { trend: new TrendStore(deps.store).analyze(deps.projectId) });
+    const { loadTrend } = await import('@wrongstack/techstack');
+    sendJson(res, 200, { trend: await loadTrend(deps.store, deps.projectId) });
   } catch (error) {
     sendJson(res, 500, { error: 'Trend analysis failed', detail: errorMessage(error) });
   }
@@ -603,7 +522,7 @@ export async function handleTechStackRemediationApply(
   let expectedSnapshotId: unknown;
   let expectedItems: unknown;
   try {
-    const bodyRead = await readBoundedUtf8Body(req, 64 * 1024);
+    const bodyRead = await readBoundedUtf8Body(req, APPLY_BODY_LIMIT_BYTES);
     if (!bodyRead.ok) throw new Error('Request body is too large');
     const parsed: unknown = bodyRead.raw.trim() === '' ? {} : JSON.parse(bodyRead.raw);
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -653,17 +572,19 @@ export async function handleTechStackRemediationApply(
       dependencyName?: unknown;
       action?: unknown;
     }) => `${item.workspaceId}:${item.ecosystem}:${item.dependencyName}:${item.action}`;
-    const reviewed = Array.isArray(expectedItems) ? expectedItems : [];
+    const reviewed = Array.isArray(expectedItems) ? expectedItems.filter(Boolean) : [];
+    // Two rows can share a key (an npm alias and its package): each one must match.
+    const current = plan.items.filter((item) => approved.has(key(item)));
     const valid =
       expectedSnapshotId === plan.snapshotId &&
-      reviewed.length === approved.size &&
-      [...approved].every((id) => {
-        const current = plan.items.find((item) => key(item) === id);
-        const previous = reviewed.find(
-          (item) => item && typeof item === 'object' && key(item) === id,
-        );
-        return current && previous && fields.every((field) => current[field] === previous[field]);
-      });
+      reviewed.length === current.length &&
+      new Set(current.map(key)).size === approved.size &&
+      current.every((item) =>
+        reviewed.some(
+          (previous) =>
+            key(previous) === key(item) && fields.every((field) => item[field] === previous[field]),
+        ),
+      );
     if (!valid) {
       sendJson(res, 409, {
         error: 'The remediation plan changed. Review current targets before executing.',

@@ -77,7 +77,8 @@ function makeDeps(execOp?: TechStackHandlerDeps['executePackageOperation']): Tec
     projectRoot: '/project',
     store: {
       getSnapshot: () => snapshot,
-      listSnapshots: () => [snapshot],
+      listSnapshotIds: () => ['s'],
+      getSnapshotById: () => snapshot,
       saveJob: () => {},
       updateJobStatus: () => {},
       saveSnapshot: () => {},

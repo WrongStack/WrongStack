@@ -44,9 +44,9 @@ import {
   WS_TOKEN_COOKIE_SECURE,
 } from './http-server/security-helpers.js';
 import { handleSpaFallback, handleStaticFileRequest } from './http-server/static-file-handler.js';
-import { generateProjectSlug } from './projects-manifest.js';
 import type { FileWatcherMetrics } from './setup-events.js';
 import type { TechStackEvent } from './techstack-handlers.js';
+import { createTechStackRuntime } from './techstack-runtime.js';
 import { httpRequestOriginOk, isLoopbackBind, tokenMatches } from './ws-auth.js';
 import { errMessage } from './ws-utils.js';
 
@@ -275,21 +275,7 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
     }
     return names;
   })();
-  let techStackRuntime: Promise<{
-    store: import('@wrongstack/techstack').TechStackStore;
-    engine: import('@wrongstack/techstack').TechStackEngine;
-    runningJobs: Map<string, AbortController>;
-  }> | null = null;
-  const getTechStackRuntime = async () => {
-    if (!opts.projectRoot) throw new Error('Project root not configured');
-    techStackRuntime ??= import('@wrongstack/techstack').then(
-      ({ TechStackEngine, TechStackStore }) => {
-        const store = new TechStackStore({ projectSlug: generateProjectSlug(opts.projectRoot!) });
-        return { store, engine: new TechStackEngine(store), runningJobs: new Map() };
-      },
-    );
-    return techStackRuntime;
-  };
+  const techStack = createTechStackRuntime(opts.projectRoot);
 
   const server = http.createServer(async (req, res) => {
     // Before any route: a refusal must say whose server this is as well.
@@ -721,7 +707,7 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
         opts,
         requireAccessToken,
         accessTokenOk,
-        getTechStackRuntime,
+        techStack.get,
       );
       if (handled) return;
 
@@ -753,14 +739,6 @@ export function createHttpServer(opts: CreateHttpServerOptions): http.Server {
     }
   });
 
-  server.once('close', () => {
-    void techStackRuntime
-      ?.then(({ store, runningJobs }) => {
-        for (const controller of runningJobs.values()) controller.abort();
-        runningJobs.clear();
-        store.close();
-      })
-      .catch(() => undefined);
-  });
+  server.once('close', techStack.close);
   return server;
 }

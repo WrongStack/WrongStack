@@ -98,6 +98,8 @@ export function AnalyzeControls({ busy, onAnalyze, onInventory }: AnalyzeControl
   }, [availableModels, modelsLoading, modelsAttempted, refreshModels]);
 
   const aiDisabled = busy || !availableModels?.available;
+  // Only the research stage of a full analysis asks a model.
+  const analyzeDisabled = selectedDepth === 'full' ? aiDisabled : busy;
   const inventoryDisabled = busy;
 
   return (
@@ -193,7 +195,7 @@ export function AnalyzeControls({ busy, onAnalyze, onInventory }: AnalyzeControl
             <Zap className="size-3.5" />
             {t('activity:techStack.runInventory')}
           </Button>
-          <Button size="sm" onClick={onAnalyze} disabled={aiDisabled}>
+          <Button size="sm" onClick={onAnalyze} disabled={analyzeDisabled}>
             {busy ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
@@ -201,7 +203,7 @@ export function AnalyzeControls({ busy, onAnalyze, onInventory }: AnalyzeControl
             )}
             {t('activity:techStack.runAnalyze')}
           </Button>
-          {!availableModels?.available && !modelsLoading && (
+          {selectedDepth === 'full' && !availableModels?.available && !modelsLoading && (
             <p className="text-[10px] text-muted-foreground">
               {t('activity:techStack.aiRequiresModel')}
             </p>

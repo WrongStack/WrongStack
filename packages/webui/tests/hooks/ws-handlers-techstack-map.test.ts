@@ -197,28 +197,41 @@ describe('techstack ws-handler map', () => {
   });
 
   describe('techstack.snapshot.updated', () => {
-    it('stores the snapshot as fresh by default', () => {
-      const spy = vi.fn();
-      useTechStackStore.setState({ setSnapshot: spy } as never);
-      const snapshot = { generatedAt: 1, workspaces: [] };
-      handleTechStackSnapshotUpdated(msg('techstack.snapshot.updated', { snapshot }));
-      expect(spy).toHaveBeenCalledWith(snapshot, false);
+    const frame = msg('techstack.snapshot.updated', { jobId: 'j1', snapshotId: 's2' });
+    beforeEach(() => useTechStackStore.setState(useTechStackStore.getInitialState(), true));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('reads the snapshot over HTTP and ends its job', async () => {
+      const snapshot = { id: 's2', jobId: 'j1' };
+      const fetchMock = vi.fn(async () => new Response(JSON.stringify({ snapshot, stale: true })));
+      vi.stubGlobal('fetch', fetchMock);
+      useTechStackStore.getState().jobStarted('j1', 'analyze');
+      await handleTechStackSnapshotUpdated(frame);
+      expect(fetchMock).toHaveBeenCalledWith('/api/techstack/snapshot');
+      expect(useTechStackStore.getState()).toMatchObject({
+        snapshot,
+        stale: true,
+        loading: false,
+        activeJob: { id: 'j1', status: 'completed' },
+      });
     });
 
-    it('propagates the stale flag', () => {
-      const spy = vi.fn();
-      useTechStackStore.setState({ setSnapshot: spy } as never);
-      const snapshot = { generatedAt: 1, workspaces: [] };
-      handleTechStackSnapshotUpdated(msg('techstack.snapshot.updated', { snapshot, stale: true }));
-      expect(spy).toHaveBeenCalledWith(snapshot, true);
+    it('says so when the snapshot cannot be read, and still ends the job', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('', { status: 503 })),
+      );
+      useTechStackStore.getState().jobStarted('j1', 'analyze');
+      await handleTechStackSnapshotUpdated(frame);
+      expect(useTechStackStore.getState().error).toContain('503');
+      expect(useTechStackStore.getState().activeJob?.status).toBe('completed');
     });
 
-    it('ignores a frame with no snapshot', () => {
-      const spy = vi.fn();
-      useTechStackStore.setState({ setSnapshot: spy } as never);
-      handleTechStackSnapshotUpdated(msg('techstack.snapshot.updated', {}));
-      handleTechStackSnapshotUpdated(msg('techstack.snapshot.updated', { stale: true }));
-      expect(spy).not.toHaveBeenCalled();
+    it('ignores a frame that names no job', async () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      await handleTechStackSnapshotUpdated(msg('techstack.snapshot.updated', {}));
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

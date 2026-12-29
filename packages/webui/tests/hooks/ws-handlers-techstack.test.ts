@@ -3,19 +3,6 @@ import { WS_HANDLERS } from '../../src/hooks/ws-handlers';
 import { useTechStackStore } from '../../src/stores/techstack-store';
 import type { WSServerMessage } from '../../src/types';
 
-const SAMPLE_SNAPSHOT = {
-  id: 'snap-1',
-  projectId: 'proj-1',
-  targetRoot: '/tmp/project',
-  fingerprint: 'ts-abc',
-  createdAt: new Date().toISOString(),
-  workspaces: [],
-  dependencies: [],
-  findings: [],
-  coverage: 'full' as const,
-  adapterVersion: '0.1.0',
-};
-
 function dispatch(type: WSServerMessage['type'], payload: unknown): void {
   WS_HANDLERS[type]?.({ type, payload } as never);
 }
@@ -46,13 +33,6 @@ describe('WS_HANDLERS — TechStack', () => {
       total: 5,
     });
     expect(useTechStackStore.getState().activeJob?.status).toBe('queued');
-  });
-
-  it('techstack.snapshot.updated sets snapshot and marks job completed', () => {
-    dispatch('techstack.job.started', { jobId: 'j1', kind: 'inventory' });
-    dispatch('techstack.snapshot.updated', { snapshot: SAMPLE_SNAPSHOT });
-    expect(useTechStackStore.getState().snapshot).toEqual(SAMPLE_SNAPSHOT);
-    expect(useTechStackStore.getState().activeJob?.status).toBe('completed');
   });
 
   it('techstack.job.failed records the error', () => {

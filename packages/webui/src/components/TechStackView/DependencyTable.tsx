@@ -27,6 +27,8 @@ interface DependencyTableProps {
   dependencies: readonly TechStackDependency[];
   selectedId: string | null;
   hasDependencies: boolean;
+  /** Changes with the search, the filters and the order: a new list starts on its first page. */
+  listKey?: string | undefined;
   coverageByWorkspaceId?: ReadonlyMap<string, string> | undefined;
   onSelect: (dependency: TechStackDependency, trigger: HTMLButtonElement) => void;
 }
@@ -37,11 +39,12 @@ export function DependencyTable({
   dependencies,
   selectedId,
   hasDependencies,
+  listKey,
   coverageByWorkspaceId,
   onSelect,
 }: DependencyTableProps) {
   const { t } = useAppTranslation();
-  const dependencyPage = usePagination(dependencies, 30);
+  const dependencyPage = usePagination(dependencies, 30, listKey);
   if (dependencies.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center p-8 text-center">

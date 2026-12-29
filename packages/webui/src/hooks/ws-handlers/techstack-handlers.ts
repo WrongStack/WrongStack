@@ -1,5 +1,6 @@
-import { useTechStackStore } from '@/stores/techstack-store';
+import { toErrorMessage } from '@wrongstack/core/utils/error';
 import type { TechStackAnalyzeDepth, TechStackSnapshot } from '@/stores/techstack-store';
+import { useTechStackStore } from '@/stores/techstack-store';
 import type { WSServerMessage } from '@/types';
 
 export function handleTechStackJobStarted(msg: WSServerMessage): void {
@@ -49,13 +50,21 @@ export function handleTechStackWorkspaceCompleted(msg: WSServerMessage): void {
   if (payload.workspaceId) useTechStackStore.getState().workspaceCompleted(payload.workspaceId);
 }
 
-export function handleTechStackSnapshotUpdated(msg: WSServerMessage): void {
-  const payload = msg.payload as {
-    snapshot?: TechStackSnapshot;
-    stale?: boolean;
-  };
-  if (!payload.snapshot) return;
-  useTechStackStore.getState().setSnapshot(payload.snapshot, payload.stale ?? false);
+/** The frame names the finished job; its snapshot can be megabytes and is read over HTTP. */
+export async function handleTechStackSnapshotUpdated(msg: WSServerMessage): Promise<void> {
+  const { jobId, snapshotId } = msg.payload as { jobId?: string; snapshotId?: string };
+  if (!jobId || !snapshotId) return;
+  const store = useTechStackStore.getState();
+  try {
+    const response = await fetch('/api/techstack/snapshot');
+    if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    const body = (await response.json()) as { snapshot: TechStackSnapshot; stale: boolean };
+    store.setSnapshot(body.snapshot, body.stale);
+  } catch (cause) {
+    store.setError(toErrorMessage(cause));
+  }
+  // The job is over even if its snapshot could not be read or a later job replaced it.
+  store.jobEnded(jobId);
 }
 
 export function handleTechStackReportReady(msg: WSServerMessage): void {

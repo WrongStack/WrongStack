@@ -138,6 +138,18 @@ describe('TechStack HTTP handlers extended coverage', () => {
       expect(res.result.status).toBe(200);
       expect(JSON.parse(res.result.body)).toEqual({ job });
     });
+
+    it('does not send a secret of the stored failure to the browser', () => {
+      const res = mockResponse();
+      const key = `sk-${'a'.repeat(24)}`;
+      const job = { id: 'job-1', status: 'failed', error: `Request with ${key} was refused` };
+      const store = { getJob: vi.fn(() => job) } as never;
+      handleTechStackJobStatus(res.value, { projectId: 'p1', store }, 'job-1');
+
+      expect(res.result.body).not.toContain(key);
+      expect(JSON.parse(res.result.body).job).toMatchObject({ id: 'job-1', status: 'failed' });
+      expect(JSON.parse(res.result.body).job.error).toContain('was refused');
+    });
   });
 
   describe('handleTechStackReport', () => {
@@ -283,7 +295,7 @@ describe('TechStack HTTP handlers extended coverage', () => {
 
       expect(emit).toHaveBeenCalledWith({
         type: 'techstack.snapshot.updated',
-        payload: { snapshot: mockSnapshot, stale: false },
+        payload: { jobId, snapshotId: mockSnapshot.id },
       });
 
       expect(runningJobs.has(jobId)).toBe(false);
@@ -376,7 +388,7 @@ describe('TechStack HTTP handlers extended coverage', () => {
       expect(res.result.status).toBe(200);
       expect(JSON.parse(res.result.body)).toEqual({
         dependencyId: 'dep-react',
-        findings: cached,
+        findings: cached.map((finding) => ({ ...finding, dependencyId: 'dep-react' })),
         cached: true,
       });
     });
@@ -423,9 +435,9 @@ describe('TechStack HTTP handlers extended coverage', () => {
       expect(res.result.status).toBe(503);
     });
 
-    it('returns 400 when request body exceeds 64KB', async () => {
+    it('returns 400 when request body exceeds 1MB', async () => {
       const res = mockResponse();
-      const hugeData = 'x'.repeat(65 * 1024);
+      const hugeData = 'x'.repeat(1025 * 1024);
       const req = Readable.from([hugeData]) as never;
 
       await handleTechStackRemediationApply(req, res.value, {
@@ -438,6 +450,82 @@ describe('TechStack HTTP handlers extended coverage', () => {
       expect(JSON.parse(res.result.body)).toMatchObject({
         error: 'Invalid request body',
       });
+    });
+
+    it.each([
+      ['as reviewed', '1.2.0', 200],
+      ['with another target', '1.3.0', 409],
+    ])('checks both rows of a package installed twice, %s', async (_label, second, status) => {
+      // An npm alias and its package share one plan key.
+      const row = (id: string, latestStable: string) => ({
+        id,
+        workspaceId: 'w',
+        ecosystem: 'npm',
+        name: 'left',
+        direct: true,
+        sourceType: 'registry',
+        scope: 'runtime',
+        status: 'update_available_safe',
+        locked: '1.0.0',
+        latestStable,
+        evidence: [],
+      });
+      const finding = (dependencyId: string) => ({
+        id: `f-${dependencyId}`,
+        dependencyId,
+        type: 'upgrade',
+        severity: 'low',
+        action: 'upgrade_minor',
+        confidence: 1,
+        rationale: 'r',
+        evidence: [],
+      });
+      const snapshotWith = (target: string) => ({
+        id: 's1',
+        workspaces: [],
+        dependencies: [row('a', '1.1.0'), row('b', target)],
+        findings: [finding('a'), finding('b')],
+      });
+      const { generateUpgradePlan } = await import('@wrongstack/techstack');
+      const expectedItems = generateUpgradePlan(snapshotWith('1.2.0') as never).items;
+      expect(expectedItems).toHaveLength(2);
+      const res = mockResponse();
+      const req = Readable.from([
+        JSON.stringify({
+          approvedItems: ['w:npm:left:upgrade_minor', 'w:npm:left:upgrade_minor'],
+          expectedSnapshotId: 's1',
+          expectedItems,
+        }),
+      ]) as never;
+      const executePackageOperation = vi.fn(async () => undefined);
+
+      await handleTechStackRemediationApply(req, res.value, {
+        projectId: 'p1',
+        store: { getSnapshot: vi.fn(() => snapshotWith(second)) } as never,
+        executePackageOperation,
+      });
+
+      expect(res.result.status).toBe(status);
+      expect(executePackageOperation).toHaveBeenCalledTimes(status === 200 ? 2 : 0);
+    });
+
+    it('reads the reviewed items of a plan with hundreds of upgrades', async () => {
+      const res = mockResponse();
+      const expectedItems = Array.from({ length: 500 }, (_, i) => ({
+        dependencyName: `package-${i}`,
+        rationale: 'r'.repeat(200),
+      }));
+      const req = Readable.from([
+        JSON.stringify({ approvedItems: ['a'], expectedSnapshotId: 's1', expectedItems }),
+      ]) as never;
+
+      await handleTechStackRemediationApply(req, res.value, {
+        projectId: 'p1',
+        store: { getSnapshot: vi.fn(() => null) } as never,
+        executePackageOperation: vi.fn(),
+      });
+
+      expect(res.result.status).toBe(404);
     });
 
     it('returns 404 from remediation apply when snapshot is missing', async () => {

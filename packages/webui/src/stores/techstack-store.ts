@@ -209,6 +209,8 @@ export interface TechStackModelInfo {
 
 export interface TechStackSnapshot {
   readonly id: string;
+  /** Job that produced this snapshot. Absent on snapshots of older engines. */
+  readonly jobId?: string;
   readonly projectId: string;
   readonly targetRoot: string;
   readonly fingerprint: string;
@@ -276,6 +278,8 @@ interface TechStackState {
     options?: { depth?: TechStackAnalyzeDepth; model?: string },
   ) => void;
   jobProgress: (jobId: string, progress: TechStackProgress) => void;
+  /** The engine reported the end of a job; its result is shown by `setSnapshot`. */
+  jobEnded: (jobId: string) => void;
   jobFailed: (jobId: string, error: string) => void;
   jobCancelled: (jobId: string) => void;
   workspaceCompleted: (workspaceId: string) => void;
@@ -361,30 +365,53 @@ const INITIAL = {
 export const useTechStackStore = create<TechStackState>()((set) => ({
   ...INITIAL,
   setSnapshot: (snapshot, stale = false) =>
-    set((state) => ({
-      snapshot,
-      ...(state.snapshot?.id !== snapshot?.id ? { trend: null, trendError: null } : {}),
-      stale,
-      loading: false,
-      error: null,
-      activeJob: state.activeJob ? { ...state.activeJob, status: 'completed', error: null } : null,
-      deepDivePartial: null,
-    })),
+    set((state) => {
+      const job = state.activeJob;
+      const changed = state.snapshot?.id !== snapshot?.id;
+      // The saved snapshot can be read while a job runs: only that job's own result ends it.
+      const ended = snapshot?.jobId ? snapshot.jobId === job?.id : snapshot !== null && changed;
+      return {
+        snapshot,
+        // The trend and the upgrade plan describe the snapshot they were built from.
+        ...(changed
+          ? {
+              trend: null,
+              trendError: null,
+              remediationPlan: null,
+              remediationPreview: null,
+              remediationLoading: false,
+              remediationError: null,
+            }
+          : {}),
+        stale,
+        loading: false,
+        error: null,
+        activeJob: job && ended ? { ...job, status: 'completed', error: null } : job,
+        deepDivePartial: null,
+      };
+    }),
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error, loading: false }),
   jobStarted: (jobId, kind, options) =>
-    set({
-      activeJob: {
-        id: jobId,
-        kind,
-        status: 'queued',
-        progress: null,
-        error: null,
+    set((state) => {
+      const chosen = {
         ...(options?.depth ? { depth: options.depth } : {}),
         ...(options?.model ? { model: options.model } : {}),
-      },
-      error: null,
-      loading: true,
+      };
+      // The socket and the HTTP reply both announce a job; the later one must not rewind it.
+      if (state.activeJob?.id === jobId) return { activeJob: { ...state.activeJob, ...chosen } };
+      return {
+        activeJob: {
+          id: jobId,
+          kind,
+          status: 'queued',
+          progress: null,
+          error: null,
+          ...chosen,
+        },
+        error: null,
+        loading: true,
+      };
     }),
   jobProgress: (jobId, progress) =>
     set((state) => {
@@ -396,6 +423,12 @@ export const useTechStackStore = create<TechStackState>()((set) => ({
         loading: true,
       };
     }),
+  jobEnded: (jobId) =>
+    set((state) =>
+      state.activeJob?.id === jobId
+        ? { activeJob: { ...state.activeJob, status: 'completed' }, loading: false }
+        : state,
+    ),
   jobFailed: (jobId, error) =>
     set((state) => {
       if (state.activeJob?.id !== jobId) return state;
