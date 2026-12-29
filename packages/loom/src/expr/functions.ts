@@ -48,7 +48,8 @@ function matches(value: unknown, pattern: unknown, flags?: unknown): boolean {
 function tail(value: unknown, lines?: unknown): string {
   const count = typeof lines === 'number' && lines > 0 ? Math.floor(lines) : 50;
   const all = toText(value).split(/\r?\n/);
-  return all.slice(Math.max(0, all.length - count)).join('\n');
+  const end = all.at(-1) === '' ? all.length - 1 : all.length;
+  return all.slice(Math.max(0, end - count)).join('\n');
 }
 
 function head(value: unknown, lines?: unknown): string {
@@ -89,8 +90,9 @@ export const FUNCTIONS: Readonly<Record<string, LoomFunction>> = Object.freeze({
     const out = [...asList(list)];
     for (const item of items) {
       if (item === undefined || item === null) continue;
-      if (Array.isArray(item)) out.push(...item);
-      else out.push(item);
+      if (Array.isArray(item)) {
+        for (const entry of item) out.push(entry);
+      } else out.push(item);
     }
     return out;
   },

@@ -26,7 +26,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function cap(text: string, max: number): string {
   const clean = text.trim();
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+  if (clean.length <= max) return clean;
+  const last = clean.charCodeAt(max - 2);
+  return `${clean.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 2 : max - 1)}…`;
 }
 
 function jsonText(value: unknown): string {

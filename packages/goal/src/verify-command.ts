@@ -23,10 +23,12 @@ export function createTailBuffer(cap: number): {
   value(): string;
   retained(): number;
 } {
+  cap = Number.isFinite(cap) ? Math.max(0, Math.trunc(cap)) : 0;
   let chunks: string[] = [];
   let total = 0;
   return {
     push(chunk) {
+      if (!cap) return;
       chunks.push(chunk);
       total += chunk.length;
       if (total > 2 * cap) {

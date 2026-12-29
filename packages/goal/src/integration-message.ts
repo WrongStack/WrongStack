@@ -1,3 +1,4 @@
+import { cutHead } from './phase-orchestrator-queries.js';
 import type { PhaseGraph, PhaseNode } from './types.js';
 
 const SUBJECT_CHARS = 72;
@@ -5,7 +6,7 @@ const SUBJECT_CHARS = 72;
 /** One line of at most `max` characters; titles come from a model or a person. */
 function line(text: string, max: number): string {
   const flat = text.replace(/\s+/g, ' ').trim();
-  return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
+  return flat.length > max ? `${cutHead(flat, max - 1).trimEnd()}…` : flat;
 }
 
 /**
