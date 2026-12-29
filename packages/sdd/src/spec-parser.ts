@@ -6,6 +6,24 @@ import type {
   SpecValidationResult,
 } from '@wrongstack/contracts/types';
 
+function headingText(line: string): string {
+  return /^(?: {4}| {0,3}\t)/.test(line) ? '' : line.trim().replace(/[ \t]+#+$/, '');
+}
+
+// Keep inline examples intact when interpreting comments and requirement tags.
+function codeRanges(text: string): Map<number, number> {
+  const runs = [...text.matchAll(/`+/g)];
+  const ends = new Map<number, number>();
+  const next = new Map<number, number>();
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const run = runs[i]!;
+    const close = next.get(run[0].length);
+    if (close !== undefined) ends.set(run.index, close);
+    next.set(run[0].length, run.index + run[0].length);
+  }
+  return ends;
+}
+
 export class SpecParser {
   parse(content: string): Specification {
     // Split on every line ending: a CRLF spec left `\r` on each line, and the
@@ -44,7 +62,7 @@ export class SpecParser {
 
   private extractTitle(_lines: readonly string[], structure: readonly string[]): string {
     for (let i = 0; i < structure.length; i++) {
-      const m = /^#\s+(.+)/.exec((structure[i] ?? '').trim());
+      const m = /^#\s+(.+)/.exec(headingText(structure[i] ?? ''));
       if (m?.[1]) return m[1];
     }
     return 'Untitled Specification';
@@ -52,7 +70,7 @@ export class SpecParser {
 
   private extractVersion(_lines: readonly string[], structure: readonly string[]): string {
     for (let i = 0; i < structure.length; i++) {
-      const m = /version[:\s]+(\d+\.\d+\.\d+)/i.exec((structure[i] ?? '').trim());
+      const m = /\bversion[:\s]+(\d+\.\d+\.\d+)/i.exec((structure[i] ?? '').trim());
       if (m?.[1]) return m[1];
     }
     return '0.0.1';
@@ -106,6 +124,7 @@ export class SpecParser {
       }
       return fence;
     }
+    if (markerRun?.startsWith('`') && marker?.[2]?.includes('`')) return undefined;
     return markerRun;
   }
 
@@ -116,7 +135,7 @@ export class SpecParser {
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
-      const visibleLine = (structure[i] ?? '').trim();
+      const visibleLine = headingText(structure[i] ?? '');
       if (/^##\s+Overview/i.test(visibleLine)) {
         inOverview = true;
         foundHeading = true;
@@ -137,7 +156,7 @@ export class SpecParser {
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!;
-      const visibleLine = (structure[i] ?? '').trim();
+      const visibleLine = headingText(structure[i] ?? '');
       const h2 = /^##\s+(.+)/.exec(visibleLine);
       const h3 = /^###\s+(.+)/.exec(visibleLine);
 
@@ -199,23 +218,9 @@ export class SpecParser {
         visible = comment.visible;
         hadComment = true;
       } else {
-        const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-        const markerRun = marker?.[1];
-        if (fence) {
-          if (
-            markerRun &&
-            markerRun[0] === fence[0] &&
-            markerRun.length >= fence.length &&
-            !marker?.[2]?.trim()
-          ) {
-            fence = undefined;
-          }
-          continue;
-        }
-        if (marker) {
-          fence = marker[1];
-          continue;
-        }
+        const previousFence = fence;
+        fence = this.updateFence(line, fence);
+        if (previousFence || fence) continue;
 
         // An HTML comment is invisible content, not document structure: a
         // comment line is not a requirement, and a comment inside a requirement
@@ -229,11 +234,11 @@ export class SpecParser {
       // The heading match keeps the ORIGINAL line, so a heading that is only
       // partly commented out is not newly promoted to document structure;
       // only the requirement text itself is read from `visible`.
-      if (/^##\s+Requirements/i.test(line.trim())) {
+      if (/^##\s+Requirements/i.test(headingText(line))) {
         inRequirements = true;
         continue;
       }
-      if (inRequirements && /^##\s+/.test(line.trim())) break;
+      if (inRequirements && /^##\s+/.test(headingText(line))) break;
 
       if (inRequirements) {
         // A line that carried only a comment — the `<!-- ... -->` form, or
@@ -264,27 +269,31 @@ export class SpecParser {
     inComment: boolean,
   ): { visible: string; inComment: boolean; hadComment: boolean } {
     let visible = '';
-    let rest = line;
+    const spans = codeRanges(line);
     let open = inComment;
     let hadComment = inComment;
 
-    while (rest.length > 0) {
+    for (let i = 0; i < line.length; ) {
       if (open) {
-        const end = rest.indexOf('-->');
+        const end = line.indexOf('-->', i);
         if (end === -1) return { visible, inComment: true, hadComment: true };
-        rest = rest.slice(end + 3);
+        i = end + 3;
         open = false;
         hadComment = true;
         continue;
       }
-      const start = rest.indexOf('<!--');
-      if (start === -1) {
-        visible += rest;
-        break;
+      const end = spans.get(i);
+      if (end !== undefined) {
+        visible += line.slice(i, end);
+        i = end;
+        continue;
+      }
+      if (!line.startsWith('<!--', i)) {
+        visible += line[i++];
+        continue;
       }
       hadComment = true;
-      visible += rest.slice(0, start);
-      rest = rest.slice(start + 4);
+      i += 4;
       open = true;
     }
 
@@ -295,7 +304,21 @@ export class SpecParser {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return null;
 
-    const lower = trimmed.toLowerCase();
+    const spans = codeRanges(trimmed);
+    let plain = '';
+    let description = '';
+    let from = 0;
+    const tags =
+      /\[(?:functional|non-functional|security|performance|ux|critical|high|medium|low|prio:high)\]/gi;
+    for (const [start, end] of [...spans].reverse()) {
+      if (start < from) continue;
+      const chunk = trimmed.slice(from, start);
+      plain += chunk + ' ';
+      description += chunk.replace(tags, '') + trimmed.slice(start, end);
+      from = end;
+    }
+    const lower = (plain + trimmed.slice(from)).toLowerCase();
+    description = (description + trimmed.slice(from).replace(tags, '')).trim();
     const types: SpecRequirement['type'][] = [
       'functional',
       'non-functional',
@@ -317,13 +340,7 @@ export class SpecParser {
       priority = 'low';
     }
 
-    const description = trimmed
-      .replace(
-        /\[(?:functional|non-functional|security|performance|ux|critical|high|medium|low|prio:high)\]/gi,
-        '',
-      )
-      .trim();
-    if (!description) return null;
+    if (!description || /^(?:[-+*]|\d+[.)])(?:\s+\[[ xX]\])?$/.test(description)) return null;
 
     return {
       id,
@@ -339,7 +356,7 @@ export class SpecParser {
     if (t.includes('overview')) return 'overview';
     if (t.includes('requirement')) return 'requirements';
     if (t.includes('architect')) return 'architecture';
-    if (t.includes('api')) return 'api';
+    if (/\bapis?\b/.test(t)) return 'api';
     if (t.includes('data')) return 'data';
     if (t.includes('security')) return 'security';
     if (t.includes('acceptance')) return 'acceptance';
@@ -419,7 +436,16 @@ export class SpecParser {
       errors.push({ path: 'version', message: 'Version is required' });
     }
 
+    const reqIds = new Set<string>();
     for (const req of spec.requirements) {
+      if (reqIds.has(req.id))
+        errors.push({ path: 'requirements', message: 'Duplicate requirement ID: ' + req.id });
+      reqIds.add(req.id);
+      if (req.blockedBy?.includes(req.id))
+        errors.push({
+          path: 'requirements',
+          message: 'Requirement cannot block itself: ' + req.id,
+        });
       if (!req.description.trim()) {
         errors.push({ path: `requirement.${req.id}`, message: 'Requirement description is empty' });
       }
@@ -428,7 +454,6 @@ export class SpecParser {
       }
     }
 
-    const reqIds = new Set(spec.requirements.map((r) => r.id));
     const blockedByIds = new Set(spec.requirements.flatMap((r) => r.blockedBy ?? []));
     for (const id of blockedByIds) {
       if (!reqIds.has(id)) {

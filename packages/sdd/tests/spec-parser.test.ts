@@ -32,6 +32,47 @@ function makeReq(
 }
 
 describe('SpecParser', () => {
+  describe('document boundaries and requirement identity', () => {
+    const parser = new SpecParser();
+    it.each([
+      ['# Release ###', 'Release'],
+      ['    # Example\n# Real', 'Real'],
+      ['```example`text\n# Real', 'Real'],
+    ])('reads the heading in %s', (source, expected) => {
+      expect(parser.parse(source!).title).toBe(expected);
+    });
+
+    it('does not use a conversion number as the version', () => {
+      expect(parser.parse('Conversion: 9.0.0\nVersion: 1.0.0').version).toBe('1.0.0');
+    });
+    it('keeps comments in code spans literal', () => {
+      expect(
+        parser
+          .parse('## Requirements\nShow `<!--` marker\nNext')
+          .requirements.map((r) => r.description),
+      ).toEqual(['Show `<!--` marker', 'Next']);
+    });
+    it('skips empty list decorations after tags', () => {
+      expect(
+        parser.parse('## Requirements\n- [high]\n- [ ] [functional]\nDo work').requirements,
+      ).toHaveLength(1);
+    });
+    it('keeps literal priority examples', () => {
+      expect(parser.parse('## Requirements\nPrint `[high]`').requirements[0]).toMatchObject({
+        priority: 'medium',
+        description: 'Print `[high]`',
+      });
+    });
+    it('recognizes API as a word', () => {
+      expect(parser.parse('## Rapid Data\nBody').sections[0]?.type).toBe('data');
+    });
+    it.each([[makeReq(), makeReq()], [makeReq({ blockedBy: ['REQ-1'] })]])(
+      'rejects ambiguous or self-blocking IDs %#',
+      (...requirements) => {
+        expect(parser.validate(makeSpec({ requirements })).valid).toBe(false);
+      },
+    );
+  });
   describe('parse', () => {
     it('extracts title from markdown heading', () => {
       const parser = new SpecParser();

@@ -198,10 +198,17 @@ function aggregateAssertionCounts(
       if (!assertion || typeof assertion !== 'object') continue;
       const status = (assertion as Record<string, unknown>)['status'];
       if (typeof status !== 'string') continue;
-      sawAssertions = true;
       if (status === 'passed') passed += 1;
       else if (status === 'failed') failed += 1;
-      else if (status === 'pending' || status === 'skipped' || status === 'todo') skipped += 1;
+      else if (
+        status === 'pending' ||
+        status === 'skipped' ||
+        status === 'todo' ||
+        status === 'disabled'
+      )
+        skipped += 1;
+      else continue;
+      sawAssertions = true;
     }
   }
   return sawAssertions ? { passed, failed, skipped } : null;
@@ -228,11 +235,7 @@ export function tryParseTestJson(
         ? aggregated.passed
         : isTestCount(numPassedTestsValue)
           ? numPassedTestsValue
-          : typeof successValue === 'boolean'
-            ? successValue
-              ? 1
-              : 0
-            : 0;
+          : 0;
       // Failures take the WORST of every source, never one replacing another: a
       // partial assertion list must not erase a summary failure, a summary that
       // says 0 must not erase a failed assertion, and a suite that failed to
