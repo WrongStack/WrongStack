@@ -19,6 +19,41 @@ describe('strWidth', () => {
 });
 
 describe('renderMarkdownTables', () => {
+  const pair = '| A | B |\n|---|---|';
+  const single = (s: string, w = 80) => renderMarkdownTables('| X |\n|---|\n| ' + s + ' |', w);
+  it.each(['|---|', '|--:--|---|'])('leaves invalid delimiters alone: %s', (row) => {
+    const text = '| A | B |\n' + row;
+    expect(renderMarkdownTables(text, 80)).toBe(text);
+  });
+  it('leaves fenced examples alone', () => {
+    const text = '~~~md\n' + pair + '\n~~~';
+    expect(renderMarkdownTables(text, 80)).toBe(text);
+  });
+  it('retains the last escaped pipe', () => {
+    expect(renderMarkdownTables(pair + '\n| x | end\\|', 80)).toContain('end|');
+  });
+  it('splits on a pipe after a pair of backslashes', () => {
+    expect(renderMarkdownTables(pair + '\n| a\\\\| b |', 14)).toBe('A: a\\\nB: b');
+  });
+  it('keeps the rest of the word after a wide character', () => {
+    expect(single('界abc', 1).split('\n').join('')).toMatch(/abc$/);
+  });
+  it('keeps unpaired literal strike markers', () => {
+    expect(single('a ~~ x ~~ b')).toContain('~~ x ~~');
+  });
+  it('removes matching code padding', () => {
+    expect(single('see ` a ` now')).toContain('see a now');
+  });
+  it('resolves emphasis across a literal code span', () => {
+    expect(single('**see `X` now**')).not.toContain('**');
+  });
+  it('does not turn a wide space run into blank lines', () => {
+    expect(
+      single('a            b', 4)
+        .split('\n')
+        .every((line) => line.trim()),
+    ).toBe(true);
+  });
   it('passes through prose with no tables unchanged', () => {
     const text = 'Just a paragraph.\n\nAnother one with a | pipe but not a table.';
     expect(renderMarkdownTables(text, 80)).toBe(text);

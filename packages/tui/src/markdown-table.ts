@@ -34,7 +34,17 @@ export function renderMarkdownTables(text: string, maxWidth: number): string {
   const lines = safeText.split('\n');
   const out: string[] = [];
   let i = 0;
+  let fence = '';
   while (i < lines.length) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(lines[i] ?? '');
+    const run = marker?.[1];
+    if (fence) {
+      if (run && run[0] === fence[0] && run.length >= fence.length && !marker?.[2]?.trim())
+        fence = '';
+      out.push(lines[i++]!);
+      continue;
+    }
+    if (run && !(run.startsWith('`') && marker?.[2]?.includes('`'))) fence = run;
     const end = detectTable(lines, i);
     if (end > i) {
       out.push(renderTable(lines.slice(i, end), Math.max(1, maxWidth)));
@@ -50,15 +60,18 @@ export function renderMarkdownTables(text: string, maxWidth: number): string {
 type Align = 'left' | 'right' | 'center';
 
 const ROW_RE = /^\s*\|.*\|\s*$/;
-const SEP_RE = /^\s*\|[\s\-:|]+\|\s*$/;
 
 export function detectTable(lines: string[], start: number): number {
   if (start + 1 >= lines.length) return start;
   if (!ROW_RE.test(lines[start] ?? '')) return start;
   const sep = lines[start + 1] ?? '';
-  // Need at least one dash somewhere — distinguishes the separator from
-  // a regular row that happens to contain colons/spaces only.
-  if (!SEP_RE.test(sep) || !/-/.test(sep)) return start;
+  if (!ROW_RE.test(sep)) return start;
+  const cells = parseCells(sep);
+  if (
+    cells.some((cell) => !/^:?-+:?$/.test(cell)) ||
+    cells.length !== parseCells(lines[start]!).length
+  )
+    return start;
   let end = start + 2;
   while (end < lines.length && ROW_RE.test(lines[end] ?? '')) end++;
   return end;
@@ -68,15 +81,24 @@ function parseCells(line: string): string[] {
   // Strip the outer pipes, then split on remaining pipes. Pipes inside a
   // cell would need escaping with `\|` or enclosing in a balanced inline
   // backtick code span (`...`); we honour both.
-  const inner = line.trim().replace(/^\||\|$/g, '');
+  const inner = line.trim().replace(/^\|/, '');
   const parts: string[] = [];
   let buf = '';
   let codeTickLen = 0;
   for (let i = 0; i < inner.length; i++) {
     const ch = inner[i];
-    if (ch === '\\' && inner[i + 1] === '|') {
-      buf += '|';
-      i++;
+    if (ch === '\\') {
+      let end = i + 1;
+      while (inner[end] === '\\') end++;
+      const count = end - i;
+      if (inner[end] !== '|') {
+        buf += inner.slice(i, end);
+        i = end - 1;
+        continue;
+      }
+      buf += '\\'.repeat(Math.floor(count / 2));
+      if (count % 2 === 1) buf += '|';
+      i = end - 1 + (count % 2);
       continue;
     }
     if (ch === '`') {
@@ -107,6 +129,7 @@ function parseCells(line: string): string[] {
       continue;
     }
     if (ch === '|' && codeTickLen === 0) {
+      if (i === inner.length - 1) break;
       parts.push(buf);
       buf = '';
       continue;
@@ -246,6 +269,7 @@ function computeWidths(
 }
 
 const MIN_COL_WIDTH = 4;
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 function renderStackedRows(header: string[], rows: string[][], maxWidth: number): string {
   if (rows.length === 0) {
@@ -286,17 +310,22 @@ function border(left: string, mid: string, right: string, widths: number[]): str
  */
 function stripInlineMarkers(text: string): string {
   // Code spans bind tighter than emphasis (CommonMark): their content is
-  // literal, so `src/*.ts` keeps its `*`. Emphasis is stripped between them.
+  // literal, so `src/*.ts` keeps its `*`. Sanitization removes NUL from
+  // inputs, so it can stand for a whole span while resolving outer emphasis.
   // Match whole runs of equal length, just as parseCells does. A shorter
   // run inside the span belongs to the code, not to the delimiters.
   const spans = /(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g;
-  let result = '';
-  let start = 0;
-  for (const match of text.matchAll(spans)) {
-    result += stripEmphasis(text.slice(start, match.index)) + match[2];
-    start = match.index + match[0].length;
-  }
-  return result + stripEmphasis(text.slice(start));
+  const code: string[] = [];
+  const masked = text.replace(spans, (_match, _ticks, value: string) => {
+    code.push(
+      value.startsWith(' ') && value.endsWith(' ') && /[^ ]/.test(value)
+        ? value.slice(1, -1)
+        : value,
+    );
+    return '\0';
+  });
+  let index = 0;
+  return stripEmphasis(masked).replaceAll('\0', () => code[index++]!);
 }
 
 /** A `*` run followed (or, closing, preceded) by whitespace is literal: `2 * 3 * 4`. */
@@ -304,7 +333,7 @@ function stripEmphasis(text: string): string {
   return text
     .replace(/\*\*(?!\s)(.+?)(?<!\s)\*\*/g, '$1') // **bold**
     .replace(/(?<!\*)\*(?![\s*])(.+?)(?<![\s*])\*(?!\*)/g, '$1') // *italic*
-    .replace(/~~(.+?)~~/g, '$1'); // ~~strike~~
+    .replace(/~~(?!\s)(.+?)(?<!\s)~~/g, '$1'); // ~~strike~~
 }
 
 function renderRow(cells: string[], widths: number[], aligns: Align[]): string[] {
@@ -349,6 +378,7 @@ function wrapCell(text: string, width: number): string[] {
       cur = '';
       curWidth = 0;
     }
+    if (/^\s+$/.test(word)) continue;
     if (wordWidth > width) {
       // Hard-break a word longer than the column — slice by visual width.
       let rest = word;
@@ -356,14 +386,21 @@ function wrapCell(text: string, width: number): string[] {
       while (restWidth > width) {
         // Collect characters until we reach `width` visual columns.
         const [collected, remaining] = splitDisplay(rest, width);
-        if (collected === '') break; // single grapheme wider than the column
+        if (collected === '') {
+          // A narrow stacked row can still display the following characters.
+          const first = graphemes.segment(rest).containing(0);
+          if (!first) break;
+          rest = rest.slice(first.segment.length);
+          restWidth = strWidth(rest);
+          continue;
+        }
         out.push(clipVisual(collected, width));
         rest = remaining;
         restWidth = strWidth(rest);
       }
       cur = rest;
       curWidth = strWidth(rest);
-    } else if (!/^\s+$/.test(word)) {
+    } else {
       cur = word;
       curWidth = wordWidth;
     }
