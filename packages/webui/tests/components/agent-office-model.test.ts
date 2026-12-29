@@ -287,7 +287,8 @@ describe('shortPath', () => {
   });
 
   it('respects a custom cap', () => {
-    expect(shortPath('src/a/b/c.ts', 6)).toBe('…/b/c.ts');
+    expect(shortPath('src/a/b/c.ts', 6)).toBe('…/c.ts');
+    expect(shortPath('src/a/b/c.ts', 8)).toBe('…/b/c.ts');
   });
 });
 
