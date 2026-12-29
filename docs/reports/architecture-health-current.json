@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T19:59:42.368Z",
+  "generatedAt": "2026-12-29T20:01:19.879Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7125,
-    "testFiles": 7370,
-    "sourceLines": 1471359,
+    "testFiles": 7371,
+    "sourceLines": 1471387,
     "workspaceEdges": 274,
     "moduleEdges": 21188,
     "nonCommandSlashImports": 0,
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 152,
-      "testFiles": 127,
+      "testFiles": 128,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 127
+          "testFiles": 128
         }
       ]
     },
@@ -27989,6 +27989,12 @@
       },
       {
         "file": "packages/runtime/tests/automation-final-text-unicode.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/runtime/tests/automation-github-context.test.ts",
         "projects": [
           "root-node"
         ]

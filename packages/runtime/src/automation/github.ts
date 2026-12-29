@@ -15,6 +15,32 @@ export function verifyGitHubSignature(
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
+/** A REST address, on github.com or GitHub Enterprise. Pages such as a CI log are kept. */
+const API_URL = /^https:\/\/(?:api\.github\.com|[^/]+\/api\/v3)\//;
+
+/**
+ * GitHub's object without its API links. It embeds each user and repository whole, about 5 KB
+ * per repository and twice in a pull request, which alone exceeded the context limit; a user is
+ * kept as its login and a repository as its full name.
+ */
+function withoutLinks(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutLinks);
+  if (!value || typeof value !== 'object') return value;
+  const fields = value as Record<string, unknown>;
+  if (typeof fields['login'] === 'string') return { login: fields['login'] };
+  if (typeof fields['full_name'] === 'string') return { full_name: fields['full_name'] };
+  return Object.fromEntries(
+    Object.entries(fields)
+      .filter(
+        ([key, item]) =>
+          key !== '_links' &&
+          key !== 'node_id' &&
+          !(/(?:^|_)url$/.test(key) && typeof item === 'string' && API_URL.test(item)),
+      )
+      .map(([key, item]) => [key, withoutLinks(item)]),
+  );
+}
+
 export async function ingestGitHubEvent(
   store: AutomationStore,
   jobId: string,
@@ -78,10 +104,12 @@ export async function ingestGitHubEvent(
       event,
       repository: job.github.repository,
       number,
-      issue,
-      comment: payload['comment'],
+      issue: withoutLinks(issue),
+      comment: withoutLinks(payload['comment']),
+      review: withoutLinks(payload['review']),
       ref: payload['ref'],
-      check_run: payload['check_run'],
+      check_run: withoutLinks(payload['check_run']),
+      check_suite: withoutLinks(payload['check_suite']),
     }),
   );
   if (context.length > 16_384) throw new Error('GitHub task context exceeds 16 KB');
