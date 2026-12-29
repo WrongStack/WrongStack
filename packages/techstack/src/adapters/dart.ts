@@ -134,7 +134,8 @@ function parsePubspecYaml(content: string): Map<string, Map<string, string>> {
         sec.set(currentName, `sdk:${yamlScalar(trimmed.slice('sdk:'.length).trim())}`);
       } else if (/^git:\s*/.test(trimmed))
         sec.set(currentName, `git:${yamlScalar(trimmed.slice(4).trim())}`);
-      else if (/^path:\s*/.test(trimmed))
+      // Under `git:` it is a directory of that repository, not a local package.
+      else if (/^path:\s*/.test(trimmed) && !sec.get(currentName)?.startsWith('git:'))
         sec.set(currentName, `path:${yamlScalar(trimmed.slice(5).trim())}`);
     }
   }
@@ -322,6 +323,33 @@ export class DartAdapter implements EcosystemAdapter {
           ...(locked ? { locked } : {}),
           status,
           evidence,
+        });
+      }
+    }
+
+    if (options.includeTransitive && lockEv) {
+      for (const [name, locked] of lockVersions) {
+        options.signal?.throwIfAborted();
+        const source = lockSources.get(name);
+        if (seen.has(name) || source === 'sdk') continue;
+        const sourceType = source === 'path' || source === 'git' ? source : 'registry';
+        observations.push({
+          id: `dep-${workspace.id}-${name}`,
+          workspaceId: workspace.id,
+          ...(sourceType === 'registry' ? { purl: constructPurl('dart', name, locked) } : {}),
+          ecosystem: 'dart',
+          name,
+          sourceType,
+          direct: false,
+          scope: 'transitive',
+          locked,
+          status:
+            sourceType === 'path'
+              ? 'local_path'
+              : sourceType === 'git'
+                ? 'git_dependency'
+                : 'current',
+          evidence: [lockEv],
         });
       }
     }

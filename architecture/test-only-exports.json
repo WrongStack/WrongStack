@@ -1645,9 +1645,6 @@
       "gatherProjectInfo",
       "generateFallbackSkill"
     ],
-    "packages/techstack/src/adapters/python.ts": [
-      "parsePoetryLock"
-    ],
     "packages/techstack/src/advisory/native-audit.ts": [
       "runCargoAudit",
       "runPipAudit"

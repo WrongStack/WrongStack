@@ -99,7 +99,9 @@ export function tomlNodes(text: string, python: boolean): LockNode[] {
     const version = /^version\s*=\s*"([^"]+)"/m.exec(block)?.[1];
     if (!name || !version) continue;
     const children: LockNode['children'] = [];
-    const array = /^dependencies\s*=\s*\[([^\]]*)\]/m.exec(block)?.[1] ?? '';
+    // Quoted text and one nested list (uv: `extra = ["toml"]`) do not end the array.
+    const array =
+      /^dependencies\s*=\s*\[((?:"[^"\n]*"|\[[^\]]*\]|[^"[\]])*)\]/m.exec(block)?.[1] ?? '';
     if (python) {
       for (const [entry] of array.matchAll(/\{[^{}]*\}/g)) {
         const child = /\bname\s*=\s*"([^"]+)"/.exec(entry)?.[1];
@@ -127,7 +129,8 @@ export function pnpmNodes(content: string): LockNode[] {
     if (/^\S/.test(line)) active = /^(?:snapshots|packages):/.test(line);
     if (!active) continue;
     if (/^ {2}\S/.test(line)) {
-      const match = /^ {2}['"]?\/?([^:]+)@(\d[\w.+-]*)/.exec(line);
+      // The name ends at its own `@`; a peer suffix (`a@1.0.0(b@2.0.0)`) carries more of them.
+      const match = /^ {2}['"]?\/?((?:@[^/@:]+\/)?[^@:(]+)@(\d[\w.+-]*)/.exec(line);
       current = undefined;
       deps = false;
       if (match?.[1] && match[2]) {
@@ -137,8 +140,13 @@ export function pnpmNodes(content: string): LockNode[] {
     } else if (/^ {4}\S/.test(line))
       deps = /^ {4}(?:optionalDependencies|dependencies):/.test(line);
     else if (deps && current) {
-      const child = /^ {6}['"]?([^'": ]+)['"]?:\s+['"]?(\d[\w.+-]*)/.exec(line);
-      if (child?.[1] && child[2]) current.children.push({ name: child[1], version: child[2] });
+      // An alias names the installed package first: `string-width-cjs: string-width@4.2.3`.
+      const child =
+        /^ {6}['"]?([^'": ]+)['"]?:\s+['"]?(?:((?:@[^/@: ]+\/)?[^@/:('" ]+)@)?(\d[\w.+-]*)/.exec(
+          line,
+        );
+      const name = child?.[2] ?? child?.[1];
+      if (name && child?.[3]) current.children.push({ name, version: child[3] });
     }
   }
   return nodes;

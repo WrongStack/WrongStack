@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NpmAdapter } from '../../src/adapters/npm.js';
 import { parseYarnLockVersions } from '../../src/adapters/npm-lockfile-parse.js';
-import { PythonAdapter, parsePoetryLock } from '../../src/adapters/python.js';
+import { PythonAdapter } from '../../src/adapters/python.js';
+import { parsePoetryLock } from '../../src/adapters/python-lockfile-parse.js';
 import { RustAdapter } from '../../src/adapters/rust.js';
 import type { SourceType, Workspace } from '../../src/types.js';
 

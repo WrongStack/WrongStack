@@ -166,12 +166,15 @@ export function parseNpmLockVersions(lockContent: string): {
    * reports `pkg:npm/typescript5@5.9.3` - a package that does not exist.
    */
   aliases: Map<string, string>;
+  /** Install path → the package it really installs, where that is not the path's name. */
+  installedNames: Map<string, string>;
   requires: Map<string, string[]>;
 } {
   const versions = new Map<string, string[]>();
   const installed = new Map<string, string>();
   const links = new Set<string>();
   const aliases = new Map<string, string>();
+  const installedNames = new Map<string, string>();
   const requires = new Map<string, string[]>();
   /** Record one instance, ignoring duplicates of the same name+version. */
   const record = (name: string, version: string): void => {
@@ -236,16 +239,19 @@ export function parseNpmLockVersions(lockContent: string): {
       // differs from the install path segment.
       const declared =
         typeof pkgInfo.name === 'string' && pkgInfo.name.length > 0 ? pkgInfo.name : undefined;
-      if (declared && declared !== name) aliases.set(name, declared);
+      if (declared && declared !== name) {
+        aliases.set(name, declared);
+        installedNames.set(key, declared);
+      }
       record(name, pkgInfo.version);
       installed.set(key, pkgInfo.version);
-      if (rawPkg.dependencies && typeof rawPkg.dependencies === 'object')
-        requires.set(key, Object.keys(rawPkg.dependencies));
+      // npm lists an optional dependency (esbuild's platform packages) only here.
+      requires.set(key, Object.keys({ ...rawPkg.dependencies, ...rawPkg.optionalDependencies }));
     }
   } catch {
     // Malformed lockfile — return empty map
   }
-  return { versions, installed, links, aliases, requires };
+  return { versions, installed, links, aliases, installedNames, requires };
 }
 
 /** Name and range of a yarn lock key spec (`minimist@^1.2.0`, `@a/b@npm:^2`). */
@@ -319,20 +325,22 @@ export function parseYarnLockVersions(lockContent: string): {
 
 /**
  * Parse bun's text lockfile (`bun.lock`, JSON with trailing commas). Its
- * `packages` map is keyed by install path (`minimist`, `parent/minimist`);
- * the first array element is `name@version`.
+ * `packages` map is keyed by install path (`minimist`, `parent/minimist`, and
+ * `<workspace name>/minimist` for a workspace's own copy); the first array
+ * element is `name@version`.
  */
 export function parseBunLockVersions(
   lockContent: string,
   nodes?: LockNode[],
 ): {
   versions: Map<string, string[]>;
-  hoisted: Map<string, string>;
+  /** Install path → the package and version installed there. */
+  installed: Map<string, { name: string; version: string }>;
   /** Top-level install keys bun links to a local package (`x@workspace:packages/x`). */
   linked: Set<string>;
 } {
   const versions = new Map<string, string[]>();
-  const hoisted = new Map<string, string>();
+  const installed = new Map<string, { name: string; version: string }>();
   const linked = new Set<string>();
   try {
     const lock = JSON.parse(lockContent.replace(/,(\s*[}\]])/g, '$1')) as {
@@ -354,15 +362,15 @@ export function parseBunLockVersions(
       const existing = versions.get(spec.name);
       if (!existing) versions.set(spec.name, [spec.range]);
       else if (!existing.includes(spec.range)) existing.push(spec.range);
-      // Keyed by top-level install path, which is the manifest key: an alias
+      // The last part of the path is the manifest key: an alias
       // (`"isnum6": ["is-number@6.0.0", …]`) installs under its alias, and the
       // direct row looks it up by that key.
-      if (topLevelKey) hoisted.set(key, spec.range);
+      installed.set(key, { name: spec.name, version: spec.range });
     }
   } catch {
     // Malformed lockfile — return empty maps
   }
-  return { versions, hoisted, linked };
+  return { versions, installed, linked };
 }
 
 function parsePnpmAllVersions(lockContent: string): Map<string, string[]> {

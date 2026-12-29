@@ -43,7 +43,10 @@ function parsePackageSwift(content: string): SwiftManifestDependency[] {
   // `"1.0.0"..<"2.0.0"` and the closed form `"1.0.0"..."2.0.0"` both record
   // their LOWER bound, the version the manifest actually asks for.
   const packageRegex =
-    /\.package\s*\(\s*(?:name:\s*["'][^"']+["'],\s*)?(url|path):\s*["']([^"']+)["']\s*(?:,\s*(?:(?:from|exact|branch|revision):\s*["']([^"']+)["']|\.(?:upToNextMajor|upToNextMinor|exact|branch|revision)\s*\(\s*(?:from:\s*)?["']([^"']+)["']\s*\)|["']([^"']+)["']\s*\.\.(?:\.|<?)?\s*["'][^"']*["']))?\s*\)/g;
+    /\.package\s*\(\s*(?:name:\s*["'][^"']+["'],\s*)?(url|path):\s*["']([^"']+)["']\s*(?:,\s*(?:(?:from|exact|branch|revision):\s*["']([^"']+)["']|\.(?:upToNextMajor|upToNextMinor|exact|branch|revision)\s*\(\s*(?:from:\s*)?["']([^"']+)["']\s*\)|["']([^"']+)["']\s*\.\.(?:\.|<?)?\s*["'][^"']*["']))?(?=\s*[,)])/g;
+  // What follows the matched part is left alone: a requirement in another form
+  // (`from: Version(3, 0, 0)`) or a later argument (`traits: […]`) used to drop
+  // the whole package.
   // A commented-out `.package(…)` is not a dependency.
   for (const match of stripSlashComments(content).matchAll(packageRegex)) {
     const location = match[2];

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:17:39.457Z",
+  "generatedAt": "2026-12-29T20:18:45.820Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,17 +12,17 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7125,
-    "testFiles": 7373,
-    "sourceLines": 1471628,
+    "sourceFiles": 7126,
+    "testFiles": 7377,
+    "sourceLines": 1471764,
     "workspaceEdges": 274,
-    "moduleEdges": 21192,
+    "moduleEdges": 21195,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 44,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1137
   },
   "errors": [],
   "packageCycles": [],
@@ -1044,8 +1044,8 @@
     {
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
-      "sourceFiles": 68,
-      "testFiles": 97,
+      "sourceFiles": 69,
+      "testFiles": 101,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 97
+          "testFiles": 101
         }
       ]
     },
@@ -30754,6 +30754,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/adapters/declaration-forms.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/adapters/extra-adapters.test.ts",
         "projects": [
           "root-node"
@@ -30785,6 +30791,12 @@
       },
       {
         "file": "packages/techstack/tests/adapters/gradle-swift.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/installed-package-identity.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30827,6 +30839,12 @@
       },
       {
         "file": "packages/techstack/tests/adapters/paths.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/pnpm-scalar-importer.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31025,6 +31043,12 @@
       },
       {
         "file": "packages/techstack/tests/jvm-version-resolution.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/lock-node-names.test.ts",
         "projects": [
           "root-node"
         ]
@@ -50988,10 +51012,6 @@
     {
       "file": "packages/security-scanner/src/skill-generator.ts",
       "name": "generateFallbackSkill"
-    },
-    {
-      "file": "packages/techstack/src/adapters/python.ts",
-      "name": "parsePoetryLock"
     },
     {
       "file": "packages/techstack/src/advisory/native-audit.ts",

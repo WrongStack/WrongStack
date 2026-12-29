@@ -123,6 +123,33 @@ function joinLogicalEntries(sectionLines: readonly string[]): string[] {
 }
 
 /**
+ * Dotted keys (`serde.version = "1.0"`, `serde.features = […]`) are the keys of
+ * one table; rewrite them as the equivalent inline entry `serde = { … }`. Read
+ * one by one, they became a crate named `serde.version`.
+ */
+function foldDottedKeys(entries: readonly string[]): string[] {
+  const tables = new Map<string, string[]>();
+  const folded: Array<string | { name: string; fields: string[] }> = [];
+  for (const entry of entries) {
+    const dotted = /^(["']?)([\w-]+)\1\s*\.\s*([\w-]+\s*=.*)$/.exec(entry);
+    if (!dotted) {
+      folded.push(entry);
+      continue;
+    }
+    const known = tables.get(dotted[2]!);
+    if (known) known.push(dotted[3]!);
+    else {
+      const fields = [dotted[3]!];
+      tables.set(dotted[2]!, fields);
+      folded.push({ name: dotted[2]!, fields });
+    }
+  }
+  return folded.map((entry) =>
+    typeof entry === 'string' ? entry : `${entry.name} = { ${entry.fields.join(', ')} }`,
+  );
+}
+
+/**
  * Extract simple string key-value pairs from a TOML section.
  * Returns { name, version } for entries like `serde = "1.0"` or `serde = { version = "1.0", ... }`.
  * Handles both simple and inline-table formats, including tables whose array
@@ -144,18 +171,11 @@ function extractTomlDeps(sectionLines: string[]): Array<{
     workspace?: boolean;
     crate?: string;
   }> = [];
-  for (const raw of joinLogicalEntries(sectionLines)) {
+  for (const raw of foldDottedKeys(joinLogicalEntries(sectionLines))) {
     const line = raw.trim();
     if (line.startsWith('#') || line === '') continue;
     const entry = parseTomlKeyValue(line);
     if (!entry) continue;
-
-    // Dotted-key inheritance: `regex.workspace = true`.
-    const dotted = /^(.+)\.workspace$/.exec(entry.key);
-    if (dotted && entry.value.trim() === 'true') {
-      deps.push({ name: dotted[1]!, version: undefined, sourceType: 'registry', workspace: true });
-      continue;
-    }
 
     // Check if it's an inline table: serde = { version = "1.0", features = [...] }
     const tableMatch = entry.value.match(/^\{\s*(.*?)\s*\}$/);

@@ -188,6 +188,12 @@ export class NpmAdapter implements EcosystemAdapter {
      */
     let npmLock: ReturnType<typeof parseNpmLockVersions> | undefined;
     const lockfileAliases = new Map<string, string>();
+    /**
+     * Manifest key → the package the lockfile installs under it, when that is a
+     * different one: an alias, or an override (`"vite": "npm:rolldown-vite@7"`)
+     * that the manifest itself does not show.
+     */
+    const installedAs = new Map<string, string>();
     /** Manifest keys the lockfile installs as workspace links. */
     const linkedDeps = new Set<string>();
     let nodes: LockNode[] = [];
@@ -201,7 +207,11 @@ export class NpmAdapter implements EcosystemAdapter {
       if (lockParse) {
         if (options.includeTransitive) nodes = lockParse.nodes;
         const parsed = lockParse.importers.get(importerPath);
-        if (parsed) for (const [k, v] of parsed) resolvedVersions.set(k, v);
+        for (const [k, v] of parsed ?? []) {
+          const renamed = /^((?:@[^/@:]+\/)?[^@/:]+)@(\d.*)$/.exec(v);
+          if (renamed?.[1] && renamed[2]) installedAs.set(k, renamed[1]);
+          resolvedVersions.set(k, renamed?.[2] ?? v);
+        }
         // A plain range that pnpm resolved to a sibling. A spec that names a local
         // package itself (`link:`, `workspace:`) is recognised by its own prefix.
         for (const name of lockParse.links.get(importerPath) ?? []) {
@@ -219,7 +229,7 @@ export class NpmAdapter implements EcosystemAdapter {
       try {
         const lockContent = await readFile(lockInfo.path, 'utf-8');
         npmLock = parseNpmLockVersions(lockContent);
-        const { versions, installed, links, aliases } = npmLock;
+        const { versions, installed, links, aliases, installedNames } = npmLock;
         const importer = relative(dirname(lockInfo.path), root)
           .split(/[/\\]/)
           .filter(Boolean)
@@ -237,6 +247,8 @@ export class NpmAdapter implements EcosystemAdapter {
           const resolvedPath =
             own && (installed.has(own) || links.has(own)) ? own : `node_modules/${key}`;
           if (links.has(resolvedPath)) linkedDeps.add(key);
+          const real = installedNames.get(resolvedPath);
+          if (real) installedAs.set(key, real);
         }
         for (const [k, v] of versions) {
           // Direct rows report the instance Node resolves for THIS workspace:
@@ -282,14 +294,17 @@ export class NpmAdapter implements EcosystemAdapter {
           }
           for (const [k, v] of versions) allLockVersions.set(k, v);
         } else {
-          const { versions, hoisted, linked } = parseBunLockVersions(
+          const { versions, installed, linked } = parseBunLockVersions(
             lockContent,
             options.includeTransitive ? nodes : undefined,
           );
           for (const name of Object.keys(requestedByName)) {
-            const version = hoisted.get(name);
-            if (version) resolvedVersions.set(name, version);
-            else if (linked.has(name)) linkedDeps.add(name);
+            // This workspace's own copy wins over the hoisted one, as in npm.
+            const entry = installed.get(`${pkg.name}/${name}`) ?? installed.get(name);
+            if (entry) {
+              resolvedVersions.set(name, entry.version);
+              if (entry.name !== name) installedAs.set(name, entry.name);
+            } else if (linked.has(name)) linkedDeps.add(name);
           }
           for (const [k, v] of versions) allLockVersions.set(k, v);
         }
@@ -327,16 +342,14 @@ export class NpmAdapter implements EcosystemAdapter {
         // became `pkg:npm/typescript5@typescript%405.9.3`, a package that does
         // not exist. Describe the package actually installed.
         const alias = /^npm:((?:@[^/@]+\/)?[^@]+)(?:@(.*))?$/.exec(manifestSpec);
-        const name = alias ? alias[1]! : key;
+        const name = installedAs.get(key) ?? (alias ? alias[1]! : key);
         const requested = alias ? (alias[2] ?? '*') : manifestSpec;
         const linked = linkedDeps.has(key);
         const isRegistry = !linked && isRegistrySpec(requested);
         const status = linked ? 'local_path' : statusForSpec(requested);
 
         // Resolve locked version from lockfile
-        const lockedRaw = resolvedVersions.get(key);
-        const locked =
-          alias && lockedRaw?.startsWith(`${name}@`) ? lockedRaw.slice(name.length + 1) : lockedRaw;
+        const locked = resolvedVersions.get(key);
 
         // Build PURL for registry deps. constructPurl puts an npm scope in the
         // namespace (`pkg:npm/%40types/node`); buildPurl on the raw name
@@ -354,7 +367,7 @@ export class NpmAdapter implements EcosystemAdapter {
         observations.push({
           // The manifest key keeps two aliases of one package distinct.
           id: `dep-${workspace.id}-${key}`,
-          ...(alias ? { manifestKey: key } : {}),
+          ...(alias || name !== key ? { manifestKey: key } : {}),
           workspaceId: workspace.id,
           ...(purl ? { purl } : {}),
           ecosystem: 'npm' as const,

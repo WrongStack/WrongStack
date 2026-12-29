@@ -27,8 +27,8 @@ interface GradleDependency {
 }
 
 function scopeForConfiguration(configuration: string): DependencyScope {
-  if (/test/i.test(configuration)) return 'development';
-  if (/compileOnly|annotationProcessor/i.test(configuration)) return 'build';
+  if (/^test|Test/.test(configuration)) return 'development';
+  if (/compileOnly|annotationProcessor|^kapt|^ksp/i.test(configuration)) return 'build';
   if (/runtimeOnly/i.test(configuration)) return 'runtime';
   return 'runtime';
 }
@@ -57,8 +57,29 @@ const GRADLE_CONFIGURATIONS = [
   'annotationProcessor',
 ] as const;
 
-/** Alternation over {@link GRADLE_CONFIGURATIONS}, shared by both collectors. */
-const GRADLE_CONFIGURATION_ALTERNATION = GRADLE_CONFIGURATIONS.join('|');
+/**
+ * Alternation over {@link GRADLE_CONFIGURATIONS}, shared by both collectors.
+ * Every source set and Android variant adds its own configurations by prefixing
+ * a name (`androidTestImplementation`, `debugApi`, `testAnnotationProcessor`),
+ * and the Kotlin processors kapt and ksp add theirs (`kapt`, `kspAndroid`).
+ */
+const GRADLE_CONFIGURATION_ALTERNATION = [
+  ...GRADLE_CONFIGURATIONS,
+  '[a-z]\\w*(?:Implementation|Api|CompileOnly|CompileOnlyApi|RuntimeOnly|AnnotationProcessor)',
+  '(?:kapt|ksp)(?:[A-Z]\\w*)?',
+].join('|');
+
+/**
+ * `group:artifact:version` without what Gradle's string notation adds to it: an
+ * artifact type (`…:5.13.0@aar`) and the strict marker (`…:1.7.15!!`). Neither
+ * is part of the version.
+ */
+function splitCoordinate(value: string): string[] {
+  return value
+    .replace(/@[\w.-]+$/, '')
+    .replace(/!!$/, '')
+    .split(':');
+}
 
 /**
  * Whether a declared version names one release. An interpolated variable, a
@@ -158,8 +179,9 @@ function parseGradleManifest(
     const configuration = match[1];
     const value = match[2];
     if (!configuration || !value) continue;
-    const [group, artifact, version] = value.split(':');
-    if (!group || !artifact) continue;
+    const [group, artifact, version] = splitCoordinate(value);
+    // `restApi("https://host/x")` is a call that looks like a configuration.
+    if (!group || !artifact || /[\\/]/.test(value)) continue;
     deps.push({
       name: `${group}:${artifact}`,
       requested: version,
@@ -206,7 +228,7 @@ function parseGradleManifest(
     if (!coordinates) continue;
     // A bundle alias carries several coordinates.
     for (const coordinate of coordinates.split(' ')) {
-      const [group, artifact, version] = coordinate.split(':');
+      const [group, artifact, version] = splitCoordinate(coordinate);
       if (!group || !artifact) continue;
       deps.push({
         name: `${group}:${artifact}`,
