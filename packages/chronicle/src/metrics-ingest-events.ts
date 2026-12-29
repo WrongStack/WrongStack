@@ -6,7 +6,6 @@ import {
   eventDay,
   normalizeKey,
   normalizePathKey,
-  numberAt,
   numberOrDuration,
   readPath,
   stringAt,
@@ -166,6 +165,20 @@ function ingestToolDaily(
   ).run(invocations, failures, durationMs, durationMs, lastInvokedAt, day, toolName);
 }
 
+// Match the raw query summary: malformed counts must not subtract valid usage.
+function tokenUsage(snapshot: Record<string, unknown>) {
+  const tokens = (dotPath: string): number => {
+    const value = readPath(snapshot, dotPath);
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+  };
+  return {
+    input: tokens('usage.input'),
+    output: tokens('usage.output'),
+    cacheRead: tokens('usage.cacheRead'),
+    cacheWrite: tokens('usage.cacheWrite'),
+  };
+}
+
 function ingestProvider(stmt: StatementCache, event: ChronicleEvent): void {
   const day = eventDay(event);
   const providerId =
@@ -202,21 +215,23 @@ function ingestProvider(stmt: StatementCache, event: ChronicleEvent): void {
     case 'provider.attempt.started':
       update('attempts = attempts + 1');
       break;
-    case 'provider.attempt.completed':
+    case 'provider.attempt.completed': {
+      const usage = tokenUsage(event.attributes ?? {});
       update(
         'completed = completed + 1, input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, ' +
           'cache_read_tokens = cache_read_tokens + ?, cache_write_tokens = cache_write_tokens + ?, ' +
           'duration_ms_total = duration_ms_total + ?, duration_ms_max = MAX(duration_ms_max, ?), ' +
           'duration_count = duration_count + ?',
-        numberAt(event, 'usage.input'),
-        numberAt(event, 'usage.output'),
-        numberAt(event, 'usage.cacheRead'),
-        numberAt(event, 'usage.cacheWrite'),
+        usage.input,
+        usage.output,
+        usage.cacheRead,
+        usage.cacheWrite,
         duration,
         duration,
         duration > 0 ? 1 : 0,
       );
       break;
+    }
     case 'provider.attempt.failed':
       update(
         'failed = failed + 1, retries = retries + ?, duration_ms_total = duration_ms_total + ?, ' +
@@ -244,16 +259,7 @@ function ingestTokenCost(stmt: StatementCache, event: ChronicleEvent): void {
   // providers resolve to cost 0, so gating the whole row on a finite cost
   // discarded every one of those sessions along with the token counts the
   // cost was derived from. Keep the row when EITHER is usable.
-  const tokens = (dotPath: string): number => {
-    const value = readPath(snapshot, dotPath);
-    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
-  };
-  const usage = {
-    input: tokens('usage.input'),
-    output: tokens('usage.output'),
-    cacheRead: tokens('usage.cacheRead'),
-    cacheWrite: tokens('usage.cacheWrite'),
-  };
+  const usage = tokenUsage(snapshot);
   const finiteCost =
     typeof cost === 'number' && Number.isFinite(cost) && cost >= 0 ? cost : undefined;
   const anyTokens =

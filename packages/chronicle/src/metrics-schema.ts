@@ -205,7 +205,8 @@ const DURATION_BUCKET_BASE = 1.02;
  * it have totals and no buckets.
  */
 export function durationBucket(ms: number): number {
-  return Math.max(0, Math.ceil(Math.log(ms) / Math.log(DURATION_BUCKET_BASE)));
+  // Positive durations below 1 ms need negative bucket indices to retain precision.
+  return ms > 0 ? Math.ceil(Math.log(ms) / Math.log(DURATION_BUCKET_BASE)) : 0;
 }
 
 /** The middle of a bucket, in milliseconds. */
@@ -368,7 +369,7 @@ export function eventDay(event: ChronicleEvent): string {
 
 export function durationMs(event: ChronicleEvent): number {
   // A bridged subagent attempt has its duration among the attributes only.
-  if (event.durationNs === undefined) return numberAt(event, 'durationMs');
+  if (event.durationNs === undefined) return Math.max(0, numberAt(event, 'durationMs'));
   const value = Number(event.durationNs) / 1_000_000;
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
@@ -378,7 +379,7 @@ export function numberOrDuration(
   attributes: Record<string, unknown>,
 ): number {
   const explicit = attributes.durationMs;
-  if (typeof explicit === 'number' && Number.isFinite(explicit)) return explicit;
+  if (typeof explicit === 'number' && Number.isFinite(explicit) && explicit >= 0) return explicit;
   return durationMs(event);
 }
 

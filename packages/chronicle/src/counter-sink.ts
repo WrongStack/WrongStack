@@ -175,6 +175,8 @@ export function createChronicleCounterSink(
     }
     for (const field of LATEST_ATTRIBUTES[input.eventType] ?? []) {
       const value = readNumber(input.attributes, field);
+      // Match the raw summary: a negative cost is invalid, but zero resets the total.
+      if (field === 'cost.total' && value !== undefined && value < 0) continue;
       if (value !== undefined) bucket.latest[field] = value;
     }
   };

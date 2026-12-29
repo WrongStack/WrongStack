@@ -41,8 +41,9 @@ const STALE_STATE_SWEEP_INTERVAL_MS = Math.round(MAX_STATE_AGE_MS / 6);
 /** Aggregates high-frequency streaming deltas without dropping their volume/timing/content identity. */
 export function wireProviderStreamsToChronicle(options: ChronicleStreamAdapterOptions): () => void {
   const states = new Map<string, StreamState>();
+  // Keep absent identifiers distinct from all literal names, including "__leader__".
   const key = (sessionId: string | undefined, agentId: string | undefined) =>
-    `${sessionId ?? '__default__'}\0${agentId ?? '__leader__'}`;
+    JSON.stringify([sessionId, agentId]);
   const update = (
     sessionId: string | undefined,
     agentId: string | undefined,
@@ -120,13 +121,14 @@ export function wireProviderStreamsToChronicle(options: ChronicleStreamAdapterOp
     options.events.on('provider.attempt.started', (event) => {
       const k = key(event.sessionId, event.agentId);
       const existing = states.get(k);
-      if (existing && existing.attemptId !== event.attemptId) {
+      if (existing) {
+        if (existing.attemptId === event.attemptId) return;
         flush(existing.sessionId, existing.agentId, 'failure', existing.attemptId);
       }
       const parsedStartedAt = Date.parse(event.startedAt);
       states.set(k, {
         sessionId: event.sessionId,
-        ...(event.agentId ? { agentId: event.agentId } : {}),
+        ...(event.agentId !== undefined ? { agentId: event.agentId } : {}),
         attemptId: event.attemptId,
         logicalRequestId: event.logicalRequestId,
         providerId: event.providerId,

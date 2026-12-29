@@ -75,6 +75,14 @@ async function querySummary(dir: string) {
 }
 
 describe('token cost under the balanced fold', () => {
+  it('keeps the last valid cost when a negative snapshot follows it', async () => {
+    const inputs = [accounted(0.25, 100), accounted(-1, 200)];
+    const full = await querySummary(await record('full', inputs));
+    const folded = await querySummary(await record('balanced', inputs));
+    expect(full.estimatedCostUsd).toBe(0.25);
+    expect(folded.estimatedCostUsd).toBe(full.estimatedCostUsd);
+  });
+
   it('matches the unfolded (full) cost: latest cumulative snapshot wins', async () => {
     const inputs = [accounted(0.01, 100), accounted(0.03, 300)];
     const full = await querySummary(await record('full', inputs));

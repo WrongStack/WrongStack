@@ -44,6 +44,45 @@ function input(
  * did not recognize at all.
  */
 describe.skipIf(!isChronicleMetricsAvailable())('token_cost attribution', { retry: 1 }, () => {
+  it('ignores negative counts without losing valid usage in either projection', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-tok-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, '2026-07-24.events.jsonl') });
+    for (const eventType of ['provider.attempt.completed', 'token.accounted'] as const) {
+      await journal.append(
+        input({
+          eventType,
+          runtime: { providerId: 'test', modelId: 'm' },
+          attributes: { usage: { input: -3, output: 4, cacheRead: -2, cacheWrite: -5 } },
+        }),
+      );
+    }
+
+    const store = ChronicleMetricsStore.open(dir);
+    try {
+      await store.refresh();
+      expect.soft(store.defaultSummary()).toMatchObject({
+        inputTokens: 0,
+        outputTokens: 4,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      });
+    } finally {
+      store.close();
+    }
+    const db = new (loadDatabaseSync())(path.join(dir, 'metrics.db'), { readOnly: true });
+    try {
+      expect(db.prepare('SELECT * FROM token_cost').get()).toMatchObject({
+        input_tokens: 0,
+        output_tokens: 4,
+        cache_read_tokens: 0,
+        cache_write_tokens: 0,
+      });
+    } finally {
+      db.close();
+    }
+  });
+
   it('records tokens, provider and model for a zero-cost subscription provider', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-tok-'));
     dirs.push(dir);

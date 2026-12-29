@@ -35,6 +35,45 @@ function input(
 }
 
 describe.skipIf(!isChronicleMetricsAvailable())('ChronicleMetricsStore', { retry: 1 }, () => {
+  it('falls back to nanoseconds for negative task durations', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-task-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, '2026-07-24.events.jsonl') });
+    await journal.append(
+      input({
+        eventType: 'sdd.task.completed',
+        scope: { ...scope, taskId: 'task-1' },
+        attributes: { durationMs: -5 },
+        durationNs: '2500000',
+      }),
+    );
+    const store = ChronicleMetricsStore.open(dir);
+    try {
+      await store.refresh();
+      expect(store.taskOutcomes()[0]?.durationMs).toBe(2.5);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('excludes negative attribute durations from both tool averages', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, '2026-07-24.events.jsonl') });
+    for (const durationMs of [10, -3]) {
+      await journal.append(input({ eventType: 'tool.executed', attributes: { durationMs } }));
+    }
+    const engine = await ChronicleQueryEngine.fromDirectory(dir);
+    expect((await engine.query({})).summary.toolAvgDurationMs).toBe(10);
+    const store = ChronicleMetricsStore.open(dir);
+    try {
+      await store.refresh();
+      expect(store.defaultSummary().toolAvgDurationMs).toBe(10);
+    } finally {
+      store.close();
+    }
+  });
+
   it("counts a subagent's model and tool calls, the same in both summaries", async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
     dirs.push(dir);
@@ -76,6 +115,31 @@ describe.skipIf(!isChronicleMetricsAvailable())('ChronicleMetricsStore', { retry
       await store.refresh();
       expect(store.defaultSummary()).toMatchObject(expected);
       expect(store.providerDaily()).toMatchObject([{ providerId: 'zai', attempts: 2 }]);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('keeps submillisecond provider percentiles within one percent', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'chronicle-metrics-'));
+    dirs.push(dir);
+    const journal = new ChronicleJournal({ filePath: path.join(dir, '2026-07-24.events.jsonl') });
+    // The 19th of 20 samples is 0.25 ms. One longer sample keeps the max above 1 ms.
+    for (let i = 0; i < 20; i++) {
+      await journal.append(
+        input({
+          eventType: 'provider.attempt.completed',
+          runtime: { providerId: 'openai', modelId: 'model-a' },
+          outcome: 'success',
+          durationNs: i === 19 ? '5000000' : '250000',
+        }),
+      );
+    }
+    const store = ChronicleMetricsStore.open(dir);
+    try {
+      await store.refresh();
+      const p95 = store.defaultSummary().providerP95DurationMs;
+      expect(Math.abs(p95 - 0.25)).toBeLessThanOrEqual(0.0025);
     } finally {
       store.close();
     }
