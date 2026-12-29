@@ -195,39 +195,140 @@ describe.skipIf(!SHIPPED)('wstack sage service install: the memory service mode'
     return { build, profile, profileDir, deps, output, read, io: fakeIo({}) };
   };
 
-  it.each(['offline', 'blocked'])('session recovery: %s', async (scenario) => {
+  it.each(['offline', 'blocked', 'managed', 'no database', 'no marker', 'rename failed'])(
+    'session recovery: %s',
+    async (scenario) => {
+      const { recoverOfflineSageMode } = await import(
+        '../src/subcommands/handlers/sage-service.js'
+      );
+      const t = setup('{}');
+      const root = t.deps.projectRoot;
+      const projectLocalConfig = path.join(root, 'config.local.json');
+      Object.assign(t.deps.paths, { projectLocalConfig });
+      const service = { mode: 'wrongmemory', dataRoot: path.join(root, 'offline') };
+      Object.assign(t.deps.config, { Sage: { service } });
+      const dir = path.join(root, '.wrongstack', 'memories');
+      mkdirSync(dir, { recursive: true });
+      const marker = path.join(dir, 'wrongmemory-adopted.json');
+      if (scenario !== 'managed' && scenario !== 'no marker') {
+        writeFileSync(marker, JSON.stringify({ schemaVersion: 1, projectId: 'p_1' }));
+      }
+      if (scenario !== 'managed' && scenario !== 'no database') {
+        writeFileSync(path.join(dir, 'sage.db'), 'preserve');
+      }
+      if (['managed', 'no database', 'no marker'].includes(scenario)) {
+        expect(await recoverOfflineSageMode(t.deps)).toBe(false);
+        expect(service.mode).toBe('wrongmemory');
+        expect(existsSync(projectLocalConfig)).toBe(false);
+        expect(await runSageServiceCommand(['use', 'local', '--yes'], t.deps, t.io)).toBe(1);
+        expect(t.output()).toContain('export');
+        expect(t.read()).toEqual({});
+        expect(existsSync(marker)).toBe(scenario === 'no database');
+        return;
+      }
+      if (scenario === 'rename failed') {
+        const id = crypto.randomUUID();
+        mkdirSync(`${marker}.${id}.bak`);
+        const uuid = vi.spyOn(crypto, 'randomUUID').mockReturnValue(id);
+        try {
+          await expect(recoverOfflineSageMode(t.deps)).rejects.toMatchObject({ syscall: 'rename' });
+        } finally {
+          uuid.mockRestore();
+        }
+        expect(existsSync(marker)).toBe(true);
+        expect(service.mode).toBe('wrongmemory');
+        expect(existsSync(projectLocalConfig)).toBe(false);
+        return;
+      }
+      if (scenario === 'blocked') {
+        mkdirSync(path.join(dir, 'wrongmemory-owner.lock'));
+        await expect(recoverOfflineSageMode(t.deps)).rejects.toMatchObject({
+          code: 'SAGE_STORE_OWNED_BY_WRONGMEMORY',
+        });
+        expect(existsSync(marker)).toBe(true);
+        expect(existsSync(projectLocalConfig)).toBe(false);
+        expect(service.mode).toBe('wrongmemory');
+        return;
+      }
+      expect(await recoverOfflineSageMode(t.deps)).toBe(true);
+      expect(service.mode).toBe('local');
+      expect(JSON.parse(readFileSync(projectLocalConfig, 'utf8'))).toEqual({
+        Sage: { service: { mode: 'local' } },
+      });
+      expect(t.read()).toEqual({});
+      expect(readdirSync(dir).some((name) => name.endsWith('.bak'))).toBe(true);
+      const sage = await import('@wrongstack/sage');
+      expect(() => sage.assertStoreNotOwnedByWrongMemory(dir)).not.toThrow();
+      expect(await recoverOfflineSageMode(t.deps)).toBe(false);
+    },
+  );
+
+  it('prevents a competing local switch from committing before startup rolls back', async () => {
+    const { withFileLock } = await import('@wrongstack/core/utils');
     const { recoverOfflineSageMode } = await import('../src/subcommands/handlers/sage-service.js');
     const t = setup('{}');
     const root = t.deps.projectRoot;
-    const projectLocalConfig = path.join(root, 'config.local.json');
-    Object.assign(t.deps.paths, { projectLocalConfig });
-    const service = { mode: 'wrongmemory', dataRoot: path.join(root, 'offline') };
-    Object.assign(t.deps.config, { Sage: { service } });
     const dir = path.join(root, '.wrongstack', 'memories');
     mkdirSync(dir, { recursive: true });
     const marker = path.join(dir, 'wrongmemory-adopted.json');
     writeFileSync(marker, JSON.stringify({ schemaVersion: 1, projectId: 'p_1' }));
-    if (scenario === 'blocked') {
-      mkdirSync(path.join(dir, 'wrongmemory-owner.lock'));
-      await expect(recoverOfflineSageMode(t.deps)).rejects.toMatchObject({
-        code: 'SAGE_STORE_OWNED_BY_WRONGMEMORY',
-      });
-      expect(existsSync(marker)).toBe(true);
-      expect(existsSync(projectLocalConfig)).toBe(false);
-      expect(service.mode).toBe('wrongmemory');
-      return;
-    }
-    expect(await recoverOfflineSageMode(t.deps)).toBe(true);
-    expect(service.mode).toBe('local');
-    expect(JSON.parse(readFileSync(projectLocalConfig, 'utf8'))).toEqual({
-      Sage: { service: { mode: 'local' } },
+    writeFileSync(path.join(dir, 'sage.db'), 'preserve');
+    const projectLocalConfig = path.join(root, 'config.local.json');
+    mkdirSync(projectLocalConfig); // The pending startup write will fail once released.
+    Object.assign(t.deps.paths, { projectLocalConfig });
+    Object.assign(t.deps.config, {
+      Sage: { service: { mode: 'auto', dataRoot: path.join(root, 'offline') } },
     });
+    const command = () => runSageServiceCommand(['use', 'local', '--yes'], t.deps, t.io);
+    let startup: Promise<unknown> | undefined;
+    const competing = await withFileLock(projectLocalConfig, async () => {
+      startup = recoverOfflineSageMode(t.deps).catch((error: unknown) => error);
+      await vi.waitFor(() => expect(existsSync(marker)).toBe(false));
+      return command();
+    });
+    expect(await startup).toBeInstanceOf(Error);
+    expect(existsSync(marker)).toBe(true);
+    expect(competing, t.output()).toBe(1);
     expect(t.read()).toEqual({});
-    expect(readdirSync(dir).some((name) => name.endsWith('.bak'))).toBe(true);
-    const sage = await import('@wrongstack/sage');
-    expect(() => sage.assertStoreNotOwnedByWrongMemory(dir)).not.toThrow();
-    expect(await recoverOfflineSageMode(t.deps)).toBe(false);
+    rmSync(projectLocalConfig, { recursive: true });
+    expect(await command()).toBe(0);
+    expect(t.read().Sage.service.mode).toBe('local');
+    expect(existsSync(marker)).toBe(false);
   });
+
+  it.each(['startup', 'command'])(
+    'retries %s after offline config write failure',
+    async (entry) => {
+      const { recoverOfflineSageMode } = await import(
+        '../src/subcommands/handlers/sage-service.js'
+      );
+      const t = setup();
+      const root = t.deps.projectRoot;
+      const service = { mode: 'wrongmemory', dataRoot: path.join(root, 'offline') };
+      Object.assign(t.deps.config, { Sage: { service } });
+      const file = entry === 'startup' ? path.join(root, 'config.local.json') : t.profile;
+      if (entry === 'startup') Object.assign(t.deps.paths, { projectLocalConfig: file });
+      const dir = path.join(root, '.wrongstack', 'memories');
+      mkdirSync(dir, { recursive: true });
+      const marker = path.join(dir, 'wrongmemory-adopted.json');
+      const original = JSON.stringify({ schemaVersion: 1, projectId: 'p_1', extra: 'keep' });
+      writeFileSync(marker, original);
+      writeFileSync(path.join(dir, 'sage.db'), 'preserve');
+      const command = () => runSageServiceCommand(['use', 'local', '--yes'], t.deps, t.io);
+      mkdirSync(file);
+      if (entry === 'startup') await expect(recoverOfflineSageMode(t.deps)).rejects.toThrow();
+      else expect(await command()).toBe(1);
+      expect(service.mode).toBe('wrongmemory');
+      expect(existsSync(marker)).toBe(true);
+      expect(readFileSync(marker, 'utf8')).toBe(original);
+      rmSync(file, { recursive: true });
+      if (entry === 'startup') expect(await recoverOfflineSageMode(t.deps)).toBe(true);
+      else expect(await command(), t.output()).toBe(0);
+      expect(JSON.parse(readFileSync(file, 'utf8')).Sage.service.mode).toBe('local');
+      expect(existsSync(marker)).toBe(false);
+      expect(readFileSync(path.join(dir, 'sage.db'), 'utf8')).toBe('preserve');
+    },
+  );
 
   it.each(['preview', 'apply'])('handles offline use local: %s', async (action) => {
     const t = setup();

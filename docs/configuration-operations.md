@@ -121,8 +121,9 @@ isolated profile and separate service data roots. In teardown (including after
 failure), release only claims created by the test, restore any overrides and
 verify local access before discarding the isolated service data.
 
-- **WrongMemory:** When WrongMemory is offline and no writer holds the store,
-  session startup falls back to local SAGE for this project. It archives the
+- **WrongMemory:** Offline recovery requires an adoption marker with a project ID,
+  an existing nonempty local database and no active writer. Otherwise startup
+  keeps the configured mode. Before switching to local SAGE, recovery archives the
   adoption marker beside the existing database without editing WrongMemory's
   registry. `wstack sage service use local` previews recovery; `--yes` applies it.
   Before reusing the original service, close local sessions and reconcile any

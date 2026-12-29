@@ -94,7 +94,10 @@ export function wrongMemoryOwnsStore(
 }
 
 /** Only after a non-starting daemon probe found no service. Never remove the lock or DB. */
-export function recoverOfflineSageStore(storeDir: string, apply: boolean): void {
+export function recoverOfflineSageStore(
+  storeDir: string,
+  apply: boolean,
+): (() => void) | undefined {
   const marker = path.join(storeDir, WRONGMEMORY_ADOPTION_MARKER_FILE);
   if (ownerLocked(storeDir, process.platform, true)) {
     throw new SageStoreOwnedByWrongMemoryError(storeDir);
@@ -109,11 +112,20 @@ export function recoverOfflineSageStore(storeDir: string, apply: boolean): void 
   if (!apply) return;
   const backup = `${marker}.${crypto.randomUUID()}.bak`;
   fs.renameSync(marker, backup);
+  // Both the ownership recheck and the caller's config write can fail.
+  const restore = () => {
+    try {
+      fs.copyFileSync(backup, marker, fs.constants.COPYFILE_EXCL);
+    } catch (error) {
+      // A newer adoption takes precedence over this attempt's backup.
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+  };
   try {
     assertStoreNotOwnedByWrongMemory(storeDir);
+    return restore;
   } catch (error) {
-    // Do not overwrite a new adoption that raced recovery.
-    if (!fs.existsSync(marker)) fs.copyFileSync(backup, marker, fs.constants.COPYFILE_EXCL);
+    restore();
     throw error;
   }
 }

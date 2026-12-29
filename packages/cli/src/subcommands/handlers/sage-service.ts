@@ -28,7 +28,7 @@
  * project first) and writes the mode.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -37,6 +37,7 @@ import {
   readJsonObjectFile,
   toErrorMessage,
   updateJsonObjectFile,
+  withFileLock,
 } from '@wrongstack/core/utils';
 import { backupCurrent } from '../../config-history.js';
 import { activeProfileConfigPath } from '../../profile-config-path.js';
@@ -291,6 +292,14 @@ async function setMode(deps: SubcommandDeps, mode: Mode): Promise<string> {
   return writeMode(file, mode);
 }
 
+// Without both files an offline daemon could own a managed store that needs export.
+function hasAdoptedDatabase(sage: Sage, storeDir: string): boolean {
+  const marker = sage.readWrongMemoryAdoptionMarker(storeDir);
+  if (!marker?.projectId?.trim()) return false;
+  const db = lstatSync(path.join(storeDir, 'sage.db'), { throwIfNoEntry: false });
+  return !!db?.isFile() && db.size > 0;
+}
+
 /** Session launches only. Status, install and dry runs must not mutate the store. */
 export async function recoverOfflineSageMode(
   deps: Pick<SubcommandDeps, 'config' | 'paths' | 'projectRoot'>,
@@ -301,20 +310,49 @@ export async function recoverOfflineSageMode(
     deps.projectRoot,
     deps.config.Sage?.storage?.directory,
   );
-  if (service?.mode !== 'wrongmemory' && !sage.readWrongMemoryAdoptionMarker(storeDir))
-    return false;
+  if (!sage.readWrongMemoryAdoptionMarker(storeDir)) return false;
   const probe = await sage.probeWrongMemoryService({
     projectRoot: deps.projectRoot,
     dataRoot: service?.dataRoot,
   });
-  if (probe.running) return false;
-  sage.recoverOfflineSageStore(storeDir, false);
-  if (service && service.mode !== 'local') {
-    await writeMode(deps.paths.projectLocalConfig, 'local');
-    service.mode = 'local';
-  }
-  sage.recoverOfflineSageStore(storeDir, true);
+  if (probe.running || !hasAdoptedDatabase(sage, storeDir)) return false;
+  await recoverAndPersistLocal(sage, storeDir, async () => {
+    if (service && service.mode !== 'local') {
+      await writeMode(deps.paths.projectLocalConfig, 'local');
+      service.mode = 'local';
+    }
+  });
   return true;
+}
+
+async function recoverAndPersistLocal<T>(
+  sage: Sage,
+  storeDir: string,
+  persist: () => Promise<T>,
+): Promise<T> {
+  // Startup and the CLI may write different config files. Lock the shared marker
+  // even when absent: a competing recovery may still need to restore it.
+  const marker = path.join(storeDir, sage.WRONGMEMORY_ADOPTION_MARKER_FILE);
+  return withFileLock(
+    marker,
+    async () => {
+      const restore = sage.recoverOfflineSageStore(storeDir, true);
+      try {
+        return await persist();
+      } catch (error) {
+        try {
+          restore?.();
+        } catch (rollbackError) {
+          throw new AggregateError(
+            [error, rollbackError],
+            'Failed to save local SAGE mode and restore the WrongMemory adoption marker',
+          );
+        }
+        throw error;
+      }
+    },
+    { timeoutMs: 0 },
+  );
 }
 
 async function writeMode(file: string, mode: Mode): Promise<string> {
@@ -434,6 +472,14 @@ async function useMode(
 
   if (mode === 'local') {
     const p = status.project;
+    const offlineRecovery =
+      status.daemon === 'stopped' &&
+      (status.mode === 'wrongmemory' || status.storeOwnedByWrongMemory);
+    if (offlineRecovery && !hasAdoptedDatabase(sage, storeDir)) {
+      throw new Error(
+        'Cannot verify an adopted local database. Start WrongMemory to check the store and export managed memories before switching to local.',
+      );
+    }
     if (p && status.daemon === 'running') {
       if (p.storeKind === 'managed') {
         if (status.localStore) {
@@ -463,7 +509,8 @@ async function useMode(
     if (p && status.daemon === 'running') {
       await sage.releaseWrongMemoryProject({ project: p, dataRoot: service.dataRoot });
     } else if (status.daemon === 'stopped') {
-      sage.recoverOfflineSageStore(storeDir, true);
+      const configFile = await recoverAndPersistLocal(sage, storeDir, () => setMode(deps, mode));
+      return { ...result(), configFile };
     }
     return { ...result(), configFile: await setMode(deps, mode) };
   }

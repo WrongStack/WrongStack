@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   assertStoreNotOwnedByWrongMemory,
   readWrongMemoryAdoptionMarker,
+  recoverOfflineSageStore,
   SageStoreOwnedByWrongMemoryError,
   WRONGMEMORY_ADOPTION_MARKER_FILE,
   WRONGMEMORY_OWNER_LOCK_FILE,
@@ -22,6 +23,17 @@ afterEach(() => {
 });
 
 describe('WrongMemory owner guard (WM-107)', () => {
+  it('does not replace a newer adoption when rolling back offline recovery', () => {
+    const d = dir();
+    const marker = path.join(d, WRONGMEMORY_ADOPTION_MARKER_FILE);
+    writeFileSync(marker, JSON.stringify({ schemaVersion: 1, projectId: 'original' }));
+    const restore = recoverOfflineSageStore(d, true);
+    expect(restore).toBeTypeOf('function');
+    writeFileSync(marker, JSON.stringify({ schemaVersion: 1, projectId: 'newer' }));
+    restore?.();
+    expect(readWrongMemoryAdoptionMarker(d)?.projectId).toBe('newer');
+  });
+
   it('a store without an owner lock is free', () => {
     const d = dir();
     expect(wrongMemoryOwnsStore(d)).toBe(false);
