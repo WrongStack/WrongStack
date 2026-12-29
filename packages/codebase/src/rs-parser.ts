@@ -57,21 +57,47 @@ interface RustPattern {
 // `d` (match indices) locates the captured name exactly, whatever precedes or
 // follows it in the match.
 const RS_PATTERNS: RustPattern[] = [
-  { regex: /\bfn\s+(\w+)\s*[<(]/dg, kind: 'function' },
-  { regex: /\bstruct\s+(\w+)/dg, kind: 'struct' },
-  { regex: /\benum\s+(\w+)/dg, kind: 'enum' },
-  { regex: /\btrait\s+(\w+)/dg, kind: 'trait' },
+  {
+    regex: /(?<!\p{XID_Continue})fn\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)\s*[<(]/dgu,
+    kind: 'function',
+  },
+  {
+    regex: /(?<!\p{XID_Continue})struct\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)/dgu,
+    kind: 'struct',
+  },
+  {
+    regex: /(?<!\p{XID_Continue})enum\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)/dgu,
+    kind: 'enum',
+  },
+  {
+    regex: /(?<!\p{XID_Continue})trait\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)/dgu,
+    kind: 'trait',
+  },
   {
     // Item position only (line start, optional `unsafe`); generic parameter
     // lists may nest one level (`impl<T: Into<String>> Foo`).
     regex:
-      /^[ \t]*(?:unsafe\s+)?impl\b\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*(?:[\w]+::)*(\w+)/dgm,
+      /(?:^|(?<=[;{}]))[ \t]*(?:unsafe\s+)?impl\b\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*(?:[\p{XID_Continue}]+::)*(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)/dgmu,
     kind: 'impl',
   },
-  { regex: /\btype\s+(\w+)\s*(?:<[^=;]*>)?\s*=/dg, kind: 'type' },
-  { regex: /(?<![\w'])const\s+(?!(?:fn|unsafe|extern|async)\b)(\w+)\s*:/dg, kind: 'const' },
-  { regex: /(?<![\w'])static\s+(?:mut\s+)?(\w+)\s*:/dg, kind: 'static' },
-  { regex: /\bmod\s+(\w+)\s*[;{]/dg, kind: 'mod' },
+  {
+    regex:
+      /(?<!\p{XID_Continue})type\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)\s*(?:<[^=;]*>)?\s*=/dgu,
+    kind: 'type',
+  },
+  {
+    regex: /(?<![\p{XID_Continue}'])const\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)\s*:/dgu,
+    kind: 'const',
+  },
+  {
+    regex:
+      /(?<![\p{XID_Continue}'])static\s+(?:mut\s+)?(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)\s*:/dgu,
+    kind: 'static',
+  },
+  {
+    regex: /(?<!\p{XID_Continue})mod\s+(?:r#)?([_\p{XID_Start}]\p{XID_Continue}*)\s*[;{]/dgu,
+    kind: 'mod',
+  },
 ];
 
 /**
@@ -81,6 +107,10 @@ const RS_PATTERNS: RustPattern[] = [
  * (`'static`) still sees its apostrophe.
  */
 export function maskRustNonCode(src: string): string {
+  return maskSource(src);
+}
+
+function maskSource(src: string, docs?: Set<number>): string {
   const blank = (text: string): string => text.replace(/[^\n]/g, ' ');
   let out = '';
   let i = 0;
@@ -89,6 +119,7 @@ export function maskRustNonCode(src: string): string {
     const c = src[i] as string;
     const next = src[i + 1];
     if (c === '/' && next === '/') {
+      if (src[i + 2] === '/' && src[i + 3] !== '/') docs?.add(i);
       const newline = src.indexOf('\n', i);
       const stop = newline === -1 ? n : newline;
       out += blank(src.slice(i, stop));
@@ -171,22 +202,40 @@ export function maskRustNonCode(src: string): string {
 }
 
 /** First line of the `///` doc block directly above `lineIdx` (attributes skipped). */
-function rustDocAbove(lines: readonly string[], lineIdx: number): string {
+function clip(value: string, limit: number): string {
+  return value.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '');
+}
+
+function rustDocAbove(
+  lines: readonly string[],
+  codeLines: string[],
+  docs: Set<number>,
+  lineIdx: number,
+): string {
   const doc: string[] = [];
   for (let i = lineIdx - 1; i >= 0; i--) {
     const trimmed = (lines[i] ?? '').trim();
-    if (trimmed.startsWith('///')) doc.unshift(trimmed.slice(3).trim());
-    else if (trimmed.startsWith('#[')) continue;
-    else break;
+    if (docs.has(i)) doc.unshift(trimmed.slice(3).trim());
+    else if (codeLines[i]?.trimEnd().endsWith(']')) {
+      let depth = 0;
+      for (; i >= 0; i--) {
+        const code = codeLines[i] ?? '';
+        for (const c of code) depth += c === ']' ? 1 : c === '[' ? -1 : 0;
+        if (depth <= 0) break;
+      }
+      if (!codeLines[i]?.trimStart().startsWith('#[')) break;
+    } else break;
   }
-  return (doc.find((line) => line.length > 0) ?? '').slice(0, 200);
+  return clip(doc.find((line) => line.length > 0) ?? '', 200);
 }
 
 function regexParse(opts: { file: string; content: string; lang: SymbolLang }): FileSymbols {
   const { file, content, lang } = opts;
   const symbols: IndexSymbol[] = [];
   const lines = content.split('\n');
-  const code = maskRustNonCode(content);
+  const docOffsets = new Set<number>();
+  const code = maskSource(content, docOffsets);
+  const codeLines = code.split('\n');
 
   // Build line offset map
   const lineOffsets: number[] = [0];
@@ -205,23 +254,37 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
     return lo + 1; // 1-based
   }
 
-  function extractDeclaration(lineIdx: number, _match: RegExpExecArray): string {
-    const line = lines[lineIdx] ?? '';
-    return line.trim().slice(0, 500);
+  const docs = new Set<number>();
+  for (const offset of docOffsets) {
+    const idx = lineFromOffset(offset) - 1;
+    if (!content.slice(lineOffsets[idx], offset).trim()) docs.add(idx);
   }
 
   for (const pattern of RS_PATTERNS) {
     pattern.regex.lastIndex = 0;
     for (let match = pattern.regex.exec(code); match !== null; match = pattern.regex.exec(code)) {
       const name = expectDefined(match[1]);
+      if (pattern.kind === 'const' || pattern.kind === 'impl') {
+        let before = match.index - 1;
+        while (before >= 0 && /\s/.test(code[before]!)) before--;
+        if (pattern.kind === 'const' && (code[before] === '<' || code[before] === ',')) continue;
+        if (pattern.kind === 'impl' && code[before] === '>' && code[before - 1] === '-') continue;
+      }
       // Anchor on the captured NAME, not the match start: a line-anchored
       // pattern's match begins at the indentation.
       const offset = match.indices?.[1]?.[0] ?? match.index ?? 0;
       const line = lineFromOffset(offset);
       const col = offset - (lineOffsets[line - 1] ?? 0);
       const lineIdx = line - 1;
-      const signature = extractDeclaration(lineIdx, match);
-      const docComment = rustDocAbove(lines, lineIdx);
+      const declaration = lineFromOffset(match.index) - 1;
+      const signature = clip(
+        lines
+          .slice(declaration, lineIdx + 1)
+          .map((l) => l.trim())
+          .join(' '),
+        500,
+      );
+      const docComment = rustDocAbove(lines, codeLines, docs, declaration);
 
       symbols.push({
         id: 0,

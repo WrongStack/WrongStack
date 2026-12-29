@@ -50,8 +50,8 @@ export { detectLang } from './languages.js';
 
 /** `func Name(`, `func Name[T any](`, `func (r *Recv[T]) Name(` — receiver type in group 1. */
 const GO_FUNC_RE =
-  /^func\s+(?:\(\s*(?:[A-Za-z_]\w*\s+)?\*?\s*([A-Za-z_]\w*)(?:\[[^\]]*\])?\s*\)\s*)?([A-Za-z_]\w*)\s*[[(]/;
-const GO_NAME_LIST_RE = /^([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)/;
+  /^func(?=\s|\()\s*(?:\(\s*(?:[_\p{L}][_\p{L}\p{Nd}]*\s+)?\*?\s*([_\p{L}][_\p{L}\p{Nd}]*)(?:\[[^\]]*\])?\s*\)\s*)?([_\p{L}][_\p{L}\p{Nd}]*)\s*[[(]/u;
+const GO_SPEC_NAME = /\s*([_\p{L}][_\p{L}\p{Nd}]*)\s*(,?)/uy;
 
 /**
  * Blank comment and string/rune literal contents, keeping offsets and newlines.
@@ -121,17 +121,19 @@ export function parseGoWithoutToolchain(
   lang: SymbolLang = 'go',
 ): FileSymbols {
   const code = maskGoNonCode(content);
-  if (!/^\s*package\s+[A-Za-z_]\w*/m.test(code) || hasUnbalancedDelimiters(code)) {
+  const packageName = code.match(/^\s*package\s+([_\p{L}][_\p{L}\p{Nd}]*)/mu)?.[1];
+  if (!packageName || hasUnbalancedDelimiters(code)) {
     return { file: filePath, lang, symbols: [], mtimeMs: Date.now() };
   }
 
   const symbols: IndexSymbol[] = [];
-  const packageName = code.match(/^\s*package\s+([A-Za-z_]\w*)/m)?.[1] ?? '';
   const qualify = (...parts: string[]): string => [packageName, ...parts].filter(Boolean).join('.');
   const codeLines = code.split('\n');
   const srcLines = content.split('\n');
   let braces = 0;
   let parens = 0;
+  let brackets = 0;
+  let continued = false;
   let group: 'const' | 'var' | 'type' | null = null;
   let offset = 0;
 
@@ -139,7 +141,12 @@ export function parseGoWithoutToolchain(
     const trimmed = line.trimStart();
     const start = offset + line.length - trimmed.length;
     offset += line.length + 1;
-    const add = (kind: IndexSymbol['kind'], name: string, scope: string): void => {
+    const add = (
+      kind: IndexSymbol['kind'],
+      name: string,
+      scope: string,
+      col = line.length - trimmed.length,
+    ): void => {
       if (name === '_') return;
       addFallbackSymbol(symbols, {
         filePath,
@@ -147,7 +154,7 @@ export function parseGoWithoutToolchain(
         kind,
         name,
         line: idx + 1,
-        col: line.length - trimmed.length,
+        col,
         signature:
           kind === 'function' || kind === 'method'
             ? funcSignature(code, start)
@@ -157,31 +164,35 @@ export function parseGoWithoutToolchain(
       });
     };
 
-    if (braces === 0 && parens === 0) {
+    const addSpec = (kind: 'type' | 'var' | 'const', skip: number) => {
+      GO_SPEC_NAME.lastIndex = line.length - trimmed.length + skip;
+      let previous = 0;
+      let column = 0;
+      for (let next = GO_SPEC_NAME.exec(line); next; next = GO_SPEC_NAME.exec(line)) {
+        const name = next[1]!;
+        const pos = next.index + next[0].indexOf(name);
+        column += Buffer.byteLength(srcLines[idx]?.slice(previous, pos) ?? '');
+        previous = pos;
+        add(kind, name, packageName, column);
+        if (kind === 'type' || !next[2]) break;
+      }
+    };
+    if (braces === 0 && parens === 0 && brackets === 0) {
       group = null;
+      continued = false;
       const fn = GO_FUNC_RE.exec(trimmed);
       const opener = /^(const|var|type)\s*\(/.exec(trimmed);
       if (fn?.[2]) {
         add(fn[1] ? 'method' : 'function', fn[2], fn[1] ? qualify(fn[1], fn[2]) : qualify(fn[2]));
       } else if (opener?.[1]) {
         group = opener[1] as 'const' | 'var' | 'type';
+        addSpec(group, opener[0].length);
       } else {
-        const typeDecl = /^type\s+([A-Za-z_]\w*)/.exec(trimmed);
-        if (typeDecl?.[1]) add('type', typeDecl[1], packageName);
-        const valueDecl = /^(const|var)\s+/.exec(trimmed);
-        const names = valueDecl ? GO_NAME_LIST_RE.exec(trimmed.slice(valueDecl[0].length)) : null;
-        if (valueDecl?.[1] && names?.[1]) {
-          for (const name of names[1].split(',')) {
-            add(valueDecl[1] as 'const' | 'var', name.trim(), packageName);
-          }
-        }
+        const decl = /^(const|var|type)\s+/.exec(trimmed);
+        if (decl) addSpec(decl[1] as 'const' | 'var' | 'type', decl[0].length);
       }
-    } else if (group && braces === 0 && parens === 1) {
-      const names = GO_NAME_LIST_RE.exec(trimmed)?.[1];
-      if (names) {
-        const members = group === 'type' ? [names.split(',')[0] ?? ''] : names.split(',');
-        for (const name of members) add(group, name.trim(), packageName);
-      }
+    } else if (group && braces === 0 && parens === 1 && brackets === 0 && !continued) {
+      addSpec(group, 0);
     }
 
     for (const ch of line) {
@@ -189,6 +200,13 @@ export function parseGoWithoutToolchain(
       else if (ch === '}') braces--;
       else if (ch === '(') parens++;
       else if (ch === ')') parens--;
+      else if (ch === '[') brackets++;
+      else if (ch === ']') brackets--;
+    }
+    if (group && trimmed && braces === 0 && parens === 1 && brackets === 0) {
+      // An operator at the end of a spec keeps its expression open.
+      continued =
+        /[=+*/%&|^<>!.-]\s*$/.test(trimmed) || (trimmed.includes('=') && /,\s*$/.test(trimmed));
     }
   }
 

@@ -23,21 +23,55 @@ export function parseSymbols(opts: {
  * space or the line end: `build:prod:` is one key, `https://x` and `8080:80`
  * are values. After a quoted key it needs no space.
  */
-const KEY = String.raw`((?:"[^"\s]*"|'[^'\s]*')(?=\s*:)|[^:#\s](?:[^:#\s]|:(?!\s|$))*(?=\s*:(?:\s|$)))`;
+const KEY = String.raw`((?:"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\r\n]|'')*')(?=[ \t]*:)|(?!-[ \t])[^:#\s"'](?:[^:\s]|:(?!\s|$)|[ \t]+(?=[^\s#:]))*(?=[ \t]*:(?:\s|$)))`;
+
+/** Strip comments without moving any source offsets. Record sigils only at node starts. */
+function scanLine(line: string, offset: number, sigils: Set<number>): string {
+  let quote = '';
+  let nodeStart = true;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (quote) {
+      if (quote === '"' && ch === '\\') i++;
+      else if (ch === quote) {
+        if (quote === "'" && line[i + 1] === "'") i++;
+        else quote = '';
+      }
+      continue;
+    }
+    if (ch === '#' && (!i || /\s/.test(line[i - 1]!))) return line.slice(0, i).padEnd(line.length);
+    if (ch === ' ' || ch === '\t') continue;
+    if (nodeStart && (ch === '"' || ch === "'")) quote = ch;
+    if (nodeStart && (ch === '&' || ch === '*')) sigils.add(offset + i);
+    if (nodeStart && ch === '!') {
+      while (i + 1 < line.length && !/\s/.test(line[i + 1]!)) i++;
+      continue;
+    }
+    nodeStart =
+      ch === '[' ||
+      ch === '{' ||
+      ch === ',' ||
+      ((ch === ':' || (nodeStart && ch === '-')) && /\s/.test(line[i + 1] ?? ''));
+  }
+  return line;
+}
 
 // ─── Regex parser ───────────────────────────────────────────────────────────
 
 function regexParse(opts: { file: string; content: string; lang: SymbolLang }): FileSymbols {
-  const { file, content, lang } = opts;
+  const { file, lang } = opts;
   const symbols: IndexSymbol[] = [];
 
-  const lines = content.split('\n');
+  const lines = opts.content.split(/\r\n?|\n/);
+  const sigils = new Set<number>();
 
   // Build line offset map for accurate line/col
   const lineOffsets: number[] = [0];
   for (let i = 0; i < lines.length; i++) {
+    lines[i] = scanLine(lines[i] ?? '', lineOffsets[i] ?? 0, sigils);
     lineOffsets.push((lineOffsets[i] ?? 0) + (lines[i]?.length ?? 0) + 1);
   }
+  const content = lines.join('\n');
 
   function lineFromOffset(offset: number): number {
     let lo = 0;
@@ -62,11 +96,11 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
   // whitespace, or after `:`, `[`, `{`, `,`, `-`). Without this, `&word`
   // inside a plain scalar (e.g. a URL query string `?a=1&b=2`) was emitted
   // as a phantom `const` anchor symbol.
-  const anchorRegex = /(?:^|(?<=[\s:\-[{,]))&(\w[\w-]*)/gm;
+  const anchorRegex = /&([^\s,[\]{}]+)/g;
   for (let match = anchorRegex.exec(content); match !== null; match = anchorRegex.exec(content)) {
     const name = expectDefined(match[1]);
     const offset = match.index ?? 0;
-    if (inScalarBody(offset)) continue;
+    if (!sigils.has(offset) || inScalarBody(offset)) continue;
     const line = lineFromOffset(offset);
     const col = offset - (lineOffsets[line - 1] ?? 0);
     symbols.push(
@@ -84,11 +118,11 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
 
   // *alias_name — same value-position rule as anchors: a bare `*` inside a
   // scalar (`a*b`, `**bold**`) is not a YAML alias.
-  const aliasRegex = /(?:^|(?<=[\s:\-[{,]))\*(\w[\w-]*)/gm;
+  const aliasRegex = /\*([^\s,[\]{}]+)/g;
   for (let match = aliasRegex.exec(content); match !== null; match = aliasRegex.exec(content)) {
     const name = expectDefined(match[1]);
     const offset = match.index ?? 0;
-    if (inScalarBody(offset)) continue;
+    if (!sigils.has(offset) || inScalarBody(offset)) continue;
     const line = lineFromOffset(offset);
     const col = offset - (lineOffsets[line - 1] ?? 0);
     symbols.push(
@@ -123,7 +157,7 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
     const lineContent = lines[line - 1] ?? '';
     if (/^[|&>]/.test(lineContent.trim())) continue;
     // Skip YAML document markers
-    if (key === '---' || key === '...') continue;
+    if (match[2] === '---' || match[2] === '...') continue;
     // Skip keys that are clearly part of a string value (unusual indent)
     if (indent > 12) continue;
 
@@ -204,7 +238,7 @@ function regexParse(opts: { file: string; content: string; lang: SymbolLang }): 
     );
   }
 
-  const infra = parseInfraArtifact({ file, content, lang });
+  const infra = parseInfraArtifact(opts);
   return {
     file,
     lang,
@@ -232,7 +266,7 @@ function blockScalarBodyLines(lines: readonly string[]): Set<number> {
   // (`    name: Test`) sits at `indent === baseIndent + 2`. Indenting from the
   // dash instead put that sibling above the threshold and swallowed it as
   // scalar text, where `inScalarBody` drops it from every symbol pass.
-  const header = /^(\s*(?:-[ \t]+)?)(?:[^#\n]*?:|-)[ \t]*[|>][-+0-9]*[ \t]*(?:#.*)?$/;
+  const header = /^([ \t]*(?:-[ \t]+)?)(?:[^\n]*?:[ \t]+)?(?:[!&]\S+[ \t]+)*[|>][-+0-9]*[ \t]*$/;
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? '').replace(/\r$/, '');
     const match = header.exec(line);
@@ -256,8 +290,15 @@ function blockScalarBodyLines(lines: readonly string[]): Set<number> {
 
 /** `"key"` / `'key'` → `key`. */
 function unquoteKey(key: string): string {
-  const quoted = /^(["'])(.*)\1$/.exec(key);
-  return quoted ? (quoted[2] ?? '') : key;
+  if (key.startsWith("'")) return key.slice(1, -1).replace(/''/g, "'");
+  if (key.startsWith('"')) {
+    try {
+      return JSON.parse(key) as string;
+    } catch {
+      return key.slice(1, -1);
+    }
+  }
+  return key;
 }
 
 function extractValue(content: string, afterColonOffset: number): string {
@@ -270,7 +311,9 @@ function extractValue(content: string, afterColonOffset: number): string {
 function isScalar(value: string): boolean {
   if (!value) return false;
   // Numbers, booleans, null, quoted strings
-  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(value)) return true;
+  if (/^(?:[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0x[\da-fA-F]+|0o[0-7]+|~)$/.test(value))
+    return true;
+  if (/^(?:[-+]?\.inf|\.nan)$/i.test(value)) return true;
   if (/^(true|false|null|undefined)$/i.test(value)) return true;
   if (/^'[^']*'$/.test(value) || /^"[^"]*"$/.test(value)) return true;
   return false;

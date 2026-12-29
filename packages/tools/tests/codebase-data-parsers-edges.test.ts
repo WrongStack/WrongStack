@@ -96,6 +96,44 @@ describe('generic regex parser', () => {
   const generic = (lang: SymbolLang, content: string) =>
     namesOf(parseGeneric({ file: `/p/f.${lang}`, lang, content }).symbols);
 
+  it.each([
+    ['md', '  ## Title', ['Title']],
+    ['md', '# Title ###', ['Title']],
+    ['md', '#\nBody\n## End', ['End']],
+    ['md', "# What's new?", ["What's new?"]],
+    ['md', '## #123 bug', ['#123 bug']],
+    ['md', '~~~txt\n~~~more\n# fake\n~~~\n# Real', ['Real']],
+    ['md', '```lang`oops\n# Real', ['Real']],
+    ['toml', '  [server]\nport=80', ['server']],
+    ['toml', '["a]b"]', ['a]b']],
+    ['toml', 'description = """\n[Fake]\n"""\n[Real]', ['Real']],
+    ['toml', '[["a.b"]\n[real]', ['real']],
+    ['lua', 'function graph.node:save() end', ['graph.node:save']],
+    ['php', '<?php namespace App2\\Model;', ['App2\\Model']],
+    ['php', 'function &lookup() {}', ['lookup']],
+    ['php', 'FUNCTION run() {}', ['run']],
+    ['ruby', 'def name=(value)\nend', ['name=']],
+    ['ruby', 'class Admin::User\nend', ['Admin::User']],
+    ['ruby', 'def self.[](key)\nend', ['[]']],
+    ['kotlin', 'fun String.shout(): String = this', ['shout']],
+    ['kotlin', 'fun <T> choose(x:T) = x', ['choose']],
+    ['kotlin', 'fun `a readable test`() {}', ['a readable test']],
+    ['shell', '  deploy() { echo hi; }', ['deploy']],
+    ['shell', 'function greet { echo hi; }', ['greet']],
+    ['shell', 'clean-up() { :; }', ['clean-up']],
+    ['cpp', 'enum class Color { Red };', ['Color']],
+    ['csharp', 'class @class {}', ['class']],
+    ['html', '<div data-id="ghost" id="real"></div>', ['real']],
+    ['html', '<div id=panel></div>', ['panel']],
+    ['html', '<!-- <b id="fake"> --><p id="ok">', ['ok']],
+    ['html', '<main id="item@2+ok">', ['item@2+ok']],
+  ] satisfies [SymbolLang, string, string[]][])(
+    'indexes %s declarations in %s',
+    (lang, source, expected) => {
+      expect(generic(lang, source)).toEqual(expected);
+    },
+  );
+
   it('does not index calls after return/new as declarations; keeps capitalised keyword names', () => {
     const names = generic(
       'java',

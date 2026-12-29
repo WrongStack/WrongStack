@@ -6,6 +6,30 @@ const parse = async (content: string) =>
 const names = async (content: string) => (await parse(content)).map((s) => `${s.kind}:${s.name}`);
 
 describe('rs-parser — declaration accuracy', () => {
+  it.each([
+    ['fn ölç() {} struct Café;', ['function:ölç', 'struct:Café']],
+    ['fn r#type() {} struct r#async;', ['function:type', 'struct:async']],
+    ['struct Buf<const N: usize>([u8;N]);', ['struct:Buf']],
+    ['fn f() ->\n impl Send { 1 }', ['function:f']],
+    ['mod m { impl Boxed {} }', ['impl:Boxed', 'mod:m']],
+  ] as const)('indexes items in %s', async (src, expected) => {
+    expect(await names(src)).toEqual(expected);
+  });
+
+  it.each([
+    ['//// divider\nfn a() {}', ''],
+    ['/// Info\n#[cfg(\n unix\n)]\nfn a() {}', 'Info'],
+    ['/// Info\npub fn\n run() {}', 'Info'],
+    ['/*\n/// fake */\nfn f() {}', ''],
+  ])('associates only real doc comments in %s', async (src, expected) => {
+    expect((await parse(src!))[0]?.docComment).toBe(expected);
+  });
+
+  it('clips long signatures without a dangling surrogate', async () => {
+    const [item] = await parse('fn f() {} //' + 'x'.repeat(487) + '🚀');
+    expect(item?.signature).not.toMatch(/[\uD800-\uDBFF]$/);
+  });
+
   it('indexes generic functions', async () => {
     expect(await names('pub fn parse<T: AsRef<str>>(input: T) -> u8 { 0 }\n')).toContain(
       'function:parse',

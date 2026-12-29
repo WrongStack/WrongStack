@@ -29,7 +29,10 @@ const NOT_STATEMENT = '(?!(?:return|new|throw|else|case|delete|goto|await|yield|
 
 /** Shared C-like declaration patterns (C/C++/Java/C#/… approximate). */
 const C_LIKE: ExtractPattern[] = [
-  { re: /\b(?:class|struct|enum|interface|union)\s+([A-Za-z_]\w*)/g, kind: 'class' },
+  {
+    re: /\b(?:class|struct|enum(?:\s+(?:class|struct))?|interface|union)\s+([A-Za-z_]\w*)/g,
+    kind: 'class',
+  },
   {
     // H-10 (security report VF-11): the old shape
     // `(?:…modifiers…)?\s*(?:[\w:<>[\]\s*&]+)\s+name\(` had three adjacent
@@ -89,7 +92,7 @@ const LANG_PATTERNS: Partial<Record<SymbolLang, ExtractPattern[]>> = {
     },
   ],
   csharp: [
-    { re: /\b(?:class|interface|struct|enum|record)\s+([A-Za-z_]\w*)/g, kind: 'class' },
+    { re: /\b(?:class|interface|struct|enum|record)\s+(@?[A-Za-z_]\w*)/g, kind: 'class' },
     { re: /\bnamespace\s+([A-Za-z_.\w]+)/g, kind: 'namespace' },
     {
       // H-10: see java above.
@@ -101,22 +104,25 @@ const LANG_PATTERNS: Partial<Record<SymbolLang, ExtractPattern[]>> = {
     },
   ],
   php: [
-    { re: /\bfunction\s+([A-Za-z_]\w*)/g, kind: 'function' },
-    { re: /\bclass\s+([A-Za-z_]\w*)/g, kind: 'class' },
-    { re: /\binterface\s+([A-Za-z_]\w*)/g, kind: 'interface' },
-    { re: /\bnamespace\s+([A-Za-z_\\]+)/g, kind: 'namespace' },
+    { re: /\bfunction\s+(?:&\s*)?([A-Za-z_]\w*)/gi, kind: 'function' },
+    { re: /\bclass\s+([A-Za-z_]\w*)/gi, kind: 'class' },
+    { re: /\binterface\s+([A-Za-z_]\w*)/gi, kind: 'interface' },
+    { re: /\bnamespace\s+([A-Za-z_]\w*(?:\\[A-Za-z_]\w*)*)/gi, kind: 'namespace' },
   ],
   ruby: [
-    { re: /^[ \t]*def\s+(?:self\.)?([A-Za-z_]\w*[!?]?)/gm, kind: 'function' },
-    { re: /^[ \t]*class\s+([A-Za-z_]\w*)/gm, kind: 'class' },
-    { re: /^[ \t]*module\s+([A-Za-z_]\w*)/gm, kind: 'namespace' },
+    { re: /^[ \t]*def\s+(?:self\.)?([A-Za-z_]\w*[!?=]?|\[\]=?)/gm, kind: 'function' },
+    { re: /^[ \t]*class\s+([A-Za-z_]\w*(?:::\w+)*)/gm, kind: 'class' },
+    { re: /^[ \t]*module\s+([A-Za-z_]\w*(?:::\w+)*)/gm, kind: 'namespace' },
   ],
   swift: [
     { re: /\b(?:func)\s+([A-Za-z_]\w*)/g, kind: 'function' },
     { re: /\b(?:class|struct|enum|protocol|actor)\s+([A-Za-z_]\w*)/g, kind: 'class' },
   ],
   kotlin: [
-    { re: /\b(?:fun)\s+([A-Za-z_]\w*)/g, kind: 'function' },
+    {
+      re: /\bfun\s+(?:<[^>\r\n]+>\s*)?(?:[A-Za-z_]\w*(?:<[^>\r\n]+>)?\??\.)*(`[^`\r\n]+`|[A-Za-z_]\w*)/g,
+      kind: 'function',
+    },
     {
       re: /\b(?:class|interface|object|enum\s+class|data\s+class)\s+([A-Za-z_]\w*)/g,
       kind: 'class',
@@ -127,8 +133,8 @@ const LANG_PATTERNS: Partial<Record<SymbolLang, ExtractPattern[]>> = {
     { re: /\b(?:class|object|trait|enum)\s+([A-Za-z_]\w*)/g, kind: 'class' },
   ],
   shell: [
-    { re: /^(?:function\s+)?([A-Za-z_]\w*)\s*\(\)\s*\{/gm, kind: 'function' },
-    { re: /^([A-Za-z_][\w]*)\s*\(\)\s*\{/gm, kind: 'function' },
+    { re: /^[ \t]*(?:function[ \t]+)?([A-Za-z_][\w-]*)[ \t]*\([ \t]*\)\s*\{/gm, kind: 'function' },
+    { re: /^[ \t]*function[ \t]+([A-Za-z_][\w-]*)\s*\{/gm, kind: 'function' },
   ],
   sql: [
     {
@@ -136,12 +142,17 @@ const LANG_PATTERNS: Partial<Record<SymbolLang, ExtractPattern[]>> = {
       kind: 'type',
     },
   ],
-  md: [{ re: /^(#{1,6})\s+(.+)$/gm, kind: 'namespace' }],
+  md: [{ re: /^ {0,3}(#{1,6})[ \t]+(.+)$/gm, kind: 'namespace' }],
   // `[table]` and `[[array.of.tables]]` — the old `^\[([^\]]+)\]` captured
   // `[bin` for `[[bin]]`.
-  toml: [{ re: /^\[\[?\s*([^[\]\s][^[\]]*?)\s*\]\]?/gm, kind: 'namespace' }],
+  toml: [
+    {
+      re: /^[ \t]*(?:\[\[((?:[^[\]"'\r\n]|"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*')+)\]\]|\[((?:[^[\]"'\r\n]|"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*')+)\])[ \t]*(?:#.*)?$/gm,
+      kind: 'namespace',
+    },
+  ],
   html: [
-    { re: /\bid\s*=\s*["']([^"']+)["']/gi, kind: 'property' },
+    { re: /(?<=\s)id\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'`=<>]+))/gi, kind: 'property' },
     { re: /<(?:script|template|style)\b/gi, kind: 'namespace' },
   ],
   css: [
@@ -166,8 +177,7 @@ const LANG_PATTERNS: Partial<Record<SymbolLang, ExtractPattern[]>> = {
     { re: /\b([A-Za-z_]\w*)\s*\([^;]*\)\s*(?:async\s*)?\{/g, kind: 'function' },
   ],
   lua: [
-    { re: /\bfunction\s+([A-Za-z_.:]\w*)/g, kind: 'function' },
-    { re: /\blocal\s+function\s+([A-Za-z_]\w*)/g, kind: 'function' },
+    { re: /\bfunction\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?::[A-Za-z_]\w*)?)/g, kind: 'function' },
   ],
   r: [
     { re: /([A-Za-z_.][\w.]*)\s*<-\s*function\s*\(/g, kind: 'function' },
@@ -285,18 +295,35 @@ function maskMarkdownFences(content: string): string {
   let fence: string | null = null;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
-    const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    const suffix = marker ? line.slice(line.indexOf(marker) + marker.length) : '';
     if (fence === null) {
-      if (marker) fence = marker;
+      if (marker && !(marker.startsWith('`') && suffix.includes('`'))) fence = marker;
       continue;
     }
-    if (marker && marker[0] === fence[0] && marker.length >= fence.length) {
+    if (marker && marker[0] === fence[0] && marker.length >= fence.length && !suffix.trim()) {
       fence = null;
       continue;
     }
     lines[i] = line.replace(/[^\r]/g, ' ');
   }
   return lines.join('\n');
+}
+
+function maskTomlStrings(content: string): string {
+  let delimiter = '';
+  return content
+    .split('\n')
+    .map((line) => {
+      if (delimiter) {
+        if (line.includes(delimiter)) delimiter = '';
+        return ' '.repeat(line.length);
+      }
+      const opening = /^[^#=\n]+=[ \t]*("""|''')/.exec(line);
+      if (opening && !line.slice(opening[0].length).includes(opening[1]!)) delimiter = opening[1]!;
+      return line;
+    })
+    .join('\n');
 }
 
 function patternsFor(lang: SymbolLang): ExtractPattern[] {
@@ -385,7 +412,14 @@ export function parseGeneric(opts: {
     opts.content.length > GENERIC_MAX_FILE_CHARS
       ? opts.content.slice(0, GENERIC_MAX_FILE_CHARS)
       : opts.content;
-  const content = lang === 'md' ? maskMarkdownFences(bounded) : bounded;
+  const content =
+    lang === 'md'
+      ? maskMarkdownFences(bounded)
+      : lang === 'toml'
+        ? maskTomlStrings(bounded)
+        : lang === 'html'
+          ? bounded.replace(/<!--[\s\S]*?(?:-->|$)/g, (comment) => comment.replace(/[^\r\n]/g, ' '))
+          : bounded;
 
   const patterns = patternsFor(lang);
   const symbols: IndexSymbol[] = [];
@@ -404,20 +438,28 @@ export function parseGeneric(opts: {
     for (const match of content.matchAll(re)) {
       if (symbols.length >= maxSymbols) break;
 
-      let name = (match[1] ?? match[2] ?? '').trim();
+      let name = (match[1] ?? match[2] ?? match[3] ?? '').trim();
       // Markdown headings put the title in group 2
-      if (lang === 'md' && match[2]) name = match[2].trim();
+      if (lang === 'md' && match[2]) name = match[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
       if (!name || name.length > 200) continue;
-      // Strip markdown heading markers accidentally captured
-      name = name.replace(/^#+\s*/, '').replace(/["'`]/g, '');
+      const verbatim =
+        (lang === 'csharp' && name.startsWith('@')) || (lang === 'kotlin' && name.startsWith('`'));
+      if (lang === 'csharp' && verbatim) name = name.slice(1);
+      if (lang !== 'md' && lang !== 'html') name = name.replace(/^#+\s*/, '').replace(/["'`]/g, '');
       // Case-sensitive: the keywords are lowercase in every language here, and
       // folding case rejected real declarations named `Module`, `Package`,
       // `Default` or `Select`. Headings and TOML tables are prose/data, not
       // code: Cargo's `[package]` table was always dropped as a keyword.
       if (!name) continue;
-      if (lang !== 'md' && lang !== 'toml' && KEYWORDS.has(name)) continue;
+      const dataName = lang === 'md' || lang === 'toml' || lang === 'html' || verbatim;
+      if (!dataName && KEYWORDS.has(name)) continue;
       // Reject pure punctuation / numbers
-      if (!/^[A-Za-z_#.@/\w][\w.\-:/#!?]*$/.test(name) && lang !== 'md' && lang !== 'toml') {
+      if (
+        !dataName &&
+        lang !== 'ruby' &&
+        lang !== 'php' &&
+        !/^[A-Za-z_#.@/\w][\w.\-:/#!?]*$/.test(name)
+      ) {
         continue;
       }
 

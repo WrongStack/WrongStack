@@ -57,8 +57,7 @@ function skipTrivia(content: string, from: number): number {
       continue;
     }
     if (ch === '/' && content[i + 1] === '/') {
-      const newline = content.indexOf('\n', i);
-      i = newline === -1 ? content.length : newline + 1;
+      while (i < content.length && content[i] !== '\r' && content[i] !== '\n') i++;
       continue;
     }
     if (ch === '/' && content[i + 1] === '*') {
@@ -88,7 +87,11 @@ interface ObjectKey {
  * stopped at the first `}` anywhere — a `${VAR}` inside one script value, or
  * `"paths": {…}` inside compilerOptions, silently dropped every key after it.
  */
-function objectKeys(content: string, open: number): ObjectKey[] {
+function objectKeys(
+  content: string,
+  open: number,
+  visit?: (entry: ObjectKey) => void,
+): ObjectKey[] {
   const keys: ObjectKey[] = [];
   let depth = 0;
   for (let i = open; i < content.length; i++) {
@@ -100,7 +103,7 @@ function objectKeys(content: string, open: number): ObjectKey[] {
         j++;
       }
       if (j >= content.length) break;
-      if (depth === 1) {
+      if (depth === 1 || (visit && depth <= DEFINITION_SEARCH_DEPTH + 1)) {
         const colon = skipTrivia(content, j + 1);
         if (content[colon] === ':') {
           let key = content.slice(i + 1, j);
@@ -111,11 +114,13 @@ function objectKeys(content: string, open: number): ObjectKey[] {
               // Keep the raw key when indexing an unfinished JSONC edit.
             }
           }
-          keys.push({
+          const entry = {
             key,
             offset: i,
             valueStart: skipTrivia(content, colon + 1),
-          });
+          };
+          if (depth === 1) keys.push(entry);
+          visit?.(entry);
         }
       }
       i = j;
@@ -158,18 +163,11 @@ function scanParse(opts: {
   const basename = path.basename(file).toLowerCase();
 
   const isPackageJson = basename === 'package.json';
-  const isTsconfig = basename === 'tsconfig.json' || basename === 'tsconfig.build.json';
-  const isJsonSchema =
-    content.includes('$schema') ||
-    content.includes('$id') ||
-    content.includes('$ref') ||
-    content.includes('$defs');
-  const isOpenApi = content.includes('openapi') || content.includes('swagger');
-
-  const lines = content.split('\n');
+  const isTsconfig = /^tsconfig(?:\.build)?\.jsonc?$/.test(basename);
   const lineOffsets: number[] = [0];
-  for (let i = 0; i < lines.length; i++) {
-    lineOffsets.push((lineOffsets[i] ?? 0) + (lines[i]?.length ?? 0) + 1);
+  for (let i = 0; i < content.length; i++) {
+    if (content[i] === '\r' && content[i + 1] === '\n') i++;
+    if (content[i] === '\r' || content[i] === '\n') lineOffsets.push(i + 1);
   }
 
   function lineFromOffset(offset: number): number {
@@ -203,27 +201,22 @@ function scanParse(opts: {
   // the multiline flag matched the first `{` at the start of ANY line, so a
   // root array of objects was reported as an object.
   const rootOpen = skipTrivia(content, 0);
-  if (content[rootOpen] !== '{') {
+  if (content[rootOpen] !== '{' || maxSymbols < 1) {
     return { file, lang, symbols, mtimeMs: Date.now() };
   }
-  const rootLine = lineFromOffset(rootOpen);
-  symbols.push(
-    makeSymbol({
-      name: path.basename(file),
-      kind: 'object',
-      line: rootLine,
-      col: 0,
-      signature: `"${path.basename(file)}" = { ... }`,
-      file,
-      lang,
-    }),
-  );
-
-  for (const { key, offset, valueStart } of objectKeys(content, rootOpen)) {
+  push(path.basename(file), 'object', rootOpen, `${JSON.stringify(path.basename(file))} = { ... }`);
+  const blocks: ObjectKey[] = [];
+  let schemaDocument = false;
+  const roots = objectKeys(content, rootOpen, (entry) => {
+    if (['$schema', '$id', '$ref', '$defs', 'openapi', 'swagger'].includes(entry.key))
+      schemaDocument = true;
+    if (BLOCK_CONTAINERS.has(entry.key) && content[entry.valueStart] === '{') blocks.push(entry);
+  });
+  for (const { key, offset, valueStart } of roots) {
     if (symbols.length >= maxSymbols) break;
 
     let kind: IndexSymbol['kind'] = 'property';
-    let signature = `"${key}": ...`;
+    let signature = `${JSON.stringify(key)}: ...`;
 
     if (isPackageJson) {
       if (
@@ -240,7 +233,7 @@ function scanParse(opts: {
       signature = `"compilerOptions": { ... }`;
     }
 
-    if ((isJsonSchema || isOpenApi) && (key === '$schema' || key === '$id' || key === '$ref')) {
+    if (key === '$schema' || key === '$id' || key === '$ref') {
       kind = 'schema';
       signature = `"${key}": "..."`;
     }
@@ -252,12 +245,12 @@ function scanParse(opts: {
     // `\w[\w-]*` key pattern dropped every one of them.
     if (isPackageJson && key === 'scripts' && objectValue) {
       for (const script of objectKeys(content, valueStart)) {
-        push(script.key, 'function', script.offset, `"${script.key}": "..."`);
+        push(script.key, 'function', script.offset, `${JSON.stringify(script.key)}: "..."`);
       }
     }
     if (isTsconfig && key === 'compilerOptions' && objectValue) {
       for (const option of objectKeys(content, valueStart)) {
-        push(option.key, 'property', option.offset, `"${option.key}": ...`);
+        push(option.key, 'property', option.offset, `${JSON.stringify(option.key)}: ...`);
       }
     }
   }
@@ -267,23 +260,27 @@ function scanParse(opts: {
   // text (inside string values included), and only the container's own name
   // was recorded — never the definitions it holds. Each block occurrence is
   // recorded once (`"key": { ... }`), and every definition in it as `schema`.
-  if (isJsonSchema || isOpenApi) {
-    const visit = (open: number, depth: number): void => {
-      for (const entry of objectKeys(content, open)) {
-        if (symbols.length >= maxSymbols) return;
-        if (content[entry.valueStart] !== '{') continue;
-        if (BLOCK_CONTAINERS.has(entry.key)) {
-          push(entry.key, 'property', entry.offset, `"${entry.key}": { ... }`);
+  if (schemaDocument) {
+    for (const entry of blocks) {
+      if (symbols.length >= maxSymbols) break;
+      push(entry.key, 'property', entry.offset, `"${entry.key}": { ... }`);
+      if (DEFINITION_CONTAINERS.has(entry.key)) {
+        for (const definition of objectKeys(content, entry.valueStart)) {
+          const start = definition.valueStart;
+          const literal = content.startsWith('false', start)
+            ? 'false'
+            : content.startsWith('true', start)
+              ? 'true'
+              : '{ ... }';
+          push(
+            definition.key,
+            'schema',
+            definition.offset,
+            `${JSON.stringify(definition.key)}: ${literal}`,
+          );
         }
-        if (DEFINITION_CONTAINERS.has(entry.key)) {
-          for (const definition of objectKeys(content, entry.valueStart)) {
-            push(definition.key, 'schema', definition.offset, `"${definition.key}": { ... }`);
-          }
-        }
-        if (depth < DEFINITION_SEARCH_DEPTH) visit(entry.valueStart, depth + 1);
       }
-    };
-    visit(rootOpen, 0);
+    }
   }
 
   return { file, lang, symbols, mtimeMs: Date.now() };

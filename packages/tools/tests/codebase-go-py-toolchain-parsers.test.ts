@@ -118,6 +118,31 @@ describe.skipIf(!HAS_GO)('go toolchain parser', () => {
 });
 
 describe('go regex fallback', () => {
+  const fallback = (code: string) =>
+    parseGoWithoutToolchain('demo.go', 'package demo\n' + code).symbols;
+
+  it('accepts Go letters in package and function identifiers', () => {
+    expect(
+      parseGoWithoutToolchain('demo.go', 'package örnek\nfunc Ölç() {}').symbols[0]?.scope,
+    ).toBe('örnek.Ölç');
+  });
+
+  it('recognizes receivers without whitespace after func', () => {
+    expect(fallback('func(t *T)Run(){}')[0]?.scope).toBe('demo.T.Run');
+  });
+
+  it('locates both names in a value specification', () => {
+    expect(fallback('var A, B int').map((s) => s.col)).toEqual([4, 7]);
+  });
+
+  it.each([
+    ['const (A = 1)', ['A']],
+    ['const (\n A = 1 +\n other\n B = 2\n)', ['A', 'B']],
+    ['type (\n Box[\n T any,\n ] struct { v T }\n End int\n)', ['Box', 'End']],
+  ] as const)('extracts grouped declarations in %s', (source, expected) => {
+    expect(fallback(source).map((s) => s.name)).toEqual(expected);
+  });
+
   it('survives delimiters in literals and indexes only top-level declarations', () => {
     const { symbols } = parseGoWithoutToolchain(
       '/p/tools.go',
