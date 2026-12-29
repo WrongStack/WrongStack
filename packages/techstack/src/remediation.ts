@@ -28,6 +28,10 @@ export interface UpgradePlanItem {
   readonly breakingRisk: string | undefined;
   /** Command suggestion (informational only — never auto-executed). */
   readonly suggestedCommand: string | undefined;
+  /** Manifest section, where it is not the runtime one: the upgrade has to stay in it. */
+  readonly scope?: 'development' | 'optional';
+  /** Whether `language_package` can run the item; clients offer Apply only for these. */
+  readonly executable?: boolean;
 }
 
 export interface UpgradePlan {
@@ -53,6 +57,7 @@ export interface PackageOperation {
   readonly dependencyName: string;
   readonly action: UpgradePlanItem['action'];
   readonly targetVersion?: string | undefined;
+  readonly scope?: UpgradePlanItem['scope'];
 }
 
 const LANGUAGE_BY_ECOSYSTEM: Readonly<Partial<Record<string, LanguageProfileId>>> = {
@@ -105,8 +110,26 @@ export function toLanguagePackageInput(
     }
     return { ...base, operation: 'remove', names: [operation.dependencyName] };
   }
-  return { ...base, operation: 'add', names: [versionedPackageName(operation)] };
+  return {
+    ...base,
+    operation: 'add',
+    names: [versionedPackageName(operation)],
+    ...(operation.scope ? { scope: operation.scope } : {}),
+  };
 }
+
+function isExecutable(ecosystem: string, action: Finding['action']): boolean {
+  return (
+    EXECUTABLE_ECOSYSTEMS.has(ecosystem) && (action === 'remove' || action.startsWith('upgrade_'))
+  );
+}
+
+/**
+ * `language_package` reports a run that failed in its output and does not throw. A long
+ * output is stored in a file, and the note that says so then comes before the status line.
+ */
+const FAILED_OPERATION =
+  /^(?:\[full tool output: [^\n]*\n)?status=(?:failed|unavailable|cancelled|timed_out)\b/;
 
 export type PackageOperationExecutor = (
   operation: PackageOperation,
@@ -145,6 +168,7 @@ function suggestCommand(
   name: string,
   action: Finding['action'],
   targetVersion?: string,
+  scope?: UpgradePlanItem['scope'],
 ): string | undefined {
   if (action === 'replace' || action === 'investigate' || action === 'none') {
     return undefined;
@@ -153,22 +177,23 @@ function suggestCommand(
   // `@latest`/`:latest` when no target is known. Dotnet translates its
   // structured `name@version` input to `name --version version`.
   const specifier = versionedPackageName({ ecosystem, dependencyName: name, targetVersion });
+  const dev = scope === 'development' ? '--dev ' : '';
   switch (ecosystem) {
     case 'npm':
       if (action === 'remove') return `npm uninstall ${name}`;
-      return `npm install ${specifier}`;
+      return `npm install ${scope ? `--save-${dev ? 'dev' : 'optional'} ` : ''}${specifier}`;
     case 'python':
       if (action === 'remove') return `pip uninstall ${name}`;
       return `pip install ${specifier}`;
     case 'rust':
       if (action === 'remove') return `cargo remove ${name}`;
-      return `cargo add ${specifier}`;
+      return `cargo add ${dev}${specifier}`;
     case 'go':
       if (action === 'remove') return `go get ${name}@none`;
       return `go get ${specifier}`;
     case 'php':
       if (action === 'remove') return `composer remove ${name}`;
-      return `composer require ${specifier}`;
+      return `composer require ${dev}${specifier}`;
     case 'dotnet':
       if (action === 'remove') return `dotnet remove package ${name}`;
       return targetVersion
@@ -198,6 +223,8 @@ function planFinding(
     !dep.direct ||
     dep.sourceType !== 'registry' ||
     dep.manifestKey ||
+    // The package tool has no option for this section and would add a runtime dependency.
+    dep.scope === 'build' ||
     dep.ecosystem === 'cpp' ||
     dep.ecosystem === 'swift'
   )
@@ -319,6 +346,7 @@ export function generateUpgradePlan(snapshot: Snapshot): UpgradePlan {
       act === 'upgrade_patch' || act === 'upgrade_minor' || act === 'upgrade_major';
     const targetVersion = isUpgradeAction(finding.action) ? candidateTargetVersion : undefined;
     const existing = byDepId.get(dep.id);
+    const scope = dep.scope === 'development' || dep.scope === 'optional' ? dep.scope : undefined;
 
     if (!existing) {
       const item: UpgradePlanItem = {
@@ -332,7 +360,15 @@ export function generateUpgradePlan(snapshot: Snapshot): UpgradePlan {
         severity: finding.severity,
         rationale: finding.rationale,
         breakingRisk: finding.breakingRisk,
-        suggestedCommand: suggestCommand(dep.ecosystem, dep.name, finding.action, targetVersion),
+        suggestedCommand: suggestCommand(
+          dep.ecosystem,
+          dep.name,
+          finding.action,
+          targetVersion,
+          scope,
+        ),
+        ...(scope ? { scope } : {}),
+        executable: isExecutable(dep.ecosystem, finding.action),
       };
       byDepId.set(dep.id, { item, rationales: [finding.rationale] });
       continue;
@@ -358,7 +394,14 @@ export function generateUpgradePlan(snapshot: Snapshot): UpgradePlan {
       severity: nextSeverity,
       rationale: existing.rationales.join('; '),
       breakingRisk: prevItem.breakingRisk || finding.breakingRisk,
-      suggestedCommand: suggestCommand(dep.ecosystem, dep.name, nextAction, nextTargetVersion),
+      suggestedCommand: suggestCommand(
+        dep.ecosystem,
+        dep.name,
+        nextAction,
+        nextTargetVersion,
+        scope,
+      ),
+      executable: isExecutable(dep.ecosystem, nextAction),
     };
   }
 
@@ -518,10 +561,11 @@ export async function applyPlan(
         dependencyName: item.dependencyName,
         action: item.action,
         ...(item.targetVersion ? { targetVersion: item.targetVersion } : {}),
+        ...(item.scope ? { scope: item.scope } : {}),
       });
       results.push({
         dependencyName: item.dependencyName,
-        status: 'applied',
+        status: FAILED_OPERATION.test(response?.detail ?? '') ? 'failed' : 'applied',
         ...(response?.detail ? { detail: response.detail } : {}),
       });
     } catch (error) {

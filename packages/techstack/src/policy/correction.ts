@@ -92,15 +92,17 @@ export function selectCorrection(
     if (!fix || !stable.test(fix)) return;
     if (compareVersions(fix, floor) > 0) floor = fix;
   }
-  let spec = dep.requested.trim();
+  // Bundler and Mix write `>= 7.0`; the parser takes the operator and version as one token.
+  let spec = dep.requested.trim().replace(/([<>=])\s+(?=\d)/g, '$1');
   if (dep.ecosystem === 'rust' && /^\d/.test(spec)) spec = `^${spec}`;
   if (dep.ecosystem === 'python' || dep.ecosystem === 'rust') spec = spec.replaceAll(',', ' ');
   if (dep.ecosystem === 'go' && stable.test(spec)) spec = `>=${spec.replace(/^v/, '')}`;
   if (dep.ecosystem === 'ruby' || dep.ecosystem === 'elixir')
     spec = spec
-      .replace(/^~>\s*(\d+\.\d+\.\d+)$/, '~$1')
-      .replace(/^~>\s*(\d+)\.(\d+)$/, '^$1.$2.0')
+      .replace(/~>\s*(\d+\.\d+\.\d+)(?=[\s,]|$)/g, '~$1')
+      .replace(/~>\s*(\d+)\.(\d+)(?=[\s,]|$)/g, '^$1.$2.0')
       .replaceAll(' and ', ' ')
+      .replaceAll(' or ', ' || ')
       .replaceAll(',', ' ');
   if (['maven', 'gradle', 'dotnet'].includes(dep.ecosystem)) {
     const bounds = /^\[([\d.]+),\s*([\d.]+)\)$/.exec(spec);

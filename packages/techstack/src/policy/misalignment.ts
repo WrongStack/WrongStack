@@ -65,16 +65,24 @@ export function detectWorkspaceMisalignments(
       set.add(version);
       versionSetByWs.set(dep.workspaceId, set);
     }
-    const versionByWs = new Map<string, string>();
-    for (const [wsId, set] of versionSetByWs) versionByWs.set(wsId, [...set].sort().join(', '));
-
-    const uniqueVersions = new Set(versionByWs.values());
-    if (uniqueVersions.size <= 1) continue;
+    // A single constraint can itself contain commas. Compare sets before formatting.
+    const first = versionSetByWs.values().next().value;
+    if (
+      !first ||
+      [...versionSetByWs.values()].every(
+        (set) => set.size === first.size && [...set].every((v) => first.has(v)),
+      )
+    )
+      continue;
 
     // Build human-readable version distribution summary
     const summaryParts: string[] = [];
-    for (const [wsId, ver] of versionByWs) {
+    for (const [wsId, versions] of versionSetByWs) {
       const root = workspaceRootById.get(wsId) ?? wsId;
+      const ver = [...versions]
+        .sort()
+        .map((v) => (v.includes(',') ? JSON.stringify(v) : v))
+        .join(', ');
       summaryParts.push(`${root} (${ver})`);
     }
     const versionSummary = summaryParts.join(', ');

@@ -202,7 +202,7 @@ function comparePep440(a: string, b: string): number | undefined {
  * Check if a constraint string is a simple semver range (^, ~, >=, exact).
  * Returns the expression boundary characters for comparison purposes.
  */
-function isSimpleConstraint(constraint: string): boolean {
+function isSimpleConstraint(constraint: string, ecosystem?: EcosystemId): boolean {
   constraint = constraint.trim();
   return (
     constraint.startsWith('^') ||
@@ -214,6 +214,8 @@ function isSimpleConstraint(constraint: string): boolean {
     constraint.startsWith('<') ||
     hyphenRangeUpperBound(constraint) !== undefined ||
     isValidSemver(constraint) ||
+    // A two-part JVM release such as JUnit 4.12 is an exact version.
+    ((ecosystem === 'maven' || ecosystem === 'gradle') && /^\d+\.\d+$/.test(constraint)) ||
     // An exact pin spelled with an operator: Python `==2.31.0`, npm `=2.31.0`.
     /^={1,3}\s*[vV]?\d+\.\d+\.\d+/.test(constraint)
   );
@@ -258,6 +260,10 @@ function isBreakingUpgrade(
   // 0.2.x → 0.3.0 as a SAFE upgrade even though the range excludes it (the
   // same package's `caretUpper`/`satisfiesRange` encode the correct rule).
   if (constraintNorm.startsWith('^')) {
+    if (ecosystem === 'npm') {
+      if (/^\^\s*v?0\.[xX*](?:\.[xX*])?$/.test(constraintNorm)) return latestMajor !== '0';
+      if (/^\^\s*v?0\.0\.[xX*]$/.test(constraintNorm)) return !/^0\.0(?:\.|$)/.test(latestStable);
+    }
     if (/^\^\s*v?0$/.test(constraintNorm)) return latestMajor !== '0';
     if (/^\^\s*v?0\.0$/.test(constraintNorm)) return !/^0\.0(?:\.|$)/.test(latestStable);
     return crossesCompatibilityAxis(locked, latestStable);
@@ -269,8 +275,10 @@ function isBreakingUpgrade(
   // and `~=2.31.0` is ==2.31.*. A fixed "minor locked" reading called every
   // update `~1` / `~=2.31` admits breaking.
   if (constraintNorm.startsWith('~')) {
-    const written = /^~=?\s*v?(\d+(?:\.\d+)*)/.exec(constraintNorm)?.[1]?.split('.').length ?? 3;
-    const fixed = Math.max(1, constraintNorm.startsWith('~=') ? written - 1 : Math.min(written, 2));
+    // RubyGems ~> and PEP 440 ~= both lock all but the last written component.
+    const tilde = ecosystem === 'ruby' ? constraintNorm.replace(/^~>/, '~=') : constraintNorm;
+    const written = /^~=?\s*v?(\d+(?:\.\d+)*)/.exec(tilde)?.[1]?.split('.').length ?? 3;
+    const fixed = Math.max(1, tilde.startsWith('~=') ? written - 1 : Math.min(written, 2));
     const lockedParts = locked.split('.');
     const latestParts = latestStable.split('.');
     for (let i = 0; i < fixed; i++) {
@@ -466,7 +474,7 @@ export function classifyStatus(
       if (cmp < 0) {
         // locked < latestStable
         const constraint = dep.requested;
-        if (constraint && isSimpleConstraint(constraint)) {
+        if (constraint && isSimpleConstraint(constraint, dep.ecosystem)) {
           const breaking = isBreakingUpgrade(locked, latestStable, constraint, dep.ecosystem);
           return breaking ? 'update_available_breaking' : 'update_available_safe';
         }

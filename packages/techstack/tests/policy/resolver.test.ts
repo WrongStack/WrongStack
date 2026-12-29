@@ -210,7 +210,10 @@ describe('satisfiesRange', () => {
     ['<=18', '18.9.9', true],
     ['<=1.2', '1.3.0', false],
     ['>1.2', '1.2.9', false],
+    ['>1.2', '1.3.0-rc.1', false],
     ['>1.2', '1.3.0', true],
+    ['>1', '2.0.0-0', false],
+    ['>1', '2.0.0', true],
     ['^0', '0.14.0', true],
     ['^0', '1.0.0', false],
     ['^0.0', '0.0.7', true],
@@ -256,6 +259,39 @@ describe('resolveDependency', () => {
     expect(result.reason).toBe('registry_unavailable');
     expect(result.satisfies).toBe(false);
     expect(result.targetVersion).toBeUndefined();
+  });
+
+  it('retains future bans as selector hits but enforces them only from their start', () => {
+    const rulebook = makeRulebook({
+      banned: [
+        {
+          selector: { name: 'react' },
+          since: asIsoDateTime(NOW.toISOString()),
+          reason: 'migrate',
+          replacement: { ecosystem: 'npm', name: 'preact' },
+        },
+      ],
+    });
+    const before = resolveDependency(makeDep(), rulebook, new Date(NOW.getTime() - 1));
+    expect(before.selectorHits.banned).toHaveLength(1);
+    expect(before.reason).toBe('unconstrained');
+    expect(resolveDependency(makeDep(), rulebook, NOW).reason).toBe('banned_violated');
+  });
+
+  it('does not let a future ban hide an active one', () => {
+    const rulebook = makeRulebook({
+      banned: [
+        {
+          selector: { ecosystem: 'npm' },
+          since: asIsoDateTime('2030-01-01T00:00:00Z'),
+          reason: 'later',
+        },
+        { selector: { name: 'react' }, reason: 'now' },
+      ],
+    });
+    expect(resolveDependency(makeDep(), rulebook, NOW).ruleEvidence).toEqual([
+      { rule: 'banned', detail: 'now' },
+    ]);
   });
 
   it('banned with replacement → banned_violated with target version', () => {
@@ -318,6 +354,22 @@ describe('resolveDependency', () => {
     expect(result.satisfies).toBe(false);
   });
 
+  it('reports the violated pin even when a broader matching pin passes first', () => {
+    const broad = { selector: { ecosystem: 'npm' }, max: asVersionRange('<21'), reason: 'broad' };
+    const strict = { selector: { name: 'react' }, max: asVersionRange('<19'), reason: 'package' };
+    for (const pinned of [
+      [broad, strict],
+      [strict, broad],
+    ]) {
+      const result = resolveDependency(makeDep(), makeRulebook({ pinned }), NOW);
+      expect(result.selectorHits.pinned).toHaveLength(2);
+      expect(result.reason).toBe('pinned_above_max');
+      expect(result.satisfies).toBe(false);
+      expect(result.targetVersion).toBe('<19');
+      expect(result.ruleEvidence).toEqual([{ rule: 'pinned', detail: 'package' }]);
+    }
+  });
+
   it('pinned with unparseable max → pinned_above_max (not satisfied)', () => {
     const rulebook = makeRulebook({
       pinned: [
@@ -327,6 +379,22 @@ describe('resolveDependency', () => {
     const result = resolveDependency(makeDep(), rulebook, NOW);
     expect(result.reason).toBe('pinned_above_max');
     expect(result.satisfies).toBe(false);
+  });
+
+  it('keeps an active deferral when an earlier match has just expired', () => {
+    const rulebook = makeRulebook({
+      deferred: [
+        { selector: { ecosystem: 'npm' }, until: asIsoDateTime(NOW.toISOString()), reason: 'old' },
+        {
+          selector: { name: 'react' },
+          until: asIsoDateTime('2030-01-01T00:00:00Z'),
+          reason: 'active',
+        },
+      ],
+    });
+    const result = resolveDependency(makeDep(), rulebook, NOW);
+    expect(result.reason).toBe('deferred_until_future');
+    expect(result.ruleEvidence).toEqual([{ rule: 'deferred', detail: 'active' }]);
   });
 
   it('deferred until future → deferred_until_future, satisfies', () => {

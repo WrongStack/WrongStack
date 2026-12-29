@@ -413,7 +413,8 @@ export function satisfiesRange(version: string, range: ParsedRange): boolean {
           case '=':
             return satisfiesRange(version, { kind: 'exact', version: range.version });
           case '>':
-            return compareVersions(version, partial[1]) >= 0;
+            // >1.2 starts at 1.3.0, while the exclusive end of 1.2 is 1.3.0-0.
+            return compareVersions(version, partial[1].replace(/-0$/, '')) >= 0;
           case '<=':
             return compareVersions(version, partial[1]) < 0;
           case '<':
@@ -479,7 +480,7 @@ const NO_HITS = {
  * @param dep      Enriched dependency. A missing `latestStable` short-circuits
  *                 to `registry_unavailable` — the resolver never fabricates.
  * @param rulebook Optional rulebook. `undefined` → `unconstrained`.
- * @param now      Reference time for `deferred.until`; the caller passes it
+ * @param now      Reference time for `banned.since` and `deferred.until`; the caller passes it
  *                 to keep this function deterministic.
  */
 export function resolveDependency(
@@ -502,8 +503,9 @@ export function resolveDependency(
     };
   }
 
-  // 2. Bans override every other rule.
-  const ban = hits.banned[0];
+  // 2. Only effective bans override other rules. Keep future matches in selectorHits.
+  const nowMs = now.getTime();
+  const ban = hits.banned.find((entry) => !entry.since || Date.parse(entry.since) <= nowMs);
   if (ban !== undefined) {
     const hasReplacement = ban.replacement !== undefined;
     return {
@@ -519,8 +521,8 @@ export function resolveDependency(
   }
 
   // 3. Pins cap the acceptable version range.
-  const pin = hits.pinned[0];
-  if (pin !== undefined) {
+  const firstPin = hits.pinned[0];
+  if (firstPin !== undefined) {
     const locked = dep.locked ?? dep.installed;
     const evaluated = locked ?? dep.latestStable;
     const evaluatedVia =
@@ -529,7 +531,16 @@ export function resolveDependency(
         : dep.installed !== undefined
           ? 'installed'
           : 'latestStable';
-    const satisfies = trySatisfies(evaluated, pin.max);
+    // Every matching pin applies. Explain the first violation, or the first pin if all pass.
+    let pin = firstPin;
+    let satisfies: boolean | undefined = true;
+    for (const candidate of hits.pinned) {
+      satisfies = trySatisfies(evaluated, candidate.max);
+      if (satisfies !== true) {
+        pin = candidate;
+        break;
+      }
+    }
     return {
       ...base,
       targetVersion: pin.max,
@@ -544,10 +555,10 @@ export function resolveDependency(
   }
 
   // 4. Defers suppress upgrade pressure until their window closes.
-  const defer = hits.deferred[0];
+  const activeDefer = hits.deferred.find((entry) => Date.parse(entry.until) > nowMs);
+  const defer = activeDefer ?? hits.deferred[0];
   if (defer !== undefined) {
-    const untilMs = Date.parse(defer.until);
-    const active = !Number.isNaN(untilMs) && untilMs > now.getTime();
+    const active = activeDefer !== undefined;
     return {
       ...base,
       targetVersion: undefined,

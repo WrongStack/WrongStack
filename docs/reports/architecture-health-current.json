@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:18:45.820Z",
+  "generatedAt": "2026-12-29T20:20:45.469Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7126,
-    "testFiles": 7377,
-    "sourceLines": 1471764,
+    "testFiles": 7381,
+    "sourceLines": 1471846,
     "workspaceEdges": 274,
     "moduleEdges": 21195,
     "nonCommandSlashImports": 0,
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 69,
-      "testFiles": 101,
+      "testFiles": 105,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 101
+          "testFiles": 105
         }
       ]
     },
@@ -31078,7 +31078,19 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/policy/correction-spaces.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/policy/license-and-expression.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/policy/license-names.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31103,6 +31115,12 @@
       },
       {
         "file": "packages/techstack/tests/policy/resolver.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/policy/rulebook-dates.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31187,6 +31205,12 @@
       },
       {
         "file": "packages/techstack/tests/remediation-dedup-upgrade-plan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/remediation-execution.test.ts",
         "projects": [
           "root-node"
         ]

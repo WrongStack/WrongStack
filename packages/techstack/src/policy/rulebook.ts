@@ -378,7 +378,8 @@ export async function loadRulebook(
  *  - `pinned[].max` is a non-empty version range
  *  - `pinned[].reason` is non-empty
  *  - `banned[].reason` is non-empty
- *  - `deferred[].until` is a valid ISO 8601 timestamp and in the future
+ *  - `deferred[].until` is a valid ISO 8601 timestamp. A past one is valid: the
+ *    deferral is overdue (see the resolver), and the other rules still apply
  *  - `advisorHints` ≤ 8192 bytes when serialized
  *  - Each `selector` reaches at least one of `name`, `namePattern`, `ecosystem`
  *  - At least one of `pinned`, `banned`, `deferred`, `preferred`,
@@ -549,8 +550,6 @@ export function validateRulebook(input: unknown): readonly string[] {
         }
         if (typeof entry.until !== 'string' || !isValidIsoDateTime(entry.until)) {
           errors.push(`deferred[${index}].until must be a valid ISO 8601 timestamp`);
-        } else if (Date.parse(entry.until) <= Date.now()) {
-          errors.push(`deferred[${index}].until must be in the future`);
         }
       });
     }

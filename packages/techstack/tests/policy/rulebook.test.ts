@@ -182,7 +182,7 @@ describe('validateRulebook', () => {
     expect(errors.join(' ')).toContain('pinned[0].reason must be non-empty');
   });
 
-  it('rejects a deferred entry whose until is in the past', () => {
+  it('accepts a deferred entry whose until is in the past: it is overdue, not malformed', () => {
     const errors = validateRulebook(
       makeValidRulebook({
         deferred: [
@@ -194,7 +194,7 @@ describe('validateRulebook', () => {
         ],
       }),
     );
-    expect(errors.join(' ')).toContain('deferred[0].until must be in the future');
+    expect(errors).toEqual([]);
   });
 
   it('rejects a deferred entry with an invalid until', () => {

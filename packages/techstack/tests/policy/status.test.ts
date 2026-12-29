@@ -341,6 +341,17 @@ describe('classifyStatus — partial inclusive bounds per ecosystem', () => {
 // "minor locked" reading called updates these ranges admit breaking.
 describe('classifyStatus — tilde precision', () => {
   it.each([
+    ['~> 2.3', '2.3', '2.4', 'update_available_safe'],
+    ['~>2.3', '2.3.1', '2.9.9', 'update_available_safe'],
+    ['~> 2.3', '2.3', '3.0', 'update_available_breaking'],
+    ['~> 2.3.0', '2.3.1', '2.4.0', 'update_available_breaking'],
+    ['~> 2.3.0.1', '2.3.0.1', '2.3.1', 'update_available_breaking'],
+  ])('RubyGems %s: %s → %s is %s', (requested, locked, latestStable, expected) => {
+    const dep = makeDep({ ecosystem: 'ruby', requested, locked });
+    expect(classifyStatus(dep, { latestStable })).toBe(expected);
+  });
+
+  it.each([
     ['~1', '1.0.0', '1.2.3', 'update_available_safe'],
     ['~1', '1.0.0', '2.0.0', 'update_available_breaking'],
     ['~1.2', '1.2.0', '1.3.0', 'update_available_breaking'],
@@ -351,6 +362,17 @@ describe('classifyStatus — tilde precision', () => {
   ])('%s: %s → %s is %s', (requested, locked, latest, expected) => {
     expect(classify(requested, locked, latest)).toBe(expected);
   });
+});
+
+describe('classifyStatus — two-part JVM pins', () => {
+  it.each(['maven', 'gradle'])(
+    'recognizes an installed %s release with an exact pin',
+    (ecosystem) => {
+      const dep = makeDep({ ecosystem, installed: '4.12', locked: undefined, requested: '4.12' });
+      expect(classifyStatus(dep, { latestStable: '4.13.2' })).toBe('update_available_safe');
+      expect(classifyStatus(dep, { latestStable: '5.0' })).toBe('update_available_breaking');
+    },
+  );
 });
 
 // ── Helper factory tests ───────────────────────────────────────────────────

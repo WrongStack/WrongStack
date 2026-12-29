@@ -573,9 +573,7 @@ it('covers rulebook validateRulebook additional schema error branches', async ()
   expect(deferredErrors.some((e) => e.includes('deferred[1].until must be a valid ISO'))).toBe(
     true,
   );
-  expect(deferredErrors.some((e) => e.includes('deferred[2].until must be in the future'))).toBe(
-    true,
-  );
+  expect(deferredErrors.some((e) => e.includes('deferred[2]'))).toBe(false);
   expect(deferredErrors.some((e) => e.includes('deferred[3].selector must set at least one'))).toBe(
     true,
   );

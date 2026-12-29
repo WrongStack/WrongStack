@@ -24,6 +24,27 @@ describe('Cross-Workspace Version Misalignment Detector', () => {
     },
   ];
 
+  it('distinguishes a compound requirement from two separate constraints', () => {
+    const dep = (id: string, workspaceId: string, requested: string): DependencyObservation => ({
+      id,
+      workspaceId,
+      requested,
+      ecosystem: 'python',
+      name: 'requests',
+      sourceType: 'registry',
+      direct: true,
+      scope: 'runtime',
+      status: 'current',
+      evidence: [],
+    });
+    const deps = [
+      dep('a', 'ws-app', '<3'),
+      dep('b', 'ws-app', '>=1'),
+      dep('c', 'ws-core', '<3, >=1'),
+    ];
+    expect(detectWorkspaceMisalignments(deps, workspaces)).toHaveLength(3);
+  });
+
   it('returns empty array when there is only one workspace', () => {
     const singleWs = [workspaces[0]!];
     const deps: DependencyObservation[] = [

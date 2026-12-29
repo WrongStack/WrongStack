@@ -31,7 +31,10 @@ export async function applyProjectPolicy(snapshot: Snapshot): Promise<Snapshot> 
     const { banned, pinned, deferred, preferred } = resolution.selectorHits;
     const constraints: string[] = [];
     const notices: string[] = [];
+    const active = banned.filter((ban) => !ban.since || Date.parse(ban.since) <= now.getTime());
     for (const ban of banned)
+      if (!active.includes(ban)) notices.push(`Banned from ${ban.since}: ${ban.reason}`);
+    for (const ban of active)
       constraints.push(
         `Banned: ${ban.reason}${ban.replacement ? `; review ${ban.replacement.ecosystem}:${ban.replacement.name}` : ''}`,
       );
@@ -44,9 +47,9 @@ export async function applyProjectPolicy(snapshot: Snapshot): Promise<Snapshot> 
       else notices.push(message);
     }
     for (const defer of deferred)
-      (Date.parse(defer.until) > now.getTime() ? constraints : notices).push(
-        `Deferred until ${defer.until}: ${defer.reason}`,
-      );
+      if (Date.parse(defer.until) > now.getTime())
+        constraints.push(`Deferred until ${defer.until}: ${defer.reason}`);
+      else notices.push(`Deferral ended ${defer.until}: ${defer.reason}`);
     for (const prefer of preferred) notices.push(`Preferred: ${prefer.context}`);
     if (!constraints.length && !notices.length) return dep;
     const rationale = [...constraints, ...notices].join('; ');
@@ -55,7 +58,7 @@ export async function applyProjectPolicy(snapshot: Snapshot): Promise<Snapshot> 
       id: `policy-${dep.id}`,
       dependencyId: dep.id,
       type: 'investigate',
-      severity: banned.length ? 'high' : constraints.length ? 'medium' : 'info',
+      severity: active.length ? 'high' : constraints.length ? 'medium' : 'info',
       action: constraints.length ? 'investigate' : 'none',
       confidence: 1,
       rationale,

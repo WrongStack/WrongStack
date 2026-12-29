@@ -96,7 +96,10 @@ const RESTRICTIVE_LICENSES = new Set([
   'cc-by-nc-4.0',
   'cc-by-nc-sa-4.0',
   'commons-clause',
+  'elastic-2.0',
 ]);
+/** Whole families: every version of these forbids or limits commercial use. */
+const RESTRICTIVE_FAMILY = /^(?:cc-by-nc|polyform)-/;
 
 /** Categories an AND operand imposes on the whole expression; 0 = none. */
 const STRICT_CATEGORY_RANK: Readonly<Record<LicenseCategory, number>> = {
@@ -133,7 +136,11 @@ export function assessLicense(rawLicense: string | undefined): LicenseRiskAssess
     };
   }
 
-  const normalized = normalizeLicenseId(rawLicense);
+  // PyPI and Maven Central publish names ("GNU General Public License v3"): read them as the id.
+  const normalized = normalizeLicenseId(rawLicense).replace(
+    /(?:gnu\s+)?(?:(affero|lesser|library)\s+)?general\s+public\s+licen[cs]e/g,
+    (_, kind) => (kind === 'affero' ? 'agpl' : kind ? 'lgpl' : 'gpl'),
+  );
 
   if (normalized === 'unlicensed' || normalized === 'proprietary') {
     return {
@@ -212,7 +219,7 @@ export function assessLicense(rawLicense: string | undefined): LicenseRiskAssess
     };
   }
 
-  if (RESTRICTIVE_LICENSES.has(lookupId)) {
+  if (RESTRICTIVE_LICENSES.has(lookupId) || RESTRICTIVE_FAMILY.test(lookupId)) {
     return {
       license: rawLicense,
       category: 'restrictive',
