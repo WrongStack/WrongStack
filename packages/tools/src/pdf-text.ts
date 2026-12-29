@@ -30,7 +30,7 @@ export interface PdfPageRange {
  * Throws with a message fit for the model on a malformed or empty range.
  */
 export function parsePdfPageRange(spec: string | undefined, total: number): PdfPageRange {
-  if (!Number.isFinite(total) || total < 0) {
+  if (!Number.isSafeInteger(total) || total < 1) {
     throw new Error(`Invalid PDF page count: ${total}`);
   }
   if (spec === undefined || spec.trim() === '') {

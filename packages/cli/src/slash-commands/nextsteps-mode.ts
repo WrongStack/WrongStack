@@ -19,7 +19,8 @@ export function parseNextStepsLimit(raw: string): number | undefined {
   const value = raw.trim().toLowerCase();
   if (UNLIMITED_WORDS.has(value)) return 0;
   if (!/^\d+$/.test(value)) return undefined;
-  return Number.parseInt(value, 10);
+  const limit = Number(value);
+  return Number.isSafeInteger(limit) ? limit : undefined;
 }
 
 function formatLimit(n: number): string {

@@ -47,7 +47,9 @@ export type CodebaseTargetedTestOutput = TargetedTestOutput;
  * Returns null when no counts are printed (e.g. `go test`).
  */
 export function parseTestCounts(output: string): { passed: number; failed: number } | null {
-  const vitestLine = output.match(/^\s*Tests:?\s+(.+)$/m)?.[1];
+  const vitestLine = output.match(
+    /^[ \t]*Tests:?[ \t]+((?:no tests\b|[\d,]+\s+(?:passed|failed|skipped|todo)\b).*)$/im,
+  )?.[1];
   let scope = vitestLine;
   if (!scope) {
     const lines = output.split(/\r?\n/);
@@ -62,13 +64,14 @@ export function parseTestCounts(output: string): { passed: number; failed: numbe
   // `Tests  no tests`: every suite failed to load (import/syntax error). That
   // is zero tests run — the old fallback counted it as one failed test.
   if (vitestLine && /^no tests\b/i.test(vitestLine.trim())) return { passed: 0, failed: 0 };
+  if (vitestLine && !/\b(?:passed|failed)\b/i.test(vitestLine)) return { passed: 0, failed: 0 };
   const last = (re: RegExp): number | undefined => {
     let value: number | undefined;
-    for (const m of scope.matchAll(re)) value = Number(m[1]);
+    for (const m of scope.matchAll(re)) value = Number(m[1]?.replaceAll(',', ''));
     return value;
   };
-  const passed = last(/(\d+)\s+passed/gi);
-  const failed = last(/(\d+)\s+failed/gi);
+  const passed = last(/(\d+(?:,\d{3})*)\s+passed\b/gi);
+  const failed = last(/(\d+(?:,\d{3})*)\s+failed\b/gi);
   if (passed === undefined && failed === undefined) return null;
   return { passed: passed ?? 0, failed: failed ?? 0 };
 }
