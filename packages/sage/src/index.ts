@@ -287,6 +287,7 @@ export {
 export {
   assertStoreNotOwnedByWrongMemory,
   readWrongMemoryAdoptionMarker,
+  recoverOfflineSageStore,
   SageStoreOwnedByWrongMemoryError,
   WRONGMEMORY_ADOPTION_MARKER_FILE,
   WRONGMEMORY_OWNER_LOCK_FILE,

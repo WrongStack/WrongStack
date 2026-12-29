@@ -195,6 +195,64 @@ describe.skipIf(!SHIPPED)('wstack sage service install: the memory service mode'
     return { build, profile, profileDir, deps, output, read, io: fakeIo({}) };
   };
 
+  it.each(['offline', 'blocked'])('session recovery: %s', async (scenario) => {
+    const { recoverOfflineSageMode } = await import('../src/subcommands/handlers/sage-service.js');
+    const t = setup('{}');
+    const root = t.deps.projectRoot;
+    const projectLocalConfig = path.join(root, 'config.local.json');
+    Object.assign(t.deps.paths, { projectLocalConfig });
+    const service = { mode: 'wrongmemory', dataRoot: path.join(root, 'offline') };
+    Object.assign(t.deps.config, { Sage: { service } });
+    const dir = path.join(root, '.wrongstack', 'memories');
+    mkdirSync(dir, { recursive: true });
+    const marker = path.join(dir, 'wrongmemory-adopted.json');
+    writeFileSync(marker, JSON.stringify({ schemaVersion: 1, projectId: 'p_1' }));
+    if (scenario === 'blocked') {
+      mkdirSync(path.join(dir, 'wrongmemory-owner.lock'));
+      await expect(recoverOfflineSageMode(t.deps)).rejects.toMatchObject({
+        code: 'SAGE_STORE_OWNED_BY_WRONGMEMORY',
+      });
+      expect(existsSync(marker)).toBe(true);
+      expect(existsSync(projectLocalConfig)).toBe(false);
+      expect(service.mode).toBe('wrongmemory');
+      return;
+    }
+    expect(await recoverOfflineSageMode(t.deps)).toBe(true);
+    expect(service.mode).toBe('local');
+    expect(JSON.parse(readFileSync(projectLocalConfig, 'utf8'))).toEqual({
+      Sage: { service: { mode: 'local' } },
+    });
+    expect(t.read()).toEqual({});
+    expect(readdirSync(dir).some((name) => name.endsWith('.bak'))).toBe(true);
+    const sage = await import('@wrongstack/sage');
+    expect(() => sage.assertStoreNotOwnedByWrongMemory(dir)).not.toThrow();
+    expect(await recoverOfflineSageMode(t.deps)).toBe(false);
+  });
+
+  it.each(['preview', 'apply'])('handles offline use local: %s', async (action) => {
+    const t = setup();
+    const dataRoot = path.join(t.deps.projectRoot, 'offline');
+    const service = { mode: 'wrongmemory', dataRoot, startPolicy: 'never' };
+    const config = { model: 'keep', Sage: { service } };
+    Object.assign(t.deps.config, config);
+    writeFileSync(t.profile, JSON.stringify(config));
+    const dir = path.join(t.deps.projectRoot, '.wrongstack', 'memories');
+    mkdirSync(dir, { recursive: true });
+    const marker = path.join(dir, 'wrongmemory-adopted.json');
+    writeFileSync(marker, JSON.stringify({ schemaVersion: 1, projectId: 'p_1', dataRoot }));
+    writeFileSync(path.join(dir, 'sage.db'), 'preserve');
+    const apply = action === 'apply';
+    const args = apply ? ['use', 'local', '--yes'] : ['use', 'local'];
+    expect(await runSageServiceCommand(args, t.deps, t.io), t.output()).toBe(0);
+    expect(existsSync(marker)).toBe(!apply);
+    expect(readFileSync(path.join(dir, 'sage.db'), 'utf8')).toBe('preserve');
+    expect(t.read()).toEqual({
+      model: 'keep',
+      Sage: { service: { ...service, mode: apply ? 'local' : 'wrongmemory' } },
+    });
+    expect(t.io.ran).toHaveLength(0);
+  });
+
   it('leaves an unset mode on the built-in local default and never writes the profile', async () => {
     const text = JSON.stringify({
       model: 'm',

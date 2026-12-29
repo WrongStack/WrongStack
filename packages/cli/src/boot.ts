@@ -368,6 +368,11 @@ export async function boot(argv: string[]): Promise<BootContext | number> {
     return 1;
   }
 
+  const { recoverOfflineSageMode } = await import('./subcommands/handlers/sage-service.js');
+  if (await recoverOfflineSageMode({ config, paths: wpaths, projectRoot })) {
+    logger.warn('WrongMemory is offline; using local SAGE for this project.');
+  }
+
   // The binary is installed but its directory is missing from PATH: editors,
   // ACP clients and MCP bridges start `wstack` by name and would fail with a
   // bare ENOENT. Warn once and keep going — this process already runs.

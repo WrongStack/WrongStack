@@ -90,7 +90,35 @@ export function wrongMemoryOwnsStore(
   storeDir: string,
   platform: NodeJS.Platform = process.platform,
 ): boolean {
-  if (readWrongMemoryAdoptionMarker(storeDir)) return true;
+  return !!readWrongMemoryAdoptionMarker(storeDir) || ownerLocked(storeDir, platform);
+}
+
+/** Only after a non-starting daemon probe found no service. Never remove the lock or DB. */
+export function recoverOfflineSageStore(storeDir: string, apply: boolean): void {
+  const marker = path.join(storeDir, WRONGMEMORY_ADOPTION_MARKER_FILE);
+  if (ownerLocked(storeDir, process.platform, true)) {
+    throw new SageStoreOwnedByWrongMemoryError(storeDir);
+  }
+  if (!readWrongMemoryAdoptionMarker(storeDir)) return;
+  if (
+    !fs.lstatSync(marker).isFile() ||
+    JSON.parse(fs.readFileSync(marker, 'utf8'))?.schemaVersion !== 1
+  ) {
+    throw new Error(`Cannot verify WrongMemory adoption marker: ${marker}`);
+  }
+  if (!apply) return;
+  const backup = `${marker}.${crypto.randomUUID()}.bak`;
+  fs.renameSync(marker, backup);
+  try {
+    assertStoreNotOwnedByWrongMemory(storeDir);
+  } catch (error) {
+    // Do not overwrite a new adoption that raced recovery.
+    if (!fs.existsSync(marker)) fs.copyFileSync(backup, marker, fs.constants.COPYFILE_EXCL);
+    throw error;
+  }
+}
+
+function ownerLocked(storeDir: string, platform: NodeJS.Platform, strict = false): boolean {
   const lock = path.join(storeDir, WRONGMEMORY_OWNER_LOCK_FILE);
   let content: string;
   try {
@@ -99,14 +127,15 @@ export function wrongMemoryOwnsStore(
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT' || code === 'ENOTDIR') return false;
     // Held: the owner's exclusive lock refuses the read.
-    return code === 'EBUSY' || code === 'EPERM' || code === 'EACCES';
+    return strict || code === 'EBUSY' || code === 'EPERM' || code === 'EACCES';
   }
   if (platform === 'win32') return false; // readable = released
   try {
     const pid = (JSON.parse(content.trim().split('\n')[0] ?? '{}') as { pid?: unknown }).pid;
-    return typeof pid === 'number' && pid !== process.pid && pidAlive(pid);
+    if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return strict;
+    return (strict || pid !== process.pid) && pidAlive(pid);
   } catch {
-    return false;
+    return strict;
   }
 }
 

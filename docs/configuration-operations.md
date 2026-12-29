@@ -121,13 +121,14 @@ isolated profile and separate service data roots. In teardown (including after
 failure), release only claims created by the test, restore any overrides and
 verify local access before discarding the isolated service data.
 
-- **WrongMemory:** Stopping the daemon or changing mode does not undo adoption.
-  `wrongmemory-adopted.json` can still block local SAGE. For an adopted store,
-  run `wstack sage service status` from the affected project. If needed, start
-  the daemon with `wrongmemory daemon start` against the original data root.
-  Confirm the project ID and `adopted` store kind before running
-  `wrongmemory project detach <project-id>` against that same root. This keeps
-  the project files. For a `managed` store, use `wstack sage service use local`
+- **WrongMemory:** When WrongMemory is offline and no writer holds the store,
+  session startup falls back to local SAGE for this project. It archives the
+  adoption marker beside the existing database without editing WrongMemory's
+  registry. `wstack sage service use local` previews recovery; `--yes` applies it.
+  Before reusing the original service, close local sessions and reconcile any
+  remaining registration with `wrongmemory project detach <project-id>` at
+  the original data root. A `managed` store needs the running service for export;
+  use `wstack sage service use local`
   to preview export and release; review the active profile change before applying
   with `--yes`. Verify `mode: local`, `store: local SAGE` and the expected
   memory counts with `wstack sage service status` and `wstack sage doctor`.
