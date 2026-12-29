@@ -56,6 +56,41 @@ describe('path-remap', () => {
     ).toBe(true);
   });
 
+  it('preserves repeated spaces inside quoted rename operands', () => {
+    expect(parseRenameCommand('git   mv "a  b" "c   d"')).toEqual({ from: 'a  b', to: 'c   d' });
+    expect(parseRenameCommand("Move-Item -Path 'a  b' -Destination 'c   d'")).toEqual({
+      from: 'a  b',
+      to: 'c   d',
+    });
+  });
+
+  it('reads the literal source path of a PowerShell move', () => {
+    expect(parseRenameCommand("Move-Item -LiteralPath 'a[1].ts' -Destination 'x  y.ts'")).toEqual({
+      from: 'a[1].ts',
+      to: 'x  y.ts',
+    });
+    expect(parseRenameCommand('move-item -literalpath file[1].ts lib/')).toEqual({
+      from: 'file[1].ts',
+      to: 'lib/file[1].ts',
+    });
+  });
+
+  it('binds a destination specified before the PowerShell source', () => {
+    expect(parseRenameCommand("Move-Item -Destination 'x  y.ts' -LiteralPath 'a[1].ts'")).toEqual({
+      from: 'a[1].ts',
+      to: 'x  y.ts',
+    });
+    expect(parseRenameCommand('Move-Item -Force -Destination lib/ -Path a.ts')).toEqual({
+      from: 'a.ts',
+      to: 'lib/a.ts',
+    });
+    expect(parseRenameCommand('Move-Item -Destination lib/')).toBeUndefined();
+    expect(parseRenameCommand('Move-Item a b -Verbose -ErrorAction Stop')).toEqual({
+      from: 'a',
+      to: 'b',
+    });
+  });
+
   it('parses mv / git mv / Move-Item', () => {
     expect(parseRenameCommand('git mv packages/foo.ts packages/bar.ts')).toEqual({
       from: 'packages/foo.ts',

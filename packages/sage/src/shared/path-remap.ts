@@ -113,7 +113,7 @@ export function parseRenameCommand(command: string): { from: string; to: string 
 }
 
 function parseRenameOperands(command: string): { from: string; to: string } | undefined {
-  const c = command.replace(/\s+/g, ' ').trim();
+  const c = command.trim();
   const token = '(?:"([^"]+)"|\'([^\']+)\'|([^\\s]+))';
   // git mv [-flags] <from> <to>
   let m = new RegExp(`(?:^|\\s)git\\s+mv\\s+(?:-[^\\s]+\\s+)*${token}\\s+${token}\\s*$`, 'i').exec(
@@ -143,13 +143,34 @@ function parseRenameOperands(command: string): { from: string; to: string } | un
     const to = m[4] ?? m[5] ?? m[6];
     if (from && to) return { from, to };
   }
-  // PowerShell Move-Item
-  m = new RegExp(`Move-Item\\s+(?:-Path\\s+)?${token}\\s+(?:-Destination\\s+)?${token}`, 'i').exec(
-    c,
-  );
-  if (m) {
-    const from = m[1] ?? m[2] ?? m[3];
-    const to = m[4] ?? m[5] ?? m[6];
+  // PowerShell binds named parameters before positional arguments.
+  const move = /(?:^|\s)Move-Item\s+/i.exec(c);
+  if (move) {
+    const args = c.slice(move.index + move[0].length);
+    const positional: string[] = [];
+    let from: string | undefined;
+    let to: string | undefined;
+    let pending: 'from' | 'to' | 'option' | undefined;
+    for (const arg of args.matchAll(new RegExp(token, 'g'))) {
+      const flag = arg[3]?.toLowerCase();
+      if (flag?.startsWith('-')) {
+        if (pending) return undefined;
+        if (flag === '-force' || flag === '-passthru' || flag === '-verbose') continue;
+        if (flag === '-destination' && !to) pending = 'to';
+        else if ((flag === '-path' || flag === '-literalpath') && !from) pending = 'from';
+        else if (flag === '-erroraction' || flag === '-ea') pending = 'option';
+        else return undefined;
+        continue;
+      }
+      const value = arg[1] ?? arg[2] ?? arg[3]!;
+      if (pending === 'from') from = value;
+      else if (pending === 'to') to = value;
+      else if (!pending) positional.push(value);
+      pending = undefined;
+    }
+    from ??= positional.shift();
+    to ??= positional.shift();
+    if (pending || positional.length) return undefined;
     if (from && to) return { from, to };
   }
   return undefined;

@@ -134,6 +134,24 @@ describe('evidence-based model feedback', () => {
     expect((await store.getSage(original.id))?.feedback).toHaveLength(8);
   });
 
+  it('retains the current challenge when useful feedback fills the history', async () => {
+    const original = await seed();
+    const observedRevision = original.revision;
+    await store.updateSage(original.id, {
+      feedback: { verdict: 'incorrect', observedRevision, evidence: 'Incorrect retry count.' },
+    });
+    for (let i = 0; i < 10; i++) {
+      await store.updateSage(original.id, {
+        feedback: { verdict: 'useful', observedRevision, evidence: `Useful example ${i}` },
+      });
+    }
+    const saved = await store.getSage(original.id);
+    if (!saved) throw new Error('Missing reviewed memory');
+    expect(saved.feedback).toHaveLength(8);
+    expect(saved.feedback?.at(-1)?.evidence).toBe('Useful example 9');
+    expect(formatMemoryHints([saved])).toContain('modelChallenge=incorrect');
+  });
+
   it('rejects stale judgments and stale corrections after a concurrent update', async () => {
     const original = await seed();
     await store.updateSage(original.id, {

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -23,6 +23,12 @@ afterEach(() => {
 });
 
 describe('WrongMemory owner guard (WM-107)', () => {
+  it('refuses local writes when the marker exists but cannot be read as a file', () => {
+    const d = dir();
+    mkdirSync(path.join(d, WRONGMEMORY_ADOPTION_MARKER_FILE));
+    expect(() => assertStoreNotOwnedByWrongMemory(d)).toThrow(SageStoreOwnedByWrongMemoryError);
+  });
+
   it('does not replace a newer adoption when rolling back offline recovery', () => {
     const d = dir();
     const marker = path.join(d, WRONGMEMORY_ADOPTION_MARKER_FILE);

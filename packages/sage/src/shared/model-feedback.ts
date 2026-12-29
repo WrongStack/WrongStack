@@ -56,5 +56,12 @@ export function appendModelFeedback(memory: Sage, input: MemoryFeedbackInput, at
     )
   )
     return memory;
-  return { ...memory, feedback: [...history, feedback].slice(-MAX_FEEDBACK) };
+  const updated = { ...memory, feedback: [...history, feedback] };
+  if (updated.feedback.length > MAX_FEEDBACK) {
+    // Evict older feedback without silently resolving the current revision's challenge.
+    const challenge = currentModelChallenge(updated);
+    updated.feedback = updated.feedback.slice(-MAX_FEEDBACK);
+    if (challenge && !updated.feedback.includes(challenge)) updated.feedback[0] = challenge;
+  }
+  return updated;
 }

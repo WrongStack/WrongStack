@@ -18,6 +18,14 @@ function sage(id: string, updatedAt: string): Sage {
 }
 
 describe('pagination helpers', () => {
+  it('rejects invalid UTF-8 without confusing it with a literal replacement character', () => {
+    const bytes = Buffer.from('{"u":"t","i":"a"}');
+    bytes[bytes.indexOf('a')] = 0xff;
+    expect(decodePageCursor(bytes.toString('base64url'))).toBeUndefined();
+    const valid = { updatedAt: 't', id: '\ufffd' };
+    expect(decodePageCursor(encodePageCursor(valid))).toEqual(valid);
+  });
+
   it('rejects invalid characters embedded in a valid cursor in both stores', () => {
     const token = encodePageCursor({ updatedAt: '2026-01-01T00:00:00.000Z', id: 'memory-1' });
     const damaged = `${token.slice(0, 4)}!${token.slice(4)}`;

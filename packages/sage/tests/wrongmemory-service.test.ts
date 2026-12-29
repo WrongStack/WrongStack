@@ -50,6 +50,14 @@ describe('WrongMemory service helpers', () => {
     expect(calls).toEqual(['connect start=false', 'project.list', 'close']);
   });
 
+  it('matches a root the daemon lists in extended-length form', async () => {
+    const probe = await probeWrongMemoryService({
+      projectRoot: root,
+      connect: fakeConnect([{ projectId: 'p_me', root: `\\\\?\\${root}` }], []),
+    });
+    expect(probe.project?.projectId).toBe('p_me');
+  });
+
   it('exports a managed store and detaches an adopted one', async () => {
     const calls: string[] = [];
     const connect = fakeConnect([], calls);

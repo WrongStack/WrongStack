@@ -64,7 +64,7 @@ export function readWrongMemoryAdoptionMarker(
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     // Present but unreadable still marks the store as adopted.
-    return code === 'EBUSY' || code === 'EPERM' || code === 'EACCES' ? {} : undefined;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? undefined : {};
   }
   let v: unknown;
   try {

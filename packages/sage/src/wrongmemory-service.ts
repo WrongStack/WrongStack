@@ -3,10 +3,10 @@
  * running, is this project registered there, and releasing it again.
  * Never starts a daemon.
  */
-import * as path from 'node:path';
 import { type ConnectOptions, METHODS, WrongMemoryClient } from '@wrongstack/wrongmemory-client';
 import { sageServiceBackendFor } from './memory-service-registry.js';
 import type { WrongMemoryClientLike } from './wrongmemory-port.js';
+import { normalizeRoot } from './wrongmemory-wire.js';
 
 export interface WrongMemoryProjectInfo {
   projectId: string;
@@ -22,11 +22,6 @@ export interface WrongMemoryServiceProbe {
 type Connect = (options: ConnectOptions) => Promise<WrongMemoryClientLike>;
 
 const defaultConnect: Connect = (o) => WrongMemoryClient.connect(o) as never;
-
-function samePath(a: string, b: string): boolean {
-  const n = (p: string) => path.resolve(p).replace(/[\\/]+$/, '');
-  return process.platform === 'win32' ? n(a).toLowerCase() === n(b).toLowerCase() : n(a) === n(b);
-}
 
 /** Whether a daemon answers on `dataRoot`, and this project's registration there. */
 export async function probeWrongMemoryService(options: {
@@ -53,7 +48,9 @@ export async function probeWrongMemoryService(options: {
         admission?: string;
       }>;
     }>(METHODS.PROJECT_LIST, {});
-    const p = listed.projects.find((x) => x.root && samePath(x.root, options.projectRoot));
+    // As the port matches them: the daemon may list a root in extended-length form.
+    const want = normalizeRoot(options.projectRoot);
+    const p = listed.projects.find((x) => x.root && normalizeRoot(x.root) === want);
     return {
       running: true,
       project: p

@@ -278,6 +278,24 @@ describe('WrongMemoryPort mapping', () => {
     expect(client.last('memory.recover').params).toEqual({ id: 'a', reason: 'undo' });
   });
 
+  it('takes feedback alone, like the local store, before anything reaches the daemon', async () => {
+    const { client, port } = setup((method, params) =>
+      method.startsWith('memory.')
+        ? { outcome: 'ok', id: params.id, replayed: false, record: memory('a') }
+        : undefined,
+    );
+    const feedback = { verdict: 'useful' as const, observedRevision: 2, evidence: 'test passed' };
+    await expect(port.updateSage('a', { feedback, importance: 0.9 })).rejects.toThrow('separately');
+    await expect(port.updateSage('a', { feedback, expectedRevision: 1 })).rejects.toThrow(
+      'revision changed',
+    );
+    expect(client.methods().filter((method) => method.startsWith('memory.'))).toEqual([]);
+    await port.updateSage('a', { feedback, expectedRevision: 2, text: undefined });
+    expect(client.methods().filter((method) => method.startsWith('memory.'))).toEqual([
+      'memory.feedback',
+    ]);
+  });
+
   it('maps candidates: propose, list, accept, reject, resolve', async () => {
     const { client, port } = setup((m, p) => {
       switch (m) {

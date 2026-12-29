@@ -66,7 +66,8 @@ export function decodePageCursor(cursor: string | undefined): PageCursor | undef
   try {
     const bytes = Buffer.from(cursor, 'base64url');
     if (bytes.toString('base64url') !== cursor) return undefined;
-    const parsed = JSON.parse(bytes.toString('utf8')) as {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    const parsed = JSON.parse(text) as {
       u?: unknown;
       i?: unknown;
     };

@@ -222,27 +222,32 @@ export abstract class WrongMemorySageOps extends WrongMemorySageSync {
   }
 
   async updateSage(id: string, patch: UpdateSageInput): Promise<Sage> {
-    let record: Sage | undefined;
     if (patch.feedback) {
-      const { verdict, observedRevision, evidence } = patch.feedback;
+      // The local store's rule. Sent as two daemon calls, a refused update would leave the
+      // feedback committed behind an error.
+      const { feedback, expectedRevision, ...rest } = patch;
+      if (Object.values(rest).some((value) => value !== undefined)) {
+        throw new Error('Submit SAGE feedback separately from content or lifecycle updates.');
+      }
+      const { verdict, observedRevision, evidence } = feedback;
+      if (expectedRevision !== undefined && expectedRevision !== observedRevision) {
+        throw new Error('SAGE revision changed; read the current memory before updating it.');
+      }
       const outcome = await this.scoped<MutationOutcome<Sage>>(
         METHODS.MEMORY_FEEDBACK,
         { id, feedback: { verdict, observedRevision, evidence } },
-        this.session(patch.feedback.sessionId),
+        this.session(feedback.sessionId),
       );
-      record = outcome.record;
+      this.emitUpdated(outcome.record);
+      return outcome.record;
     }
-    const fields = pick(patch, UPDATE_KEYS);
-    if (Object.keys(fields).length > 0 || record === undefined) {
-      const outcome = await this.scoped<MutationOutcome<Sage>>(
-        METHODS.MEMORY_UPDATE,
-        { id, ...fields },
-        this.session(undefined),
-      );
-      record = outcome.record;
-    }
-    this.emitUpdated(record);
-    return record;
+    const outcome = await this.scoped<MutationOutcome<Sage>>(
+      METHODS.MEMORY_UPDATE,
+      { id, ...pick(patch, UPDATE_KEYS) },
+      this.session(undefined),
+    );
+    this.emitUpdated(outcome.record);
+    return outcome.record;
   }
 
   async deleteSage(
