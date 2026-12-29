@@ -24,9 +24,13 @@ export type { ReportFormat } from './report-generator.js';
 export type AnalyzeDepth = 'inventory' | 'enrich' | 'full';
 
 import type { CatalogEvidence } from '../registry/releases.js';
+import { verifyWithHostNpm } from './native-host.js';
 import { type NativeResolutionOptions, verifyParentUpgrades } from './native-resolution.js';
+import { declaredRuntimes } from './project-runtimes.js';
 export interface AnalyzeOptions extends CatalogEvidence {
   readonly nativeResolution?: NativeResolutionOptions;
+  /** Check proposed parent upgrades of an npm project with the npm installed on this machine. */
+  readonly verifyWithNpm?: boolean | undefined;
   readonly targetRoot: string;
   readonly sessionId?: string | undefined;
   readonly requestedBy?: string | undefined;
@@ -132,12 +136,15 @@ export class TechStackEngine {
         { includeTransitive: options.includeTransitive, signal: options.signal, publish: false },
       );
       throwIfAborted();
+      const runtimes =
+        options.runtimes ??
+        (depth === 'inventory' ? undefined : await declaredRuntimes(options.targetRoot));
       if (depth !== 'inventory') {
         updateJob('enriching', { phase: 'enriching', completed: 0, total: 1 });
         snapshot = await this.enrich(snapshot, {
           online: true,
           signal: options.signal,
-          runtimes: options.runtimes,
+          runtimes,
           releaseCatalogs: options.releaseCatalogs,
           sourceAssessments: options.sourceAssessments,
         });
@@ -153,6 +160,8 @@ export class TechStackEngine {
           },
           options.signal,
         );
+      } else if (options.verifyWithNpm && depth !== 'inventory') {
+        snapshot = await verifyWithHostNpm(snapshot, { node: runtimes?.['node'] }, options.signal);
       }
       throwIfAborted();
       if (depth === 'full') {

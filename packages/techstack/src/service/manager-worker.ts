@@ -68,7 +68,7 @@ function verify(cwd,candidate){
   const roots=new Set([...dirs.keys()].map(d=>path.join(cwd,d)));
   const queue=new Set(roots),copies=[];
   const read=dir=>JSON.parse(fs.readFileSync(dir+'/package.json','utf8'));
-  function locate(from,name){
+  function locate(from,name,optional){
     assert(/^(?:@[\w.-]+\/)?[\w-][\w.-]*$/.test(name));
     for(let d=from;d.startsWith(cwd+'/')||d===cwd;d=path.dirname(d)){
       if(path.basename(d)==='node_modules')continue;
@@ -78,6 +78,7 @@ function verify(cwd,candidate){
       assert(real.startsWith(cwd+'/')&&read(real).name===name);
       return real;
     }
+    if(optional)return;
     throw Error('missing edge');
   }
   const p=locate(path.join(cwd,target),parent);
@@ -95,7 +96,9 @@ function verify(cwd,candidate){
     }
     for(const group of [pkg.dependencies,pkg.optionalDependencies,pkg.peerDependencies,roots.has(dir)&&pkg.devDependencies]){
       for(const [name,range] of Object.entries(group||{})){
-        const to=locate(dir,name);
+        // Only an optional peer may be absent. One that is installed is checked like any other.
+        const to=locate(dir,name,group===pkg.peerDependencies&&pkg.peerDependenciesMeta?.[name]?.optional===true);
+        if(!to)continue;
         const spec=range.startsWith('workspace:')?range.slice(10):range;
         if(spec!==range)assert(roots.has(to));
         assert((spec!==range&&['*','^','~'].includes(spec))||semver.satisfies(read(to).version,spec));

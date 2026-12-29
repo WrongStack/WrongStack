@@ -139,12 +139,13 @@ async function fixture(sibling = false) {
     manifest,
     lock,
     snapshot,
-    options: { nodePath, npmRoot, scratchRoot: base, packuments },
+    // These tests check the answer, not the speed: allow a cold start on a busy machine.
+    options: { nodePath, npmRoot, scratchRoot: base, packuments, timeoutMs: 15000 },
   };
 }
 it.skipIf(!canSolve).each([false, true])(
   'resolves npm workspace links and checks unlisted siblings (%s)',
-  { timeout: 15000 },
+  { timeout: 30000 },
   async (sibling) => {
     const { snapshot, options, lock } = await fixture(sibling);
     const a = { name: 'app', version: '1.0.0', dependencies: { outer: '^1.0.0' } };
@@ -186,10 +187,10 @@ it.skipIf(!canSolve).each([false, true])(
 function proof(snapshot: Snapshot) {
   return snapshot.dependencies[1]?.parentCorrections?.[0]?.resolution;
 }
-// A native solve has a 10s deadline; allow cleanup to finish before Vitest tears down its fixture.
+// A native solve here has a 15s deadline; allow cleanup to finish before Vitest tears down its fixture.
 it.skipIf(!canSolve).each([false, true])(
   'runs native npm offline and checks every instance (sibling: %s)',
-  { timeout: 15000 },
+  { timeout: 30000 },
   async (sibling) => {
     const { manifest, lock, snapshot, options } = await fixture(sibling);
     const result = await verifyParentUpgrades(snapshot, options);
@@ -210,7 +211,7 @@ it.skipIf(!canSolve).each([false, true])(
   },
 );
 it('fails closed on missing nested metadata, refuses in-project scratch, and respects cancellation', {
-  timeout: 15000,
+  timeout: 30000,
 }, async () => {
   const { snapshot, options } = await fixture();
   options.packuments.delete('nested');
@@ -234,7 +235,7 @@ import { TechStackStore } from '../src/store/sqlite.js';
 it.skipIf(!canSolve)(
   'persists native results through analysis and keeps approval separate',
   {
-    timeout: 15000,
+    timeout: 30000,
   },
   async () => {
     const { snapshot, options } = await fixture();
@@ -256,7 +257,7 @@ it.skipIf(!canSolve)(
   },
 );
 it('does not certify a solve for another runtime or after a timeout', {
-  timeout: 15000,
+  timeout: 30000,
 }, async () => {
   const { snapshot, options } = await fixture();
   for (const extra of [{ targetNode: '1.0.0' }, { timeoutMs: 1 }]) {
@@ -272,7 +273,7 @@ it('rejects non-file inputs without launching npm', async () => {
   expect(proof(await verifyParentUpgrades(snapshot, options))?.state).toBe('unverified');
 });
 it('rejects project configuration and stale or malformed lockfiles', {
-  timeout: 15000,
+  timeout: 30000,
 }, async () => {
   const { snapshot, options } = await fixture();
   await writeFile(join(root, 'package-lock.json'), '{}');

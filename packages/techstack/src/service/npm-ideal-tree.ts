@@ -43,7 +43,7 @@ for (const [name, doc] of metadata) {
 }
 const opts = { path:process.cwd(), cache:process.cwd(), offline:true, ignoreScripts:true,
   strictPeerDeps:true, engineStrict:true, audit:false, allowGit:false, allowFile:false,
-  allowRemote:false, allowDirectory:false, packumentCache };
+  allowRemote:false, allowDirectory:false, packumentCache, ...(input.nodeVersion?{nodeVersion:input.nodeVersion}:{}) };
 async function solve() {
   const before = await new Arborist(opts).loadVirtual();
   const old = before.inventory.get(input.target).edgesOut.get(parent);
@@ -64,6 +64,8 @@ async function solve() {
       if (node.name === child) copies.push(node.version);
     }
     for (const link of node.edgesOut.values()) {
+      // An optional peer nobody installed is a valid tree, not a missing edge.
+      if(link.type==='peerOptional' && link.valid && !link.to)continue;
       assert(link.valid && link.to && !link.overridden && (link.type==='workspace'?link.to.isLink:semver.validRange(link.spec)));
       seen.add(link.to);
     }

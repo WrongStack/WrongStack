@@ -17,6 +17,7 @@ import { discoverWorkspaces } from '../discovery/workspace.js';
 import type { TechStackStore } from '../store/sqlite.js';
 import type { Coverage, DependencyObservation, EcosystemId, Snapshot } from '../types.js';
 import { computeDependencyFingerprint } from './finding-factory.js';
+import { shareLockfileRows } from './shared-lockfile-rows.js';
 
 export const ADAPTER_VERSION = '0.1.0';
 
@@ -66,7 +67,7 @@ export async function runInventoryPhase(
   options.onProgress?.('discovering', 0, 1);
   const workspaces = await discoverWorkspaces(targetRoot, { signal: options.signal });
   options.onProgress?.('inventorying', 0, workspaces.length);
-  const dependencies: DependencyObservation[] = [];
+  const observed: DependencyObservation[] = [];
   const diagnostics: string[] = [];
   let coverage: Coverage = workspaces.length ? 'full' : 'unsupported';
   if (!workspaces.length) diagnostics.push('No supported workspaces discovered');
@@ -74,10 +75,10 @@ export async function runInventoryPhase(
   for (const workspace of workspaces) {
     if (options.signal?.aborted) throw new DOMException('TechStack job cancelled', 'AbortError');
     try {
-      dependencies.push(
+      observed.push(
         ...(await ADAPTERS[workspace.ecosystem].inventory(workspace, {
           projectRoot: targetRoot,
-          includeTransitive: options.includeTransitive,
+          includeTransitive: options.includeTransitive ?? true,
           signal: options.signal,
         })),
       );
@@ -94,6 +95,7 @@ export async function runInventoryPhase(
   }
   // The final progress callback can cancel after the last workspace is read.
   if (options.signal?.aborted) throw new DOMException('TechStack job cancelled', 'AbortError');
+  const dependencies = shareLockfileRows(observed, workspaces);
   const snapshot: Snapshot = {
     id: randomUUID(),
     projectId,

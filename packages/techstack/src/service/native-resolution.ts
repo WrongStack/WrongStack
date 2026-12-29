@@ -14,6 +14,8 @@ export interface NativeResolutionOptions {
   readonly packuments: ReadonlyMap<string, unknown>;
   /** When specified, evidence from a different host runtime is not applicable. */
   readonly targetNode?: string | undefined;
+  /** npm only: check `engines` against this Node version instead of the one that runs the solve. */
+  readonly nodeVersion?: string | undefined;
   readonly timeoutMs?: number;
   readonly maxCandidates?: number;
   readonly sandbox?: ManagerSandbox;
@@ -109,6 +111,7 @@ async function resolveOne(
     version: fix.parentVersion,
     expected: fix.childVersion,
     metadata: [...options.packuments],
+    ...(options.nodeVersion ? { nodeVersion: options.nodeVersion } : {}),
   };
   const data = JSON.stringify(request);
   if (Buffer.byteLength(data) > 32 * 1024 * 1024) return { state: 'budget' };
@@ -246,6 +249,8 @@ export async function verifyParentUpgrades(
       signal?.throwIfAborted();
       const workspace = snapshot.workspaces.find((w) => w.id === child.workspaceId);
       const parent = index.get(fix.parentId);
+      // Discovery reports the path of this OS; lockfiles and member lists always use '/'.
+      const target = workspace?.relativeRoot.split(sep).join('/') ?? '';
       let resolution: Result = { state: 'unsupported' };
       if (
         child.ecosystem === 'npm' &&
@@ -266,7 +271,7 @@ export async function verifyParentUpgrades(
           try {
             resolution = await resolveOne(
               workspace.packageManager,
-              ['', '.', './'].includes(workspace.relativeRoot) ? '' : workspace.relativeRoot,
+              ['', '.', './'].includes(target) ? '' : target,
               await realpath(snapshot.targetRoot),
               options,
               parent,

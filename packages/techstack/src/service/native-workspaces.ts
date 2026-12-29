@@ -19,6 +19,9 @@ export async function members(
   const doc: unknown = JSON.parse(manifest);
   assert(doc && typeof doc === 'object' && !Array.isArray(doc));
   let patterns: unknown = 'workspaces' in doc ? doc.workspaces : [];
+  // npm, Yarn and Bun also take `workspaces: { packages: [...] }`.
+  if (patterns && typeof patterns === 'object' && 'packages' in patterns)
+    patterns = patterns.packages;
   if (workspaceFile !== undefined) {
     // Only the packages list is modeled. Never silently omit overrides or catalogs.
     const lines = workspaceFile.trim().split(/\r?\n/);

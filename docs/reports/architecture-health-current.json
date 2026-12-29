@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:24:10.626Z",
+  "generatedAt": "2026-12-29T20:25:13.586Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7126,
-    "testFiles": 7394,
-    "sourceLines": 1472100,
+    "sourceFiles": 7130,
+    "testFiles": 7399,
+    "sourceLines": 1472399,
     "workspaceEdges": 274,
-    "moduleEdges": 21196,
+    "moduleEdges": 21207,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1044,8 +1044,8 @@
     {
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
-      "sourceFiles": 69,
-      "testFiles": 118,
+      "sourceFiles": 73,
+      "testFiles": 123,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 118
+          "testFiles": 123
         }
       ]
     },
@@ -30952,6 +30952,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/analyze-npm-check.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/catalogs.test.ts",
         "projects": [
           "root-node"
@@ -31072,6 +31078,18 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/native-host.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/native-resolution-layouts.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/native-resolution.test.ts",
         "projects": [
           "root-node"
@@ -31145,6 +31163,12 @@
       },
       {
         "file": "packages/techstack/tests/policy/status.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/project-runtimes.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31325,6 +31349,12 @@
       },
       {
         "file": "packages/techstack/tests/service/coverage-gaps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/shared-lockfile-rows.test.ts",
         "projects": [
           "root-node"
         ]
