@@ -115,7 +115,9 @@ export function compactFlowLabel(value: string | undefined, maxLength = 56): str
   if (!compact) return undefined;
   if (compact.length <= maxLength) return compact;
   if (maxLength <= 1) return '…';
-  return `${compact.slice(0, maxLength - 1).trimEnd()}…`;
+  const end = maxLength - 1;
+  const last = compact.charCodeAt(end - 1);
+  return `${compact.slice(0, last >= 0xd800 && last <= 0xdbff ? end - 1 : end).trimEnd()}…`;
 }
 
 // ── Layout constants ──────────────────────────────────────────────────────────

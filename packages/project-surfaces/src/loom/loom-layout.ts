@@ -105,5 +105,7 @@ export function layoutLoomGraph(
 
 /** Keep labels compact on the canvas; the step/route inspector shows the full text. */
 export function shortLabel(text: string): string {
-  return text.length > 36 ? `${text.slice(0, 35)}…` : text;
+  if (text.length <= 36) return text;
+  const last = text.charCodeAt(34);
+  return `${text.slice(0, last >= 0xd800 && last <= 0xdbff ? 34 : 35)}…`;
 }

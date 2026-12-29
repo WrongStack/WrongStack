@@ -161,7 +161,11 @@ export function shortPath(value: string | undefined, max = 46): string | undefin
   if (!value || value.length <= max) return value;
   const parts = value.split(/[\\/]/);
   const tail = parts.slice(-2).join('/');
-  return tail.length <= max ? `…/${tail}` : `…${value.slice(-(max - 1))}`;
+  if (max <= 1) return max > 0 ? '…' : '';
+  if (tail.length + 2 <= max) return `…/${tail}`;
+  const start = value.length - max + 1;
+  const first = value.charCodeAt(start);
+  return `…${value.slice(first >= 0xdc00 && first <= 0xdfff ? start + 1 : start)}`;
 }
 
 interface DeskWaitState {

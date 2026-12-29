@@ -72,8 +72,8 @@ function extractSummary(toolName: string, input: Record<string, unknown>): strin
   const oldText = typeof input['old_string'] === 'string' ? input['old_string'].trim() : '';
   const newText = typeof input['new_string'] === 'string' ? input['new_string'].trim() : '';
   if (oldText || newText) {
-    const before = oldText.replace(/\s+/g, ' ').slice(0, 42) || '∅';
-    const after = newText.replace(/\s+/g, ' ').slice(0, 42) || '∅';
+    const before = compactChangeText(oldText, 42) || '∅';
+    const after = compactChangeText(newText, 42) || '∅';
     return `${before} → ${after}`;
   }
   if (typeof input['patch'] === 'string') {
@@ -82,13 +82,13 @@ function extractSummary(toolName: string, input: Record<string, unknown>): strin
   }
   const content = typeof input['content'] === 'string' ? input['content'] : undefined;
   if (content !== undefined) {
-    const lines = content.length === 0 ? 0 : content.split(/\r?\n/).length;
+    const lines = lineCount(content);
     return `${toolName} ${lines} line${lines === 1 ? '' : 's'}`;
   }
   for (const key of ['query', 'pattern', 'old_string', 'new_string', 'text', 'command']) {
     const value = input[key];
     if (typeof value === 'string' && value.trim()) {
-      const compact = value.trim().replace(/\s+/g, ' ').slice(0, 96);
+      const compact = compactChangeText(value, 96);
       if (key === 'query') return `"${compact}"`;
       if (key === 'pattern') return `/${compact}/`;
       if (key === 'command') return `$ ${compact}`;
@@ -98,16 +98,23 @@ function extractSummary(toolName: string, input: Record<string, unknown>): strin
   return toolName;
 }
 
-function compactChangeText(value: string): string {
-  return value.trim().replace(/\s+/g, ' ').slice(0, 72);
+function compactChangeText(value: string, limit = 72): string {
+  const text = value.trim().replace(/\s+/g, ' ');
+  const last = text.charCodeAt(limit - 1);
+  return text.slice(0, last >= 0xd800 && last <= 0xdbff ? limit - 1 : limit);
+}
+
+function lineCount(text: string | undefined): number {
+  if (!text) return 0;
+  return text.split('\n').length - Number(text.endsWith('\n'));
 }
 
 function extractChange(input: Record<string, unknown>): ActivityChange | undefined {
   const oldText = typeof input['old_string'] === 'string' ? input['old_string'] : undefined;
   const newText = typeof input['new_string'] === 'string' ? input['new_string'] : undefined;
   if (oldText !== undefined || newText !== undefined) {
-    const removed = oldText ? oldText.split(/\r?\n/).length : 0;
-    const added = newText ? newText.split(/\r?\n/).length : 0;
+    const removed = lineCount(oldText);
+    const added = lineCount(newText);
     return {
       added,
       removed,
@@ -185,7 +192,7 @@ function extractChange(input: Record<string, unknown>): ActivityChange | undefin
   const content = typeof input['content'] === 'string' ? input['content'] : undefined;
   if (content !== undefined) {
     return {
-      added: content.length === 0 ? 0 : content.split(/\r?\n/).length,
+      added: lineCount(content),
       removed: 0,
       ...(content ? { after: compactChangeText(content) } : {}),
     };
