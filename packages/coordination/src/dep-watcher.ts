@@ -25,6 +25,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import { buildChildEnv } from '@wrongstack/core/utils';
 import { gitFilterIsolationEnv } from '@wrongstack/core/vcs';
 import type { Mailbox } from './mailbox-types.js';
@@ -124,6 +125,30 @@ interface DependencyWatcherOptions {
    * manifest), `undefined` when that cannot be told. Defaults to git.
    */
   committedContent?: ((relativePath: string) => Promise<string | null | undefined>) | undefined;
+}
+
+/** Open holds per project. */
+const holds = new Map<string, number>();
+const holdKey = (projectRoot: string): string => {
+  const root = path.resolve(projectRoot);
+  return process.platform === 'win32' ? root.toLowerCase() : root;
+};
+
+/**
+ * Keep the notices about a project's manifests back until the returned function is called, so
+ * that installs that follow each other end in one notice with the whole change, not one each.
+ */
+export function holdDependencyNotices(projectRoot: string): () => void {
+  const key = holdKey(projectRoot);
+  holds.set(key, (holds.get(key) ?? 0) + 1);
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    const left = (holds.get(key) ?? 1) - 1;
+    if (left > 0) holds.set(key, left);
+    else holds.delete(key);
+  };
 }
 
 const GIT_TIMEOUT_MS = 5000;
@@ -394,88 +419,89 @@ export function makeDependencyWatcherConfig(
       const existing = pending.get(key);
       if (existing) clearTimeout(existing);
 
-      pending.set(
-        key,
-        setTimeout(async () => {
-          pending.delete(key);
-          if (disposed) return;
-          try {
-            const fileName = entry.path.split('/').pop()?.split('\\').pop() ?? entry.path;
-            const delta = await readDelta(entry.path);
-            if (disposed || delta === 'unchanged') return;
-            // A version bump, a script edit or a lockfile rewrite changes the
-            // bytes but no declared dependency; each used to spawn a full
-            // research audit of the manifest. Only an added dependency or a
-            // changed range is worth one (or a first change with no baseline).
-            if (!delta.unknownBaseline && !hasDependencyChanges(delta)) return;
-            const body: string[] = [
-              `Manifest: ${entry.path}`,
-              `File: ${entry.path}`,
-              `Event: ${entry.event}`,
-              `Timestamp: ${entry.timestamp}`,
-            ];
+      const notify = async (): Promise<void> => {
+        pending.delete(key);
+        if (disposed) return;
+        // The baseline stays as it is, so the later notice carries everything.
+        if (holds.has(holdKey(projectRoot))) {
+          pending.set(key, setTimeout(notify, debounceMs));
+          return;
+        }
+        try {
+          const fileName = entry.path.split('/').pop()?.split('\\').pop() ?? entry.path;
+          const delta = await readDelta(entry.path);
+          if (disposed || delta === 'unchanged') return;
+          // A version bump, a script edit or a lockfile rewrite changes the
+          // bytes but no declared dependency; each used to spawn a full
+          // research audit of the manifest. Only an added dependency or a
+          // changed range is worth one (or a first change with no baseline).
+          if (!delta.unknownBaseline && !hasDependencyChanges(delta)) return;
+          const body: string[] = [
+            `Manifest: ${entry.path}`,
+            `File: ${entry.path}`,
+            `Event: ${entry.event}`,
+            `Timestamp: ${entry.timestamp}`,
+          ];
 
-            // Name the packages when the manifest tells us what changed. Without
-            // this the receiving agent only learns "a file changed" and has to
-            // re-derive the delta itself — which is how a version bump and a
-            // brand-new dependency became indistinguishable downstream.
-            if (hasDependencyChanges(delta)) {
-              if (delta.added.length > 0) {
-                body.push(
-                  '',
-                  `Added packages (${delta.added.length}):`,
-                  ...delta.added.map(
-                    (d) => `- ${d.name}@${d.range || 'unspecified'} (${d.section})`,
-                  ),
-                );
-              }
-              if (delta.changed.length > 0) {
-                body.push(
-                  '',
-                  `Version changes (${delta.changed.length}):`,
-                  ...delta.changed.map(
-                    (c) => `- ${c.name}: ${c.from || 'unspecified'} -> ${c.to || 'unspecified'}`,
-                  ),
-                );
-              }
+          // Name the packages when the manifest tells us what changed. Without
+          // this the receiving agent only learns "a file changed" and has to
+          // re-derive the delta itself — which is how a version bump and a
+          // brand-new dependency became indistinguishable downstream.
+          if (hasDependencyChanges(delta)) {
+            if (delta.added.length > 0) {
+              body.push(
+                '',
+                `Added packages (${delta.added.length}):`,
+                ...delta.added.map((d) => `- ${d.name}@${d.range || 'unspecified'} (${d.section})`),
+              );
             }
-
-            body.push(
-              '',
-              `Action: Run a tech-stack audit on the changed dependency file.`,
-              `Validate any new packages, check versions, flag deprecated or prehistoric packages.`,
-              // Addressee matters: `package-outdated-watcher` polls
-              // `{ to: 'pkg-outdated-watcher', type: 'result' }` and is the ONLY
-              // component that turns an audit into a notification to the agent
-              // who added the package. The line used to say "report findings
-              // back via mailbox (type: result)" with no addressee, so results
-              // were addressed to whoever the audit chose and never reached it.
-              `Report: send type='result' to 'pkg-outdated-watcher', AND type='note' to 'leader'.`,
-            );
-
-            await mailbox.send({
-              from: watcherAgentId,
-              to: targetAgent,
-              ...(sessionId !== undefined ? { senderSessionId: sessionId } : {}),
-              // `assign` requires a single recipient — the mailbox rejects it
-              // for `*` / `@session:` because a task with several owners is
-              // ambiguous. The default target IS `*`, so hard-coding `assign`
-              // made every notification throw straight into the catch below
-              // and vanish. Fan-out goes out as a broadcast instead.
-              type: isMultiRecipient ? 'broadcast' : 'assign',
-              subject: describeSubject(fileName, delta.added),
-              body: body.join('\n'),
-              priority: 'high',
-              taskContext: {
-                agentRole: 'tech-stack',
-                status: 'pending',
-              },
-            });
-          } catch {
-            // Best-effort — a lost notification is better than crashing the watcher
+            if (delta.changed.length > 0) {
+              body.push(
+                '',
+                `Version changes (${delta.changed.length}):`,
+                ...delta.changed.map(
+                  (c) => `- ${c.name}: ${c.from || 'unspecified'} -> ${c.to || 'unspecified'}`,
+                ),
+              );
+            }
           }
-        }, debounceMs),
-      );
+
+          body.push(
+            '',
+            `Action: Run a tech-stack audit on the changed dependency file.`,
+            `Validate any new packages, check versions, flag deprecated or prehistoric packages.`,
+            // Addressee matters: `package-outdated-watcher` polls
+            // `{ to: 'pkg-outdated-watcher', type: 'result' }` and is the ONLY
+            // component that turns an audit into a notification to the agent
+            // who added the package. The line used to say "report findings
+            // back via mailbox (type: result)" with no addressee, so results
+            // were addressed to whoever the audit chose and never reached it.
+            `Report: send type='result' to 'pkg-outdated-watcher', AND type='note' to 'leader'.`,
+          );
+
+          await mailbox.send({
+            from: watcherAgentId,
+            to: targetAgent,
+            ...(sessionId !== undefined ? { senderSessionId: sessionId } : {}),
+            // `assign` requires a single recipient — the mailbox rejects it
+            // for `*` / `@session:` because a task with several owners is
+            // ambiguous. The default target IS `*`, so hard-coding `assign`
+            // made every notification throw straight into the catch below
+            // and vanish. Fan-out goes out as a broadcast instead.
+            type: isMultiRecipient ? 'broadcast' : 'assign',
+            subject: describeSubject(fileName, delta.added),
+            body: body.join('\n'),
+            priority: 'high',
+            taskContext: {
+              agentRole: 'tech-stack',
+              status: 'pending',
+            },
+          });
+        } catch {
+          // Best-effort — a lost notification is better than crashing the watcher
+        }
+      };
+      pending.set(key, setTimeout(notify, debounceMs));
     },
   };
 }

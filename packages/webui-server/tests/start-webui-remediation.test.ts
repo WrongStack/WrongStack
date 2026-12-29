@@ -46,30 +46,29 @@ describe('createPackageOperationExecutor', () => {
   });
 
   it('applies an always confirmation decision before retrying', async () => {
-    const executeBatch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        outputs: [
-          {
-            tool: { name: 'language_package' },
-            result: {
-              type: 'tool_confirm_pending',
-              input: { action: 'install' },
-              toolUseId: 'use-1',
-              suggestedPattern: 'install vitest',
-            },
+    const executeBatch = vi.fn().mockResolvedValueOnce({
+      outputs: [
+        {
+          tool: { name: 'language_package' },
+          result: {
+            type: 'tool_confirm_pending',
+            input: { action: 'install' },
+            toolUseId: 'use-1',
+            suggestedPattern: 'install vitest',
           },
-        ],
-      })
-      .mockResolvedValueOnce({
-        outputs: [{ result: { type: 'tool_result', is_error: false, content: 'approved' } }],
-      });
+        },
+      ],
+    });
+    const executeTool = vi.fn().mockResolvedValue({
+      block: { type: 'tool_result', is_error: false, content: 'approved' },
+      bytes: 8,
+    });
     const emit = vi.fn((_event: string, payload: { resolve: (decision: 'always') => void }) => {
       payload.resolve('always');
     });
     const trust = vi.fn().mockResolvedValue(undefined);
     const execute = createPackageOperationExecutor({
-      toolExecutor: { executeBatch } as never,
+      toolExecutor: { executeBatch, executeTool } as never,
       context: { session: { id: 'session-1' } } as never,
       events: { listenerCount: vi.fn(() => 1), emit } as never,
       permissionPolicy: { trust } as never,
@@ -82,6 +81,7 @@ describe('createPackageOperationExecutor', () => {
       // A prompt-driven "always" expires like every other surface's (W6 #9).
       ttlMs: DEFAULT_ALWAYS_TRUST_TTL_MS,
     });
-    expect(executeBatch).toHaveBeenCalledTimes(2);
+    expect(executeBatch).toHaveBeenCalledTimes(1);
+    expect(executeTool).toHaveBeenCalledTimes(1);
   });
 });

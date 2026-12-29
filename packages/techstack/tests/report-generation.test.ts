@@ -148,6 +148,17 @@ describe('TechStackEngine.generateReport', () => {
     store.close();
   });
 
+  it('names an SBOM after the project folder, not after its place on this computer', () => {
+    const store = createTestStore();
+    const engine = new TechStackEngine(store);
+    for (const projectId of ['C:\\Users\\someone\\work\\shop', '/home/someone/work/shop/']) {
+      const report = engine.generateReport({ ...SAMPLE_SNAPSHOT, projectId }, 'spdx');
+      expect(JSON.parse(report).name).toBe('TechStack-SBOM-shop');
+      expect(report).not.toContain('someone');
+    }
+    store.close();
+  });
+
   it('generates valid SPDX 2.3 SBOM output', () => {
     const store = createTestStore();
     const engine = new TechStackEngine(store);

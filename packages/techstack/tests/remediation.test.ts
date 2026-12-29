@@ -134,17 +134,13 @@ describe('generateUpgradePlan', () => {
     const npmItem = plan.items.find((i) => i.ecosystem === 'npm' && i.dependencyName === 'express');
     expect(npmItem?.suggestedCommand).toContain('npm install express');
     const pyItem = plan.items.find((i) => i.ecosystem === 'python');
-    expect(pyItem?.suggestedCommand).toContain('pip install requests');
+    // pip would change the active Python, not the project.
+    expect(pyItem?.suggestedCommand).toBeUndefined();
   });
 
   // pip joins a version with `==` (PEP 508); `requests@2.31.0` is npm syntax and
-  // pip rejects it. The displayed command must carry the package token the
-  // executable path builds, and must not invent a version when none is known.
-  it('suggests pip-syntax commands that match the executable package token', () => {
-    const plan = generateUpgradePlan(SNAPSHOT);
-    const pyItem = plan.items.find((i) => i.ecosystem === 'python');
-    expect(pyItem?.suggestedCommand).toBe('pip install requests==2.31.0');
-
+  // pip rejects it.
+  it('uses pip syntax for a structured Python operation', () => {
     const structured = toLanguagePackageInput({
       ecosystem: 'python',
       workspaceId: 'ws-1',
@@ -152,8 +148,7 @@ describe('generateUpgradePlan', () => {
       action: 'upgrade_patch',
       targetVersion: '2.31.0',
     });
-    const specifier = structured.names?.at(0) ?? '';
-    expect(pyItem?.suggestedCommand?.split(/\s+/)).toContain(specifier);
+    expect(structured.names).toEqual(['requests==2.31.0']);
   });
 
   it('suggests a versioned dotnet command using the CLI --version syntax', () => {
@@ -190,7 +185,6 @@ describe('generateUpgradePlan', () => {
       ['go', 'example.com/module', 'go get'],
       ['php', 'monolog/monolog', 'composer require'],
       ['dotnet', 'Newtonsoft.Json', 'dotnet add package'],
-      ['python', 'requests', 'pip install'],
     ] as const) {
       const dependency: DependencyObservation = {
         ...DEPS[0]!,

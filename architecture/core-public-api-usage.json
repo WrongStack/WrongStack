@@ -39,9 +39,9 @@
       "runtimeOrMixed": 17
     },
     "@wrongstack/core/execution": {
-      "files": 132,
+      "files": 133,
       "typeOnly": 26,
-      "runtimeOrMixed": 121
+      "runtimeOrMixed": 122
     },
     "@wrongstack/core/execution/refine-decisions": {
       "files": 2,
@@ -124,9 +124,9 @@
       "runtimeOrMixed": 18
     },
     "@wrongstack/core/security": {
-      "files": 329,
+      "files": 330,
       "typeOnly": 33,
-      "runtimeOrMixed": 299
+      "runtimeOrMixed": 300
     },
     "@wrongstack/core/session-catalog": {
       "files": 20,
@@ -4890,6 +4890,12 @@
     {
       "specifier": "@wrongstack/core/execution",
       "file": "packages/webui-server/tests/standalone-hooks.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/execution",
+      "file": "packages/webui-server/tests/techstack-apply-again.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },
@@ -10254,6 +10260,12 @@
     {
       "specifier": "@wrongstack/core/security",
       "file": "packages/webui-server/tests/stream-timeouts-prefs.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/security",
+      "file": "packages/webui-server/tests/techstack-apply-again.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

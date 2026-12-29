@@ -58,10 +58,11 @@ export function TechStackRemediation({
           ),
         }),
       );
-      setResult(record(response['result']));
+      const applied = record(response['result']);
+      setResult(applied);
       setSelected([]);
       setReview(false);
-      onChanged();
+      if (entries(applied['items']).some((item) => item['status'] === 'applied')) onChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

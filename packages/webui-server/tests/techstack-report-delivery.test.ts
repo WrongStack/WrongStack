@@ -47,6 +47,15 @@ const finish = (id: string) => {
 };
 
 describe('TechStack report in the chat', () => {
+  it('is plain text, because the chat row shows it as typed', async () => {
+    finish('plain');
+    await deliverReportToChat(store, session);
+    const [notice] = leaderDeliveryHub.peek(session);
+    const body = String((notice?.payload as { body?: string } | undefined)?.body);
+    expect(body).toMatch(/^0 workspaces/);
+    expect(body).not.toContain('**');
+  });
+
   it('arrives once, starts no turn, and is not an order to the agent', async () => {
     finish('r1');
     expect(await deliverReportToChat(store, session)).toBe(1);
@@ -58,7 +67,7 @@ describe('TechStack report in the chat', () => {
       payload: { title: 'TechStack report ready', informational: true },
     });
     const text = renderLeaderDeliveryBlock(notice!);
-    expect(text).toContain('**0** dependencies');
+    expect(text).toContain('0 dependencies');
     expect(text).toContain('do not act on it by yourself');
     expect(text).not.toContain('Act on it, or stop');
   });

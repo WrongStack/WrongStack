@@ -36,7 +36,7 @@ Place a version 1 JSON rulebook at `.wrongstack/techstack.rulebook.json` under t
 {"schemaVersion":"1","pinned":[{"selector":{"ecosystem":"npm","name":"example"},"max":"<3","reason":"Runtime support"}]}
 ```
 
-Use `RULEBOOK_JSON_SCHEMA` for editor assistance and `validateRulebook` for runtime checks. Invalid policy requires review. Bans, pins and active deferrals restrict operations; preferences are informational. A newer release does not establish that it fixes a particular advisory. Missing targets, aliases and transitive dependencies require review. `applyPlan` defaults to dry-run. Real execution requires a host executor and explicit item approval. Reanalyze after manifest, lockfile or policy changes.
+Use `RULEBOOK_JSON_SCHEMA` for editor assistance and `validateRulebook` for runtime checks. Invalid policy requires review. Bans, pins and active deferrals restrict operations; preferences are informational. A newer release does not establish that it fixes a particular advisory. Missing targets, aliases and transitive dependencies require review. `applyPlan` defaults to dry-run. Real execution requires a host executor and explicit item approval. Items with `executable: false` are never run; Python upgrades are among them, because pip does not edit the project's files. Reanalyze after manifest, lockfile or policy changes.
 
 Reports: `md`, `json`, `spdx` (2.3) and `cyclonedx` (1.5). License metadata is a review signal, not a legal conclusion. The inventory fingerprint format changed to `ts-v2-`; historical records remain readable.
 

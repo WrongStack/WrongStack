@@ -8,6 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SlashCommandContext } from '../src/slash-commands/index.js';
 import { buildTechStackCommand } from '../src/slash-commands/techstack.js';
 
+const notices = vi.hoisted(() => [] as string[]);
+vi.mock('@wrongstack/coordination', async (original) => ({
+  ...(await original<typeof import('@wrongstack/coordination')>()),
+  holdDependencyNotices: (root: string) => {
+    notices.push(`hold ${root}`);
+    return () => void notices.push('release');
+  },
+}));
+
 const techstackMocks = vi.hoisted(() => ({ close: vi.fn(), open: vi.fn() }));
 vi.mock('@wrongstack/techstack', () => {
   const snapshot = {
@@ -90,8 +99,14 @@ vi.mock('@wrongstack/techstack', () => {
         plan.items.map(async (item) => {
           if (!options.approve(item))
             return { dependencyName: item.dependencyName, status: 'skipped' };
-          await options.execute(item);
-          return { dependencyName: item.dependencyName, status: 'applied' };
+          return options.execute(item).then(
+            () => ({ dependencyName: item.dependencyName, status: 'applied' }),
+            (error: Error) => ({
+              dependencyName: item.dependencyName,
+              status: 'failed',
+              detail: error.message,
+            }),
+          );
         }),
       ),
     }),
@@ -250,5 +265,31 @@ describe('/techstack', () => {
       expect.anything(),
     );
     expect(result.message).toMatch(/1 applied, 0 failed/);
+  });
+
+  it('says why an upgrade failed', async () => {
+    const executeTool = vi.fn(async () => {
+      throw new Error('npm is not installed');
+    });
+    const { command } = rig({ withFetch: false, executeTool });
+    const { message } = expectSlashResult(
+      await command.run('--apply --major', { signal: new AbortController().signal } as never),
+    );
+    expect(message).toMatch(/0 applied, 1 failed/);
+    expect(message).toContain('react: npm is not installed');
+  });
+
+  it('holds the dependency notices back while it installs, also when that fails', async () => {
+    for (const fail of [false, true]) {
+      notices.length = 0;
+      const executeTool = vi.fn(async () => {
+        notices.push('install');
+        if (fail) throw new Error('no network');
+        return { detail: 'ok' };
+      });
+      const { command } = rig({ withFetch: false, executeTool });
+      await command.run('--apply --major', { signal: new AbortController().signal } as never);
+      expect(notices).toEqual([`hold ${projectRoot}`, 'install', 'release']);
+    }
   });
 });

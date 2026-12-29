@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { internalPlan, packageNames, processPlan, unavailable } from '../profile-helpers.js';
 import type { LanguageProfile, ProfileContext } from '../types.js';
 import {
@@ -116,10 +118,26 @@ export function typescriptProfile(): LanguageProfile {
               ? [`${savePrefix}optional`]
               : [];
         const noScripts = await noScriptsArgs(ctx, manager);
-        const args =
-          manager === 'npm'
-            ? ['install', ...noScripts, ...scopeFlags, ...names]
-            : ['add', ...noScripts, ...scopeFlags, ...names];
+        const declared = await declaredRanges(ctx, names);
+        if ((manager === 'pnpm' || manager === 'bun') && declared) {
+          // Their `add` writes the bare version. `update` installs exactly the named version
+          // as well, and keeps the prefix and the section the package is declared with.
+          return processPlan(ctx, 'package-add', manager, ['update', ...noScripts, ...names], {
+            parser: 'package-text',
+            reason: `Move declared packages to the named versions with ${manager} and ${scriptsNote(ctx)}.`,
+            mutating: true,
+            network: true,
+            executesProjectCode: scriptsAllowed(ctx),
+          });
+        }
+        const style = versionStyle(manager, declared);
+        const args = [
+          manager === 'npm' ? 'install' : 'add',
+          ...noScripts,
+          ...scopeFlags,
+          ...style,
+          ...names,
+        ];
         return processPlan(ctx, 'package-add', manager, args, {
           parser: 'package-text',
           reason: `Add validated packages with ${manager} and ${scriptsNote(ctx)}.`,
@@ -200,4 +218,48 @@ export function javascriptProfile(): LanguageProfile {
         ),
     }),
   };
+}
+
+/**
+ * The prefixes (`^`, `~`, or none) package.json declares for `name@version` arguments. Undefined
+ * unless every argument moves a package that is already declared, in the section asked for.
+ */
+async function declaredRanges(
+  ctx: ProfileContext,
+  names: readonly string[],
+): Promise<string[] | undefined> {
+  let manifest: Record<string, Record<string, unknown> | undefined>;
+  try {
+    manifest = JSON.parse(await readFile(path.join(ctx.workspace.root, 'package.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+  const scope = ctx.options.packageScope;
+  const sections = [
+    ...(!scope || scope === 'runtime' ? ['dependencies'] : []),
+    ...(!scope || scope === 'development' ? ['devDependencies'] : []),
+    ...(!scope || scope === 'optional' ? ['optionalDependencies'] : []),
+  ];
+  const prefixes = names.map((spec) => {
+    const name = /^(.+)@\d+\.\d+\.\d+[\w.+-]*$/.exec(spec)?.[1];
+    const range = name && sections.map((section) => manifest?.[section]?.[name]).find(Boolean);
+    if (typeof range !== 'string') return undefined;
+    const form = /^\s*(?:([~^])\s*v?\d+(?:\.\d+){0,2}|=?\s*v?\d+\.\d+\.\d+)[\w.+-]*\s*$/.exec(
+      range,
+    );
+    return form ? (form[1] ?? '') : undefined;
+  });
+  return prefixes.every((prefix) => prefix !== undefined) ? (prefixes as string[]) : undefined;
+}
+
+/**
+ * npm writes `^` before a version it is given and Yarn writes none; one flag covers the whole
+ * command. Yarn 1 has no way to keep a `^` together with the version that was asked for.
+ */
+function versionStyle(manager: string, declared: readonly string[] | undefined): string[] {
+  const [prefix] = declared ?? [];
+  if (prefix === undefined || !declared?.every((other) => other === prefix)) return [];
+  if (manager === 'yarn') return prefix === '~' ? ['--tilde'] : [];
+  if (manager !== 'npm') return [];
+  return prefix === '' ? ['--save-exact'] : prefix === '~' ? ['--save-prefix=~'] : [];
 }

@@ -286,15 +286,21 @@ function extractManifestPath(msg: MailboxMessage): string | undefined {
  * Returns them so the spawned task can name the packages explicitly instead of
  * asking the agent to re-derive the delta by re-reading the manifest.
  */
-function extractAddedPackages(msg: MailboxMessage): { name: string; range: string }[] {
+function extractAddedPackages(msg: MailboxMessage): string[] {
   const body = msg.body ?? '';
-  const section = /Added packages[^:]*:\r?\n([\s\S]*?)(?:\r?\n\r?\n|$)/i.exec(body)?.[1];
-  if (!section) return [];
+  const section = (title: string): string[] =>
+    new RegExp(`${title}[^:]*:\\r?\\n([\\s\\S]*?)(?:\\r?\\n\\r?\\n|$)`, 'i')
+      .exec(body)?.[1]
+      ?.split(/\r?\n/) ?? [];
 
-  const out: { name: string; range: string }[] = [];
-  for (const line of section.split(/\r?\n/)) {
+  const out: string[] = [];
+  for (const line of section('Added packages')) {
     const match = /^-\s+(\S+?)(?:@(\S+))?\s*(?:\([^)]*\))?\s*$/.exec(line.trim());
-    if (match?.[1]) out.push({ name: match[1], range: match[2] ?? 'unspecified' });
+    if (match?.[1]) out.push(`${match[1]} (declared ${match[2] ?? 'unspecified'})`);
+  }
+  for (const line of section('Version changes')) {
+    const match = /^-\s+(\S+):\s+(\S.*?)\s+->\s+(\S.*)$/.exec(line.trim());
+    if (match) out.push(`${match[1]} (${match[2]} -> ${match[3]})`);
   }
   return out;
 }
@@ -392,15 +398,15 @@ function buildTechStackTask(msg: MailboxMessage, manifestPath: string): string {
     '',
     'Your task:',
     added.length > 0
-      ? `1. Audit ONLY these newly added dependencies in ${manifestPath}:`
+      ? `1. Audit ONLY these new or changed dependencies in ${manifestPath}:`
       : `1. Read the manifest file at ${manifestPath}.`,
     ...(added.length > 0
-      ? added.map((d) => `   - ${d.name} (declared ${d.range})`)
+      ? added.map((d) => `   - ${d}`)
       : [
           '2. Detect the ecosystem and extract dependency names/versions.',
           '3. For each dependency, fetch the latest stable version from the registry.',
         ]),
-    added.length > 0
+    ...(added.length > 0
       ? [
           '2. For EACH one, research it properly:',
           '   - latest stable version from the registry, and whether this version',
@@ -411,7 +417,7 @@ function buildTechStackTask(msg: MailboxMessage, manifestPath: string): string {
           '3. Produce a version-status report: one section per package with a',
           '   findings table (Package | Declared | Latest | Status | Advisories | License).',
         ]
-      : ['4. Compare installed vs latest. Flag outdated packages.'],
+      : ['4. Compare installed vs latest. Flag outdated packages.']),
     '',
     'Report the results — this is required, not optional:',
     '- Send type="result" to "pkg-outdated-watcher". It resolves the agent who',

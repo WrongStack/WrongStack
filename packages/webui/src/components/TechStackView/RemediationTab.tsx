@@ -17,18 +17,18 @@
  * (r28 truthfulness) and the server's `preview` is a dry-run by definition.
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { Check, Copy, Download, Loader2, PlayCircle, RefreshCw, Wand2 } from 'lucide-react';
 import { toErrorMessage } from '@wrongstack/core/utils/error';
+import { Check, Copy, Download, Loader2, PlayCircle, RefreshCw, Wand2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useAppTranslation } from '@/i18n';
 import {
   type TechStackApplyPlanResult,
   type TechStackUpgradePlan,
   type TechStackUpgradePlanItem,
   useTechStackStore,
 } from '@/stores';
-import { Button } from '@/components/ui/button';
 import { ACTION_LABELS, Badge, ecosystemLabel, SEVERITY_META, SEVERITY_ORDER } from './shared';
-import { useAppTranslation } from '@/i18n';
 
 const SEVERITY_BAR: Record<string, string> = {
   critical: 'bg-destructive',
@@ -84,7 +84,15 @@ function postApply(
   });
 }
 
-export function RemediationTab() {
+export function RemediationTab({
+  onApplied,
+  busy = false,
+}: {
+  /** Something was installed: the shown plan is out of date until a new analysis ends. */
+  readonly onApplied?: (() => void) | undefined;
+  /** An analysis is running. */
+  readonly busy?: boolean;
+}) {
   const { t } = useAppTranslation();
   const plan = useTechStackStore((state) => state.remediationPlan);
   const preview = useTechStackStore((state) => state.remediationPreview);
@@ -170,11 +178,12 @@ export function RemediationTab() {
         }),
       );
       setApplyState('idle');
+      if (result.items.some((entry) => entry.status === 'applied')) onApplied?.();
     } catch (cause) {
       setApplyError(toErrorMessage(cause));
       setApplyState('error');
     }
-  }, [plan, selected, reload]);
+  }, [plan, selected, reload, onApplied]);
 
   if (!snapshot) {
     return (
@@ -265,7 +274,7 @@ export function RemediationTab() {
           <Button
             size="sm"
             onClick={() => void apply()}
-            disabled={applyState === 'applying' || selected.size === 0}
+            disabled={busy || applyState === 'applying' || selected.size === 0}
           >
             {applyState === 'applying' ? (
               <Loader2 className="size-3.5 animate-spin" />

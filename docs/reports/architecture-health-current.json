@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:32:54.062Z",
+  "generatedAt": "2026-12-29T23:25:20.717Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7134,
-    "testFiles": 7405,
-    "sourceLines": 1472675,
+    "testFiles": 7412,
+    "sourceLines": 1472878,
     "workspaceEdges": 274,
     "moduleEdges": 21215,
     "nonCommandSlashImports": 0,
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 264,
+      "testFiles": 265,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 264
+          "testFiles": 265
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 73,
-      "testFiles": 123,
+      "testFiles": 124,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 123
+          "testFiles": 124
         }
       ]
     },
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 434,
+      "testFiles": 436,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 434
+          "testFiles": 436
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 646,
+      "testFiles": 647,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 646
+          "testFiles": 647
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 401,
-      "testFiles": 512,
+      "testFiles": 514,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 512
+          "testFiles": 514
         }
       ]
     },
@@ -12545,6 +12545,12 @@
       },
       {
         "file": "packages/coordination/tests/dep-watcher-e2e.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/dep-watcher-version-change.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30970,6 +30976,12 @@
         ]
       },
       {
+        "file": "packages/techstack/tests/correction-tracks.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/techstack/tests/correction.test.ts",
         "projects": [
           "root-node"
@@ -33413,6 +33425,18 @@
       },
       {
         "file": "packages/tools/tests/language-package-execute.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tools/tests/language-package-node-root.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tools/tests/language-package-npm-version-style.test.ts",
         "projects": [
           "root-node"
         ]
@@ -41350,7 +41374,19 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/techstack-apply-again.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/techstack-body-utf8-validation.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/techstack-deep-dive.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42113,6 +42149,12 @@
       },
       {
         "file": "packages/webui/tests/components/chronicle-field-label.test.tsx",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/components/closed-drawers-cast-no-shadow.test.tsx",
         "projects": [
           "webui-jsdom"
         ]

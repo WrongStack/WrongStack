@@ -132,9 +132,10 @@ export const MemoryInjectorPanel = memo(function MemoryInjectorPanel({
       {/* Panel */}
       <aside
         className={cn(
-          'fixed right-0 top-0 z-50 h-full w-full max-w-md border-l border-border/60 bg-card/95 backdrop-blur-xl ws-dialog',
+          'fixed right-0 top-0 z-50 h-full w-full max-w-md border-l border-border/60 bg-card/95 backdrop-blur-xl',
           'transition-transform duration-300 ease-out',
-          open ? 'translate-x-0' : 'translate-x-full',
+          // `ws-dialog` is the shadow: closed, it would fall onto the page.
+          open ? 'ws-dialog translate-x-0' : 'translate-x-full',
         )}
         role="dialog"
         aria-hidden={!open}

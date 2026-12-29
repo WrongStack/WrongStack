@@ -25,7 +25,8 @@ export async function deliverReportToChat(
         source: 'process',
         handle: 'techstack',
         title: 'TechStack report ready',
-        body: summary.replace(/^📊 \*\*TechStack Report Ready\*\*\s*/, ''),
+        // The chat row shows a notice as typed.
+        body: summary.replace(/^📊 \*\*TechStack Report Ready\*\*\s*/, '').replaceAll('**', ''),
         seq: reportId,
         wake: false,
         informational: true,

@@ -16,6 +16,7 @@
 import { randomUUID } from 'node:crypto';
 import type * as http from 'node:http';
 import type { Provider } from '@wrongstack/contracts/types';
+import { holdDependencyNotices } from '@wrongstack/coordination';
 import { sanitizeApiError, scrubErrorDetail } from '@wrongstack/core/security';
 import { isSetupProvider } from '@wrongstack/providers';
 import type {
@@ -416,10 +417,22 @@ export async function handleTechStackDependencyResearch(
     // Reuse triage purely to derive the right cluster for this status; fall
     // back to a breaking-change read when the status is one triage skips.
     const [triaged] = triageCandidates([dependency], { limit: 1 });
+    let unreadable = false;
     const findings = await researcher.research(
       [triaged ?? { dependency, cluster: 'breaking_change', priority: 0 }],
-      { signal: controller.signal },
+      {
+        signal: controller.signal,
+        onIncomplete: () => {
+          unreadable = true;
+        },
+      },
     );
+    if (unreadable && findings.length === 0) {
+      sendJson(res, 502, {
+        error: 'The model gave no usable answer. Try again or choose another model.',
+      });
+      return;
+    }
     if (findings.length > 0) {
       deps.store.setCachedResearch(cacheKey, findings);
     }
@@ -592,6 +605,8 @@ export async function handleTechStackRemediationApply(
       return;
     }
   }
+  // One audit of everything that changes, not one per package.
+  const release = deps.projectRoot ? holdDependencyNotices(deps.projectRoot) : undefined;
   const result = await applyPlan(plan, {
     dryRun: false,
     projectRoot: deps.projectRoot,
@@ -601,6 +616,6 @@ export async function handleTechStackRemediationApply(
       const workspace = snapshot.workspaces.find((item) => item.id === operation.workspaceId);
       return executePackageOperation(operation, workspace?.relativeRoot);
     },
-  });
+  }).finally(() => release?.());
   sendJson(res, 200, { plan, result });
 }

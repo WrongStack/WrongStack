@@ -82,7 +82,8 @@ export function toSpdx(snapshot: Snapshot): SpdxDocument {
     spdxVersion: 'SPDX-2.3',
     dataLicense: 'CC0-1.0',
     SPDXID: 'SPDXRef-DOCUMENT',
-    name: `TechStack-SBOM-${snapshot.projectId}`,
+    // The WebUI uses the project's path as its id, and an SBOM is made to be shared.
+    name: `TechStack-SBOM-${snapshot.projectId.split(/[\\/]/).filter(Boolean).at(-1) ?? 'project'}`,
     documentNamespace: `https://wrongstack.dev/spdx/${encodeURIComponent(snapshot.id)}`,
     creationInfo: {
       created,

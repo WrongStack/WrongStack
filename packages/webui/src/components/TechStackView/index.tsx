@@ -64,6 +64,9 @@ const NO_DEEP_DIVE: DeepDive = { status: 'idle', error: null, findings: [] };
 /** How often a running job is asked for its state, in case the socket missed its end. */
 const JOB_CHECK_MS = 10_000;
 
+/** The analysis after an upgrade asks no model and sends no report to the chat. */
+const AFTER_APPLY = { selectedDepth: 'enrich', selectedModel: null } as const;
+
 interface SnapshotResponse {
   snapshot: TechStackSnapshot | null;
   stale: boolean;
@@ -131,7 +134,7 @@ export function TechStackView() {
     }
   }, [t]);
 
-  const startJob = useCallback(async (kind: 'inventory' | 'analyze') => {
+  const startJob = useCallback(async (kind: 'inventory' | 'analyze', afterApply = false) => {
     const store = useTechStackStore.getState();
     store.setLoading(true);
     store.setError(null);
@@ -139,7 +142,7 @@ export function TechStackView() {
       const headers: Record<string, string> = {};
       let body: string | undefined;
       if (kind === 'analyze') {
-        const { selectedDepth, selectedModel } = store;
+        const { selectedDepth, selectedModel } = afterApply ? AFTER_APPLY : store;
         if (selectedDepth || selectedModel) {
           headers['Content-Type'] = 'application/json';
           body = JSON.stringify({
@@ -149,7 +152,8 @@ export function TechStackView() {
         }
       }
       // The report of an analysis also goes to the conversation that is open here.
-      const chat = kind === 'analyze' ? useSessionStore.getState().session?.id : undefined;
+      const chat =
+        kind === 'analyze' && !afterApply ? useSessionStore.getState().session?.id : undefined;
       const query = chat ? `?sessionId=${encodeURIComponent(chat)}` : '';
       const response = await fetch(`/api/techstack/${kind}${query}`, {
         method: 'POST',
@@ -163,7 +167,7 @@ export function TechStackView() {
       if (!response.ok || !responseBody.jobId) {
         throw new Error(responseBody.error ?? `HTTP ${response.status}: ${response.statusText}`);
       }
-      const { selectedDepth, selectedModel } = store;
+      const { selectedDepth, selectedModel } = afterApply ? AFTER_APPLY : store;
       store.jobStarted(
         responseBody.jobId,
         kind,
@@ -672,7 +676,9 @@ export function TechStackView() {
 
           {tab === 'workspaces' && <WorkspaceList snapshot={snapshot} />}
           {tab === 'trends' && <TrendsTab />}
-          {tab === 'remediation' && <RemediationTab />}
+          {tab === 'remediation' && (
+            <RemediationTab onApplied={() => void startJob('analyze', true)} busy={jobRunning} />
+          )}
         </>
       )}
     </div>

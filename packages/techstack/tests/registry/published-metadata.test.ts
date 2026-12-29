@@ -161,3 +161,20 @@ it('fails instead of following OSV pages without an end', async () => {
   request.mockImplementation(async () => ok('{"results":[{"next_page_token":"same"}]}'));
   await expect(queryOsvBatch(['pkg:npm/a@1.0.0'])).rejects.toThrow('Incomplete OSV batch response');
 });
+
+it('reads the license a PyPI package names only in its classifiers', async () => {
+  const license = async (classifiers: string[], more: object = {}) => {
+    clearRegistryCache();
+    const info = { name: 'x', version: '1.0.0', license: null, classifiers, ...more };
+    return enrich('python', 'x', '1.0.0', JSON.stringify({ info }), '==1.0.0');
+  };
+  const osi = 'License :: OSI Approved';
+  const topic = 'Topic :: Text Processing';
+  // jinja2 3.1.6
+  expect((await license([topic, `${osi} :: BSD License`])).license).toBe('BSD License');
+  expect((await license([`${osi} :: MIT License`], { license: 'MIT' })).license).toBe('MIT');
+  expect((await license([osi, `${osi} :: MIT License`, `${osi} :: BSD License`])).license).toBe(
+    'MIT License; BSD License',
+  );
+  expect(await license([topic, osi])).toMatchObject({ license: undefined, findings: 1 });
+});

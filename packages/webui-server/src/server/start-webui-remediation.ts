@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { EventBus } from '@wrongstack/contracts/kernel';
 import type { PermissionPolicy, ToolConfirmPendingResult } from '@wrongstack/contracts/types';
+import { DEFAULT_TOOLS_CONFIG } from '@wrongstack/contracts/types';
 import type { BrainArbiter } from '@wrongstack/coordination';
 import type { Context } from '@wrongstack/core/agent';
 import type { ToolExecutor } from '@wrongstack/core/execution';
@@ -30,15 +31,12 @@ export function createPackageOperationExecutor(options: {
       name: 'language_package',
       input: { ...input },
     };
-    const execute = async () => {
-      const { outputs } = await toolExecutor.executeBatch([use], context, 'sequential');
-      const output = outputs[0];
-      if (!output) throw new Error('language_package returned no result');
-      return output;
-    };
-    let output = await execute();
-    if (output.result.type === 'tool_confirm_pending') {
-      const pending = output.result as ToolConfirmPendingResult;
+    const { outputs } = await toolExecutor.executeBatch([use], context, 'sequential');
+    const output = outputs[0];
+    if (!output) throw new Error('language_package returned no result');
+    let result = output.result;
+    if (result.type === 'tool_confirm_pending') {
+      const pending = result as ToolConfirmPendingResult;
       const confirmTool = output.tool;
       if (!confirmTool) throw new Error('Permission confirmation is missing its tool');
       if (events.listenerCount('tool.confirm_needed') === 0) {
@@ -144,18 +142,21 @@ export function createPackageOperationExecutor(options: {
           ),
           ttlMs: DEFAULT_ALWAYS_TRUST_TTL_MS,
         });
-        if (decision !== 'always') permissionPolicy.allowOnce(rule);
-      } else if (decision === 'yes') permissionPolicy.allowOnce(rule);
-      else if (decision === 'deny') await permissionPolicy.deny(rule);
-      else permissionPolicy.denyOnce(rule);
+      } else if (decision === 'deny') await permissionPolicy.deny(rule);
+      // No `denyOnce` for a No: it stops a model's retry, but here a person starts each run.
       if (decision === 'deny' || decision === 'no') throw new Error('Package operation was denied');
-      output = await execute();
+      // As in the agent loop, the approved call runs without a second check. The policy asks
+      // again for a tool that installs packages, even after a one-time grant.
+      const { block } = await toolExecutor.executeTool(
+        confirmTool,
+        { ...use, input: pending.input as typeof use.input },
+        context,
+        DEFAULT_TOOLS_CONFIG.perIterationOutputCapBytes,
+        pending.preToolContext,
+      );
+      result = block;
     }
-    if (output.result.type === 'tool_confirm_pending') {
-      throw new Error('Package operation still requires confirmation');
-    }
-    if (output.result.is_error)
-      throw new Error(output.result.content ?? 'Package operation failed');
-    return { detail: output.result.content ?? '' };
+    if (result.is_error) throw new Error(result.content ?? 'Package operation failed');
+    return { detail: result.content ?? '' };
   };
 }

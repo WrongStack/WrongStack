@@ -463,7 +463,7 @@ export function ProjectTechStack({
             <TechStackRemediation
               http={http}
               snapshotId={String(snapshot['id'])}
-              onChanged={() => void vm.reload()}
+              onChanged={() => void vm.start('enrich', '')}
             />
           )}
           <section className="tech-report-export">

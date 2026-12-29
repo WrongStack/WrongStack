@@ -115,3 +115,46 @@ it('renders a long dependency list in steps, from the top for each search', asyn
   expect(rows()).toHaveLength(first);
   expect(rows()[0]?.textContent).toContain('pkg-0');
 });
+
+it('analyzes the project again after an upgrade was installed', async () => {
+  const item = {
+    dependencyName: 'left',
+    ecosystem: 'npm',
+    workspaceId: 'w',
+    action: 'upgrade_minor',
+    severity: 'low',
+    executable: true,
+  };
+  const plan = { snapshotId: 's', generatedAt: '2026-01-01T00:00:00Z', items: [item] };
+  let status = 'failed';
+  const analyses: unknown[] = [];
+  const http = async (path: string, _method?: string, body?: unknown) => {
+    if (path.endsWith('/snapshot'))
+      return { snapshot: { id: 's', dependencies: [], findings: [], workspaces: [] } };
+    if (path.endsWith('/models')) return { available: false };
+    if (path.endsWith('/apply'))
+      return { result: { dryRun: false, items: [{ dependencyName: 'left', status }] } };
+    if (path.endsWith('/remediation')) return { plan };
+    if (path.endsWith('/analyze')) analyses.push(body);
+    return path.includes('/jobs/') ? { job: { status: 'enriching' } } : { jobId: 'j' };
+  };
+  const host = await show(
+    <ProjectTechStack http={http} projectId="after-apply" events={{}} onOpenFile={() => {}} />,
+  );
+  const press = async (text: string) => {
+    const button = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+    await act(async () => button!.click());
+    await act(async () => {});
+  };
+  await press('techStack.view.remediation');
+  const apply = async () => {
+    await act(async () => host.querySelector<HTMLInputElement>('input[type=checkbox]')!.click());
+    await press('techRemedy.review');
+    await press('techRemedy.execute');
+  };
+  await apply();
+  expect(analyses).toEqual([]);
+  status = 'applied';
+  await apply();
+  expect(analyses).toEqual([{ depth: 'enrich' }]);
+});

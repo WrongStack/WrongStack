@@ -150,3 +150,31 @@ it('says why an approved item did not run, and only for those', async () => {
   expect(container.textContent).toContain('policy changed');
   expect(container.textContent).not.toContain('Not approved');
 });
+
+it('asks for a new analysis after something was installed, and only then', async () => {
+  let status = 'failed';
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const current = plan('s1', '1.1.0');
+      const items = [{ dependencyName: 'left', status, detail: 'd' }];
+      return url.endsWith('/apply')
+        ? json({ plan: current, result: { dryRun: false, items } })
+        : planAnswer(current);
+    }),
+  );
+  store().setSnapshot(snapshot('s1'));
+  const onApplied = vi.fn();
+  const { rerender } = render(<RemediationTab onApplied={onApplied} />);
+  await settle();
+  fireEvent.click(applyButton());
+  await settle();
+  expect(onApplied).not.toHaveBeenCalled();
+  status = 'applied';
+  fireEvent.click(applyButton());
+  await settle();
+  expect(onApplied).toHaveBeenCalledTimes(1);
+  // The shown plan is out of date until the analysis ends.
+  rerender(<RemediationTab onApplied={onApplied} busy />);
+  expect((applyButton() as HTMLButtonElement).disabled).toBe(true);
+});

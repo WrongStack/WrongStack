@@ -1,6 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { SlashCommand } from '@wrongstack/contracts/types';
+import { holdDependencyNotices } from '@wrongstack/coordination';
 import type { Context } from '@wrongstack/core/agent';
 // The WebUI keys the store with the same function; another slug is another database.
 import { color, projectSlug as slugOf, toErrorMessage } from '@wrongstack/core/utils';
@@ -250,12 +251,12 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
           }
           const withMajor = flags.has('--major');
           let majorsLeft = 0;
+          // One audit of everything that changes, not one per package.
+          const release = holdDependencyNotices(opts.projectRoot);
           const result = await applyPlan(plan, {
             dryRun: false,
             projectRoot: opts.projectRoot,
             approve: (item) => {
-              if (!['npm', 'python', 'rust', 'go', 'php', 'dotnet'].includes(item.ecosystem))
-                return false;
               if (item.action !== 'upgrade_major' || withMajor) return true;
               majorsLeft++;
               return false;
@@ -268,12 +269,19 @@ export function buildTechStackCommand(opts: SlashCommandContext): SlashCommand {
               const input = toLanguagePackageInput(operation, workspace?.relativeRoot);
               return opts.executeTool?.('language_package', { ...input }, _ctx);
             },
-          });
+          }).finally(release);
+          const failures = result.items
+            .filter((item) => item.status === 'failed')
+            .map(
+              (item) =>
+                `\n- ${item.dependencyName}: ${toErrorMessage(item.detail ?? 'no reason given')}`,
+            )
+            .join('');
           const applied = result.items.filter((item) => item.status === 'applied').length;
           const failed = result.items.filter((item) => item.status === 'failed').length;
           const skipped = result.items.filter((item) => item.status === 'skipped').length;
           return {
-            message: `TechStack remediation finished: ${applied} applied, ${failed} failed, ${skipped} skipped.${majorsLeft ? ` ${majorsLeft} of them are major upgrades: review them with /techstack --plan, then use /techstack --apply --major.` : ''}`,
+            message: `TechStack remediation finished: ${applied} applied, ${failed} failed, ${skipped} skipped.${majorsLeft ? ` ${majorsLeft} of them are major upgrades: review them with /techstack --plan, then use /techstack --apply --major.` : ''}${failures}`,
           };
         } catch (err) {
           const msg = `TechStack remediation failed: ${toErrorMessage(err)}`;

@@ -70,8 +70,28 @@ async function requested(change: Partial<DependencyObservation>) {
 
 describe('plan items a client can apply', () => {
   it('marks an upgrade the package tool can run', () => {
-    for (const ecosystem of ['npm', 'python', 'rust', 'go', 'php', 'dotnet'] as const)
+    for (const ecosystem of ['npm', 'rust', 'go', 'php', 'dotnet'] as const)
       expect(plan({ ecosystem }).items[0]?.executable, ecosystem).toBe(true);
+  });
+
+  // `pip install` changes the active Python and leaves the project's files as they are.
+  it('leaves a Python upgrade to a person and never runs it', async () => {
+    const item = plan({ ecosystem: 'python', requested: '==1.0.0' }).items[0];
+    expect(item).toMatchObject({
+      action: 'upgrade_minor',
+      targetVersion: '1.1.0',
+      executable: false,
+    });
+    expect(item?.rationale).toMatch(/requirements\.txt or pyproject\.toml/);
+    expect(await requested({ ecosystem: 'python' })).toEqual([]);
+  });
+
+  it('leaves an exact Cargo version to a person, because cargo add would loosen it', () => {
+    expect(plan({ ecosystem: 'rust', requested: '=1.0.0' }).items[0]).toMatchObject({
+      action: 'upgrade_minor',
+      executable: false,
+      rationale: expect.stringContaining('Cargo.toml'),
+    });
   });
 
   it('does not mark what needs a person', () => {
@@ -102,7 +122,7 @@ describe('manifest section of an applied upgrade', () => {
     expect(command('php', 'development')).toBe('composer require --dev pkg:1.1.0');
     expect(command('npm', 'development')).toBe('npm install --save-dev pkg@1.1.0');
     expect(command('npm', 'optional')).toBe('npm install --save-optional pkg@1.1.0');
-    expect(command('python', 'development')).toBe('pip install pkg==1.1.0');
+    expect(command('python', 'development')).toBeUndefined();
     expect(command('rust', 'runtime')).toBe('cargo add pkg@1.1.0');
   });
 

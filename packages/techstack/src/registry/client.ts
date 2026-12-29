@@ -162,6 +162,16 @@ function declaredLicenses(value: unknown): string | undefined {
   return ids.length === 1 ? ids[0] : `(${ids.join(' OR ')})`;
 }
 
+/** Older PyPI projects name their license only in a trove classifier (jinja2, for one). */
+function classifiedLicense(classifiers: unknown): string | undefined {
+  if (!Array.isArray(classifiers)) return undefined;
+  const names = classifiers.flatMap((value) => {
+    const name = /^License :: (?:OSI Approved :: )?(.+)$/.exec(String(value))?.[1];
+    return name && name !== 'OSI Approved' ? [name] : [];
+  });
+  return names.join('; ') || undefined;
+}
+
 /**
  * Old npm packages declare `license` as an object (`{ "type": "MIT", "url": … }`).
  * Like Composer's array, it reached `assessLicense` raw and threw there.
@@ -299,7 +309,7 @@ const ECOSYSTEM_FETCHERS: Readonly<Record<string, EcosystemFetcher>> = {
         license:
           [info?.license_expression, info?.license].find(
             (value): value is string => typeof value === 'string' && value.trim() !== '',
-          ) ?? undefined,
+          ) ?? classifiedLicense(info?.classifiers),
         deprecated: (info?.deprecated as boolean) ?? undefined,
         yanked: undefined,
         retrievedAt: new Date().toISOString(),

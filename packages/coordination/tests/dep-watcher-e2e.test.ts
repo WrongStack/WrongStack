@@ -121,7 +121,7 @@ describe('dep-watcher chain end-to-end (live filesystem + mailbox)', () => {
     expect(named!.subject).toContain('zod');
   });
 
-  it('does not fire an audit for a version bump that adds nothing', async () => {
+  it('audits only the bumped package after a version bump that adds nothing', async () => {
     const base = await fs.mkdtemp(path.join(os.tmpdir(), 'depwatch-e2e2-'));
     projectRoot = path.join(base, 'project');
     mailboxDir = path.join(base, 'mailbox');
@@ -164,9 +164,7 @@ describe('dep-watcher chain end-to-end (live filesystem + mailbox)', () => {
     const countAfterBaseline = spawned.length;
     const seen: string[] = [];
 
-    // A pure version bump: `hasDependencyChanges` is true (changed), so a
-    // message is expected — but the task must stay in "audit each dependency"
-    // mode rather than asserting a brand-new package.
+    // A pure version bump names the package and both ranges; nothing else is audited.
     for (const range of ['18.3.0', '18.3.1', '18.3.2']) {
       await fs.writeFile(manifestPath, manifest({ react: range }), 'utf8');
       await new Promise((r) => setTimeout(r, 400));
@@ -174,8 +172,10 @@ describe('dep-watcher chain end-to-end (live filesystem + mailbox)', () => {
       spawned.length = countAfterBaseline;
     }
 
+    expect(seen.length).toBeGreaterThan(0);
     for (const task of seen) {
-      expect(task).not.toContain('Audit ONLY these newly added dependencies');
+      expect(task).toMatch(/Audit ONLY these new or changed dependencies[^\n]*\n {3}- react \(18/);
+      expect(task).not.toContain('For each dependency');
     }
   });
 });

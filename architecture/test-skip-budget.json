@@ -84,12 +84,12 @@
     {
       "file": "packages/chronicle/tests/metrics-store.test.ts",
       "kind": "skipIf",
-      "fingerprint": "a1b9fa0a9ffc4f2f"
+      "fingerprint": "45eaa326120c79c8"
     },
     {
       "file": "packages/chronicle/tests/metrics-token-attribution.test.ts",
       "kind": "skipIf",
-      "fingerprint": "830552a86ae53e38"
+      "fingerprint": "f393ef4338799f18"
     },
     {
       "file": "packages/chronicle/tests/project-server-auth-gate.test.ts",
@@ -677,9 +677,34 @@
       "fingerprint": "e319ed8fe59340df"
     },
     {
+      "file": "packages/techstack/tests/native-host.test.ts",
+      "kind": "runIf",
+      "fingerprint": "33db751a86650d4b"
+    },
+    {
+      "file": "packages/techstack/tests/native-host.test.ts",
+      "kind": "runIf",
+      "fingerprint": "f3650ddb75b1df73"
+    },
+    {
+      "file": "packages/techstack/tests/native-resolution-layouts.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "034682b301384c07"
+    },
+    {
+      "file": "packages/techstack/tests/native-resolution-layouts.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "60c8a0c71402bfd0"
+    },
+    {
+      "file": "packages/techstack/tests/native-resolution-layouts.test.ts",
+      "kind": "skipIf",
+      "fingerprint": "c04aa53d4699706d"
+    },
+    {
       "file": "packages/techstack/tests/native-resolution.test.ts",
       "kind": "skipIf",
-      "fingerprint": "6b553781e6525e78"
+      "fingerprint": "61ea517c221f582f"
     },
     {
       "file": "packages/techstack/tests/native-resolution.test.ts",
@@ -689,7 +714,12 @@
     {
       "file": "packages/techstack/tests/native-resolution.test.ts",
       "kind": "skipIf",
-      "fingerprint": "9c949ea22db65ac3"
+      "fingerprint": "894b11eea7e11b5c"
+    },
+    {
+      "file": "packages/techstack/tests/store/project-path-case.test.ts",
+      "kind": "runIf",
+      "fingerprint": "f2b025837bdda331"
     },
     {
       "file": "packages/tools/tests/_win32-resolve.test.ts",

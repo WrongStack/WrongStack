@@ -2,6 +2,16 @@ import { Readable } from 'node:stream';
 import { createSetupProviderFactory } from '@wrongstack/providers';
 import type { Snapshot, TechStackStore } from '@wrongstack/techstack';
 import { describe, expect, it, vi } from 'vitest';
+
+const notices = vi.hoisted(() => [] as string[]);
+vi.mock('@wrongstack/coordination', async (original) => ({
+  ...(await original<typeof import('@wrongstack/coordination')>()),
+  holdDependencyNotices: (root: string) => {
+    notices.push(`hold ${root}`);
+    return () => void notices.push('release');
+  },
+}));
+
 import {
   handleTechStackDependencyResearch,
   handleTechStackModels,
@@ -134,6 +144,23 @@ describe('TechStack remediation and trend handlers', () => {
     expect(JSON.parse(res.result.body)).toMatchObject({
       result: { items: [{ status: 'applied' }] },
     });
+  });
+
+  it('holds the dependency notices back while it installs, also when that fails', async () => {
+    for (const fail of [false, true]) {
+      notices.length = 0;
+      const execute = vi.fn(async () => {
+        notices.push('install');
+        if (fail) throw new Error('no network');
+        return { detail: 'ok' };
+      });
+      await handleTechStackRemediationApply(
+        request({ approvedItems: ['workspace-1:npm:react:upgrade_major'] }),
+        response().value,
+        deps(execute),
+      );
+      expect(notices).toEqual(['hold /project', 'install', 'release']);
+    }
   });
 
   it('rejects an apply request without explicit item approval', async () => {

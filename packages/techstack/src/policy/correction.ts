@@ -23,7 +23,8 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 /** Only consume the closing event of the interval containing this exact installed release.
- * Unknown ranges, open intervals and multiple disjoint tracks require human review. */
+ * OSV lists one record per release line. Unknown ranges, an open interval around the release and
+ * a later line in the same major (the fix could be affected again) require human review. */
 export function fixedThreshold(purl: string, affected: unknown): string | undefined {
   const pkg = parsePurlEcosystem(purl);
   if (!pkg?.version || !stable.test(pkg.version) || !Array.isArray(affected)) return;
@@ -43,35 +44,44 @@ export function fixedThreshold(purl: string, affected: unknown): string | undefi
       typeof item.package.name === 'string' &&
       canonical(item.package.name) === canonical(pkg.name),
   );
-  if (matches.length !== 1) return;
-  const ranges: unknown = matches[0].ranges;
-  if (!Array.isArray(ranges) || ranges.length !== 1) return;
-  const range: unknown = ranges[0];
+  const lines = matches.map(affectedLine);
+  let fixed: string | undefined;
+  for (const line of lines) {
+    if (!line) return;
+    const startsAfter = compareVersions(line.introduced, pkg.version) > 0;
+    const endsBefore = !!line.fixed && compareVersions(line.fixed, pkg.version) <= 0;
+    if (!startsAfter && !endsBefore) {
+      if (fixed || !line.fixed || !stable.test(line.fixed)) return;
+      fixed = line.fixed;
+    } else if (startsAfter && major(line.introduced) === major(pkg.version)) return;
+  }
+  return fixed;
+}
+
+const major = (version: string) => version.replace(/^v/, '').split('.')[0];
+const release = /^v?\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
+
+/** The one interval of an OSV `affected` record; undefined when it is not that simple. */
+function affectedLine(item: Record<string, unknown>) {
+  const range: unknown =
+    Array.isArray(item.ranges) && item.ranges.length === 1 ? item.ranges[0] : undefined;
   if (
     !record(range) ||
     (range.type !== 'SEMVER' && range.type !== 'ECOSYSTEM') ||
     !Array.isArray(range.events) ||
-    range.events.length !== 2
+    range.events.length > 2
   )
     return;
-  const [start, end] = range.events;
-  if (
-    !record(start) ||
-    !record(end) ||
-    typeof start.introduced !== 'string' ||
-    typeof end.fixed !== 'string' ||
-    !stable.test(end.fixed)
-  )
-    return;
-  if (
-    start.introduced !== '0' &&
-    (!stable.test(start.introduced) || compareVersions(pkg.version, start.introduced) < 0)
-  )
-    return;
-  return compareVersions(end.fixed, pkg.version) > 0 ? end.fixed : undefined;
+  const [start, end]: unknown[] = range.events;
+  if (!record(start) || typeof start.introduced !== 'string') return;
+  if (start.introduced !== '0' && !release.test(start.introduced)) return;
+  if (end === undefined) return { introduced: start.introduced };
+  if (!record(end) || typeof end.fixed !== 'string' || !release.test(end.fixed)) return;
+  return { introduced: start.introduced, fixed: end.fixed };
 }
 
-/** A correction is bounded by the manifest, not by whatever a registry calls latest. */
+/** A correction is bounded by the manifest, not by whatever a registry calls latest. One exact
+ * version there names no compatible range: the release line it belongs to is the bound. */
 export function selectCorrection(
   dep: DependencyObservation,
   fixes: readonly (string | undefined)[],
@@ -97,14 +107,15 @@ export function selectCorrection(
   if (dep.ecosystem === 'rust' && /^\d/.test(spec)) spec = `^${spec}`;
   if (dep.ecosystem === 'python' || dep.ecosystem === 'rust') spec = spec.replaceAll(',', ' ');
   if (dep.ecosystem === 'go' && stable.test(spec)) spec = `>=${spec.replace(/^v/, '')}`;
-  if (dep.ecosystem === 'ruby' || dep.ecosystem === 'elixir')
+  if (/^={0,3}\s*v?\d+\.\d+\.\d+$/.test(spec)) spec = spec.replace(/^[=\s]*v?/, '^');
+  else if (dep.ecosystem === 'ruby' || dep.ecosystem === 'elixir')
     spec = spec
       .replace(/~>\s*(\d+\.\d+\.\d+)(?=[\s,]|$)/g, '~$1')
       .replace(/~>\s*(\d+)\.(\d+)(?=[\s,]|$)/g, '^$1.$2.0')
       .replaceAll(' and ', ' ')
       .replaceAll(' or ', ' || ')
       .replaceAll(',', ' ');
-  if (['maven', 'gradle', 'dotnet'].includes(dep.ecosystem)) {
+  if (!spec.startsWith('^') && ['maven', 'gradle', 'dotnet'].includes(dep.ecosystem)) {
     const bounds = /^\[([\d.]+),\s*([\d.]+)\)$/.exec(spec);
     if (!bounds) return;
     spec = `>=${bounds[1]} <${bounds[2]}`;

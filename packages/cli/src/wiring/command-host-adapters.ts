@@ -1,7 +1,8 @@
 /** Terminal and tool-execution adapters used by the slash-command host. */
+import { DEFAULT_TOOLS_CONFIG } from '@wrongstack/contracts/types';
 import type { Agent } from '@wrongstack/core/agent';
 import type { ToolRegistry } from '@wrongstack/core/registry';
-import { color, isStdinTTY } from '@wrongstack/core/utils';
+import { color, isStdinTTY, sanitizeTerminalText } from '@wrongstack/core/utils';
 import type { ReadlineInputReader } from '../input-reader.js';
 import type { BuiltinSlashCommandDeps } from './slash-commands.js';
 
@@ -15,7 +16,8 @@ export function createCommandHostAdapters(input: {
   };
   reader: ReadlineInputReader;
 }): Pick<SlashCommandDeps, 'executeTool' | 'confirm'> {
-  return {
+  const adapters: Pick<SlashCommandDeps, 'executeTool'> &
+    Required<Pick<SlashCommandDeps, 'confirm'>> = {
     executeTool: async (name, toolInput, context) => {
       const tool = input.toolRegistry.get(name);
       if (!tool) throw new Error(`Tool "${name}" is not registered in this session.`);
@@ -33,11 +35,31 @@ export function createCommandHostAdapters(input: {
       );
       const output = outputs[0];
       if (!output) throw new Error(`Tool "${name}" returned no result.`);
-      if (output.result.type === 'tool_confirm_pending') {
-        throw new Error(`Tool "${name}" still requires interactive confirmation.`);
+      let result = output.result;
+      if (result.type === 'tool_confirm_pending') {
+        // The TUI takes the executor's own prompt away, so the host asks. As in the agent
+        // loop, the approved call then runs without a second permission check.
+        const approved = await adapters.confirm(
+          `Run ${name} ${sanitizeTerminalText(JSON.stringify(result.input))}?`,
+          false,
+        );
+        if (approved !== true) throw new Error(`Tool "${name}" was not approved.`);
+        const { block } = await input.agent.toolExecutor.executeTool(
+          tool,
+          {
+            type: 'tool_use',
+            id: result.toolUseId,
+            name,
+            input: result.input as Record<string, unknown>,
+          },
+          context,
+          DEFAULT_TOOLS_CONFIG.perIterationOutputCapBytes,
+          result.preToolContext,
+        );
+        result = block;
       }
-      if (output.result.is_error) throw new Error(output.result.content);
-      return { detail: output.result.content };
+      if (result.is_error) throw new Error(result.content);
+      return { detail: result.content };
     },
     confirm: async (question, defaultYes = true) => {
       if (input.interruptController.confirmSlash) {
@@ -58,4 +80,5 @@ export function createCommandHostAdapters(input: {
       }
     },
   };
+  return adapters;
 }

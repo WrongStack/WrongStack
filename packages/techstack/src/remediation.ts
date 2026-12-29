@@ -118,10 +118,18 @@ export function toLanguagePackageInput(
   };
 }
 
-function isExecutable(ecosystem: string, action: Finding['action']): boolean {
-  return (
-    EXECUTABLE_ECOSYSTEMS.has(ecosystem) && (action === 'remove' || action.startsWith('upgrade_'))
-  );
+/** Why a person has to write the new version, where the package tool would not or not as declared. */
+function manualEdit(dep: DependencyObservation): string | undefined {
+  if (dep.ecosystem === 'python')
+    return 'Write the version in requirements.txt or pyproject.toml: pip changes only the active Python';
+  if (dep.ecosystem === 'rust' && /^\s*=/.test(dep.requested ?? ''))
+    return 'Write the exact version in Cargo.toml: cargo add would allow newer ones';
+  return undefined;
+}
+
+function isExecutable(dep: DependencyObservation, action: Finding['action']): boolean {
+  if (dep.ecosystem === 'python' || !EXECUTABLE_ECOSYSTEMS.has(dep.ecosystem)) return false;
+  return action === 'remove' || (action.startsWith('upgrade_') && !manualEdit(dep));
 }
 
 /**
@@ -173,6 +181,7 @@ function suggestCommand(
   if (action === 'replace' || action === 'investigate' || action === 'none') {
     return undefined;
   }
+  // Python has none: pip leaves the project's files as they are.
   // Mirror the executable path's requested version without inventing
   // `@latest`/`:latest` when no target is known. Dotnet translates its
   // structured `name@version` input to `name --version version`.
@@ -182,9 +191,6 @@ function suggestCommand(
     case 'npm':
       if (action === 'remove') return `npm uninstall ${name}`;
       return `npm install ${scope ? `--save-${dev ? 'dev' : 'optional'} ` : ''}${specifier}`;
-    case 'python':
-      if (action === 'remove') return `pip uninstall ${name}`;
-      return `pip install ${specifier}`;
     case 'rust':
       if (action === 'remove') return `cargo remove ${name}`;
       return `cargo add ${dev}${specifier}`;
@@ -256,9 +262,11 @@ function planFinding(
   const [nextMajor, nextMinor] = target.replace(/^v/, '').split('.');
   const action =
     major !== nextMajor ? 'upgrade_major' : minor !== nextMinor ? 'upgrade_minor' : 'upgrade_patch';
+  const edit = manualEdit(dep);
   return {
     ...finding,
     action,
+    ...(edit ? { rationale: `${finding.rationale}; ${edit}` } : {}),
     ...(action === 'upgrade_major' || dep.status === 'update_available_breaking'
       ? { breakingRisk: finding.breakingRisk ?? 'Check compatibility before upgrading' }
       : {}),
@@ -368,9 +376,9 @@ export function generateUpgradePlan(snapshot: Snapshot): UpgradePlan {
           scope,
         ),
         ...(scope ? { scope } : {}),
-        executable: isExecutable(dep.ecosystem, finding.action),
+        executable: isExecutable(dep, finding.action),
       };
-      byDepId.set(dep.id, { item, rationales: [finding.rationale] });
+      byDepId.set(dep.id, { item, rationales: finding.rationale.split('; ') });
       continue;
     }
 
@@ -384,8 +392,9 @@ export function generateUpgradePlan(snapshot: Snapshot): UpgradePlan {
         ? finding.action
         : prevItem.action;
     const nextTargetVersion = isUpgradeAction(nextAction) ? candidateTargetVersion : undefined;
-    if (!existing.rationales.includes(finding.rationale)) {
-      existing.rationales.push(finding.rationale);
+    // Two findings of one package often end with the same reason.
+    for (const reason of finding.rationale.split('; ')) {
+      if (!existing.rationales.includes(reason)) existing.rationales.push(reason);
     }
     existing.item = {
       ...prevItem,
@@ -401,7 +410,7 @@ export function generateUpgradePlan(snapshot: Snapshot): UpgradePlan {
         nextTargetVersion,
         scope,
       ),
-      executable: isExecutable(dep.ecosystem, nextAction),
+      executable: isExecutable(dep, nextAction),
     };
   }
 
@@ -515,7 +524,7 @@ export async function applyPlan(
       results.push({ dependencyName: item.dependencyName, status: 'planned' });
       continue;
     }
-    if (item.action === 'investigate' || item.action === 'replace') {
+    if (item.action === 'investigate' || item.action === 'replace' || item.executable === false) {
       results.push({
         dependencyName: item.dependencyName,
         status: 'skipped',

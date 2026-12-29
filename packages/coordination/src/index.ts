@@ -116,9 +116,9 @@ export {
 } from './commit-safety.js';
 export {
   type CreateCreateSpecialistToolOptions,
-  createCreateSpecialistTool,
   type CreateSpecialistInput,
   type CreateSpecialistOutput,
+  createCreateSpecialistTool,
 } from './create-specialist-tool.js';
 export {
   type CreateDefineSubagentToolOptions,
@@ -191,6 +191,7 @@ export {
   DEPENDENCY_FILE_PATTERNS,
   type DependencyWatcherConfig,
   type DepWatchEntry,
+  holdDependencyNotices,
   makeDependencyWatcherConfig,
 } from './dep-watcher.js';
 // ── Dependency watcher bridge — file-watcher events → mailbox ────────────

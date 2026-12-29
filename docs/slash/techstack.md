@@ -22,6 +22,9 @@ The subagent uses the **tech-stack** skill for its verification rules — blocki
 
 Major upgrades can break a project, so `--apply` leaves them out and says how many there are.
 
+Each upgrade asks for approval first. Python packages stay in the plan as manual items: `pip install`
+changes the active Python, not `requirements.txt` or `pyproject.toml`.
+
 ## Report structure
 
 The markdown report groups packages by status:

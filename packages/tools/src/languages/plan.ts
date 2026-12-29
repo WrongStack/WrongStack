@@ -29,8 +29,17 @@ export async function planLanguageOperation(
   validateOperationOptions(options.operation, options.operationOptions?.packages);
   validateFilterOption(options.operationOptions?.filter);
   const detection = await detectLanguageWorkspaces(options);
-  const candidates = detection.workspaces.filter((workspace) =>
-    workspace.capabilities.includes(options.operation),
+  const candidates = detection.workspaces.filter(
+    (workspace) =>
+      workspace.capabilities.includes(options.operation) &&
+      // One package.json is evidence for both Node profiles, and they manage packages alike.
+      !(
+        options.operation.startsWith('package-') &&
+        workspace.language === 'javascript' &&
+        detection.workspaces.some(
+          (other) => other.language === 'typescript' && other.root === workspace.root,
+        )
+      ),
   );
   const selected = selectWorkspace(candidates, options);
   if (selected.status !== 'selected') return selected.result;

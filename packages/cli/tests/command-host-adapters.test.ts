@@ -22,10 +22,14 @@ function harness(options?: {
   readLine?: () => Promise<string>;
 }) {
   const executeBatch = vi.fn().mockResolvedValue({ outputs: options?.outputs ?? [] });
+  const executeTool = vi.fn(async () => ({
+    block: { type: 'tool_result', content: 'ran', is_error: false },
+    bytes: 3,
+  }));
   const get = vi.fn(() => options?.tool);
   const readLine = vi.fn(options?.readLine ?? (async () => ''));
   const adapters = createCommandHostAdapters({
-    agent: { toolExecutor: { executeBatch } } as never,
+    agent: { toolExecutor: { executeBatch, executeTool } } as never,
     toolRegistry: { get } as never,
     interruptController: { confirmSlash: options?.confirmSlash },
     reader: { readLine } as never,
@@ -37,7 +41,7 @@ function harness(options?: {
     ) => Promise<{ detail: string }>;
     confirm: (question: string, defaultYes?: boolean) => Promise<boolean | null>;
   };
-  return { adapters, executeBatch, get, readLine };
+  return { adapters, executeBatch, executeTool, get, readLine };
 }
 
 afterEach(() => {
@@ -85,9 +89,9 @@ describe('createCommandHostAdapters', () => {
     await expect(
       harness({
         tool: {},
-        outputs: [{ result: { type: 'tool_confirm_pending' } }],
+        outputs: [{ result: { type: 'tool_confirm_pending', input: {} } }],
       }).adapters.executeTool('pending', {}, {} as never),
-    ).rejects.toThrow('still requires interactive confirmation');
+    ).rejects.toThrow('was not approved');
     await expect(
       harness({
         tool: {},
@@ -138,5 +142,36 @@ describe('createCommandHostAdapters', () => {
     });
 
     await expect(adapters.confirm('Proceed?')).resolves.toBe(false);
+  });
+
+  it('asks before a tool that needs approval, and runs it once after a Yes', async () => {
+    const pending = {
+      type: 'tool_confirm_pending',
+      toolUseId: 'u',
+      input: { operation: 'add', names: ['lodash@4.18.1'] },
+      suggestedPattern: 'add lodash',
+    };
+    const tool = { name: 'language_package' };
+    const run = async (answer: boolean | null) => {
+      const confirmSlash = vi.fn(async (_question: string, _defaultYes: boolean) => answer);
+      const { adapters, executeBatch, executeTool } = harness({
+        tool,
+        outputs: [{ tool, result: pending }],
+        confirmSlash,
+      });
+      const outcome = await adapters.executeTool('language_package', pending.input, {}).then(
+        ({ detail }) => detail,
+        (error: Error) => `refused: ${error.message}`,
+      );
+      expect(executeBatch).toHaveBeenCalledTimes(1);
+      expect(confirmSlash).toHaveBeenCalledExactlyOnceWith(
+        expect.stringMatching(/language_package.*lodash@4\.18\.1/),
+        false,
+      );
+      return { outcome, runs: executeTool.mock.calls.length };
+    };
+    expect(await run(true)).toEqual({ outcome: 'ran', runs: 1 });
+    expect(await run(false)).toEqual({ outcome: expect.stringContaining('refused'), runs: 0 });
+    expect(await run(null)).toEqual({ outcome: expect.stringContaining('refused'), runs: 0 });
   });
 });
