@@ -154,8 +154,8 @@ export async function recordPackageAction(
 
     // Auto-compact: if over max, keep the newest 80%
     if (log.entries.length > maxEntries) {
-      const keep = Math.floor(maxEntries * 0.8);
-      log.entries = log.entries.slice(-keep);
+      const keep = maxEntries >= 1 ? Math.max(1, Math.floor(maxEntries * 0.8)) : 0;
+      log.entries = keep ? log.entries.slice(-keep) : [];
       log.lastCompactedAt = new Date().toISOString();
     }
   });

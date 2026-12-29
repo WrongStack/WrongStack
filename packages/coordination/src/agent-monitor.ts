@@ -231,7 +231,7 @@ export class AgentMonitorService {
   getTranscript(subagentId: string, limit = 50): AgentTimelineEntry[] {
     const session = this._sessions.get(subagentId);
     if (!session) return [];
-    return session.transcript.slice(-limit).reverse();
+    return limit >= 1 ? session.transcript.slice(-Math.floor(limit)).reverse() : [];
   }
 
   /** Set a callback for each new timeline entry (HQ bridge). */
