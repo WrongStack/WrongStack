@@ -23,6 +23,12 @@ export function TechStackTrends({ http, snapshotId }: { http: EngineHttp; snapsh
       active = false;
     };
   }, [http, snapshotId]);
+  /** An offline scan asks no registry or advisory source: its zero is not a result. */
+  const measured = (point: Record<string, unknown>, field: 'outdated' | 'vulnerable') =>
+    Number(point[field]) > 0 ||
+    Number(point[field === 'vulnerable' ? 'checked' : 'registryChecked']) > 0
+      ? String(point[field])
+      : t('techTrends.notReported');
   if (error) return <p role="alert">{error}</p>;
   if (!trend) return <p role="status">{t('techTrends.reading')}</p>;
   const points = entries(trend['points']);
@@ -56,8 +62,8 @@ export function TechStackTrends({ http, snapshotId }: { http: EngineHttp; snapsh
                 key={String(point['snapshotId'])}
                 title={t('techTrends.bar', {
                   at: dateTimeText(point['createdAt'], i18n.language),
-                  outdated: String(point['outdated']),
-                  vulnerable: String(point['vulnerable']),
+                  outdated: measured(point, 'outdated'),
+                  vulnerable: measured(point, 'vulnerable'),
                 })}
               >
                 <div>
@@ -90,8 +96,8 @@ export function TechStackTrends({ http, snapshotId }: { http: EngineHttp; snapsh
                   <tr key={String(point['snapshotId'])}>
                     <td>{dateTimeText(point['createdAt'], i18n.language)}</td>
                     <td>{String(point['dependencies'])}</td>
-                    <td>{String(point['outdated'])}</td>
-                    <td>{String(point['vulnerable'])}</td>
+                    <td>{measured(point, 'outdated')}</td>
+                    <td>{measured(point, 'vulnerable')}</td>
                   </tr>
                 ))}
               </tbody>

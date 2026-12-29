@@ -27,6 +27,18 @@ pub struct EngineHttp {
 const SESSIONLESS_PATHS: [&str; 2] = ["/api/memory/search-page", "/api/vector-memory/search"];
 // CodeMap transfers large graphs in bounded chunks; keep the per-response IPC guard.
 const MAX_API_RESPONSE_BYTES: u64 = 2 * 1024 * 1024;
+/// A dependency scan lists every locked package of the project, with its evidence.
+const MAX_TECHSTACK_RESPONSE_BYTES: u64 = 32 * 1024 * 1024;
+
+fn response_limit(method: &str, path: &str) -> u64 {
+    if method == "GET"
+        && (path == "/api/techstack/snapshot" || path.starts_with("/api/techstack/reports/"))
+    {
+        MAX_TECHSTACK_RESPONSE_BYTES
+    } else {
+        MAX_API_RESPONSE_BYTES
+    }
+}
 
 impl EngineHttp {
     pub fn new(port: u16, token: &str) -> Result<Self> {
@@ -121,12 +133,13 @@ impl EngineHttp {
                 .is_some_and(|value| {
                     value.split(';').next().unwrap_or_default().trim() == "text/markdown"
                 });
+        let limit = response_limit(method, &path);
         let mut bytes = Vec::new();
         response
-            .take(MAX_API_RESPONSE_BYTES + 1)
+            .take(limit + 1)
             .read_to_end(&mut bytes)
             .map_err(|_| "Cannot read engine API response")?;
-        if bytes.len() as u64 > MAX_API_RESPONSE_BYTES {
+        if bytes.len() as u64 > limit {
             if method == "GET"
                 && [
                     "/api/codemap/packages",
@@ -137,7 +150,10 @@ impl EngineHttp {
             {
                 return Err("CodeMap response exceeds 2 MiB; update the engine and desktop to use chunked graph transfer".into());
             }
-            return Err("Engine API response exceeds 2 MiB; narrow the query".into());
+            return Err(format!(
+                "Engine API response exceeds {} MiB; narrow the query",
+                limit / 1024 / 1024
+            ));
         }
         let data = if bytes.is_empty() {
             Value::Null
@@ -305,6 +321,20 @@ mod tests {
         );
         assert!(result.unwrap_err().contains("2 MiB"));
         server.join().unwrap();
+    }
+    #[test]
+    fn gives_only_whole_dependency_scans_a_larger_limit() {
+        for path in ["/api/techstack/snapshot", "/api/techstack/reports/abc"] {
+            assert_eq!(response_limit("GET", path), MAX_TECHSTACK_RESPONSE_BYTES);
+            assert_eq!(response_limit("POST", path), MAX_API_RESPONSE_BYTES);
+        }
+        for path in [
+            "/api/techstack/trends",
+            "/api/techstack/snapshots",
+            "/api/codemap/files",
+        ] {
+            assert_eq!(response_limit("GET", path), MAX_API_RESPONSE_BYTES);
+        }
     }
     #[test]
     fn accepts_the_exact_response_limit_and_diagnoses_oversized_codemap_responses() {

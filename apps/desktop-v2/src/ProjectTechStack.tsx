@@ -6,11 +6,12 @@ import type { EngineHttp } from './engine-http';
 import { dateTimeText, entries, record } from './engine-values';
 import { MarkdownContent } from './MarkdownContent';
 import { downloadSkillFile } from './skill-model';
+import { TechDependencyTable } from './TechDependencyTable';
 import { TechDependencyDetail, TechFinding } from './TechStackEvidence';
 import { TechStackRemediation } from './TechStackRemediation';
 import { TechStackTrends } from './TechStackTrends';
-import { techFilteredDependencies, techRunning, techSummary, techVersion } from './techstack-model';
-import { techTitle, techWord } from './techstack-text';
+import { techFilteredDependencies, techRunning, techSummary } from './techstack-model';
+import { techWord } from './techstack-text';
 import { useTechStack } from './useTechStack';
 import './project-techstack.css';
 
@@ -348,44 +349,12 @@ export function ProjectTechStack({
                 {t('techStack.count', { visible: visible.length, total: dependencies.length })}
               </p>
               <div className="tech-dependencies-layout">
-                <div className="tech-table-scroll">
-                  <table className="tech-dependencies-table">
-                    <thead>
-                      <tr>
-                        <th>{t('techStack.col.package')}</th>
-                        <th>{t('techStack.col.observed')}</th>
-                        <th>{t('techStack.col.latest')}</th>
-                        <th>{t('techStack.col.status')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visible.map((item) => (
-                        <tr key={String(item['id'])} aria-selected={selected === item['id']}>
-                          <td>
-                            <button type="button" onClick={() => setSelected(String(item['id']))}>
-                              <strong>{String(item['name'])}</strong>
-                              <small>
-                                {String(item['ecosystem'])} ·{' '}
-                                {item['direct'] === true
-                                  ? t('techStack.directWord')
-                                  : word('transitive')}{' '}
-                                · {word(item['scope'])}
-                              </small>
-                            </button>
-                          </td>
-                          <td>{techVersion(item)}</td>
-                          <td>{String(item['latestStable'] ?? t('techStack.notReported'))}</td>
-                          <td>
-                            <span className={`tech-status status-${item['status']}`}>
-                              {techTitle(item['status'], t, i18n.language)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!visible.length && <p>{t('techStack.noMatch')}</p>}
-                </div>
+                <TechDependencyTable
+                  key={JSON.stringify([snapshot['id'], query, workspace, status, scope])}
+                  rows={visible}
+                  selected={selected}
+                  onSelect={setSelected}
+                />
                 {detail ? (
                   <TechDependencyDetail
                     dependency={detail}

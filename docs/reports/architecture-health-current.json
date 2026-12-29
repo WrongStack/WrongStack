@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:31:58.697Z",
+  "generatedAt": "2026-12-29T20:32:54.062Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7133,
-    "testFiles": 7404,
-    "sourceLines": 1472628,
+    "sourceFiles": 7134,
+    "testFiles": 7405,
+    "sourceLines": 1472675,
     "workspaceEdges": 274,
-    "moduleEdges": 21211,
+    "moduleEdges": 21215,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -428,8 +428,8 @@
     {
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
-      "sourceFiles": 641,
-      "testFiles": 454,
+      "sourceFiles": 642,
+      "testFiles": 455,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 454
+          "testFiles": 455
         }
       ]
     },
@@ -4019,6 +4019,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/techstack-panels-i18n.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/techstack-screen.test.tsx",
         "projects": [
           "root-node"
         ]

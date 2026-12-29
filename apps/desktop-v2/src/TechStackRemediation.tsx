@@ -110,7 +110,8 @@ export function TechStackRemediation({
                         workspace: String(item['workspaceId']),
                       })}
                       checked={selected.includes(key)}
-                      disabled={busy || review}
+                      // The engine has no operation for a manual item and would skip it.
+                      disabled={busy || review || item['executable'] === false}
                       onChange={(e) =>
                         setSelected((old) =>
                           e.target.checked ? [...old, key] : old.filter((value) => value !== key),
