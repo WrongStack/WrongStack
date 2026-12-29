@@ -2,6 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { TaskDAG } from '../src/task-dag.js';
 
 describe('task-dag — extra coverage', () => {
+  it('isolates the ready queue from a caller consuming its copy', () => {
+    const dag = new TaskDAG();
+    dag.addNode('a', 'A');
+    dag.getReady().pop();
+    expect(dag.hasDeadlock()).toBe(false);
+    expect(dag.getReady().map((node) => node.id)).toEqual(['a']);
+  });
+
+  it('isolates runnable arrays across listeners', () => {
+    const dag = new TaskDAG();
+    const seen: string[] = [];
+    dag.onRunnable((nodes) => nodes.splice(0));
+    dag.onRunnable((nodes) => seen.push(...nodes.map((node) => node.id)));
+    dag.addNode('a', 'A');
+    expect(seen).toEqual(['a']);
+    expect(dag.getReady()).toHaveLength(1);
+  });
+
   it('start/complete/fail/skip are no-ops on unknown ids', () => {
     const dag = new TaskDAG();
     expect(dag.start('nope', 'a')).toBe(false);

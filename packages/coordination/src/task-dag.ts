@@ -323,6 +323,10 @@ export class TaskDAG {
   }
 
   getReady(): DAGNode[] {
+    return [...this.readyNodes()];
+  }
+
+  private readyNodes(): readonly DAGNode[] {
     if (this.runnableCache) return this.runnableCache;
     const runnable = Array.from(this.nodes.values())
       .filter((n) => n.status === 'ready')
@@ -389,7 +393,7 @@ export class TaskDAG {
   /** Check for deadlock: no runnable tasks but not done. */
   hasDeadlock(): boolean {
     if (this.isDone()) return false;
-    return this.getReady().length === 0 && this.getRunning().length === 0;
+    return this.readyNodes().length === 0 && this.getRunning().length === 0;
   }
 
   /** Stats snapshot for reporting. */
@@ -452,7 +456,7 @@ export class TaskDAG {
   }
 
   private _emitReady(): void {
-    const runnable = this.getReady();
+    const runnable = this.readyNodes();
     if (this.hasDeadlock()) {
       this._emit({ type: 'deadlock', blocked: this.getBlocked().map((n) => n.id) });
     } else if (this.isDone()) {
@@ -461,7 +465,7 @@ export class TaskDAG {
     if (runnable.length > 0) {
       for (const h of this.runnablesHandlers) {
         try {
-          h(runnable);
+          h([...runnable]);
         } catch {
           /* swallow */
         }

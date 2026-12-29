@@ -120,16 +120,10 @@ export class AgentMonitorService {
 
   /** Set the FleetBus to listen on. Re-binds live subscription if already started. */
   setFleetBus(bus: FleetBus): void {
-    if (this._fleetDisposer) {
-      this._fleetDisposer();
-      this._fleetDisposer = undefined;
-    }
+    this._fleetDisposer?.();
+    this._fleetDisposer = undefined;
     this._fleetBus = bus;
-    if (this._started) {
-      this._fleetDisposer = this._fleetBus.onAny((event) => {
-        this._routeEvent(event.subagentId, event.type, event.payload as Record<string, unknown>);
-      });
-    }
+    if (this._started) this.start();
   }
 
   get streamEnabled(): boolean {
@@ -250,11 +244,17 @@ export class AgentMonitorService {
       return;
     }
 
-    // Subscribe to every FleetBus event and route to the appropriate handler.
-    // FleetBus.any fires for ALL events from ALL subagents.
-    this._fleetDisposer = this._fleetBus.onAny((event) => {
+    // FleetBus snapshots listeners. A prior subscription can still receive a
+    // callback after stop(), even when the monitor has already restarted.
+    let active = true;
+    const off = this._fleetBus.onAny((event) => {
+      if (!active) return;
       this._routeEvent(event.subagentId, event.type, event.payload as Record<string, unknown>);
     });
+    this._fleetDisposer = () => {
+      active = false;
+      off();
+    };
   }
 
   /**

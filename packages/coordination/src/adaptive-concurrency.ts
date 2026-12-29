@@ -138,7 +138,8 @@ export class AdaptiveConcurrencyController {
     if (!this.config.enabled || this.disposed || this.disposers.length > 0) return;
 
     const off = this.fleetBus.onAny((event: FleetEvent) => {
-      if (!this.config.enabled) return;
+      // FleetBus may have captured this listener before another listener disposed us.
+      if (this.disposed || !this.config.enabled) return;
 
       // A completed provider attempt is the success signal for recovery.
       // `provider-runner` emits exactly one per successful call.

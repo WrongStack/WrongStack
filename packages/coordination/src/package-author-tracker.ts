@@ -127,7 +127,7 @@ export function detectEcosystem(manifestPath: string): string {
   if (name === 'composer.json' || name === 'composer.lock') return 'composer';
   if (name.endsWith('.csproj') || name === 'packages.config') return 'nuget';
   if (name === 'mix.exs' || name === 'mix.lock') return 'elixir';
-  if (name === 'pom.xml' || name.startsWith('build.gradle')) return 'maven';
+  if (name === 'pom.xml' || name === 'build.gradle' || name === 'build.gradle.kts') return 'maven';
   if (name === 'pubspec.yaml' || name === 'pubspec.lock') return 'dart';
   if (name === 'vcpkg.json') return 'vcpkg';
   if (name === 'conanfile.txt' || name === 'conanfile.py') return 'conan';

@@ -43,6 +43,9 @@ describe('package-author-tracker', () => {
       ['mix.exs', 'elixir'],
       ['pom.xml', 'maven'],
       ['build.gradle', 'maven'],
+      ['build.gradle.kts', 'maven'],
+      ['build.gradle.bak', 'unknown'],
+      ['build.gradle.kts.old', 'unknown'],
       ['pubspec.yaml', 'dart'],
       // conan + cmake — also previously missing from the watcher's local
       // copy; canonical handles all three.

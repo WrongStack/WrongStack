@@ -96,6 +96,28 @@ describe('AgentMonitorService', () => {
     expect(session!.transcript[1]!.content).toBe('once');
   });
 
+  it.each(['stop', 'restart', 'replace'])(
+    'ignores the old subscription during a mid-dispatch %s',
+    (mode) => {
+      const next = new FleetBus();
+      const off = fleetBus.onAny(() => {
+        off();
+        if (mode === 'replace') monitor.setFleetBus(next);
+        else {
+          monitor.stop();
+          if (mode === 'restart') monitor.start();
+        }
+      });
+      monitor.start();
+      monitor.trackSubagent('a1', 'Agent 1');
+      fleetBus.emit(makeFleetEvent('a1', 'provider.text_delta', { text: 'old', iteration: 0 }));
+      const active = mode === 'replace' ? next : fleetBus;
+      active.emit(makeFleetEvent('a1', 'provider.text_delta', { text: 'new', iteration: 0 }));
+      const texts = monitor.getSession('a1')?.transcript.filter((entry) => entry.kind === 'text');
+      expect(texts?.map((entry) => entry.content)).toEqual(mode === 'stop' ? [] : ['new']);
+    },
+  );
+
   it('is safe to stop and restart', () => {
     monitor.start();
     expect(() => {
