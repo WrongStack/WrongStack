@@ -1,4 +1,4 @@
-// Changelog — middle 1.x era (1.7.2 → 1.1.0); 1.7.3 and later live in changelog-1x.ts and
+// Changelog — middle 1.x era (1.7.3 → 1.1.0); 1.7.4 and later live in changelog-1x.ts and
 // 1.0.x in changelog-1x-early.ts. Historical entries mirror CHANGELOG.md release
 // notes. 1.1.0 absorbs the 1.0.38 bump, which was never published.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -10,6 +10,19 @@
 import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1xMid: ChangelogEntry[] = [
+  {
+    version: '1.7.3',
+    date: '2026-11-15',
+    tagline: 'Updates that leave nothing running behind',
+    highlights: [
+      'A newer client asks Chronicle, Kanban, Session Catalog, SAGE and mailbox daemons of an older release to stop and starts its own; daemons of the same or a newer release are reused',
+      'Windows desktops retire hosts and engine processes earlier builds left running, keeping development builds and other running desktops',
+      'Grep globs containing a slash stay relative to the requested search root; saved ACP sessions keep grouped configuration options',
+      'Long ACP, LSP, collaboration, verification, update and scan deadlines are chunked within platform timer limits',
+      'Role, model, plugin, language and telemetry lookups ignore inherited object properties',
+      'Checkpoint paths, vector-memory directory symlinks and static asset symlinks can no longer escape their roots',
+    ],
+  },
   {
     version: '1.7.2',
     date: '2026-11-14',

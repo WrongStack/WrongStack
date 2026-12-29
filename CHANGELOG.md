@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.31] — 2026-12-30
+
+### Added
+
+- Tech stack: a finished analysis is delivered to the chat that started it, as information that the agent does not act on by itself.
+- Tech stack: proposed npm upgrades can be checked with the npm installed on your computer, and transitive packages are listed.
+- `/techstack --apply --major` includes major upgrades. Without `--major` they are left out and counted.
+
+### Changed
+
+- Tech stack: `/techstack` and the web UI read the same stored scans. The newest 100 scans of a project are kept.
+- Tech stack: Python upgrades and exact Rust versions stay in the plan as manual items, because the package tools would not write them as declared.
+- Model and intake data is validated with `@oxog/vld` instead of zod.
+
+### Fixed
+
+- Tech stack: applying an upgrade asks for approval and then runs. It keeps the `^`, `~` or exact form that package.json declares, starts one new analysis at the end instead of one audit per package, and names each failure with its reason.
+- Tech stack: installed versions, licenses and security fixes are read correctly for more npm, Bun, pnpm, Python, Gradle, Dart, Rust, Swift, Maven, Ruby and Hex projects. An exported SPDX file no longer contains the path of your project.
+- Tech stack on Desktop: large scans open, and trends without data say "Not reported".
+- Sessions: a resumed session is no longer shown as ended, and cleanup removes a session only when every copy of its transcript is old.
+- SAGE: feedback mixed with other changes is refused as a whole, and open challenges are kept.
+- Shared projects: an edit made at the same time as a remote conflict resolution is kept.
+- Tools: broken JSON schemas and queries are reported, and YAML output keeps special values.
+- Code index: more Rust, Go, PHP, Ruby, Kotlin, C#, shell, Lua, JSON and YAML declarations are found.
+- TUI: tables inside code fences stay as written, and wide characters no longer hide the rest of a cell.
+- Web UI and Desktop: updates and terminal output that arrive during other work are kept, notices from the host have a readable label, and closed side panels leave no shadow on the page.
+- GitHub tasks: reviews and check suites reach the agent.
+- Providers: Copilot and Codex quota windows without a limit are not shown, and usage counts are more accurate.
+- Usage history: negative values are rejected, and sessions without an id are kept apart.
+- Kanban and SDD: disabled tests count as skipped, and markup inside inline code in a spec is kept.
+
 ## [1.8.30] — 2026-12-29
 
 ### Fixed

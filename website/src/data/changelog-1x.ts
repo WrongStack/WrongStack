@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.30 → 1.7.3); 1.7.2 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.31 → 1.7.4); 1.7.3 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.31',
+    date: '2026-12-30',
+    tagline: 'Dependency upgrades you approve',
+    latest: true,
+    highlights: [
+      'Tech stack upgrades ask for approval, then run and keep the version ranges you declared',
+      'Major upgrades are left out of /techstack --apply until you add --major',
+      'A finished analysis goes to the chat that started it',
+      'A resumed session is no longer shown as ended',
+      'Tables inside code fences stay as written in the TUI',
+    ],
+  },
+  {
     version: '1.8.30',
     date: '2026-12-29',
     tagline: 'Offline memory recovery and cleaner terminal resets',
-    latest: true,
     highlights: [
       'When WrongMemory is offline, startup checks the local database before switching storage for the project',
       'A terminal reset clears pending output from the previous session',
@@ -778,19 +790,6 @@ export const changelog1x: ChangelogEntry[] = [
       'Malformed JSON, a null auth file and empty process lists or GitHub bodies produce domain errors or documented fallbacks',
       'ACP closes sessions created during a refused handshake without closing resumed ones',
       'Lint gates retry after a failed probe, and one failed counter write no longer fails later calls',
-    ],
-  },
-  {
-    version: '1.7.3',
-    date: '2026-11-15',
-    tagline: 'Updates that leave nothing running behind',
-    highlights: [
-      'A newer client asks Chronicle, Kanban, Session Catalog, SAGE and mailbox daemons of an older release to stop and starts its own; daemons of the same or a newer release are reused',
-      'Windows desktops retire hosts and engine processes earlier builds left running, keeping development builds and other running desktops',
-      'Grep globs containing a slash stay relative to the requested search root; saved ACP sessions keep grouped configuration options',
-      'Long ACP, LSP, collaboration, verification, update and scan deadlines are chunked within platform timer limits',
-      'Role, model, plugin, language and telemetry lookups ignore inherited object properties',
-      'Checkpoint paths, vector-memory directory symlinks and static asset symlinks can no longer escape their roots',
     ],
   },
 ];

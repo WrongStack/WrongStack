@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.30',
-  title: 'Offline memory recovery',
+  version: '1.8.31',
+  title: 'Upgrades you approve',
   summary:
-    'If WrongMemory goes offline, you can keep working with local data after WrongStack checks it at startup.',
+    'Pick dependency upgrades from a tech stack scan. WrongStack asks, installs them and keeps your version ranges.',
   socialDescription:
-    'WrongStack 1.8.30 checks local data before recovering offline memory, keeps terminal sessions separate and reports provider quota resets more accurately.',
+    'WrongStack 1.8.31 applies the dependency upgrades you approve, keeps your version ranges and leaves major upgrades for you to decide.',
   cards: [
     {
-      title: 'Keep working offline',
-      body: 'WrongStack checks the local database before switching storage for your project. Your service data stays intact.',
+      title: 'Apply upgrades with approval',
+      body: 'Each upgrade asks first. Major versions stay out until you include them.',
+      href: '/security',
+      linkLabel: 'Read about security',
+    },
+    {
+      title: 'Get the report in your chat',
+      body: 'A finished tech stack analysis goes to the conversation that started it.',
+      href: '/interfaces',
+      linkLabel: 'See the interfaces',
+    },
+    {
+      title: 'Keep what you taught it',
+      body: 'Memory feedback is saved as a whole or refused, and open challenges stay open.',
       href: '/memory',
       linkLabel: 'Read about memory',
-    },
-    {
-      title: 'Start with a clean terminal',
-      body: 'Reset your web terminal without seeing late output from the previous session.',
-      href: '/interfaces',
-      linkLabel: 'See the web UI',
-    },
-    {
-      title: 'Track quota resets',
-      body: 'Quota reports match models to the right family and show when the next window starts.',
-      href: '/providers',
-      linkLabel: 'Explore providers',
     },
   ],
 } as const;
