@@ -34,6 +34,36 @@ it.each([false, true])('delivers each frame once (resubscribe: %s)', (resubscrib
   expect(received).toEqual([first, second]);
 });
 
+it('starts a listener replaced before its turn on the next frame', () => {
+  const run = new Run('r1', 's1', { abort() {}, confirm() {} });
+  const received: RunEvent[] = [];
+  const listener = (frame: RunEvent) => received.push(frame);
+  const stopFirst = run.onEvent(() => {
+    stopFirst();
+    unsubscribe();
+    run.onEvent(listener);
+  });
+  const unsubscribe = run.onEvent(listener);
+
+  run.push(delta('one'));
+  run.push(delta('two'));
+  expect(received).toEqual([delta('two')]);
+});
+
+it('does not let a stale unsubscribe remove a later registration of the same listener', () => {
+  const run = new Run('r1', 's1', { abort() {}, confirm() {} });
+  const received: RunEvent[] = [];
+  const listener = (frame: RunEvent) => received.push(frame);
+  const stopOld = run.onEvent(listener);
+  stopOld();
+  const stopCurrent = run.onEvent(listener);
+  stopOld();
+  run.push(delta('one'));
+  stopCurrent();
+  run.push(delta('two'));
+  expect(received).toEqual([delta('one')]);
+});
+
 it('does not deliver to a listener removed before its turn', () => {
   const run = new Run('r1', 's1', { abort() {}, confirm() {} });
   const received: RunEvent[] = [];

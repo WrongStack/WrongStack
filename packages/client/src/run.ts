@@ -68,7 +68,7 @@ export class Run implements AsyncIterable<RunEvent> {
   private streamed = '';
   private readonly queue: RunEvent[] = [];
   private readonly waiters: Array<(next: IteratorResult<RunEvent>) => void> = [];
-  private readonly listeners = new Set<(event: RunEvent) => void>();
+  private readonly listeners = new Map<(event: RunEvent) => void, () => void>();
   /** Confirmations already streamed; the server re-sends pending ones to a new socket. */
   private readonly confirmIds = new Set<string>();
   private settled = false;
@@ -101,8 +101,13 @@ export class Run implements AsyncIterable<RunEvent> {
 
   /** Called for every event; returns an unsubscribe. */
   onEvent(listener: (event: RunEvent) => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    const existing = this.listeners.get(listener);
+    if (existing) return existing;
+    const unsubscribe = () => {
+      if (this.listeners.get(listener) === unsubscribe) this.listeners.delete(listener);
+    };
+    this.listeners.set(listener, unsubscribe);
+    return unsubscribe;
   }
 
   abort(): void {
@@ -157,9 +162,9 @@ export class Run implements AsyncIterable<RunEvent> {
     const waiter = this.waiters.shift();
     if (waiter) waiter({ value: event, done: false });
     else this.queue.push(event);
-    // A listener can re-register while handling this frame. Do not visit it twice.
-    for (const listener of [...this.listeners]) {
-      if (!this.listeners.has(listener)) continue;
+    // Re-registering the same callback creates a new subscription for the next frame.
+    for (const [listener, unsubscribe] of [...this.listeners]) {
+      if (this.listeners.get(listener) !== unsubscribe) continue;
       try {
         listener(event);
       } catch {
