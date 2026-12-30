@@ -123,12 +123,24 @@ export async function abortable<T>(
     };
     const abort = () => {
       aborting = true;
-      void Promise.resolve(onAbort()).finally(() => {
-        finish(() => reject(signal.reason instanceof Error ? signal.reason : new Error('Aborted')));
-      });
+      void Promise.resolve()
+        .then(() => onAbort())
+        .catch(() => undefined)
+        .finally(() => {
+          finish(() =>
+            reject(signal.reason instanceof Error ? signal.reason : new Error('Aborted')),
+          );
+        });
     };
     signal.addEventListener('abort', abort, { once: true });
-    operation().then(
+    let pending: Promise<T>;
+    try {
+      pending = operation();
+    } catch (err) {
+      finish(() => reject(err));
+      return;
+    }
+    pending.then(
       (value) => {
         if (!aborting) finish(() => resolve(value));
       },

@@ -104,7 +104,11 @@ export function makeTelegramApproveTool(opts: {
     managesOwnTimeout: true,
     async execute(input, ctx, toolOpts) {
       const chatId = resolveTelegramOutboundTarget(input.chat_id, opts);
-      const timeoutMs = Math.min(Math.max(input.timeout_ms ?? 60_000, 1000), 600_000);
+      const rawTimeoutMs =
+        typeof input.timeout_ms === 'number' && Number.isFinite(input.timeout_ms)
+          ? input.timeout_ms
+          : 60_000;
+      const timeoutMs = Math.min(Math.max(rawTimeoutMs, 1000), 600_000);
       const configuredUserIds =
         opts
           .getAllowedUserIds?.()

@@ -107,6 +107,9 @@ export function computeThrottleDelay(
   limit: number,
   projected: number,
 ): number {
+  if (!Number.isFinite(limit) || !Number.isFinite(projected) || limit <= 0 || projected <= 0) {
+    return 0;
+  }
   const current = windowSpend(entries);
   if (current + projected <= limit) return 0;
   if (entries.length === 0) return 0;

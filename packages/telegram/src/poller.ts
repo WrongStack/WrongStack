@@ -110,6 +110,7 @@ export class Poller {
           'Telegram: another wstack instance is already polling this bot token — standing by; will take over when it stops.',
         );
       }
+      if (this.standbyTimer) clearTimeout(this.standbyTimer);
       this.standbyTimer = setTimeout(() => this.acquireAndPoll(), this.standbyRetryMs);
       this.standbyTimer.unref?.();
       return;
@@ -145,6 +146,7 @@ export class Poller {
     );
     this.standbyAnnounced = true;
     this.startStandbyHealth();
+    if (this.standbyTimer) clearTimeout(this.standbyTimer);
     this.standbyTimer = setTimeout(() => this.acquireAndPoll(), this.standbyRetryMs);
     this.standbyTimer.unref?.();
   }
@@ -175,6 +177,7 @@ export class Poller {
         ? Poller.CONFLICT_POLL_MS
         : this.pollIntervalMs;
     const epoch = this.chainEpoch;
+    if (this.pollTimer) clearTimeout(this.pollTimer);
     this.pollTimer = setTimeout(() => {
       void this.poll().finally(() => {
         // A poll that was still in flight across a supersede event (lock

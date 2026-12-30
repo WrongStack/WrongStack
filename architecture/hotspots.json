@@ -15,7 +15,7 @@
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
-      "lines": 704,
+      "lines": 718,
       "relativeImports": 11
     },
     "packages/builtin-plugins/src/auto-review-plugin.ts": {
@@ -311,7 +311,7 @@
       "relativeImports": 5
     },
     "packages/tools/src/_util.ts": {
-      "lines": 739,
+      "lines": 744,
       "relativeImports": 3
     },
     "packages/tui/src/hooks/use-provider-event-bridge.ts": {

@@ -200,18 +200,23 @@ export class SecurityScanner {
           // per-file tool. Reset here so each line gets a fresh search.
           regex.lastIndex = 0;
 
-          const match = regex.exec(line);
-          if (match) {
+          let prevEnd = 0;
+          for (let match = regex.exec(line); match !== null; match = regex.exec(line)) {
+            const matchEnd = match.index + match[0].length;
             // Check false positive markers before latching matchedLines so a
             // false-positive match on an earlier regex does not mask a later
-            // regex on the same line. For secrets, a marker counts only up to the
-            // end of the match: the name `EXAMPLE_TOKEN` says the value is no
-            // secret, a trailing `// test` does not.
+            // regex on the same line. For secrets, a marker counts only within
+            // this match's segment up to its end: the name `EXAMPLE_TOKEN` says
+            // that value is no secret, without masking a real secret later on
+            // the same line or letting a trailing `// test` suppress it.
             const fpTarget =
               this.getCategoryFromPattern(pattern) === 'secrets'
-                ? line.slice(0, match.index + match[0].length)
+                ? line.slice(prevEnd, matchEnd)
                 : line;
+            prevEnd = matchEnd;
             if (this.isFalsePositive(fpTarget, pattern.falsePositiveMarkers)) {
+              if (!regex.global) break;
+              if (match[0].length === 0) regex.lastIndex += 1;
               continue;
             }
             matchedLines.add(lineNum);
@@ -229,6 +234,7 @@ export class SecurityScanner {
               patternId: pattern.id,
               confidence: this.getConfidence(pattern, skillConfidence, relativePath, line),
             });
+            break;
           }
         }
       }

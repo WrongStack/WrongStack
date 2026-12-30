@@ -153,13 +153,21 @@ async function expandWildcards(
         if (isLast) {
           const full = tail.length > 0 ? path.join(item, ...tail) : item;
           if (!(await fs.stat(path.resolve(ctx.cwd, full)).catch(() => null))) continue;
+          if (next.length >= limit) {
+            hitCap = true;
+            break;
+          }
           next.push(full);
-        } else next.push(item);
-        if (next.length >= limit) break;
+        } else {
+          if (next.length >= limit) {
+            hitCap = true;
+            break;
+          }
+          next.push(item);
+        }
       }
-      if (next.length >= limit) break;
+      if (hitCap) break;
     }
-    if (next.length >= limit) hitCap = true;
     if (isLast) return { roots: next, hitCap };
     prefixes = next;
     if (prefixes.length === 0) break;
@@ -207,8 +215,8 @@ export async function expandGrepPath(
       if (seen.has(key)) continue;
       seen.add(key);
       if (!(await fs.stat(key).catch(() => null))) continue;
-      roots.push(item.split(path.sep).join('/'));
       if (roots.length >= MAX_SEARCH_ROOTS) return { roots, truncated: true };
+      roots.push(item.split(path.sep).join('/'));
     }
   }
   if (roots.length === 0) {

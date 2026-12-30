@@ -104,4 +104,30 @@ describe('plugin update check', () => {
       '↑ Plugin updates available: a (1.0.0 → 1.2.0), b (2.0.0 → 2.1.0). Run `wstack plugin update` to upgrade.',
     );
   });
+
+  it('skips registry fetches when signal is already aborted', async () => {
+    const globalRoot = path.join(tmp, 'global-aborted');
+    const pkgA = path.join(globalRoot, 'plugins', 'node_modules', 'aborted-plugin');
+    await fs.mkdir(pkgA, { recursive: true });
+    await fs.writeFile(
+      path.join(pkgA, 'package.json'),
+      JSON.stringify({ name: 'aborted-plugin', version: '1.0.0' }),
+    );
+    const ac = new AbortController();
+    ac.abort();
+    let fetchCalls = 0;
+    const updates = await checkPluginUpdates({
+      config: {
+        plugins: [{ name: 'aborted-plugin', path: pkgA, enabled: true }],
+      } as unknown as Config,
+      globalRoot,
+      signal: ac.signal,
+      fetchImpl: (async () => {
+        fetchCalls++;
+        return new Response(JSON.stringify({ version: '2.0.0' }), { status: 200 });
+      }) as unknown as typeof fetch,
+    });
+    expect(fetchCalls).toBe(0);
+    expect(updates).toEqual([]);
+  });
 });

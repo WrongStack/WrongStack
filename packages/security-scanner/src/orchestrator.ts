@@ -142,6 +142,11 @@ export class SecurityScannerOrchestrator {
     }
 
     try {
+      if (abortController.signal.aborted) {
+        throw (
+          abortController.signal.reason ?? new DOMException('Security scan aborted', 'AbortError')
+        );
+      }
       // Phase 1: tech-stack detection (static, deterministic).
       const detectionResult = await this.detector.detect(projectRoot);
       if (detectionResult.detectedStacks.length === 0) {

@@ -162,6 +162,16 @@ describe('parseConventional', () => {
 });
 
 describe('determineBump', () => {
+  it('ignores “without any breaking changes” but still honors later announcements', () => {
+    const bump = (body: string) =>
+      determineBump([{ hash: 'abc', ...parseConventional('fix: parser', body) }]);
+    const denial = 'Fixed without any breaking changes.';
+    expect(bump('Introduces breaking changes.')).toBe('major');
+    expect(bump(`${denial} Another module introduces breaking changes.`)).toBe('major');
+    expect(bump(denial)).toBe('patch');
+    expect(bump('Without any breaking changes.')).toBe('patch');
+  });
+
   const c = (type: string, breaking = false) => ({
     hash: 'x',
     type,

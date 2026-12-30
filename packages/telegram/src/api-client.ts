@@ -414,7 +414,8 @@ export class TelegramApiClient {
     } catch (error) {
       const detail = this.redact(errorDetail(error));
       const aborted =
-        error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+        opts?.signal?.aborted === true ||
+        (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'));
       throw new TelegramNetworkError(method, detail, aborted);
     }
 

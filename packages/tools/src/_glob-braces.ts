@@ -41,6 +41,8 @@ function findAlternationGroup(pattern: string): AlternationGroup | undefined {
 }
 
 export function expandBraceAlternation(pattern: string, limit = MAX_ALTERNATIVES): string[] {
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  if (safeLimit === 0) return [];
   const group = findAlternationGroup(pattern);
   if (!group) return [pattern];
   const head = pattern.slice(0, group.start);
@@ -50,9 +52,9 @@ export function expandBraceAlternation(pattern: string, limit = MAX_ALTERNATIVES
   for (const end of [...group.commas, group.end]) {
     const alt = pattern.slice(start, end);
     start = end + 1;
-    for (const p of expandBraceAlternation(head + alt + tail, limit - out.length)) {
+    for (const p of expandBraceAlternation(head + alt + tail, safeLimit - out.length)) {
       out.push(p);
-      if (out.length >= limit) return out;
+      if (out.length >= safeLimit) return out;
     }
   }
   return out;

@@ -241,6 +241,7 @@ export class BrowserSessionManager {
     signal: AbortSignal,
     beforeNavigation?: (() => Promise<void>) | undefined,
   ): Promise<BrowserSessionSummary> {
+    signal.throwIfAborted();
     const session = this.requireOwned(id, ownerId);
     await beforeNavigation?.();
     await assertBrowserUrlAllowed(rawUrl, {
@@ -388,10 +389,11 @@ export class BrowserSessionManager {
     const session = this.requireOwned(id, ownerId);
     // Floor at 1 ms: Playwright reads `timeout: 0` as "no timeout", so a
     // `timeoutMs: 0` wait for an absent selector never settled.
-    const timeout = Math.min(
-      Math.max(input.timeoutMs ?? this.operationTimeoutMs, 1),
-      this.operationTimeoutMs,
-    );
+    const rawTimeout =
+      input.timeoutMs !== undefined && Number.isFinite(input.timeoutMs)
+        ? input.timeoutMs
+        : this.operationTimeoutMs;
+    const timeout = Math.min(Math.max(rawTimeout, 1), this.operationTimeoutMs);
     await this.runPageOperation(session, signal, () =>
       input.selector
         ? session.page.locator(input.selector).waitFor({ state: 'visible', timeout })
@@ -422,6 +424,7 @@ export class BrowserSessionManager {
     projectRoot: string,
     signal: AbortSignal,
   ): Promise<void> {
+    signal.throwIfAborted();
     const session = this.requireOwned(id, ownerId);
     const resolved = await resolveUploadFiles(projectRoot, files);
     await this.runPageOperation(session, signal, () =>
@@ -508,11 +511,14 @@ export class BrowserSessionManager {
     const session = this.sessions.get(id);
     if (!session) return undefined;
     const { url, title } = await this.summary(session);
+    const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
     return {
       url,
       title,
-      console: session.console.slice(-limit).map((entry) => ({ ...entry })),
-      network: session.network.slice(-limit).map((entry) => ({ ...entry })),
+      console:
+        safeLimit === 0 ? [] : session.console.slice(-safeLimit).map((entry) => ({ ...entry })),
+      network:
+        safeLimit === 0 ? [] : session.network.slice(-safeLimit).map((entry) => ({ ...entry })),
     };
   }
 
@@ -600,6 +606,14 @@ export class BrowserSessionManager {
   async dispose(): Promise<void> {
     this.disposed = true;
     for (const session of [...this.sessions.values()]) {
+      session.viewers.clear();
+      if (session.screencast) {
+        const cast = session.screencast;
+        session.screencast = undefined;
+        const cdp = await cast.catch(() => undefined);
+        await cdp?.send('Page.stopScreencast').catch(() => undefined);
+        await cdp?.detach().catch(() => undefined);
+      }
       await session.context.close().catch(() => undefined);
     }
     this.sessions.clear();

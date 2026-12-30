@@ -312,6 +312,7 @@ export function truncateDiffPayload(
  * never exceeds `max` — the contract `fetchTool`'s `maxOutputBytes` relies on.
  */
 export function truncateMiddle(s: string, max: number): string {
+  if (Number.isNaN(max) || max <= 0) return '';
   const total = Buffer.byteLength(s, 'utf8');
   if (total <= max) return s;
   // Reserve a fixed allowance for the marker so the final string can't exceed
@@ -352,6 +353,9 @@ export function capBytesWithNotice(text: string, maxBytes: number, notice: strin
  * at all, the text is hard-cut rather than overrunning the cap.
  */
 export function capBytesWithSuffix(text: string, maxBytes: number, suffix: string): string {
+  if (text === '') {
+    return Buffer.byteLength(suffix, 'utf8') <= maxBytes ? suffix : '';
+  }
   const separator = '\n\n';
   const reserved = Buffer.byteLength(`${separator}${suffix}`, 'utf8');
   const head = takeHeadBytes(text, Math.max(0, maxBytes - reserved));
@@ -568,6 +572,7 @@ function takeTailChars(s: string, maxChars: number): string {
  * the tail. The result never exceeds `maxBytes`.
  */
 export function truncateHeadTail(s: string, maxBytes: number): string {
+  if (Number.isNaN(maxBytes) || maxBytes <= 0) return '';
   const total = Buffer.byteLength(s, 'utf8');
   if (total <= maxBytes) return s;
   // Reserve a fixed allowance for the marker so the final string can't exceed

@@ -138,7 +138,7 @@ export function bumpVersion(version: string, part: BumpType): string {
 
 const BREAKING_MENTION = /(?:^|\W)(BREAKING[ -]CHANGES?)(?!\w)/gi;
 /** Words that deny the mention right before it: "no", "not (a)", "without", "zero", "non-". */
-const NEGATED_BEFORE = /\b(?:no(?:\s+known)?|(?:not|without)(?:\s+an?)?|zero|non)[\s-]*$/i;
+const NEGATED_BEFORE = /\b(?:no(?:\s+known)?|(?:not|without)(?:\s+(?:an?|any))?|zero|non)[\s-]*$/i;
 
 /**
  * A body mention of a breaking change, unless that mention is negated —

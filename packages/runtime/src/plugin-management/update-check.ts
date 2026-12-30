@@ -1,5 +1,5 @@
 import * as fs from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Config } from '@wrongstack/contracts/types';
 import { readInstalledPackageVersion } from './changelog.js';
 import { globalPluginsRoot } from './config.js';
@@ -83,7 +83,7 @@ function isNewerSemver(candidate: string, current: string): boolean {
 
 function isManagedInstallPath(installRoot: string, candidatePath: string): boolean {
   const rel = relative(resolve(installRoot), resolve(candidatePath));
-  return rel !== '' && !rel.startsWith('..') && rel !== candidatePath;
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 async function readCache(cacheFile: string): Promise<PluginUpdateCacheFile | undefined> {
@@ -145,6 +145,7 @@ async function fetchLatestVersion(
 export async function checkPluginUpdates(
   opts: PluginUpdateCheckOptions,
 ): Promise<PluginUpdateAvailable[]> {
+  if (opts.signal?.aborted) return [];
   const pluginsRoot = globalPluginsRoot({
     config: opts.config,
     configPath: '',
@@ -178,6 +179,7 @@ export async function checkPluginUpdates(
   const missing = installed.filter((item) => !latestByPackage[item.name]);
 
   if (missing.length > 0) {
+    if (opts.signal?.aborted) return [];
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
     const onOuterAbort = () => controller.abort();

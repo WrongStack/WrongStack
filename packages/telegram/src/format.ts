@@ -151,7 +151,9 @@ export function formatDelegateCompleted(e: DelegateCompletedLike): string {
 
   const footer = stats.join(' · ');
   // Leave room for the stats line before delivery truncates the whole message.
-  const headline = `${icon} Delegate → ${target} · ${status}`;
+  const rawHeadline = `${icon} Delegate → ${target} · ${status}`;
+  const maxHeadlineBudget = Math.max(1, DELEGATE_PREVIEW_LIMIT - footer.length - 4);
+  const headline = truncateForTelegram(rawHeadline, maxHeadlineBudget);
   const bodyBudget = DELEGATE_PREVIEW_LIMIT - headline.length - footer.length - 2;
   const body = truncateForTelegram(redactSecrets(rawBody), bodyBudget);
   return [headline, body, footer].join('\n');

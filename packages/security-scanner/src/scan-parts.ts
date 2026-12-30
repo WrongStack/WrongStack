@@ -89,7 +89,7 @@ function objectsOfOpenList(text: string): unknown[] {
     } else if (char === '"') inString = true;
     else if (char === '{') {
       if (depth++ === 0) from = i;
-    } else if (char === '}' && --depth === 0) {
+    } else if (char === '}' && depth > 0 && --depth === 0) {
       const raw = text.slice(from, i + 1);
       try {
         objects.push(JSON.parse(sanitizeJsonString(raw) || raw));
