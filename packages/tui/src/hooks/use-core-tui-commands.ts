@@ -306,12 +306,12 @@ export function useCoreTuiCommands({
         'Usage: /rewind [checkpoint-index]',
         '       /rewind redo   undo the last rewind (until the next prompt)',
         '',
-        'Opens a checkpoint timeline. Use ↑/↓ to navigate, Enter to rewind,',
-        'Esc to cancel. The session is reverted to the selected checkpoint',
-        'and conversation history is truncated — LLM continues fresh.',
+        'Use ↑/↓ to select a checkpoint and Enter or p to preview.',
+        'Choose w for files, c for conversation, or b for both.',
+        'Press Enter to confirm or Esc to go back.',
         '',
-        'If a checkpoint index is provided the timeline is skipped and',
-        'rewind happens immediately.',
+        'A checkpoint index alone immediately restores files and truncates',
+        'conversation history without a preview.',
       ].join('\n'),
       async run(args: string) {
         // Rewind and redo stop the session's producers, which advances the
@@ -343,8 +343,16 @@ export function useCoreTuiCommands({
             metadata,
           };
         }
-        const idx = Number.parseInt(args.trim(), 10);
-        if (!Number.isNaN(idx) && idx >= 0) {
+        const target = args.trim();
+        if (target) {
+          // This shortcut skips confirmation. Never accept a numeric prefix of a longer request.
+          const idx = /^\d+$/.test(target) ? Number(target) : Number.NaN;
+          if (!Number.isSafeInteger(idx)) {
+            return {
+              message:
+                'Use /rewind to preview, /rewind <index> to restore both immediately, or /rewind redo.',
+            };
+          }
           // Awaited: rewindToCheckpoint throws SessionError for an unknown
           // index, and an un-awaited rejection would surface as nothing at all.
           const draft = stateRef.current.buffer;

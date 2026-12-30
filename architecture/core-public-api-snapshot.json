@@ -1236,7 +1236,7 @@
       "classification": "storage/repository implementation",
       "intendedOwner": "repositories over dependency-free persistence",
       "sourceFiles": 133,
-      "sourceLines": 31022
+      "sourceLines": 31089
     },
     {
       "directory": "tasking",

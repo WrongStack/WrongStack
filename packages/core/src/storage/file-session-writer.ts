@@ -338,7 +338,7 @@ export class FileSessionWriter implements SessionWriter {
    */
   private scheduleMetadataCheckpoint(): void {
     if (this.closed || this.metadataTimer) return;
-    if (this.metadataCheckpointMs <= 0) return;
+    if (!Number.isFinite(this.metadataCheckpointMs) || this.metadataCheckpointMs <= 0) return;
     if (!this.onMetadataCheckpointCb && !this.manifestFile) {
       if (!this._checkpointNoSinkWarned) {
         this._checkpointNoSinkWarned = true;
@@ -584,7 +584,24 @@ export class FileSessionWriter implements SessionWriter {
     }
   }
 
+  // Checkpoint, clear, rewind and redo share the on-disk stack. Keep this
+  // separate from the append chain because rewrites themselves append events.
+  private recoveryTail: Promise<void> = Promise.resolve();
+
+  private queueRecovery<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.recoveryTail.then(operation);
+    this.recoveryTail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
   async writeCheckpoint(promptIndex: number, promptPreview: string): Promise<void> {
+    return this.queueRecovery(() => this.recordCheckpoint(promptIndex, promptPreview));
+  }
+
+  private async recordCheckpoint(promptIndex: number, promptPreview: string): Promise<void> {
     // A new prompt ends the redo history. Checked once per writer (a stash
     // left by an earlier process counts), then only after a rewind.
     if (this.redoStashMayExist && this.filePath) {
@@ -632,32 +649,40 @@ export class FileSessionWriter implements SessionWriter {
    */
   async truncateToCheckpoint(
     targetPromptIndex: number,
-    revertedFiles: readonly string[] = [],
+    revertedFiles?: readonly string[],
   ): Promise<number> {
-    this.redoStashMayExist = true;
-    await this.workspaceCapture;
-    return executeSessionTruncate({
-      ...this.journalRewriteContext(),
-      targetPromptIndex,
-      branchId: this._activeBranchId,
-      revertedFiles,
-      append: (ev) => this.append(ev),
-      getActivePromptIndex: () => this.activePromptIndex,
+    return this.queueRecovery(async () => {
+      this.redoStashMayExist = true;
+      await this.workspaceCapture;
+      return executeSessionTruncate({
+        ...this.journalRewriteContext(),
+        targetPromptIndex,
+        branchId: this._activeBranchId,
+        revertedFiles,
+        append: (ev) => this.append(ev),
+        getActivePromptIndex: () => this.activePromptIndex,
+      });
     });
   }
 
-  async peekRedo(): Promise<{ toPromptIndex: number; events: SessionEvent[] } | null> {
-    return this.filePath ? peekRedoStash(this.filePath) : null;
+  async peekRedo(): ReturnType<typeof peekRedoStash> {
+    return this.queueRecovery(async () => (this.filePath ? peekRedoStash(this.filePath) : null));
   }
 
-  async restoreRedo(): Promise<number | null> {
-    await this.workspaceCapture;
-    const restored = await executeSessionRedo(this.journalRewriteContext());
-    if (restored !== null) {
-      this.metadataDirty = true;
-      this.scheduleMetadataCheckpoint();
-    }
-    return restored;
+  async restoreRedo(
+    expectedEntryId?: string,
+    publish?: () => Promise<void>,
+  ): Promise<number | null> {
+    return this.queueRecovery(async () => {
+      await this.workspaceCapture;
+      const restored = await executeSessionRedo(this.journalRewriteContext(), expectedEntryId);
+      if (restored !== null) {
+        this.metadataDirty = true;
+        this.scheduleMetadataCheckpoint();
+        await publish?.();
+      }
+      return restored;
+    });
   }
 
   /** Writer state a rewind or redo needs to rewrite the journal in place. */
@@ -683,6 +708,10 @@ export class FileSessionWriter implements SessionWriter {
   }
 
   async clearSession(): Promise<void> {
+    return this.queueRecovery(() => this.clearJournal());
+  }
+
+  private async clearJournal(): Promise<void> {
     await this.workspaceCapture;
     this.initPromise ??= Promise.resolve();
     if (this.filePath) await clearRedoStash(this.filePath).catch(() => undefined);

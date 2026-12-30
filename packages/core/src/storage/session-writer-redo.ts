@@ -17,7 +17,7 @@
  *
  * @module storage/session-writer-redo
  */
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import type { SessionEvent } from '@wrongstack/contracts/types/session';
@@ -32,6 +32,8 @@ interface RedoEntry {
   activePromptIndex: number | null;
   /** Checkpoint the rewind went back to. */
   toPromptIndex: number;
+  /** Legacy entries replay files. New entries remember when no files were reverted. */
+  historyOnly?: boolean;
   /** File (inside the stash dir) holding the cut bytes. */
   tailFile: string;
   /** Transcripts moved into the stash: original path → stashed path. */
@@ -147,11 +149,13 @@ export async function stashRewoundTail(opts: {
   keptBytes: number;
   activePromptIndex: number | null;
   toPromptIndex: number;
+  historyOnly?: boolean;
   transcriptPaths: readonly string[];
 }): Promise<string[]> {
   const dir = redoStashDir(opts.journalPath);
   const stack = await readStack(dir);
-  const id = `${Date.now()}-${stack.length}`;
+  // A pop and another rewind can reuse both the stack depth and timestamp.
+  const id = randomUUID();
   await fsp.mkdir(dir, { recursive: true });
   // F65 (WS-045 directory-hardening-on-creation): the stash holds verbatim
   // transcript tails. Harden the directory AT CREATION so every child —
@@ -199,6 +203,7 @@ export async function stashRewoundTail(opts: {
     keptSha,
     activePromptIndex: opts.activePromptIndex,
     toPromptIndex: opts.toPromptIndex,
+    ...(opts.historyOnly ? { historyOnly: true } : {}),
     tailFile,
     transcripts,
   });
@@ -250,9 +255,12 @@ async function validTop(journalPath: string): Promise<RedoEntry | undefined> {
 }
 
 /** Parse the newest stash's events without changing anything. */
-export async function peekRedoStash(
-  journalPath: string,
-): Promise<{ toPromptIndex: number; events: SessionEvent[] } | null> {
+export async function peekRedoStash(journalPath: string): Promise<{
+  toPromptIndex: number;
+  events: SessionEvent[];
+  historyOnly?: boolean;
+  entryId: string;
+} | null> {
   const top = await validTop(journalPath);
   if (!top) return null;
   const raw = await fsp.readFile(path.join(redoStashDir(journalPath), top.tailFile), 'utf8');
@@ -265,7 +273,12 @@ export async function peekRedoStash(
       // Malformed lines are restored byte for byte; they just are not planned.
     }
   }
-  return { toPromptIndex: top.toPromptIndex, events };
+  return {
+    toPromptIndex: top.toPromptIndex,
+    entryId: top.tailFile,
+    events,
+    ...(top.historyOnly === true ? { historyOnly: true } : {}),
+  };
 }
 
 /**
@@ -275,9 +288,10 @@ export async function peekRedoStash(
  */
 async function restoreRedoStash(
   journalPath: string,
+  expectedEntryId?: string,
 ): Promise<{ activePromptIndex: number | null; toPromptIndex: number; lines: number } | null> {
   const top = await validTop(journalPath);
-  if (!top) return null;
+  if (!top || (expectedEntryId !== undefined && expectedEntryId !== top.tailFile)) return null;
   const dir = redoStashDir(journalPath);
   const tail = await fsp.readFile(path.join(dir, top.tailFile));
   const tmp = `${journalPath}.redo.tmp`;
@@ -348,7 +362,10 @@ export interface SessionRedoContext {
  * restore, reopen, and recompute the summary. Returns the number of restored
  * events, or null when there is nothing valid to redo.
  */
-export async function executeSessionRedo(ctx: SessionRedoContext): Promise<number | null> {
+export async function executeSessionRedo(
+  ctx: SessionRedoContext,
+  expectedEntryId?: string,
+): Promise<number | null> {
   if (!ctx.filePath) return null;
   ctx.buffer.cancelTimer();
   await ctx.buffer.flushBuffer(ctx.closed, { datasync: true });
@@ -362,7 +379,7 @@ export async function executeSessionRedo(ctx: SessionRedoContext): Promise<numbe
   }
   let restored: Awaited<ReturnType<typeof restoreRedoStash>>;
   try {
-    restored = await restoreRedoStash(ctx.filePath);
+    restored = await restoreRedoStash(ctx.filePath, expectedEntryId);
   } finally {
     ctx.setHandle(await fsp.open(ctx.filePath, 'a', 0o600));
   }

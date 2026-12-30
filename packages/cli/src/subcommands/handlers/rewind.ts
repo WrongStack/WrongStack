@@ -48,7 +48,42 @@ function findSessionId(args: string[]): string | undefined {
 
 export const rewindCmd: SubcommandHandler = async (args, deps) => {
   // `parseArgs` strips these before the dispatcher calls us — see restoreFlags.
-  args = restoreFlags(args, deps, ['all', 'last', 'to', 'list', 'resume']);
+  args = restoreFlags(args, deps, [
+    'all',
+    'last',
+    'to',
+    'list',
+    'resume',
+    'history-to',
+    'preview-history-to',
+    'dry-run',
+  ]);
+  const historyFlag = args.findIndex((a) => a === '--history-to' || a === '--preview-history-to');
+  const preview = args[historyFlag] === '--preview-history-to';
+  let historyIndex: number | undefined;
+  if (args.includes('--dry-run')) {
+    deps.renderer.writeError('Use --preview-history-to N for a read-only history preview.');
+    return 1;
+  }
+  if (historyFlag >= 0) {
+    const raw = args[historyFlag + 1] ?? '';
+    const id = args[historyFlag === 0 ? 2 : 0];
+    if (
+      args.length !== 3 ||
+      historyFlag > 1 ||
+      !id?.trim() ||
+      id.startsWith('-') ||
+      !/^\d+$/.test(raw) ||
+      !Number.isSafeInteger(Number(raw))
+    ) {
+      deps.renderer.writeError(
+        'Specify one session id and one history action with a non-negative checkpoint index.',
+      );
+      return 1;
+    }
+    historyIndex = Number(raw);
+    args = [id];
+  }
   const flags = parseRewindFlags(args);
 
   // Sessions are project-scoped under ~/.wrongstack/projects/<slug>/sessions.
@@ -96,7 +131,7 @@ export const rewindCmd: SubcommandHandler = async (args, deps) => {
 
   let maintenance: { client: SessionCatalogProjectClient; lease: MaintenanceLease } | undefined;
   const claimForHistoryMutation = async (): Promise<void> => {
-    if (!flags.resume) return;
+    if (!flags.resume && historyIndex === undefined) return;
     const client = new SessionCatalogProjectClient({
       projectDir: wpaths.projectDir,
       projectRoot: deps.projectRoot,
@@ -109,8 +144,38 @@ export const rewindCmd: SubcommandHandler = async (args, deps) => {
     maintenance = { client, lease };
   };
 
+  const truncateHistory = async (index: number, revertedFiles: readonly string[]) => {
+    const store = new DefaultSessionStore({ dir: sessionsDir, projectRoot: deps.projectRoot });
+    const { writer } = await store.resume(targetSessionId);
+    try {
+      return await writer.truncateToCheckpoint(index, revertedFiles);
+    } finally {
+      await writer.close();
+    }
+  };
+
   // Perform rewind
   try {
+    if (historyIndex !== undefined) {
+      if (!preview) await claimForHistoryMutation();
+      const checkpoints = await rewind.listCheckpoints(targetSessionId);
+      if (!checkpoints.some((cp) => cp.promptIndex === historyIndex)) {
+        deps.renderer.writeError('Checkpoint not found. Use --list to inspect this session.');
+        return 1;
+      }
+      if (preview) {
+        const later = checkpoints.filter((cp) => cp.promptIndex > historyIndex).length;
+        deps.renderer.write(
+          `Preview: truncate session ${targetSessionId} at checkpoint ${historyIndex}. Later listed checkpoints: ${later}. Later events may be lost; workspace files stay unchanged. Branch checks run on apply.\n`,
+        );
+        return 0;
+      }
+      const removed = await truncateHistory(historyIndex, []);
+      deps.renderer.write(
+        `History only: ${removed} event(s) removed. Workspace files unchanged; inspect them before continuing.\n`,
+      );
+      return 0;
+    }
     let result;
     if (flags.all) {
       await claimForHistoryMutation();
@@ -138,6 +203,9 @@ export const rewindCmd: SubcommandHandler = async (args, deps) => {
       result = await rewind.rewindToCheckpoint(targetSessionId, idx);
     } else {
       deps.renderer.write('Usage: ws rewind --all | --last N | --to <index> [--list] [--resume]\n');
+      deps.renderer.write(
+        '  wstack rewind <sessionId> --preview-history-to N | --history-to N (history only)\n',
+      );
       deps.renderer.write('  --all      Rewind to session start\n');
       deps.renderer.write('  --last N   Rewind last N prompts\n');
       deps.renderer.write('  --to N     Rewind to checkpoint N\n');
@@ -150,11 +218,8 @@ export const rewindCmd: SubcommandHandler = async (args, deps) => {
       deps.renderer.write('No files to revert.\n');
       if (flags.resume) {
         // Still truncate even if no files changed
-        const store = new DefaultSessionStore({ dir: sessionsDir, projectRoot: deps.projectRoot });
-        const resumed = await store.resume(targetSessionId);
         const toIdx = result.toPromptIndex;
-        await resumed.writer.truncateToCheckpoint(toIdx);
-        await resumed.writer.close();
+        await truncateHistory(toIdx, result.revertedFiles);
         deps.renderer.write(`  ${color.green('✓')} Session truncated at checkpoint ${toIdx}\n`);
       }
       return 0;
@@ -176,11 +241,7 @@ export const rewindCmd: SubcommandHandler = async (args, deps) => {
     }
 
     if (flags.resume) {
-      const store = new DefaultSessionStore({ dir: sessionsDir, projectRoot: deps.projectRoot });
-      const resumed = await store.resume(targetSessionId);
-      const toIdx = result.toPromptIndex;
-      const removed = await resumed.writer.truncateToCheckpoint(toIdx);
-      await resumed.writer.close();
+      const removed = await truncateHistory(result.toPromptIndex, result.revertedFiles);
       deps.renderer.write(
         `\n  ${color.green('✓')} Session truncated — ${removed} event(s) removed\n`,
       );

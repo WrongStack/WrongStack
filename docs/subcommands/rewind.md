@@ -14,10 +14,17 @@ to match.
 | `wstack rewind --last N [sessionId]` | Rewind the last *N* prompts |
 | `wstack rewind --to <index> [sessionId]` | Rewind to a specific checkpoint index |
 | `... --resume` | After reverting files, also truncate the session's event history at the checkpoint — so resuming the session continues from that point |
+| `wstack rewind <sessionId> --preview-history-to N` | Show the checkpoint and history-only consequences without writing anything |
+| `wstack rewind <sessionId> --history-to N` | Truncate the original session at checkpoint N without reverting workspace files |
 
-The `sessionId` positional is optional; without it the most recent session is
-used. Sessions are read from the global sessions dir
-(`~/.wrongstack/sessions/`).
+Sessions are project-scoped. File rewind and listing default to the latest session.
+For history-only recovery, specify the session explicitly and use the index from `--list`.
+Preview first. Neither history action accepts a file rewind selector or `--resume`.
+
+**History truncation is destructive.** Later events and their recovery information
+can be lost. Files left on disk may no longer match the conversation; ask the
+agent to inspect the workspace before continuing. Preview does not reserve the
+session. The writer checks branch boundaries when applying the change.
 
 ## What it reverts
 

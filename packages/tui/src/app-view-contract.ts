@@ -74,6 +74,7 @@ interface AppViewRuntime {
   workingDirChip: string | undefined;
   handleRewindTo: (
     checkpointIndex: number,
+    mode?: import('./hooks/use-session-rewind.js').RestoreMode,
   ) => Promise<import('./hooks/use-session-rewind.js').RewindOutcome>;
   activeCtrlRef: MutableRefObject<AbortController | null>;
   clearPendingConfirms: () => void;

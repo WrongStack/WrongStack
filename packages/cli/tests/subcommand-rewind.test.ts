@@ -64,6 +64,7 @@ vi.mock('@wrongstack/core/storage', async (orig) => {
   };
 });
 
+import { parseArgs } from '../src/arg-parser.js';
 import { rewindCmd } from '../src/subcommands/handlers/rewind.js';
 import type { SubcommandDeps } from '../src/subcommands/index.js';
 
@@ -112,6 +113,76 @@ beforeEach(() => {
     return undefined;
   });
   mocks.catalogInstance.close.mockReset().mockResolvedValue(undefined);
+});
+
+describe('history-only recovery', () => {
+  const run = (argv: string[], deps = fakeDeps()) => {
+    const { positional, flags } = parseArgs(['rewind', ...argv]);
+    return rewindCmd(positional.slice(1), { ...deps, flags });
+  };
+
+  beforeEach(() => {
+    rewindInstance.listCheckpoints.mockResolvedValue([{ promptIndex: 0 }, { promptIndex: 3 }]);
+  });
+
+  it('previews without opening the writer or taking a lease', async () => {
+    const deps = fakeDeps();
+    expect(await run(['session-a', '--preview-history-to=0'], deps)).toBe(0);
+    expect(deps.renderer.write).toHaveBeenCalledWith(expect.stringContaining('checkpoint 0'));
+    expect(mocks.catalogInstance.call).not.toHaveBeenCalled();
+    expect(storeInstance.resume).not.toHaveBeenCalled();
+    expect(rewindInstance.rewindToCheckpoint).not.toHaveBeenCalled();
+  });
+
+  it('truncates the explicit session under maintenance without reverting files', async () => {
+    const truncateToCheckpoint = vi.fn().mockResolvedValue(7);
+    const close = vi.fn();
+    storeInstance.resume.mockResolvedValue({ writer: { truncateToCheckpoint, close } });
+    expect(await run(['--history-to', '0', 'session-a'])).toBe(0);
+    expect(mocks.catalogInstance.call).toHaveBeenCalledWith(
+      'acquire_maintenance',
+      expect.objectContaining({ sessionId: 'session-a' }),
+    );
+    expect(storeInstance.resume).toHaveBeenCalledWith('session-a');
+    expect(truncateToCheckpoint).toHaveBeenCalledWith(0, []);
+    expect(close).toHaveBeenCalledOnce();
+    expect(rewindInstance.rewindToCheckpoint).not.toHaveBeenCalled();
+    expect(rewindInstance.rewindToStart).not.toHaveBeenCalled();
+    expect(rewindInstance.rewindLastN).not.toHaveBeenCalled();
+  });
+
+  it('closes the writer and releases the lease on a refused cut', async () => {
+    const close = vi.fn();
+    storeInstance.resume.mockResolvedValue({
+      writer: {
+        truncateToCheckpoint: vi.fn().mockRejectedValue(new Error('branch conflict')),
+        close,
+      },
+    });
+    expect(await run(['session-a', '--history-to', '3'])).toBe(1);
+    expect(close).toHaveBeenCalledOnce();
+    expect(mocks.catalogInstance.call).toHaveBeenLastCalledWith(
+      'release_maintenance',
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    '--history-to 0',
+    's --history-to 1',
+    's --history-to -1',
+    's --history-to 3.5',
+    's --history-to 0 --resume',
+    's --history-to 0 --all',
+    's --history-to 0 --dry-run',
+    's --preview-history-to 0 --to 3',
+    's --preview-history-to 0 --history-to 0',
+  ])('rejects %s without mutation', async (command) => {
+    expect(await run(command.split(' '))).toBe(1);
+    expect(storeInstance.resume).not.toHaveBeenCalled();
+    expect(rewindInstance.rewindToStart).not.toHaveBeenCalled();
+    expect(rewindInstance.rewindToCheckpoint).not.toHaveBeenCalled();
+  });
 });
 
 describe('rewindCmd', () => {
@@ -291,7 +362,7 @@ describe('rewindCmd', () => {
         operation: 'rewind',
       }),
     );
-    expect(truncate).toHaveBeenCalledWith(5);
+    expect(truncate).toHaveBeenCalledWith(5, ['x.ts']);
     expect(close).toHaveBeenCalled();
     expect(mocks.catalogInstance.call).toHaveBeenCalledWith(
       'release_maintenance',
@@ -313,7 +384,7 @@ describe('rewindCmd', () => {
     const deps = fakeDeps();
     const code = await rewindCmd(['--all', '--resume'], deps);
     expect(code).toBe(0);
-    expect(truncate).toHaveBeenCalledWith(0);
+    expect(truncate).toHaveBeenCalledWith(0, []);
   });
 
   it('--resume refuses to mutate a session owned by another live PID', async () => {

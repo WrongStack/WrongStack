@@ -24,7 +24,8 @@ export interface ApplyRewindOptions {
   /**
    * Files the SessionRewinder just reverted, recorded on the `rewound` event.
    * Only this caller knows them: the file_snapshot events that prove what
-   * changed are truncated away by this very call.
+   * changed are truncated away by this very call. Pass [] for history-only
+   * recovery; omission retains legacy snapshot replay on redo.
    */
   revertedFiles?: readonly string[] | undefined;
   /**
@@ -76,7 +77,7 @@ export async function applyRewindToConversation(
   opts: ApplyRewindOptions,
 ): Promise<ApplyRewindResult> {
   const { session, state, sessionsDir, promptIndex, revertedFiles } = opts;
-  const removedEvents = await session.truncateToCheckpoint(promptIndex, revertedFiles ?? []);
+  const removedEvents = await session.truncateToCheckpoint(promptIndex, revertedFiles);
 
   // A fresh store avoids serving a pre-truncation cache entry; load() keys its
   // cache on mtime+size, both of which the rewrite changes, but a caller's
@@ -131,7 +132,11 @@ export async function redoLastRewind(opts: {
   const snapshots = peek.events.filter(
     (e): e is Extract<SessionEvent, { type: 'file_snapshot' }> => e.type === 'file_snapshot',
   );
-  const files = await reapplySnapshots(snapshots, projectRoot);
+  // Keep the original snapshots for the timeline, but never replay edits a
+  // conversation-only rewind left on disk.
+  const files = peek.historyOnly
+    ? { reappliedFiles: [], conflicts: [] }
+    : await reapplySnapshots(snapshots, projectRoot);
   if (files.conflicts.length > 0) {
     return {
       toPromptIndex: peek.toPromptIndex,
@@ -158,18 +163,33 @@ export async function redoLastRewind(opts: {
         ]
       : [],
   );
-  const restoredEvents = (await session.restoreRedo()) ?? 0;
-  const data = await new DefaultSessionStore({ dir: sessionsDir }).load(session.id);
-  state.replaceMessages(data.messages);
-  opts.onMessagesReplaced?.(data.messages);
-  restoreSessionPermissionOverrides(opts.meta, data);
+  let conversation: RewoundConversation | undefined;
+  const publish = async () => {
+    const data = await new DefaultSessionStore({ dir: sessionsDir }).load(session.id);
+    state.replaceMessages(data.messages);
+    opts.onMessagesReplaced?.(data.messages);
+    restoreSessionPermissionOverrides(opts.meta, data);
+    conversation = { messages: data.messages, events: data.events };
+  };
+  const restoredEvents = await session.restoreRedo(peek.entryId, publish);
+  if (restoredEvents === null) {
+    // The writer revalidates the stash after file replay. Never publish stale
+    // checkpoints or replace newer live messages if that check failed.
+    if (files.reappliedFiles.length === 0) return null;
+    throw new Error(
+      `Redo expired before history restoration. ${files.reappliedFiles.length} file(s) already reapplied; inspect workspace changes.`,
+    );
+  }
+  // Older writers may ignore the optional publication callback.
+  if (!conversation) await publish();
+  if (!conversation) throw new Error('Redo did not load the restored conversation.');
   return {
     toPromptIndex: peek.toPromptIndex,
     restoredEvents,
     reappliedFiles: files.reappliedFiles,
     conflicts: [],
-    messageCount: data.messages.length,
+    messageCount: conversation.messages.length,
     checkpoints,
-    conversation: { messages: data.messages, events: data.events },
+    conversation,
   };
 }

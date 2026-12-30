@@ -4,8 +4,8 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 587,
-      "typeOnly": 418,
+      "files": 588,
+      "typeOnly": 419,
       "runtimeOrMixed": 200
     },
     "@wrongstack/core/boot": {
@@ -3006,6 +3006,12 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/tui/tests/rewind-result-generation.test.ts",
+      "typeOnly": 1,
+      "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/session-recovery.test.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
     },

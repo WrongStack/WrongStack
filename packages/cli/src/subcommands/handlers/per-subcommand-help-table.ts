@@ -276,19 +276,22 @@ export const helpTable: Record<string, PerSubcommandHelp> = {
     name: 'rewind',
     title: 'wstack rewind — rewind a session to an earlier state',
     description:
-      "Restore a session's in-memory state to a previous point in " +
-      'its recording. The rewind is non-destructive: the original ' +
-      'session is preserved, and a new resumed session picks up ' +
-      'from the rewound point. Useful for re-running a fork of ' +
-      'an exploration without losing the original.',
-    usage: 'wstack rewind [<sessionId>] [--all|--last <n>|--to <id>] [--list] [--resume]',
+      'Restore files by default. Adding --resume also truncates the original conversation. ' +
+      'Use --history-to alone to truncate history without changing workspace files.',
+    usage:
+      'wstack rewind [<sessionId>] (--list | --preview-history-to N | --history-to N | (--all|--last N|--to N) [--resume])',
     subcommands: [
       { name: '<sessionId>', description: 'Session id (positional; defaults to the latest).' },
       { name: '--all', description: 'Rewind to the start of the session.' },
       { name: '--last <n>', description: 'Rewind to `n` steps back from the end.' },
       { name: '--to <id>', description: 'Rewind to a specific step id.' },
       { name: '--list', description: 'List available rewind points for the session.' },
-      { name: '--resume', description: 'Resume the rewound session after the rewind.' },
+      { name: '--resume', description: 'Also truncate history after restoring files.' },
+      {
+        name: '--preview-history-to N',
+        description: 'Preview history truncation (session id required).',
+      },
+      { name: '--history-to N', description: 'Truncate history only (session id required).' },
     ],
     seeAlso: 'wstack replay (the underlying provider-response log)',
   },

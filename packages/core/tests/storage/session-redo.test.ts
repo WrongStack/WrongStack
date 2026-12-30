@@ -92,6 +92,8 @@ describe('redoLastRewind', () => {
     expect(await fs.readFile(fileA, 'utf8')).toBe('one');
     expect(await journal(writer)).not.toBe(before);
 
+    // Combined rewinds still exercise the legacy entry shape, with no scope marker.
+    expect(await writer.peekRedo?.()).not.toHaveProperty('historyOnly');
     const onMessagesReplaced = vi.fn();
     const result = await redo(writer, onMessagesReplaced);
     expect(result?.conflicts).toEqual([]);
@@ -102,6 +104,223 @@ describe('redoLastRewind', () => {
     // Nothing left to redo.
     expect(await redo(writer)).toBeNull();
     await writer.close();
+  });
+
+  it.each(['writer', 'conversation helper'])(
+    'replays files when a legacy %s caller omits the reverted paths',
+    async (caller) => {
+      const writer = await new DefaultSessionStore({ dir: sessionsDir }).create({
+        id: 'redo-omitted',
+        model: 'm',
+        provider: 'p',
+      });
+      try {
+        await prompt(writer, 0, null, 'one');
+        await prompt(writer, 1, 'one', 'two');
+        const before = await journal(writer);
+        await new DefaultSessionRewinder(sessionsDir, root).rewindToCheckpoint(writer.id, 1);
+        expect(await fs.readFile(fileA, 'utf8')).toBe('one');
+        if (caller === 'writer') {
+          await writer.truncateToCheckpoint(1);
+        } else {
+          await applyRewindToConversation({
+            session: writer,
+            state: state(),
+            sessionsDir,
+            promptIndex: 1,
+          });
+        }
+        const result = await redo(writer);
+        expect(await fs.readFile(fileA, 'utf8')).toBe('two');
+        expect(result?.reappliedFiles).toEqual([fileA]);
+        expect((await journal(writer)).startsWith(before)).toBe(true);
+      } finally {
+        await writer.close();
+      }
+    },
+  );
+
+  it.each(['one', 'edited by hand'])(
+    'redoes a conversation-only rewind without checking or changing workspace content: %s',
+    async (workspace) => {
+      const writer = await new DefaultSessionStore({ dir: sessionsDir }).create({
+        id: 'redo-history',
+        model: 'm',
+        provider: 'p',
+      });
+      try {
+        await prompt(writer, 0, null, 'one');
+        await prompt(writer, 1, 'one', 'two');
+        await prompt(writer, 2, 'two', 'three');
+        const before = await journal(writer);
+        await applyRewindToConversation({
+          session: writer,
+          state: state(),
+          sessionsDir,
+          promptIndex: 1,
+          revertedFiles: [],
+        });
+        expect(await fs.readFile(fileA, 'utf8')).toBe('three');
+        expect(await journal(writer)).not.toContain('prompt 2');
+        await fs.writeFile(fileA, workspace);
+        await writer.close();
+        const { writer: resumed } = await new DefaultSessionStore({ dir: sessionsDir }).resume(
+          writer.id,
+        );
+        try {
+          const result = await redo(resumed);
+          expect(await fs.readFile(fileA, 'utf8')).toBe(workspace);
+          expect(result?.conflicts).toEqual([]);
+          expect(result?.reappliedFiles).toEqual([]);
+          expect(result?.checkpoints).toContainEqual(
+            expect.objectContaining({ promptIndex: 2, fileCount: 1 }),
+          );
+          expect((await journal(resumed)).startsWith(before)).toBe(true);
+          expect(await redo(resumed)).toBeNull();
+        } finally {
+          await resumed.close();
+        }
+      } finally {
+        await writer.close();
+      }
+    },
+  );
+
+  it('publishes the restored conversation before a checkpoint queued during reload', async () => {
+    const writer = await new DefaultSessionStore({ dir: sessionsDir }).create({
+      id: 'redo-publish',
+      model: 'm',
+      provider: 'p',
+    });
+    const load = DefaultSessionStore.prototype.load;
+    const order: string[] = [];
+    let next: Promise<void> | undefined;
+    try {
+      await prompt(writer, 0, null, 'one');
+      await prompt(writer, 1, 'one', 'two');
+      await writer.truncateToCheckpoint(1, []);
+      const append = writer.append.bind(writer);
+      vi.spyOn(writer, 'append').mockImplementation(async (event) => {
+        if (event.type === 'checkpoint') order.push('checkpoint');
+        return append(event);
+      });
+      vi.spyOn(DefaultSessionStore.prototype, 'load').mockImplementationOnce(async function (
+        this: DefaultSessionStore,
+        ...args
+      ) {
+        next = writer.writeCheckpoint(2, 'next');
+        return load.apply(this, args);
+      });
+      const result = await redo(writer, () => order.push('published'));
+      await next;
+      expect(result?.restoredEvents).toBeGreaterThan(0);
+      expect(order).toEqual(['published', 'checkpoint']);
+      expect(await journal(writer)).toContain('next');
+    } finally {
+      vi.restoreAllMocks();
+      await writer.close();
+    }
+  });
+
+  it('allows only one concurrent restore of the same preview', async () => {
+    const writer = await new DefaultSessionStore({ dir: sessionsDir }).create({
+      id: 'redo-concurrent',
+      model: 'm',
+      provider: 'p',
+    });
+    try {
+      await prompt(writer, 0, null, 'one');
+      await prompt(writer, 1, 'one', 'two');
+      await writer.truncateToCheckpoint(1, []);
+      await writer.truncateToCheckpoint(0, []);
+      const preview = await writer.peekRedo?.();
+      if (!preview || !writer.restoreRedo) throw new Error('Expected file-backed redo');
+      const results = await Promise.allSettled([
+        writer.restoreRedo(preview.entryId),
+        writer.restoreRedo(preview.entryId),
+      ]);
+      expect(results).toEqual([
+        { status: 'fulfilled', value: expect.any(Number) },
+        { status: 'fulfilled', value: null },
+      ]);
+      expect((await writer.peekRedo?.())?.toPromptIndex).toBe(1);
+      expect((await redo(writer))?.toPromptIndex).toBe(1);
+    } finally {
+      await writer.close();
+    }
+  });
+
+  it('refuses a replacement redo at the same index without popping either entry', async () => {
+    const writer = await new DefaultSessionStore({ dir: sessionsDir }).create({
+      id: 'redo-replaced',
+      model: 'm',
+      provider: 'p',
+    });
+    try {
+      await prompt(writer, 0, null, 'one');
+      await prompt(writer, 1, 'one', 'two');
+      const original = await journal(writer);
+      await writer.truncateToCheckpoint(1, []);
+      const first = await journal(writer);
+      const restore = writer.restoreRedo?.bind(writer);
+      if (!restore) throw new Error('Expected file-backed redo');
+      let second = '';
+      vi.spyOn(writer, 'restoreRedo').mockImplementationOnce(async (...args) => {
+        await writer.truncateToCheckpoint(1, []);
+        second = await journal(writer);
+        return restore(...args);
+      });
+      const replaced = vi.fn();
+      expect(await redo(writer, replaced)).toBeNull();
+      expect(replaced).not.toHaveBeenCalled();
+      expect(await journal(writer)).toBe(second);
+      expect(await redo(writer)).not.toBeNull();
+      expect((await journal(writer)).startsWith(first)).toBe(true);
+      expect(await redo(writer)).not.toBeNull();
+      expect((await journal(writer)).startsWith(original)).toBe(true);
+      expect(await redo(writer)).toBeNull();
+    } finally {
+      await writer.close();
+    }
+  });
+
+  it.each(['history', 'combined'])('does not report a stale %s redo as restored', async (mode) => {
+    const writer = await new DefaultSessionStore({ dir: sessionsDir }).create({
+      id: 'redo-invalidated',
+      model: 'm',
+      provider: 'p',
+    });
+    try {
+      await prompt(writer, 0, null, 'one');
+      await prompt(writer, 1, 'one', 'two');
+      if (mode === 'history') await writer.truncateToCheckpoint(1, []);
+      else await rewind(writer, 1);
+
+      // A new checkpoint invalidates the stash between the peek and journal restore.
+      const restore = writer.restoreRedo?.bind(writer);
+      if (!restore) throw new Error('Expected a file-backed writer');
+      vi.spyOn(writer, 'restoreRedo').mockImplementationOnce(async () => {
+        await writer.writeCheckpoint(2, 'new turn');
+        return restore();
+      });
+      const live = state();
+      const onMessagesReplaced = vi.fn();
+      const pending = redoLastRewind({
+        session: writer,
+        state: live,
+        sessionsDir,
+        projectRoot: root,
+        onMessagesReplaced,
+      });
+      if (mode === 'history') await expect(pending).resolves.toBeNull();
+      else await expect(pending).rejects.toThrow('1 file(s) already reapplied');
+      expect(live.replaceMessages).not.toHaveBeenCalled();
+      expect(onMessagesReplaced).not.toHaveBeenCalled();
+      expect(await journal(writer)).toContain('new turn');
+      expect(await fs.readFile(fileA, 'utf8')).toBe('two');
+    } finally {
+      await writer.close();
+    }
   });
 
   it('refuses without changing anything when a file was edited after the rewind', async () => {

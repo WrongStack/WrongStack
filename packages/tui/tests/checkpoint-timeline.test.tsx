@@ -25,6 +25,40 @@ describe('CheckpointTimeline', () => {
     },
   ];
 
+  it('previews the selected range and cancels without applying or forking', async () => {
+    const onConfirm = vi.fn();
+    const onFork = vi.fn();
+    const onClose = vi.fn();
+    const view = render(
+      <CheckpointTimeline
+        checkpoints={checkpoints}
+        selected={1}
+        onSelect={vi.fn()}
+        onConfirm={onConfirm}
+        onFork={onFork}
+        onClose={onClose}
+      />,
+    );
+    const press = async (input: string) => {
+      view.stdin.write(input);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    };
+    await press('p');
+    expect(view.lastFrame()).toContain('2 listed checkpoints');
+    expect(view.lastFrame()).toContain('4 file snapshots');
+    await press('c');
+    expect(view.lastFrame()).toContain('Keep files');
+    await press('p');
+    await press('\r');
+    await press('f');
+    await press('\x1b');
+    await vi.waitFor(() => expect(view.lastFrame()).toContain('Session Rewind'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onFork).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
   it('renders the header', () => {
     const { lastFrame, unmount } = render(
       React.createElement(CheckpointTimeline, {
@@ -52,7 +86,7 @@ describe('CheckpointTimeline', () => {
     );
     const frame = lastFrame() ?? '';
     expect(frame).toContain('↑/↓ navigate');
-    expect(frame).toContain('Enter rewind');
+    expect(frame).toContain('Enter/p preview');
     expect(frame).toContain('Esc cancel');
     unmount();
   });
@@ -265,7 +299,11 @@ describe('CheckpointTimeline', () => {
     unmount();
   });
 
-  it('pressing Enter calls onConfirm with selected index', async () => {
+  it.each([
+    ['w', 'files'],
+    ['c', 'conversation'],
+    ['b', 'both'],
+  ])('previews before confirming %s', async (key, mode) => {
     const onConfirm = vi.fn();
     const { stdin, unmount } = render(
       React.createElement(CheckpointTimeline, {
@@ -276,9 +314,18 @@ describe('CheckpointTimeline', () => {
         onClose: vi.fn(),
       } as never),
     );
+    const press = async (input: string) => {
+      stdin.write(input);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    };
+    await press('\r');
+    await press('\r');
+    await press(key);
+    expect(onConfirm).not.toHaveBeenCalled();
     stdin.write('\r');
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(onConfirm).toHaveBeenCalledWith(1);
+    await press('\r');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith(1, mode);
     unmount();
   });
 

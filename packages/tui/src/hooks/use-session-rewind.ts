@@ -11,8 +11,11 @@ import { rehydrateContextEvidenceFromMessages } from '@wrongstack/core/utils';
 import { useCallback } from 'react';
 import type { SessionInterruptController } from './use-session-interrupt-controller.js';
 
+export type RestoreMode = 'files' | 'conversation' | 'both';
+
 /** What a rewind leaves for the screen: the prompt taken back, and the rest. */
 export interface RewindOutcome {
+  restoredFileCount?: number;
   promptText?: string | undefined;
   conversation?: RewoundConversation | undefined;
 }
@@ -65,26 +68,46 @@ export function useSessionRewind({
    * and the conversation as it now stands.
    */
   const handleRewindTo = useCallback(
-    async (checkpointIndex: number): Promise<RewindOutcome> => {
-      const sessionId = agent.ctx.session.id;
-      if (!sessionId) return {};
+    async (checkpointIndex: number, mode: RestoreMode = 'both'): Promise<RewindOutcome> => {
+      const session = agent.ctx.session;
+      const sessionId = session.id;
+      if (!sessionId) throw new Error('No active session.');
       await stopSessionProducers();
+      if (agent.ctx.session !== session) throw new Error('Session changed. Reopen /rewind.');
 
       const rewinder = new DefaultSessionRewinder(
         sessionsDir ?? '',
         agent.ctx.projectRoot ?? agent.ctx.cwd,
       );
-      const reverted = await rewinder.rewindToCheckpoint(sessionId, checkpointIndex);
+      let promptText: string | undefined;
+      let revertedFiles: string[] = [];
+      if (mode === 'conversation') {
+        promptText = await rewinder.promptAt(sessionId, checkpointIndex);
+        if (promptText === undefined)
+          throw new Error('Checkpoint prompt not found on the active branch.');
+      } else {
+        const result = await rewinder.rewindToCheckpoint(sessionId, checkpointIndex);
+        if (result.errors.length) {
+          throw new Error(
+            `Restored ${result.revertedFiles.length} file(s); history unchanged. ${result.errors.join('; ')}`,
+          );
+        }
+        if (mode === 'files') return { restoredFileCount: result.revertedFiles.length };
+        revertedFiles = result.revertedFiles;
+        promptText = result.promptText;
+      }
+      if (agent.ctx.session !== session)
+        throw new Error('Session changed before history restoration.');
       const applied = await applyRewindToConversation({
-        session: agent.ctx.session,
+        session,
         state: agent.ctx.state,
         sessionsDir: sessionsDir ?? '',
         promptIndex: checkpointIndex,
-        revertedFiles: reverted.revertedFiles,
+        revertedFiles,
         meta: agent.ctx.meta,
         onMessagesReplaced: (messages) => rehydrateContextEvidenceFromMessages(agent.ctx, messages),
       });
-      return { promptText: reverted.promptText, conversation: applied.conversation };
+      return { promptText, conversation: applied.conversation };
     },
     [
       agent.ctx.session,

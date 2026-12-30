@@ -46,9 +46,15 @@ it('does not launch a second rewind while the first one is pending', async () =>
     await settle();
     view.stdin.write('\r');
     await settle();
+    view.stdin.write('b');
+    await settle();
+    expect(onConfirm).not.toHaveBeenCalled();
+    view.stdin.write('\r');
+    await settle();
     view.stdin.write('\r');
     await settle();
     expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith(0, 'both');
   } finally {
     finish?.();
     view.unmount();
@@ -108,6 +114,26 @@ describe.each([
       expect(view.lastFrame()).toContain('checkpoint-32');
       expect(view.lastFrame()).toContain('Esc');
       expect(view.lastFrame().trimEnd().split('\n').length).toBeLessThanOrEqual(rows);
+      view.stdin.write('p');
+      await settle();
+      expect(view.lastFrame()).toContain('8 listed');
+      expect(view.lastFrame()).toContain('c Conversation');
+      expect(view.lastFrame().trimEnd().split('\n').length).toBeLessThanOrEqual(rows);
+      for (const [key, effect] of [
+        ['c', /(?:truncate|cut) history.*keep files/i],
+        ['w', /overwrite.*keep (?:history|conversation)/i],
+        ['b', /overwrite.*(?:truncate|cut) history/i],
+      ] as const) {
+        view.stdin.write(key);
+        await settle();
+        const frame = view.lastFrame();
+        expect(frame).toContain('checkpoint-32');
+        expect(frame).toMatch(effect);
+        expect(frame).toContain('Enter confirm');
+        expect(frame).toContain('Esc');
+        expect(frame.trimEnd().split('\n').length).toBeLessThanOrEqual(rows);
+        expect(onConfirm).not.toHaveBeenCalled();
+      }
     } finally {
       view.unmount();
     }

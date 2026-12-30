@@ -18,6 +18,7 @@ import { ExitConfirmPanel } from './components/exit-confirm-panel.js';
 import { FallbackOverlay } from './components/fallback-overlay.js';
 import { replaySessionMessages } from './components/history/replay.js';
 import { ImagePreviewModal } from './components/image-preview-modal.js';
+import { panelChrome } from './components/panel-chrome.js';
 import { PluginPanelOverlay } from './components/plugin-panel-overlay.js';
 import { PluginPromptModal } from './components/plugin-prompt-modal.js';
 import { RefineCountdownPanel } from './components/refine-countdown-panel.js';
@@ -74,8 +75,8 @@ function LiveSessionTreeModal({
 
   if (!tree) {
     return (
-      <Box borderStyle="round" borderColor="cyan" paddingX={1}>
-        <Text color={statusMessage ? 'red' : 'cyan'}>
+      <Box borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+        <Text color={statusMessage ? 'red' : panelChrome.focus}>
           {statusMessage ?? 'Loading session tree… (Esc to close)'}
         </Text>
       </Box>
@@ -331,13 +332,36 @@ export function AppViewPrompts({
                 onSelect={(i) =>
                   dispatch({ type: 'rewindOverlayMove', delta: i - overlay.selected })
                 }
-                onConfirm={(i) => {
+                onConfirm={(i, mode) => {
                   const checkpoint = overlay.checkpoints[i];
                   if (checkpoint) {
                     const draft = state.buffer;
-                    return handleRewindTo(checkpoint.promptIndex)
-                      .then((outcome) => showRewind(dispatch, draft, outcome))
+                    return handleRewindTo(checkpoint.promptIndex, mode)
+                      .then((outcome) => {
+                        dispatch({ type: 'rewindOverlayClose' });
+                        if (mode === 'files') {
+                          dispatch({
+                            type: 'addEntry',
+                            entry: {
+                              kind: 'info',
+                              text: `Restored ${outcome.restoredFileCount} file(s). Conversation unchanged; it may describe reverted edits.`,
+                            },
+                          });
+                          return;
+                        }
+                        showRewind(dispatch, draft, outcome);
+                        if (mode === 'conversation') {
+                          dispatch({
+                            type: 'addEntry',
+                            entry: {
+                              kind: 'info',
+                              text: 'Conversation restored. Workspace files unchanged.',
+                            },
+                          });
+                        }
+                      })
                       .catch((err: unknown) => {
+                        dispatch({ type: 'rewindOverlayClose' });
                         dispatch({
                           type: 'addEntry',
                           entry: {

@@ -135,7 +135,7 @@
       "relativeImports": 5
     },
     "packages/core/src/storage/file-session-writer.ts": {
-      "lines": 727,
+      "lines": 756,
       "relativeImports": 12
     },
     "packages/core/src/storage/session-recovery.ts": {
@@ -313,6 +313,10 @@
     "packages/tools/src/_util.ts": {
       "lines": 744,
       "relativeImports": 3
+    },
+    "packages/tui/src/app-view-prompts.tsx": {
+      "lines": 717,
+      "relativeImports": 30
     },
     "packages/tui/src/hooks/use-provider-event-bridge.ts": {
       "lines": 712,

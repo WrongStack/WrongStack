@@ -176,6 +176,7 @@ export async function executeSessionTruncate(ctx: SessionTruncateContext): Promi
         keptBytes: await keptBytesForCheckpoint(ctx.filePath, plan.checkpointByteOffset),
         activePromptIndex: ctx.getActivePromptIndex(),
         toPromptIndex: ctx.targetPromptIndex,
+        historyOnly: ctx.revertedFiles?.length === 0,
         transcriptPaths: contained.map((c) => c.resolved),
       });
       stashed = true;

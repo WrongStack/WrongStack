@@ -374,7 +374,8 @@ export interface SessionWriter {
    * `revertedFiles` is recorded on that rewound event. The writer cannot
    * discover it — reverting is the SessionRewinder's job and the file_snapshot
    * events proving it are what this call truncates away — so the caller must
-   * pass it or the record is lost for good.
+   * pass it or the record is lost for good. An explicit empty list means no
+   * files were reverted. Omission retains legacy file replay on redo.
    */
   truncateToCheckpoint(promptIndex: number, revertedFiles?: readonly string[]): Promise<number>;
   /**
@@ -382,9 +383,20 @@ export interface SessionWriter {
    * since, journal prefix unchanged). Reads only. Optional: writers without
    * a journal file have no redo.
    */
-  peekRedo?(): Promise<{ toPromptIndex: number; events: SessionEvent[] } | null>;
-  /** Put the newest rewind's events back. Returns their count, or null. */
-  restoreRedo?(): Promise<number | null>;
+  peekRedo?(): Promise<{
+    toPromptIndex: number;
+    events: SessionEvent[];
+    /** No workspace changes to replay. Absent for older redo entries. */
+    historyOnly?: boolean;
+    /** Opaque identity for this particular rewind, even if the prompt index repeats. */
+    entryId?: string;
+  } | null>;
+  /**
+   * Return null if the expected entry is absent or superseded. After success,
+   * await publication before releasing the recovery queue. The callback must
+   * not await another recovery operation on this writer.
+   */
+  restoreRedo?(expectedEntryId?: string, publish?: () => Promise<void>): Promise<number | null>;
   /**
    * Clear the session transcript file, resetting the on-disk history.
    * Called by /clear to wipe chat history from persistent storage.
