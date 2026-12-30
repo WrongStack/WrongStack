@@ -259,3 +259,64 @@ after: 1.4841, 1.8205, 1.8608, 1.6901, 1.8809 (load 23–42% — HIGHER than the
 - **Measured section probe:** `& "$env:USERPROFILE\.bun\bin\bun.exe" '.temp_files/perf-ratchet/goal-broadcast-20261120/measure.ts' --sections`. One separate, instrumented process: mean projection **1.6884 ms**, mean serialization and dispatch **1.3718 ms**, full mean **3.1792 ms**. The probe did not isolate the duplicate task scans from the rest of projection.
 - **Read in code / speculative:** `buildGoalState` counts completed tasks globally and again per phase and separately walks every phase’s tasks to count failures. Accumulating counts during each phase’s task projection would avoid those extra traversals. Prediction: **10–15%** lower full-broadcast median (2.4849 ms → roughly 2.11–2.24 ms); not tested.
 - **Verdict: STOP before editing.** The 34.0% baseline spread exceeds the predicted 10–15% win. No production change was attempted, kept, or reverted; no after timing or performance improvement is claimed. The full test suite was not run because the round stopped at the baseline noise gate. The benchmark excludes actual network transfer, browser rendering, and other board sizes. Retained `.temp_files/perf-ratchet/goal-broadcast-20261120/` because the standard Vitest benchmark failed to verify; it contains the direct-Bun fallback and its extracted fixture.
+
+## 2026-12-30 — TUI session resume (`resume-20261230-1415`)
+
+- **Read in code:** The interactive CLI waits for session replay with progress (`packages/cli/src/boot/tui-session-resume.ts`). Time the full `DefaultSessionStore.load` with a fresh store, not TUI rendering, provider setup or an in-memory cache hit. The repository session hot-path benchmark does not exercise this load.
+- **Measured:** `02f880d6649a4abdf5876d6c17397942370de894` (shared dirty checkout, loader clean); Windows 11 Pro x64 10.0.26300, Ryzen 9 9950X3D, ~126 GiB RAM, PowerShell 7.7.1, Bun 1.4.5 from the explicit path below. CPU load sampled at 79% before fixture setup; cause of variance not established.
+- **Measured baseline:** 1,200 scripted multilingual tool turns, 11,208,554 bytes of uncompressed JSONL. Five sequential processes, two warmups and seven timed loads each. Process medians in order: 111.5773, 123.6170, 123.2024, 94.4430, 121.0790 ms. Min / median / max **94.4430 / 121.0790 / 123.6170 ms**. Spread `(max - min) / median` = **24.10%**. All 45 loads passed progress and count checks (4,801 events, 4,800 messages); serialized result SHA-256 `369672a4378f66168892f0acecb3b7dc527fcde36fcfa83f8db99178e922f8b2` throughout.
+- **Read in code:** `storage/session-store/load-session-data.ts:140,171` counts UTF-8 bytes for progress and again for retention on valid uncompressed lines.
+- **SPECULATIVE:** Reusing that count could reduce the full load median by 6% (121.0790 → ~113.81 ms). This is a prediction, not an after measurement.
+- **Measured decision: STOP** — 24.10% spread exceeds the 6% prediction. No production edit, keep, revert or measured improvement. No profiling, full suite or after runs; the noise gate stopped the round before a change. The hypothesis remains untested.
+
+**Measured commands** (PowerShell, project root; recreate `load.ts` below in a fresh directory at the indicated path before replay):
+
+```powershell
+& "$env:USERPROFILE\.bun\bin\bun.exe" .temp_files/perf-ratchet/resume-20261230-1415/load.ts --setup; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+1..5 | ForEach-Object { & "$env:USERPROFILE\.bun\bin\bun.exe" .temp_files/perf-ratchet/resume-20261230-1415/load.ts; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+```
+
+<details>
+<summary>Reproduction: load.ts</summary>
+
+```ts
+import { DefaultSessionStore } from '../../../packages/core/src/storage/session-store.ts';
+import { writeFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+const dir = import.meta.dir, id = 'resume_bench', file = `${dir}/${id}.jsonl`;
+if (process.argv.includes('--setup')) {
+  const lines: string[] = [];
+  const add = (type: string, fields: object) => lines.push(JSON.stringify({type, ts: new Date(1767225600000 + lines.length * 1000).toISOString(), ...fields}));
+  add('session_start', {id, model:'m', provider:'p'});
+  for (let i=0; i<1200; i++) {
+    const path = `src/module-${i}.ts`, key = `read-${i}`;
+    add('user_input', {content:`Review ${path} for missing translations.`});
+    add('llm_response', {content:[{type:'tool_use', name:'read', id:key, input:{path}}], usage:{input:400,output:60}});
+    add('tool_result', {id:key, isError:false, content:Array.from({length:160}, (_,j)=>`${j}: label${j}: 'Dosya seçin — 文件を開く ${i}',`).join('\n')});
+    add('llm_response', {content:[{type:'text', text:`Checked ${path}: all 160 entries have labels.`}], usage:{input:3400,output:40}});
+  }
+  writeFileSync(file, lines.join('\n')+'\n', {flag:'wx'});
+  console.log(lines.length, statSync(file).size);
+} else {
+  const bytes = statSync(file).size, times: number[] = [];
+  let digest = '';
+  for (let i=-2; i<7; i++) {
+    const store = new DefaultSessionStore({dir});
+    let last = -1;
+    const start = performance.now();
+    const result = await store.load(id, p => {
+      if (p.loadedBytes < last || p.totalBytes !== bytes) throw Error('progress');
+      last = p.loadedBytes;
+    });
+    const ms = performance.now()-start;
+    if (result.events.length!==4801 || result.messages.length!==4800 || last!==bytes) throw Error(`invalid replay ${result.events.length}/${result.messages.length}/${last}`);
+    const hash = createHash('sha256').update(JSON.stringify(result)).digest('hex');
+    if (digest && digest!==hash) throw Error('replay changed');
+    digest = hash;
+    if (i>=0) times.push(ms);
+  }
+  console.log(JSON.stringify({median:times.sort((a,b)=>a-b)[3],digest,bytes}));
+}
+```
+
+</details>
