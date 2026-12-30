@@ -146,6 +146,9 @@ The [documentation index](docs/README.md) lists everything else.
 
 ## Contributing
 
+New to the codebase? Follow the [contributor tour](docs/contributor-tour.md)
+to trace a prompt from the terminal to a tool call and find where to make a change.
+
 Issues and pull requests are welcome. To build from source you need
 [Bun](https://bun.sh) 1.4.3 or later:
 
