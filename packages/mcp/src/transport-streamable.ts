@@ -86,12 +86,17 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
     const others: JsonRpcResult[] = [];
     let pending = '';
     let total = 0;
+    let streamClosed = false;
     try {
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          streamClosed = true;
+          break;
+        }
         total += value.byteLength;
         if (total > MAX_MCP_HTTP_BODY_BYTES) {
+          streamClosed = true;
           await reader.cancel().catch(() => undefined);
           throw new Error(
             `MCP response stream exceeded ${MAX_MCP_HTTP_BODY_BYTES} bytes — refusing to buffer`,
@@ -107,6 +112,7 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
         // cancelling on a stray id here dropped our own reply, still unread in a
         // later chunk, and the caller's id check then failed the call.
         if (match?.id === requestId) {
+          streamClosed = true;
           await reader.cancel().catch(() => undefined);
           return match;
         }
@@ -114,6 +120,9 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
       pending += decoder.decode();
       return this.takeEnvelopes(pending, requestId, others) ?? others[0];
     } finally {
+      if (!streamClosed) {
+        await reader.cancel().catch(() => undefined);
+      }
       reader.releaseLock?.();
     }
   }

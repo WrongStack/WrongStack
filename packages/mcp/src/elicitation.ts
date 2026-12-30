@@ -562,10 +562,34 @@ export class ServerRequestResponder {
     for (const elicitation of elicitations) {
       let action: MCPElicitationResult['action'] = 'cancel';
       if (this.elicitation && !signal.aborted) {
+        const controller = new AbortController();
+        const onAbort = () => controller.abort(signal.reason);
+        signal.addEventListener('abort', onAbort, { once: true });
+        const key = `url:${elicitation.elicitationId}:${Math.random().toString(36).slice(2)}`;
+        this.pending.set(key, controller);
+        let detach = () => {};
         try {
-          action = (await this.elicitation({ ...elicitation, signal })).action;
+          const res = await new Promise<MCPElicitationResult>((resolve, reject) => {
+            const cancelled = () => resolve({ action: 'cancel' });
+            controller.signal.addEventListener('abort', cancelled, { once: true });
+            detach = () => controller.signal.removeEventListener('abort', cancelled);
+            if (controller.signal.aborted) {
+              cancelled();
+              return;
+            }
+            Promise.resolve()
+              .then(() => {
+                controller.signal.throwIfAborted();
+                return this.elicitation!({ ...elicitation, signal: controller.signal });
+              })
+              .then(resolve, reject);
+          }).finally(() => detach());
+          action = controller.signal.aborted ? 'cancel' : res.action;
         } catch {
           action = 'cancel';
+        } finally {
+          signal.removeEventListener('abort', onAbort);
+          if (this.pending.get(key) === controller) this.pending.delete(key);
         }
       }
       outcomes.push({ elicitation, action });

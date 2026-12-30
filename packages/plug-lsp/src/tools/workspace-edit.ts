@@ -204,10 +204,10 @@ function offsetOf(
   text: string,
   lineStarts: number[],
 ): number {
-  if (!Number.isFinite(pos.line) || !Number.isFinite(pos.character)) {
+  if (!Number.isInteger(pos.line) || !Number.isInteger(pos.character)) {
     throw new LSPError(
       LSPErrorCode.ApplyEditFailed,
-      'Refusing to apply workspace edit with non-finite text edit position',
+      'Refusing to apply workspace edit with non-integer text edit position',
     );
   }
   if (pos.line >= lineStarts.length) return text.length;

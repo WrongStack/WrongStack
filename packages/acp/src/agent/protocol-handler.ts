@@ -84,6 +84,8 @@ export class ACPProtocolHandler {
 
   private initialized = false;
   private loggedOut = false;
+  private closed = false;
+  private unsubscribeTransport: (() => void) | undefined;
   private clientProtocolVersion: number | undefined;
   private clientCapabilities: ClientCapabilities = {};
   private readonly sessions = new Map<string, SessionState>();
@@ -125,7 +127,7 @@ export class ACPProtocolHandler {
         : DEFAULT_MAX_SESSIONS;
     this.store = opts.store;
     if (typeof this.transport.onMessage === 'function') {
-      this.transport.onMessage((m) => this.maybeResolvePending(m));
+      this.unsubscribeTransport = this.transport.onMessage((m) => this.maybeResolvePending(m));
     }
   }
 
@@ -230,6 +232,7 @@ export class ACPProtocolHandler {
    * shutdown signal).
    */
   async handleMessage(msg: unknown): Promise<boolean> {
+    if (this.closed) return false;
     if (typeof msg !== 'object' || msg === null) return false;
     const m = msg as {
       id?: unknown;
@@ -260,6 +263,9 @@ export class ACPProtocolHandler {
 
   /** Abort all active turns and drop session state. */
   close(): void {
+    this.closed = true;
+    this.unsubscribeTransport?.();
+    this.unsubscribeTransport = undefined;
     for (const [sessionId, session] of this.sessions) {
       session.abort.abort();
       this.disposeSession(sessionId);

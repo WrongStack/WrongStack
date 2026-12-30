@@ -23,6 +23,7 @@ export class AcpChildSessions {
     string,
     { view: AcpChildSession; work: AbortController; messageId?: string | undefined }
   >();
+  private closed = false;
 
   constructor(readonly rootId: string) {}
 
@@ -45,12 +46,14 @@ export class AcpChildSessions {
   }
 
   close(): void {
+    this.closed = true;
     for (const child of this.children.values()) child.work.abort();
     this.children.clear();
   }
 
   /** Returns true for updates handled outside the parent transcript. */
   receive(ownerId: string, update: Record<string, unknown>, historical: boolean): boolean {
+    if (this.closed) return false;
     if (update.sessionUpdate === 'subagent_update') {
       this.announce(ownerId, update, historical);
       return true;

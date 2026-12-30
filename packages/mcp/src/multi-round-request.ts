@@ -24,6 +24,9 @@ export async function multiRoundRequest<T extends JsonRpcResponse>(
   opts?: MCPRequestOptions,
   acceptTask = false,
 ): Promise<T> {
+  if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('MCP multi-round request requires a positive finite timeoutMs');
+  }
   const original = structuredClone(objectRecord(params) ?? {});
   const limit = new AbortController();
   // Human interaction may pause the wire budget, but never holds a call indefinitely.

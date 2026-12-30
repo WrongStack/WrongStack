@@ -115,6 +115,7 @@ export class LSPServer {
       this.transition('disabled');
       return;
     }
+    signal.throwIfAborted();
     const inflight = this.startOnce(signal);
     this.startPromise = inflight;
     try {
