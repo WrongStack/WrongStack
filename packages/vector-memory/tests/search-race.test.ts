@@ -21,9 +21,7 @@ import { FakeEmbeddingProvider } from './fake-provider.js';
 const testRunId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const SUITE_LABEL = `wrongstack-vm-race-${testRunId}`;
 
-const describeIfSqlite = isSqliteAvailable() ? describe : describe.skip;
-
-describeIfSqlite('runSearchRace', () => {
+describe.runIf(isSqliteAvailable())('runSearchRace', () => {
   let projectRoot: string;
   let sagePort: SqliteMemoryPort;
   let vectorStore: VectorMemoryStore;

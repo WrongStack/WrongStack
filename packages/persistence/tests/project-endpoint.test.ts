@@ -30,7 +30,6 @@ import {
 import { resolveWstackPaths } from '../src/wstack-paths.js';
 
 const isWindows = process.platform === 'win32';
-const describeUnix = isWindows ? describe.skip : describe;
 
 const servers: net.Server[] = [];
 const directories: string[] = [];
@@ -63,7 +62,7 @@ afterEach(async () => {
   );
 });
 
-describeUnix('bindProjectEndpoint', () => {
+describe.runIf(!isWindows)('bindProjectEndpoint', () => {
   it('binds a fresh endpoint and reports no reclaim', async () => {
     const endpoint = await tempEndpoint();
     const result = await bindProjectEndpoint({
@@ -233,9 +232,7 @@ describeUnix('bindProjectEndpoint', () => {
 // A named pipe has no filesystem entry, so it cannot go stale: it vanishes
 // with the process holding it. EADDRINUSE there always means a live owner, and
 // the election must resolve without probing or unlinking anything.
-const describeWindows = isWindows ? describe : describe.skip;
-
-describeWindows('bindProjectEndpoint on Windows named pipes', () => {
+describe.runIf(isWindows)('bindProjectEndpoint on Windows named pipes', () => {
   it('binds, then reports already-owned for a second contender', async () => {
     const endpoint = `\\\\.\\pipe\\wrongstack-test-${process.pid}-${Date.now()}`;
     const owner = track(net.createServer());

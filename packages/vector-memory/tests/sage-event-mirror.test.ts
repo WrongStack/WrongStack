@@ -29,9 +29,9 @@ import { FakeEmbeddingProvider } from './fake-provider.js';
 const testRunId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const SUITE_LABEL = `wrongstack-vm-mirror-${testRunId}`;
 
-const describeIfSqlite = isSqliteAvailable() ? describe : describe.skip;
+const sqliteAvailable = isSqliteAvailable();
 
-describeIfSqlite('subscribeVectorMemoryToSage', () => {
+describe.runIf(sqliteAvailable)('subscribeVectorMemoryToSage', () => {
   let projectRoot: string;
   let sagePort: SqliteMemoryPort;
   let vectorStore: VectorMemoryStore;
@@ -259,7 +259,7 @@ describe('forgetStaleSageMirrors', () => {
  * Both tests force a multi-page walk with `pageSize`, which is the only shape
  * that can distinguish a correct keyset walk from a re-read of page one.
  */
-describeIfSqlite('forgetStaleSageMirrors pagination', () => {
+describe.runIf(sqliteAvailable)('forgetStaleSageMirrors pagination', () => {
   async function seed(label: string, count: number) {
     const projectRoot = path.join(
       os.tmpdir(),

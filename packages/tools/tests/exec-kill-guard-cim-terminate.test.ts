@@ -14,27 +14,27 @@ import { checkExecKillCommand } from '../src/exec-kill-guard.js';
 const self = String(process.pid);
 const cimTerminate = `Get-CimInstance Win32_Process -Filter "ProcessId=${self}" | Invoke-CimMethod -MethodName Terminate`;
 
-const winOnly = process.platform === 'win32' ? it : it.skip;
+const win32 = process.platform === 'win32';
 
-describe('kill guards: CIM/WMI process termination', () => {
-  winOnly('blocks a CIM terminate targeting this PID through the exec tool', async () => {
+describe.runIf(win32)('kill guards: CIM/WMI process termination', () => {
+  it('blocks a CIM terminate targeting this PID through the exec tool', async () => {
     const result = await checkExecKillCommand('pwsh', ['-Command', cimTerminate]);
     expect(result.blocked).toBe(true);
   });
 
-  winOnly('blocks the same command line on both layers', async () => {
+  it('blocks the same command line on both layers', async () => {
     expect((await checkAndBlockKillCommand(cimTerminate)).blocked).toBe(true);
     expect(
       (await checkExecKillCommand('pwsh', ['-NoProfile', '-Command', cimTerminate])).blocked,
     ).toBe(true);
   });
 
-  winOnly('blocks a name-filtered CIM terminate of this runtime image', async () => {
+  it('blocks a name-filtered CIM terminate of this runtime image', async () => {
     const payload = `Get-CimInstance Win32_Process -Filter "Name='${process.execPath.split(/[\\/]/).pop()}'" | Invoke-CimMethod -MethodName Terminate`;
     expect((await checkExecKillCommand('pwsh', ['-Command', payload])).blocked).toBe(true);
   });
 
-  winOnly('leaves a read-only CIM query and an unrelated PID alone', async () => {
+  it('leaves a read-only CIM query and an unrelated PID alone', async () => {
     expect(
       (await checkExecKillCommand('pwsh', ['-Command', 'Get-CimInstance Win32_Process'])).blocked,
     ).toBe(false);

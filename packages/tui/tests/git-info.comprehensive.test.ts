@@ -14,9 +14,7 @@ const hasGit = (() => {
   }
 })();
 
-const describeIfGit = hasGit ? describe : describe.skip;
-
-describeIfGit('readGitInfo', () => {
+describe.runIf(hasGit)('readGitInfo', () => {
   let repoDir: string;
 
   beforeAll(async () => {

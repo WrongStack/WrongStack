@@ -28,7 +28,7 @@ describe('core utils audit regressions (F121, F122)', () => {
         nativeResidual: 0,
         heapLimit: 1000,
         ts: new Date().toISOString(),
-      } as any,
+      },
       {},
     );
     await new Promise((r) => setTimeout(r, 20));

@@ -204,7 +204,7 @@ describe('execTool runCommand (faked child)', () => {
 
   // onAbort only attaches on win32 (POSIX passes the signal to spawn instead,
   // which the fake child can't simulate) — so this path is win32-specific.
-  (process.platform === 'win32' ? it : it.skip)(
+  it.runIf(process.platform === 'win32')(
     'kills on an already-aborted signal (win32)',
     async () => {
       cfg.mode = 'hang';
@@ -217,7 +217,7 @@ describe('execTool runCommand (faked child)', () => {
     10_000,
   );
 
-  (process.platform === 'win32' ? it : it.skip)(
+  it.runIf(process.platform === 'win32')(
     'aborts via the registry when a pid is present (win32)',
     async () => {
       cfg.mode = 'hang';

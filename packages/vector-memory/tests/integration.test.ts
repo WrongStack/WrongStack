@@ -30,13 +30,12 @@ import {
 } from '../src/index.js';
 
 const ENABLED = process.env['WRONGSTACK_VECTOR_INTEGRATION'] === '1';
-const describeIf = ENABLED ? describe : describe.skip;
 
 const modelCacheDir =
   process.env['WRONGSTACK_VECTOR_MODEL_CACHE'] ??
   path.join(os.tmpdir(), `wrongstack-vm-models-${Date.now()}`);
 
-describeIf('TransformersEmbeddingProvider — real pipeline', () => {
+describe.runIf(ENABLED)('TransformersEmbeddingProvider — real pipeline', () => {
   it('is available when @huggingface/transformers is installed', async () => {
     const provider = new TransformersEmbeddingProvider({
       cacheDir: modelCacheDir,

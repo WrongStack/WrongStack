@@ -20,9 +20,8 @@ import {
 import { FakeEmbeddingProvider } from './fake-provider.js';
 
 const SUITE_LABEL = `wrongstack-vm-mirror-lifecycle-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-const describeIfSqlite = isSqliteAvailable() ? describe : describe.skip;
 
-describeIfSqlite('vector mirror status lifecycle', () => {
+describe.runIf(isSqliteAvailable())('vector mirror status lifecycle', () => {
   let sagePort: SqliteMemoryPort;
   let vectorStore: VectorMemoryStore;
   let events: EventBus;

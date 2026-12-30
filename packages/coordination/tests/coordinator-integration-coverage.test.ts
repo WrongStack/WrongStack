@@ -374,7 +374,7 @@ describe('IC6: multi-kind exceeded — H3 fix via coordinator auto-mode (T4 cove
   // agent-subagent-runner. Those tests pass, providing coverage of the H3 fix.
   //
   // These tests remain as xit to document the gap and allow future fix.
-  // `it.todo`, not `it` — the comment above says these "remain as xit to
+  // A todo test, not a plain `it` — the comment above says these "remain as xit to
   // document the gap", but an `it()` with an empty body REPORTS AS PASSING:
   // it added a green tick for a scenario nobody verifies and inflated the
   // suite count. `todo` is the honest shape; the runner lists it as pending.

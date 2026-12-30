@@ -192,11 +192,6 @@
       "fingerprint": "1b3cd7293e3e53b8"
     },
     {
-      "file": "packages/coordination/tests/coordinator-integration-coverage.test.ts",
-      "kind": "todo",
-      "fingerprint": "598f7328e65776de"
-    },
-    {
       "file": "packages/coordination/tests/mailbox-autocompact.test.ts",
       "kind": "skipIf",
       "fingerprint": "cd2c701bcf93d49a"
@@ -233,33 +228,13 @@
     },
     {
       "file": "packages/core/tests/sandbox/windows-helper-propagation.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "b7596d6570afbe11"
-    },
-    {
-      "file": "packages/core/tests/sandbox/windows-helper-propagation.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "e049e81c4d9b815e"
-    },
-    {
-      "file": "packages/core/tests/sandbox/windows-helper-propagation.test.ts",
-      "kind": "skip",
-      "fingerprint": "f5339551c09ccb77"
+      "kind": "runIf",
+      "fingerprint": "df8ab92b3587eb07"
     },
     {
       "file": "packages/core/tests/sandbox/windows-native-integration.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "5099dd071b894428"
-    },
-    {
-      "file": "packages/core/tests/sandbox/windows-native-integration.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "f2cd3f8779deb2b6"
-    },
-    {
-      "file": "packages/core/tests/sandbox/windows-native-integration.test.ts",
-      "kind": "skip",
-      "fingerprint": "54bbd3213d32d6d0"
+      "kind": "runIf",
+      "fingerprint": "b10c0ab0abad939d"
     },
     {
       "file": "packages/core/tests/security/agent-state-sensitivity.test.ts",
@@ -378,18 +353,8 @@
     },
     {
       "file": "packages/kanban/tests/verification/command-allowlist-env.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "34d6727c19bbbcf5"
-    },
-    {
-      "file": "packages/kanban/tests/verification/command-allowlist-env.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "55975af78564f9d2"
-    },
-    {
-      "file": "packages/kanban/tests/verification/command-allowlist-env.test.ts",
-      "kind": "skip",
-      "fingerprint": "851959725da22f9f"
+      "kind": "skipIf",
+      "fingerprint": "c8671102d3d93af3"
     },
     {
       "file": "packages/loom/tests/trigger-io-regressions.test.ts",
@@ -458,33 +423,13 @@
     },
     {
       "file": "packages/persistence/tests/project-endpoint.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "131cca6e516ac699"
+      "kind": "runIf",
+      "fingerprint": "2029ec41c0b158b1"
     },
     {
       "file": "packages/persistence/tests/project-endpoint.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "293aa23ec06883de"
-    },
-    {
-      "file": "packages/persistence/tests/project-endpoint.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "b39f194e031a55f9"
-    },
-    {
-      "file": "packages/persistence/tests/project-endpoint.test.ts",
-      "kind": "skip",
-      "fingerprint": "507c258855317cf8"
-    },
-    {
-      "file": "packages/persistence/tests/project-endpoint.test.ts",
-      "kind": "skip",
-      "fingerprint": "89c506dbd655693f"
-    },
-    {
-      "file": "packages/persistence/tests/skip-budget-guard.test.ts",
-      "kind": "skip",
-      "fingerprint": "25aa96f8ed288199"
+      "kind": "runIf",
+      "fingerprint": "6e04b6a362ff9876"
     },
     {
       "file": "packages/plug-lsp/tests/e2e/typescript-native.test.ts",
@@ -943,48 +888,13 @@
     },
     {
       "file": "packages/tools/tests/exec-kill-guard-cim-terminate.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "0e27f263ceaeb275"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-cim-terminate.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "4f3bf34e4a32c862"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-cim-terminate.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "cd543f74b6e8f0d6"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-cim-terminate.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "f36b5b0dd0f00b5f"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-cim-terminate.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "f4963e55d486b645"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-cim-terminate.test.ts",
-      "kind": "skip",
-      "fingerprint": "21bec18b0f54e156"
+      "kind": "runIf",
+      "fingerprint": "df43e0ad5abf7f4a"
     },
     {
       "file": "packages/tools/tests/exec-kill-guard-taskkill-colon.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "46f769764605dbf3"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-taskkill-colon.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "5f3621f64dd98ccd"
-    },
-    {
-      "file": "packages/tools/tests/exec-kill-guard-taskkill-colon.test.ts",
-      "kind": "skip",
-      "fingerprint": "8335a6dad6a0e4b1"
+      "kind": "runIf",
+      "fingerprint": "2efff21996f98cbf"
     },
     {
       "file": "packages/tools/tests/exec-kill-guard.test.ts",
@@ -998,23 +908,13 @@
     },
     {
       "file": "packages/tools/tests/exec-spawn.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "3d8020154c36355e"
+      "kind": "runIf",
+      "fingerprint": "5a64af4611e44aa6"
     },
     {
       "file": "packages/tools/tests/exec-spawn.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "9e7be086e030a25e"
-    },
-    {
-      "file": "packages/tools/tests/exec-spawn.test.ts",
-      "kind": "skip",
-      "fingerprint": "8cbbdfc421d67cef"
-    },
-    {
-      "file": "packages/tools/tests/exec-spawn.test.ts",
-      "kind": "skip",
-      "fingerprint": "e9dd96a56b23b9cb"
+      "kind": "runIf",
+      "fingerprint": "c53bc1e994f66750"
     },
     {
       "file": "packages/tools/tests/exec.test.ts",
@@ -1163,48 +1063,18 @@
     },
     {
       "file": "packages/tui/tests/git-info-large-output.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "550496734a0391b3"
-    },
-    {
-      "file": "packages/tui/tests/git-info-large-output.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "8b3372766392ea9f"
-    },
-    {
-      "file": "packages/tui/tests/git-info-large-output.test.ts",
-      "kind": "skip",
-      "fingerprint": "140833e790330457"
+      "kind": "runIf",
+      "fingerprint": "4ccff2e7b7e2906f"
     },
     {
       "file": "packages/tui/tests/git-info.comprehensive.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "44f3d283d9f05369"
-    },
-    {
-      "file": "packages/tui/tests/git-info.comprehensive.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "8f55431b5ecc6852"
-    },
-    {
-      "file": "packages/tui/tests/git-info.comprehensive.test.ts",
-      "kind": "skip",
-      "fingerprint": "a742ee572fa819fa"
+      "kind": "runIf",
+      "fingerprint": "8331d106f4f365ce"
     },
     {
       "file": "packages/tui/tests/git-info.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "eb2150f91f0f2c2a"
-    },
-    {
-      "file": "packages/tui/tests/git-info.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "8f55431b5ecc6852"
-    },
-    {
-      "file": "packages/tui/tests/git-info.test.ts",
-      "kind": "skip",
-      "fingerprint": "400d05d7964d2087"
+      "kind": "runIf",
+      "fingerprint": "8331d106f4f365ce"
     },
     {
       "file": "packages/tui/tests/use-working-dir-chip.test.ts",
@@ -1218,98 +1088,38 @@
     },
     {
       "file": "packages/vector-memory/tests/integration.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "4ae929409f76117b"
-    },
-    {
-      "file": "packages/vector-memory/tests/integration.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "cb9602d14c74b1c5"
-    },
-    {
-      "file": "packages/vector-memory/tests/integration.test.ts",
-      "kind": "skip",
-      "fingerprint": "d848b77740397b34"
+      "kind": "runIf",
+      "fingerprint": "2a732bbed2b786e0"
     },
     {
       "file": "packages/vector-memory/tests/sage-augment-integration.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "a6048a5a7c31f4c2"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-augment-integration.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "61080b26fc6085db"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-augment-integration.test.ts",
-      "kind": "skip",
-      "fingerprint": "21406c79b555b6fc"
+      "kind": "runIf",
+      "fingerprint": "4124b58a2ecfcc4a"
     },
     {
       "file": "packages/vector-memory/tests/sage-event-mirror-lifecycle.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "efe79437f5d08bf2"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-event-mirror-lifecycle.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "92e6466528fdfc1b"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-event-mirror-lifecycle.test.ts",
-      "kind": "skip",
-      "fingerprint": "e95ab8fec24e2e01"
+      "kind": "runIf",
+      "fingerprint": "a852be33572a1ab3"
     },
     {
       "file": "packages/vector-memory/tests/sage-event-mirror-updates.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "228666240d768cdf"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-event-mirror-updates.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "7866a1e0e4215d80"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-event-mirror-updates.test.ts",
-      "kind": "skip",
-      "fingerprint": "5b5afd9456a381cc"
+      "kind": "runIf",
+      "fingerprint": "c52c4af1a42a08e7"
     },
     {
       "file": "packages/vector-memory/tests/sage-event-mirror.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "ebfe563bb5ef4b0c"
+      "kind": "runIf",
+      "fingerprint": "5c1c3c6bb48d6b45"
     },
     {
       "file": "packages/vector-memory/tests/sage-event-mirror.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "6b89fa49810afa04"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-event-mirror.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "c794ec541c3bd5d6"
-    },
-    {
-      "file": "packages/vector-memory/tests/sage-event-mirror.test.ts",
-      "kind": "skip",
-      "fingerprint": "e2835886ee46c52c"
+      "kind": "runIf",
+      "fingerprint": "5fee21ce41a519ff"
     },
     {
       "file": "packages/vector-memory/tests/search-race.test.ts",
-      "kind": "conditional-skip",
-      "fingerprint": "c1da7b5bfb907ea9"
-    },
-    {
-      "file": "packages/vector-memory/tests/search-race.test.ts",
-      "kind": "conditional-suite-alias",
-      "fingerprint": "cec0ca5ecc4f1e05"
-    },
-    {
-      "file": "packages/vector-memory/tests/search-race.test.ts",
-      "kind": "skip",
-      "fingerprint": "39bbb4246f5caff0"
+      "kind": "runIf",
+      "fingerprint": "2ec26f026a70d04b"
     },
     {
       "file": "packages/webui-server/tests/file-batch-mutations.test.ts",

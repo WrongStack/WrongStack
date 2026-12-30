@@ -17,9 +17,8 @@ import {
 // payload's non-zero exit code and the child's stdout reach the launcher.
 
 const win32 = process.platform === 'win32';
-const describeWin = win32 ? describe : describe.skip;
 
-describeWin('helper exit-code/stdio propagation (plan 28 T5.2)', () => {
+describe.runIf(win32)('helper exit-code/stdio propagation (plan 28 T5.2)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'wstack-t52-prop-'));
 
   afterEach(() => {

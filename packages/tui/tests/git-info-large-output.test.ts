@@ -14,8 +14,6 @@ const hasGit = (() => {
   }
 })();
 
-const describeIfGit = hasGit ? describe : describe.skip;
-
 /**
  * `readGitInfo` folds `git status --porcelain` and `git diff --numstat` line
  * by line instead of buffering the whole output, because both are unbounded
@@ -32,7 +30,7 @@ const UNTRACKED_FILE_COUNT = 2_000;
 // the 64 KiB pipe chunk and force multiple `data` events.
 const FILENAME_PADDING = 'x'.repeat(60);
 
-describeIfGit('readGitInfo — output spanning multiple stdout chunks', () => {
+describe.runIf(hasGit)('readGitInfo — output spanning multiple stdout chunks', () => {
   let repoDir: string;
 
   beforeAll(async () => {

@@ -27,9 +27,7 @@ import { FakeEmbeddingProvider } from './fake-provider.js';
 const testRunId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const SUITE_LABEL = `wrongstack-vm-mirror-updates-${testRunId}`;
 
-const describeIfSqlite = isSqliteAvailable() ? describe : describe.skip;
-
-describeIfSqlite('event mirror handles memory.update correctly', () => {
+describe.runIf(isSqliteAvailable())('event mirror handles memory.update correctly', () => {
   let projectRoot: string;
   let sagePort: SqliteMemoryPort;
   let vectorStore: VectorMemoryStore;

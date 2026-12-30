@@ -46,7 +46,6 @@ const tscShimExists =
         () => true,
         () => false,
       );
-const realTscIt = tscShimExists ? it : it.skip;
 
 describe('commandAllowlistFromEnv', () => {
   it('returns undefined when the variable is unset or blank', () => {
@@ -85,13 +84,17 @@ describe('VerificationContext.runCommand with a widened allowlist', () => {
     expect(result.stderr).toContain('not in the verifier allowlist');
   });
 
-  realTscIt('runs the real local tsc when +tsc is configured', { timeout: 60_000 }, async () => {
-    const allowlist = commandAllowlistFromEnv({ [VERIFIER_COMMANDS_ENV]: '+tsc' });
-    const result = await contextWith(allowlist).runCommand('tsc --version');
-    expect(result.rejected).toBeFalsy();
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toMatch(/Version/i);
-  });
+  it.skipIf(!tscShimExists)(
+    'runs the real local tsc when +tsc is configured',
+    { timeout: 60_000 },
+    async () => {
+      const allowlist = commandAllowlistFromEnv({ [VERIFIER_COMMANDS_ENV]: '+tsc' });
+      const result = await contextWith(allowlist).runCommand('tsc --version');
+      expect(result.rejected).toBeFalsy();
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toMatch(/Version/i);
+    },
+  );
 });
 
 describe('completion-protocol threads the env allowlist', () => {

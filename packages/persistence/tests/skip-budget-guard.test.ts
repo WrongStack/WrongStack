@@ -1,12 +1,12 @@
 /**
  * Skip-budget guard for `packages/persistence/tests/project-endpoint.test.ts`.
  *
- * This test pins the budget at 5 fingerprint entries recorded in
+ * This test caps the budget at 5 fingerprint entries recorded in
  * `architecture/test-skip-budget.json`. Each entry represents a distinct
- * conditional-skip / skip / suite-alias shape that the file relies on for
- * cross-platform coverage. The budget must NOT grow without a deliberate
- * review: adding a sixth skip is the kind of drift that turns "platform
- * coverage" into "always skipped on CI".
+ * native skipIf/runIf gate that the file relies on for cross-platform
+ * coverage. The budget must NOT grow without a deliberate review: adding
+ * a sixth gate is the kind of drift that turns "platform coverage" into
+ * "always skipped on CI".
  *
  * A budget SHRINK is welcome and is the only sanctioned way to remove
  * fingerprints. The test tolerates fewer entries; it rejects more.
@@ -41,7 +41,7 @@ describe('project-endpoint.test.ts skip budget', () => {
     expect(
       matches.length,
       `${FILE_PATH} has ${matches.length} skip fingerprints (ceiling: 5). ` +
-        'Refactor the conditional suite-aliases into plain describe.skip or remove platform-specific cases entirely.',
+        'Refactor conditional suites into native skipIf/runIf gates or remove platform-specific cases entirely.',
     ).toBeLessThanOrEqual(5);
   });
 

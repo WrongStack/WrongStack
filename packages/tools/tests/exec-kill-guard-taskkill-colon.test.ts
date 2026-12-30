@@ -2,9 +2,9 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkExecKillCommand } from '../src/exec-kill-guard.js';
 
-const describeWin = process.platform === 'win32' ? describe : describe.skip;
+const win32 = process.platform === 'win32';
 
-describeWin('checkExecKillCommand taskkill colon-attached /IM and /FI (F939)', () => {
+describe.runIf(win32)('checkExecKillCommand taskkill colon-attached /IM and /FI (F939)', () => {
   const selfImage = path.basename(process.execPath);
 
   it('blocks colon-attached /IM and -IM targeting the current runtime image', async () => {

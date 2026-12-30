@@ -14,8 +14,6 @@ const hasGit = (() => {
   }
 })();
 
-const describeIfGit = hasGit ? describe : describe.skip;
-
 // Pure-label unit coverage needs no git binary, so it runs unconditionally —
 // this is the regression net for the SHA-256 OID length bug (regex used to
 // cap at 40 hex chars, degrading every SHA-256 repo's detached chip to the
@@ -47,7 +45,7 @@ describe('branchLabel', () => {
   });
 });
 
-describeIfGit('readGitInfo', () => {
+describe.runIf(hasGit)('readGitInfo', () => {
   let repoDir: string;
 
   // Generous timeout: under full-suite parallel load the git child

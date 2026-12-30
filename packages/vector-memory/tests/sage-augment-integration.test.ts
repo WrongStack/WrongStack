@@ -37,9 +37,7 @@ function makeFakeProvider(): FakeEmbeddingProvider {
   return new FakeEmbeddingProvider({ dimensions: 32 });
 }
 
-const describeIfSqlite = isSqliteAvailable() ? describe : describe.skip;
-
-describeIfSqlite('SAGE × vector-memory end-to-end augmentation', () => {
+describe.runIf(isSqliteAvailable())('SAGE × vector-memory end-to-end augmentation', () => {
   let projectRoot: string;
   let sagePort: SqliteMemoryPort;
   let vectorStore: VectorMemoryStore;
