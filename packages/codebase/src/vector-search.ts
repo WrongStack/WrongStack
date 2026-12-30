@@ -26,7 +26,7 @@ export const RRF_K = 60;
  * what the FTS5 trigram tokenizer already provides — while costing ~1.5 KB
  * of BLOB per symbol on every insert and an embedText() pass per symbol even
  * when the table is unavailable. With the gate off, ranking is BM25/FTS-only
- * (identical result set; the vector layer only re-ordered FTS candidates).
+ * (no similarity-only candidates are added to short result pages).
  * Set WRONGSTACK_INDEX_VECTORS=1 to restore the hybrid RRF path; a force
  * reindex repopulates the table for pre-existing symbols.
  */

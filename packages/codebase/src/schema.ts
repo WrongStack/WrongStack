@@ -132,6 +132,15 @@ export interface FileMeta {
 
 /** Statistics about the index. */
 export interface IndexStats {
+  /** Absent on older daemons. Times refer to published runs, not attempts. */
+  freshness?: {
+    lastFullScanAt: number | null;
+    lastSuccessfulFullScanAt: number | null;
+    lastIncrementalUpdateAt: number | null;
+    lastFullScanErrors: number | null;
+    lastFullScanFailedFiles: number | null;
+    lastFullScanComplete: boolean | null;
+  };
   totalSymbols: number;
   totalFiles: number;
   byLang: Record<SymbolLang, number>;

@@ -74,14 +74,16 @@ export async function runIndexerWithStore(
   if (isWrongIndexWriteBlocked(ownedDir)) throw new IndexOwnedExternallyError(ownedDir);
   // An edit that races the run no longer voids it: the finalize pass withholds
   // the Git stamp of a file that moved, and its next run reads it again.
-  const result = await store.runAtomicIndexUpdate(() => runIndexerAtomic(store, opts));
+  const { result, total } = await store.runAtomicIndexUpdate(() => runIndexerAtomic(store, opts));
+  // Completion means the new generation is visible to other connections.
+  if (total > 0) opts.onProgress?.(total, total);
   // VACUUM cannot run inside a transaction. Publish the completed generation
   // first, then perform best-effort maintenance on full-project runs.
   if (!opts.files) store.compactIfNeeded();
   return result;
 }
 
-async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promise<IndexResult> {
+async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions) {
   const { projectRoot, langs, ignore = [], signal } = opts;
   // Graph semantics changed without a structural SQLite schema change. Keep a
   // separate data-version marker so older running processes do not downgrade
@@ -102,12 +104,33 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
   // that scope. Clearing the WHOLE index first (as a scoped `force` used to)
   // deleted every other language's symbols — `codebase-index({ force: true,
   // langs: ['json'] })` wiped the TypeScript index until the next full run.
-  // A relation-graph version bump still clears everything: the old rows are
-  // semantically invalid regardless of scope.
-  const scopedRun = (langs?.length ?? 0) > 0 || (opts.files?.length ?? 0) > 0;
+  // `ignore` is discovery configuration, not a scope restriction: a run that
+  // skips ignored files is still a complete index of the project, so ignore
+  // patterns alone must not block a graph migration (the version bump forces
+  // `force` on every run until finalize succeeds, which would otherwise wedge
+  // the index permanently). A stale populated graph must migrate in one
+  // unrestricted run. A new database can start scoped because there is no
+  // older graph to preserve.
+  const scopedRun = !!(langs?.length || opts.files?.length);
   const clearedAll = force && (graphVersionStale || !scopedRun);
+  const replacing =
+    clearedAll &&
+    (store.getMetadata('last_indexed') !== undefined || store.getIndexSummary().totalFiles > 0);
+  if (replacing && scopedRun) {
+    throw new Error(
+      'Graph migration requires a full index without language, file or ignore filters.',
+    );
+  }
+  if (replacing && !discoveryComplete) {
+    throw new Error(`Incomplete discovery; rebuild cancelled: ${errors[0] ?? projectRoot}`);
+  }
+  if (replacing) throwIfAborted(signal);
+  // clearAll drops both the files table and the previous verification history.
+  const publishedPaths = replacing ? store.getIndexedPaths() : [];
   if (clearedAll) {
+    const verified = replacing ? store.getMetadata('last_successful_full_scan') : undefined;
     store.clearAll();
+    if (verified !== undefined) store.setMetadata('last_successful_full_scan', verified);
     // Rebuilding into an empty index: bulk-insert without the secondary
     // indexes and build each once after the batch loop. Nothing in the loop
     // may look rows up by those columns — see the `clearedAll` branches.
@@ -119,7 +142,11 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
   // find the files that vanished. Loaded even for a forced run, so the
   // relation pass can tell a re-parsed file from a new one.
   const existingMeta: Map<string, FileMeta> = new Map();
-  const previousMetas = opts.files ? store.getFileMetas(files) : store.getAllFileMetas();
+  const previousMetas = clearedAll
+    ? []
+    : opts.files
+      ? store.getFileMetas(files)
+      : store.getAllFileMetas();
   for (const meta of previousMetas) existingMeta.set(meta.file, meta);
   // Files indexed under an older ref-ownership rule: forget their content
   // stamps so this run re-parses them (see moduleOwnerSymbol). Only a full run
@@ -187,7 +214,9 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
       filesPreSkipped++;
       return false;
     });
-    if (filesPreSkipped > 0) opts.onProgress?.(filesPreSkipped, totalFilesForProgress);
+  }
+  if (filesPreSkipped < totalFilesForProgress) {
+    opts.onProgress?.(filesPreSkipped, totalFilesForProgress);
   }
 
   // Process files in batches for parallel I/O and parsing.
@@ -204,9 +233,6 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
     for (let batchStart = 0; batchStart < files.length; batchStart += parallelBatch) {
       const batchEnd = Math.min(batchStart + parallelBatch, files.length);
       const batchFiles = files.slice(batchStart, batchEnd);
-
-      // Report progress to the caller so UIs can show indexing status.
-      opts.onProgress?.(filesPreSkipped + batchEnd, totalFilesForProgress);
 
       // Yield the event loop periodically so the main thread stays responsive
       // (TUI rendering, input handling, etc.) during large index builds.
@@ -240,6 +266,9 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
         rebuildPool,
       });
       commitBatchResults(store, run, statReadParse, batchFiles);
+      if (batchEnd < files.length) {
+        opts.onProgress?.(filesPreSkipped + batchEnd, totalFilesForProgress);
+      }
     }
   } finally {
     // The rebuild's private pool must not outlive the run (each worker holds
@@ -247,7 +276,18 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
     await rebuildPool.current?.shutdown();
   }
 
-  return finalizeIndexRun(store, run, {
+  if (replacing) throwIfAborted(signal);
+  // Failures on new files alone need not block migration, but losing a
+  // previously searchable file to a read or parse error is not a deletion.
+  if (run.failed.size && publishedPaths.some((file) => run.failed.has(file))) {
+    throw new Error(`Rebuild rolled back: previously indexed file failed. ${errors[0]}`);
+  }
+  if (replacing && files.length > 0 && run.filesFailed === files.length) {
+    throw new Error(
+      `Rebuild rolled back (all ${run.filesFailed} files failed): ${errors[0] ?? 'unknown error'}`,
+    );
+  }
+  const result = await finalizeIndexRun(store, run, {
     projectRoot,
     opts,
     force,
@@ -260,4 +300,6 @@ async function runIndexerAtomic(store: IndexStore, opts: IndexerOptions): Promis
     relationGraphVersion,
     refResolutionVersion,
   });
+  if (replacing) throwIfAborted(signal);
+  return { result, total: totalFilesForProgress };
 }

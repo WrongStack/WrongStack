@@ -61,6 +61,10 @@ const codebaseStatsToolBase: Tool<CodebaseStatsInput, CodebaseStatsOutput> = {
       indexPath: { type: 'string' },
       version: { type: 'integer' },
       statsAvailable: { type: 'boolean' },
+      freshness: {
+        type: 'object',
+        description: 'Published scan times, discovery completeness and full-scan error counts.',
+      },
       indexStatus: { type: 'string' },
     },
     required: ['totalSymbols', 'totalFiles', 'byLang', 'byKind', 'sizeBytes', 'indexPath'],
@@ -142,6 +146,7 @@ const codebaseStatsToolBase: Tool<CodebaseStatsInput, CodebaseStatsOutput> = {
       byLang: stats.byLang,
       byKind: stats.byKind,
       lastIndexed: stats.lastIndexed,
+      ...(stats.freshness ? { freshness: stats.freshness } : {}),
       sizeBytes: stats.sizeBytes,
       indexPath: stats.indexPath,
       version: stats.version,

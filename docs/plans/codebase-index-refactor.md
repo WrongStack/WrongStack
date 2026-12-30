@@ -1,11 +1,18 @@
 # Codebase Index Architecture & Comprehensive Refactoring Proposal
 
 **Target System:** `WrongStack Codebase Index Service`<br>
-**Package Location:** [`packages/tools/src/codebase-index/`](../../packages/tools/src/codebase-index)<br>
+**Engine:** [`packages/codebase/src/`](../../packages/codebase/src) · **Tool adapters:** [`packages/tools/src/codebase-index/`](../../packages/tools/src/codebase-index)<br>
 **Date:** August 2026<br>
 **Status:** Proposal & Architectural Blueprint<br>
 
 ---
+
+## Current behavior (implementation notes)
+
+- A populated index with an outdated graph requires an unrestricted refresh. Incomplete discovery, failure of a previously indexed file, or failure of every candidate prevents replacing the previous generation. If only new files fail and other files succeed, the rebuild publishes with errors and retains the last successful verification time.
+- `codebase-stats.freshness` separates the latest published full scan, successful full verification and incremental changes. `lastFullScanComplete` describes discovery, not parsing: check error and failed-file counts too. Missing history is `null`; older servers can omit freshness entirely.
+- Default search remains lexical. With `WRONGSTACK_INDEX_VECTORS=1`, hybrid search reranks up to three pages (200 candidates maximum), protects exact names and can fill short pages from a bounded filtered vector scan. These are local spelling/feature similarities, not model embeddings.
+- Relationship resolution reads paths rather than full file metadata. The transaction and service ownership boundaries are unchanged.
 
 ## Executive Summary
 

@@ -158,7 +158,7 @@ export async function resolveProjectRelations(
     const needsStructure =
       full || opts.projectScan || !context || fileSetChanged || markerTouched || namespaceTouched;
     if (needsStructure) {
-      files = store.getAllFileMetas().map((meta) => meta.file);
+      files = store.getIndexedPaths();
       if (files.length === 0) {
         forgetRelationContext(store);
         return false;
@@ -227,7 +227,7 @@ export async function resolveProjectRelations(
     // The resolver is only built when something needs resolving — a cold
     // daemon's first no-op run should not pay for indexing every path.
     if (!context) {
-      files ??= store.getAllFileMetas().map((meta) => meta.file);
+      files ??= store.getIndexedPaths();
       structure ??= await detectModuleRoots(projectRoot, files);
       if (opts.signal?.aborted) return wrote;
       key ??= structureKey(structure);

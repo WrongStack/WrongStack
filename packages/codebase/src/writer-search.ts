@@ -137,6 +137,8 @@ export function searchRankedWithStatement(
   // like bm25()/snippet() are rejected there — "unable to use function bm25
   // in the requested context". The inner `s` alias shadows the outer one, so
   // the same WHERE fragment binds in both contexts.)
+  // Fetch a bounded candidate pool before hybrid ranking, not just the output page.
+  const candidateLimit = vectorsAvailable ? Math.min(200, safeLimit * 3) : safeLimit;
   const bm25Rows = stmtFn(
     `SELECT s.id, s.lang, s.kind, s.name, s.file, s.line, s.col, s.signature, s.doc_comment,
             -bm25(symbols_fts) AS score,
@@ -153,7 +155,7 @@ export function searchRankedWithStatement(
             ELSE 2 END,
        bm25(symbols_fts), lower(s.name), s.file, s.line, s.col, s.id
      LIMIT ?`,
-  ).all(...values, ...values, query.trim(), `${escapeLike(query.trim())}%`, safeLimit) as {
+  ).all(...values, ...values, query.trim(), `${escapeLike(query.trim())}%`, candidateLimit) as {
     id: number;
     lang: string;
     kind: string;
@@ -210,16 +212,33 @@ export function searchRankedWithStatement(
     const fused = reciprocalRankFusion(bm25Rank, vecRank, 60);
     const fusedScore = new Map(fused);
 
-    const sorted = [...bm25Rows].sort(
-      (a, b) => (fusedScore.get(b.id) ?? 0) - (fusedScore.get(a.id) ?? 0),
-    );
+    const exact = query.trim().toLowerCase();
+    const sorted = bm25Rows
+      .sort(
+        (a, b) =>
+          Number(b.name.toLowerCase() === exact) - Number(a.name.toLowerCase() === exact) ||
+          (fusedScore.get(b.id) ?? 0) - (fusedScore.get(a.id) ?? 0),
+      )
+      .slice(0, safeLimit);
 
-    return {
-      results: sorted.map((row) =>
-        mapWriterSearchRow(row, filter?.lspKind, Math.max(0.0001, row.score), row.snippet),
-      ),
-      total,
-    };
+    const results = sorted.map((row) =>
+      mapWriterSearchRow(row, filter?.lspKind, Math.max(0.0001, row.score), row.snippet),
+    );
+    // Only scan independent candidates on an underfilled page. In that case
+    // all lexical IDs are known, so the union count can be deduplicated exactly.
+    if (total < safeLimit && shortTokens.length === 0) {
+      const extra = searchVectorFallbackWithStatement(
+        stmtFn,
+        query,
+        filter,
+        kinds,
+        safeLimit - results.length,
+        bm25Rank,
+      );
+      results.push(...extra.results);
+      return { results, total: total + extra.total };
+    }
+    return { results, total };
   }
 
   return {
@@ -238,6 +257,7 @@ function searchVectorFallbackWithStatement(
   filter: WriterSearchFilter | undefined,
   kinds: readonly string[] | undefined,
   safeLimit: number,
+  lexical?: ReadonlyMap<number, number>,
 ): { results: SearchResult[]; total: number } {
   const queryVec = embedText(query);
   const conditions: string[] = [];
@@ -266,8 +286,10 @@ function searchVectorFallbackWithStatement(
   const scored: Array<{ row: WriterSearchRow; sim: number }> = [];
   for (const row of rows) {
     try {
+      if (lexical?.has(row.id)) continue;
       const sim = cosineSimilarity(queryVec, decodeVector(row.vector));
-      if (sim >= 0.22) {
+      // Require stronger similarity when lexical evidence already exists.
+      if (sim >= (lexical ? 0.5 : 0.22)) {
         scored.push({ row, sim });
       }
     } catch {

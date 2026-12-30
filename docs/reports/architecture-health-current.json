@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T23:51:23.024Z",
+  "generatedAt": "2026-12-30T12:18:19.176Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7134,
-    "testFiles": 7412,
-    "sourceLines": 1472906,
+    "testFiles": 7413,
+    "sourceLines": 1473022,
     "workspaceEdges": 274,
-    "moduleEdges": 21215,
+    "moduleEdges": 21216,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 44,
+    "testsWithoutTypecheck": 45,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1137
   },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 41,
+      "testFiles": 42,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -11765,6 +11765,12 @@
       },
       {
         "file": "packages/codebase/tests/graph-rank-seeds.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/index-publication.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46041,6 +46047,13 @@
       },
       {
         "file": "packages/codebase/tests/graph-rank-seeds.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/index-publication.test.ts",
         "runtimeProjects": [
           "root-node"
         ],

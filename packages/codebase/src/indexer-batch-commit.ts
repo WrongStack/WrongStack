@@ -55,7 +55,7 @@ export function commitBatchResults(
       // source was deleted or renamed, so remove its previous index rows.
       // Read/parse/permission failures are transient and retain the last good
       // snapshot instead of replacing it with an empty one.
-      if (result.missing) {
+      if (result.missing && !clearedAll) {
         // A deletion is a successful outcome, not a failure: reporting it as
         // `stat error: ENOENT` made every watcher-observed delete or rename
         // surface as "N error(s)" and count toward `failed`.

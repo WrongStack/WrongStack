@@ -75,6 +75,13 @@ export class IndexStore extends IndexStoreDerivedLayers {
     return writerAdmin.getFileMetaWithStatement((sql) => this.stmt(sql), file);
   }
 
+  /** Structure detection needs only paths, not hashes and timestamps for every file. */
+  getIndexedPaths(): string[] {
+    return this.stmt('SELECT file FROM files')
+      .all()
+      .map((row) => String(row['file']));
+  }
+
   getAllFileMetas(): FileMeta[] {
     return writerAdmin.getAllFileMetasWithStatement((sql) => this.stmt(sql));
   }

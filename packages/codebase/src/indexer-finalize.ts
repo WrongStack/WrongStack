@@ -72,8 +72,9 @@ export async function finalizeIndexRun(
   // derive stale files from the discovered set: any existingMeta entry not
   // in the scanned files is stale. Skip entirely for explicit file lists
   // (targeted reindex — can't derive stale from a subset).
-  if (discoveredFiles && discoveryComplete && !clearedAll) {
-    for (const [file_] of existingMeta) {
+  if (discoveredFiles && discoveryComplete && !clearedAll && !opts.ignore?.length) {
+    for (const [file_, meta] of existingMeta) {
+      if (langs?.length && !langs.includes(meta.lang)) continue;
       if (!discoveredFiles.has(file_)) {
         if (run.prevSymbolsForHeal) {
           for (const sym of store.search('', { file: file_ })) {
@@ -201,7 +202,19 @@ export async function finalizeIndexRun(
   if (changedFiles > 0 || relationsChanged) {
     store.setMetadata(GRAPH_STAMP_KEY, `${Date.now()}:${changedFiles}`);
   }
-  if (changedFiles > 0 || !opts.files) store.setLastIndexed(Date.now());
+  const now = Date.now();
+  if (changedFiles > 0 || !opts.files) store.setLastIndexed(now);
+  if (completeProjectScope) {
+    store.setMetadata('last_full_scan', String(now));
+    store.setMetadata('last_full_scan_complete', discoveryComplete ? '1' : '0');
+    store.setMetadata('last_full_scan_errors', String(errors.length));
+    store.setMetadata('last_full_scan_failed_files', String(run.filesFailed));
+    if (discoveryComplete && !errors.length && !run.filesFailed) {
+      store.setMetadata('last_successful_full_scan', String(now));
+    }
+  } else if (changedFiles > 0) {
+    store.setMetadata('last_incremental_update', String(now));
+  }
   if (
     run.prevSymbolsForHeal &&
     run.nextSymbolsForHeal &&

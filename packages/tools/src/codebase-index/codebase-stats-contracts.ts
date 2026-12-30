@@ -6,6 +6,7 @@ export interface CodebaseStatsOutput {
   byLang: Record<string, number>;
   byKind: Record<string, number>;
   lastIndexed: number | null;
+  freshness?: import('./schema.js').IndexStats['freshness'];
   sizeBytes: number;
   indexPath: string;
   version: number;
