@@ -185,9 +185,13 @@ export abstract class SddParallelRunState {
     // timer guarantees progress even if a notifier is missed.
     while (this.paused && !this.stopRequested) {
       await new Promise<void>((resolve) => {
-        this.pausedWaiters.add(resolve);
+        const wake = () => {
+          clearTimeout(safety);
+          resolve();
+        };
+        this.pausedWaiters.add(wake);
         const safety = setTimeout(() => {
-          if (this.pausedWaiters.delete(resolve)) resolve();
+          if (this.pausedWaiters.delete(wake)) resolve();
         }, 1000);
         safety.unref?.();
       });
@@ -245,6 +249,7 @@ export abstract class SddParallelRunState {
   protected abortRun(reason: string): void {
     this.fatalError = reason;
     this.stopRequested = true;
+    this.notifyPausedWaiters();
     this.coordinator?.stopAll();
   }
 

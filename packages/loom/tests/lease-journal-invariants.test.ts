@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LoomError } from '../src/errors.js';
 import { RunStore } from '../src/journal/run-store.js';
-import { acquireLease } from '../src/locks/pid-lease.js';
+import { acquireLease, waitForLease } from '../src/locks/pid-lease.js';
 
 const dirs: string[] = [];
 
@@ -96,5 +96,28 @@ describe('loom lease ownership and journal corruption invariants', () => {
       'utf8',
     );
     expect(await store.events(runId)).toHaveLength(1);
+  });
+
+  it('aborts waitForLease promptly when signal fires during poll sleep', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'loom-wait-abort-'));
+    dirs.push(dir);
+    const lockFile = path.join(dir, 'run.lock');
+    const release = await acquireLease(lockFile, 'holder', { isAlive: () => true });
+    try {
+      const ac = new AbortController();
+      const waitPromise = waitForLease(lockFile, 'waiter', ac.signal, {
+        pollMs: 30_000,
+        isAlive: () => true,
+        onWait: () => queueMicrotask(() => ac.abort()),
+      });
+      await expect(
+        Promise.race([
+          waitPromise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('hung')), 500)),
+        ]),
+      ).rejects.toMatchObject({ kind: 'cancelled' });
+    } finally {
+      await release();
+    }
   });
 });

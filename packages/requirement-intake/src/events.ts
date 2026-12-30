@@ -12,7 +12,7 @@ type Listener = (event: IntakeEvent) => void;
 const MAX_LISTENERS = 200;
 
 export class IntakeEventEmitter {
-  private readonly listeners = new Set<Listener>();
+  private readonly listeners = new Set<{ fn: Listener }>();
 
   /** Publish an event. Listener errors are swallowed so one bad listener cannot break others. */
   emit(event: IntakeEventName, data: Omit<IntakeEvent, 'event' | 'timestamp'>): void {
@@ -21,9 +21,9 @@ export class IntakeEventEmitter {
       event,
       timestamp: new Date().toISOString(),
     });
-    for (const listener of [...this.listeners]) {
+    for (const entry of [...this.listeners]) {
       try {
-        listener(payload);
+        entry.fn(payload);
       } catch {
         // Intentionally ignored — observers must not break the write path.
       }
@@ -40,9 +40,10 @@ export class IntakeEventEmitter {
       }
       return () => {};
     }
-    this.listeners.add(listener);
+    const entry = { fn: listener };
+    this.listeners.add(entry);
     return () => {
-      this.listeners.delete(listener);
+      this.listeners.delete(entry);
     };
   }
 

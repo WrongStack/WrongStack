@@ -87,7 +87,7 @@ export function tokenizeCommand(command: string): string[] | undefined {
       continue;
     }
 
-    if (ch === ' ' || ch === '\t') {
+    if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
       if (hasToken) {
         argv.push(current);
         current = '';

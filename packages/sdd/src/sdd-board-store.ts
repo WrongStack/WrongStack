@@ -88,15 +88,21 @@ export class SddBoardStore {
   constructor(opts: SddBoardStoreOptions) {
     this.baseDir = opts.baseDir;
     this.indexPath = path.join(this.baseDir, '_index.json');
-    this.eventMaxBytes = Math.max(1024, Math.floor(opts.eventMaxBytes ?? DEFAULT_EVENT_MAX_BYTES));
-    this.eventKeepBytes = Math.min(
-      this.eventMaxBytes,
-      Math.max(0, Math.floor(opts.eventKeepBytes ?? DEFAULT_EVENT_KEEP_BYTES)),
-    );
-    this.eventSizeCheckEvery = Math.max(
-      1,
-      Math.floor(opts.eventSizeCheckEvery ?? DEFAULT_EVENT_SIZE_CHECK_EVERY),
-    );
+    const rawMaxBytes =
+      typeof opts.eventMaxBytes === 'number' && Number.isFinite(opts.eventMaxBytes)
+        ? opts.eventMaxBytes
+        : DEFAULT_EVENT_MAX_BYTES;
+    this.eventMaxBytes = Math.max(1024, Math.floor(rawMaxBytes));
+    const rawKeepBytes =
+      typeof opts.eventKeepBytes === 'number' && Number.isFinite(opts.eventKeepBytes)
+        ? opts.eventKeepBytes
+        : DEFAULT_EVENT_KEEP_BYTES;
+    this.eventKeepBytes = Math.min(this.eventMaxBytes, Math.max(0, Math.floor(rawKeepBytes)));
+    const rawCheckEvery =
+      typeof opts.eventSizeCheckEvery === 'number' && Number.isFinite(opts.eventSizeCheckEvery)
+        ? opts.eventSizeCheckEvery
+        : DEFAULT_EVENT_SIZE_CHECK_EVERY;
+    this.eventSizeCheckEvery = Math.max(1, Math.floor(rawCheckEvery));
     this.controlFileIO = opts.controlFileIO ?? fsp;
   }
 

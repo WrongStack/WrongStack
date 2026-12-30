@@ -215,6 +215,20 @@ export async function waitForLease(
         opts.onWait?.(err.message);
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, pollMs));
+    await new Promise<void>((resolve) => {
+      if (signal?.aborted) {
+        resolve();
+        return;
+      }
+      const onAbort = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      }, pollMs);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
   }
 }

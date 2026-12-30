@@ -156,6 +156,11 @@ export async function refineGoalWithProvider(
       // Swallowed by design: the observer is telemetry, not control flow.
     }
   };
+  if (opts?.signal?.aborted) {
+    clearTimeout(timeout);
+    reportOutcome('cancelled');
+    return null;
+  }
   try {
     const response = await provider.complete(
       {

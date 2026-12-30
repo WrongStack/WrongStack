@@ -108,14 +108,15 @@ export function saveProjectSkillAugmentation(
  * point boundary so a multibyte title can never end in a split sequence.
  */
 function sliceUtf8Bytes(text: string, maxBytes: number): string {
-  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text;
-  const buf = Buffer.from(text, 'utf8').subarray(0, maxBytes);
-  // Back off trailing continuation bytes, then a lead byte whose sequence the
-  // cut severed — either would decode to U+FFFD downstream.
-  let end = buf.length;
-  while (end > 0 && (buf[end - 1] ?? 0) >= 0x80 && (buf[end - 1] ?? 0) <= 0xbf) end--;
-  if (end > 0 && (buf[end - 1] ?? 0) >= 0xc0) end--;
-  return buf.subarray(0, end).toString('utf8');
+  if (maxBytes <= 0) return '';
+  const full = Buffer.from(text, 'utf8');
+  if (full.length <= maxBytes) return text;
+  let end = maxBytes;
+  if ((full[end] ?? 0) >= 0x80 && (full[end] ?? 0) <= 0xbf) {
+    while (end > 0 && (full[end - 1] ?? 0) >= 0x80 && (full[end - 1] ?? 0) <= 0xbf) end--;
+    if (end > 0 && (full[end - 1] ?? 0) >= 0xc0) end--;
+  }
+  return full.subarray(0, end).toString('utf8');
 }
 
 /**
@@ -610,6 +611,8 @@ export function rankRoleSkills(
   projectRoot?: string,
   limit: number = DEFAULT_EAGER_SKILL_LIMIT,
 ): string[] {
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  if (safeLimit === 0) return [];
   const unique = [...new Set(candidates.filter(isProjectSkillName))];
   // Only a single candidate may skip ranking. A caller that asks for the whole
   // pool in rank order (the spawn path, which filters out skills this role
@@ -632,7 +635,7 @@ export function rankRoleSkills(
         ) + (augmented.has(skill) ? 1 : 0),
     }))
     .sort((a, b) => (b.score === a.score ? a.index - b.index : b.score - a.score))
-    .slice(0, limit)
+    .slice(0, safeLimit)
     .map((item) => item.skill);
 }
 

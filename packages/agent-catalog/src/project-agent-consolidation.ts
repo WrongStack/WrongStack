@@ -63,12 +63,14 @@ export const CONSOLIDATED_MAX_BYTES = 8_192;
  */
 function sliceUtf8Bytes(text: string, maxBytes: number): string {
   if (maxBytes <= 0) return '';
-  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text;
-  const buf = Buffer.from(text, 'utf8').subarray(0, maxBytes);
-  let end = buf.length;
-  while (end > 0 && (buf[end - 1] ?? 0) >= 0x80 && (buf[end - 1] ?? 0) <= 0xbf) end--;
-  if (end > 0 && (buf[end - 1] ?? 0) >= 0xc0) end--;
-  return buf.subarray(0, end).toString('utf8');
+  const full = Buffer.from(text, 'utf8');
+  if (full.length <= maxBytes) return text;
+  let end = maxBytes;
+  if ((full[end] ?? 0) >= 0x80 && (full[end] ?? 0) <= 0xbf) {
+    while (end > 0 && (full[end - 1] ?? 0) >= 0x80 && (full[end - 1] ?? 0) <= 0xbf) end--;
+    if (end > 0 && (full[end - 1] ?? 0) >= 0xc0) end--;
+  }
+  return full.subarray(0, end).toString('utf8');
 }
 
 export function boundConsolidatedDocument(text: string): string {

@@ -77,8 +77,14 @@ export function schemaToCompactType(
   maxDepth = DEFAULT_MAX_DEPTH,
   maxProperties = DEFAULT_MAX_PROPERTIES,
 ): string {
+  const safeMaxDepth = Number.isFinite(maxDepth)
+    ? Math.max(0, Math.floor(maxDepth))
+    : DEFAULT_MAX_DEPTH;
+  const safeMaxProperties = Number.isFinite(maxProperties)
+    ? Math.max(0, Math.floor(maxProperties))
+    : DEFAULT_MAX_PROPERTIES;
   if (!schema || typeof schema !== 'object') return 'unknown';
-  if (depth >= maxDepth) {
+  if (depth >= safeMaxDepth) {
     if (schema.type === 'array') return 'unknown[]';
     if (schema.type === 'object') return 'Record<string, unknown>';
     return typeof schema.type === 'string' ? mapPrimitive(schema.type) : 'unknown';
@@ -134,10 +140,10 @@ export function schemaToCompactType(
       return aReq - bReq;
     });
     const requiredCount = entries.filter(([key]) => requiredSet.has(key)).length;
-    const propertyLimit = Math.max(maxProperties, requiredCount);
+    const propertyLimit = Math.max(safeMaxProperties, requiredCount);
     const shown = sorted.slice(0, propertyLimit).map(([key, propSchema]) => {
       const opt = requiredSet.has(key) ? '' : '?';
-      const propType = schemaToCompactType(propSchema, depth + 1, maxDepth, maxProperties);
+      const propType = schemaToCompactType(propSchema, depth + 1, safeMaxDepth, safeMaxProperties);
       return `${formatPropertyKey(key)}${opt}: ${propType}`;
     });
     const omitted = sorted.length - shown.length;

@@ -167,6 +167,18 @@ export async function optimizeProjectAgentLearning(
   options: OptimizeLearningOptions = {},
 ): Promise<OptimizeLearningResult> {
   const normalizedRole = assertProjectAgentRole(role);
+  if (options.signal?.aborted) {
+    return {
+      role: normalizedRole,
+      rawEntryCount: 0,
+      skills: [],
+      status: 'failed',
+      error:
+        options.signal.reason instanceof Error
+          ? options.signal.reason.message
+          : 'optimization aborted',
+    };
+  }
   // Knowledge that cites files which are gone is taken out before anything is
   // distilled: a model handed a stale directive beside a stale addendum line
   // would faithfully merge the two into a sharper version of the same mistake.

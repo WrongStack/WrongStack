@@ -78,7 +78,17 @@ export function makeProviderClassifier(
         { signal: ctrl.signal },
       );
       const content = resp.content;
-      return Array.isArray(content) ? (content[0]?.text ?? '') : '';
+      if (!Array.isArray(content)) return '';
+      return content
+        .filter(
+          (block): block is { type: 'text'; text: string } =>
+            block !== null &&
+            typeof block === 'object' &&
+            block.type === 'text' &&
+            typeof block.text === 'string',
+        )
+        .map((block) => block.text)
+        .join('\n');
     } catch {
       return '';
     } finally {

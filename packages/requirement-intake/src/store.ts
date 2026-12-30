@@ -126,7 +126,7 @@ export class RequirementIntakeStore {
     this.indexPath = path.join(this.baseDir, INDEX_PATH);
     this.idempotencyPath = path.join(this.baseDir, IDEMPOTENCY_PATH);
     this.maxIdempotencyEntries = positiveIntegerOrDefault(options.maxIdempotencyEntries, 10_000);
-    this.lockTimeoutMs = options.lockTimeoutMs ?? 15_000;
+    this.lockTimeoutMs = positiveIntegerOrDefault(options.lockTimeoutMs, 15_000);
   }
 
   get directory(): string {
@@ -236,11 +236,12 @@ export class RequirementIntakeStore {
             return { record: existing, created: false, idempotent: true };
           }
           const map = await this.readIdempotency();
-          map.entries[hashIdempotencyKey(key)] = {
+          const digest = hashIdempotencyKey(key);
+          map.entries[digest] = {
             intakeId: record.id,
             createdAt: record.createdAt,
           };
-          await this.pruneIdempotency(map);
+          await this.pruneIdempotency(map, digest);
           await atomicWrite(this.idempotencyPath, JSON.stringify(map, null, 2), { mode: 0o600 });
           const toWrite: RequirementIntakeRecord = { ...record, idempotencyKey: key };
           await this.writeRecord(toWrite);
@@ -490,13 +491,23 @@ export class RequirementIntakeStore {
     return recovered;
   }
 
-  private async pruneIdempotency(map: IdempotencyFile): Promise<void> {
+  private async pruneIdempotency(map: IdempotencyFile, pinnedKey?: string): Promise<void> {
     const entries = Object.entries(map.entries);
     if (entries.length <= this.maxIdempotencyEntries) return;
-    entries.sort((a, b) => a[1].createdAt - b[1].createdAt);
-    const keep = new Set(
-      entries.slice(entries.length - this.maxIdempotencyEntries).map(([key]) => key),
-    );
+    const keep = new Set<string>();
+    let remainingSlots = this.maxIdempotencyEntries;
+    if (pinnedKey !== undefined && Object.hasOwn(map.entries, pinnedKey)) {
+      keep.add(pinnedKey);
+      remainingSlots = Math.max(0, remainingSlots - 1);
+    }
+    const candidates = entries
+      .filter(([key]) => !keep.has(key))
+      .sort((a, b) => a[1].createdAt - b[1].createdAt);
+    if (remainingSlots > 0) {
+      for (const [key] of candidates.slice(Math.max(0, candidates.length - remainingSlots))) {
+        keep.add(key);
+      }
+    }
     for (const key of Object.keys(map.entries)) {
       if (!keep.has(key)) delete map.entries[key];
     }

@@ -42,6 +42,9 @@ export class ProjectWatcher {
 
   setTriggers(triggers: ReadonlyMap<string, readonly string[]>): void {
     this.patterns = new Map([...triggers].map(([key, globs]) => [key, globs.map(globToRegExp)]));
+    for (const key of [...this.changedAt.keys()]) {
+      if (!this.patterns.has(key)) this.changedAt.delete(key);
+    }
     if (this.patterns.size > 0 && !this.watcher) {
       this.watcher = watch(this.root, { recursive: true }, (_event, file) => {
         if (file) this.record(String(file));
@@ -62,5 +65,6 @@ export class ProjectWatcher {
   close(): void {
     this.watcher?.close();
     this.watcher = null;
+    this.changedAt.clear();
   }
 }

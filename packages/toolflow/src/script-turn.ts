@@ -24,6 +24,7 @@ export async function takeScriptTurn(
   toolUseId: string | undefined,
   signal: AbortSignal,
 ): Promise<ScriptTurn> {
+  if (signal.aborted) return { ok: false, reason: 'aborted' };
   while (meta[SCRIPT_RUNNING_META_KEY] === true) {
     const current = running.get(meta);
     // A nested call's id is its parent's id plus "~<index>".

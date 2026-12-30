@@ -193,10 +193,11 @@ export function runCaptured(
       );
     };
     const onAbort = (): void => end({ aborted: true });
-    const timer = setTimeout(
-      () => end({ timedOut: true }),
-      Math.min(opts.timeoutMs ?? 120_000, MAX_TIMER_MS),
-    );
+    const rawTimeoutMs =
+      typeof opts.timeoutMs === 'number' && Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0
+        ? opts.timeoutMs
+        : 120_000;
+    const timer = setTimeout(() => end({ timedOut: true }), Math.min(rawTimeoutMs, MAX_TIMER_MS));
     signal?.addEventListener('abort', onAbort, { once: true });
     // Per stream, so a character split at a pipe-chunk boundary is carried
     // over instead of becoming U+FFFD.

@@ -15,6 +15,7 @@ export interface CommandResult {
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 function armCappedTimeout(delayMs: number, onExpire: () => void): () => void {
+  if (delayMs === Number.POSITIVE_INFINITY) return () => {};
   const safeDelay = Number.isFinite(delayMs) && delayMs > 0 ? delayMs : 0;
   const deadline = Date.now() + safeDelay;
   let timer: ReturnType<typeof setTimeout> | undefined;

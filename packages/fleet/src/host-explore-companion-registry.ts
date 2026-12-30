@@ -78,6 +78,7 @@ export function createExploreCompanionRegistry(
   const now = input.now ?? Date.now;
   /** Insertion order IS recency: `touch` deletes and re-sets. */
   const live = new Map<string, { companion: ExploreCompanion; lastActiveAt: number }>();
+  let disposed = false;
 
   const stop = (sessionId: string): void => {
     const entry = live.get(sessionId);
@@ -109,7 +110,7 @@ export function createExploreCompanionRegistry(
 
   return {
     ensure(sessionId: string): void {
-      if (!sessionId) return;
+      if (disposed || !sessionId) return;
       sweepIdle(sessionId);
       const existing = live.get(sessionId);
       if (existing) {
@@ -141,6 +142,7 @@ export function createExploreCompanionRegistry(
     ids: () => [...live.keys()],
     release: stop,
     disposeAll(): void {
+      disposed = true;
       for (const sessionId of [...live.keys()]) stop(sessionId);
     },
   };

@@ -63,7 +63,14 @@ export function startArchitectureDecisionRefresh(options: {
       pending = false;
     }
   };
-  const timer = setInterval(() => void check(), options.intervalMs ?? 5000);
+  const rawIntervalMs =
+    typeof options.intervalMs === 'number' &&
+    Number.isFinite(options.intervalMs) &&
+    options.intervalMs > 0
+      ? options.intervalMs
+      : 5000;
+  const intervalMs = Math.min(2_147_483_647, Math.max(100, Math.floor(rawIntervalMs)));
+  const timer = setInterval(() => void check(), intervalMs);
   timer.unref?.();
   options.signal.addEventListener('abort', stop, { once: true });
   if (options.signal.aborted) stop();

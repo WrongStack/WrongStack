@@ -267,7 +267,7 @@
       "relativeImports": 12
     },
     "packages/toolflow/src/compact-signature.ts": {
-      "lines": 738,
+      "lines": 744,
       "relativeImports": 0
     },
     "packages/toolflow/src/tool-script.ts": {
