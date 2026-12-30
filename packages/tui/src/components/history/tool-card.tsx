@@ -64,7 +64,7 @@ export interface ToolHeaderProps {
 /**
  * The one-row header shared by tool cards and tool groups.
  *
- *  ⌕  ▲  ▼  ✓  ◆ read   src/a.ts                       12ms · 40 L · 2.1 KB
+ *  ⌕  ▲  ▼  ✓ read   src/a.ts                       12ms · 40 L · 2.1 KB
  *
  * Without a frame the header has to carry the structure on its own: the tool
  * name sits in a raised chip (foreground-only when the theme has no
@@ -85,14 +85,16 @@ export function ToolHeader({
   viewMode,
 }: ToolHeaderProps): React.ReactElement {
   const safeTitle = sanitizeTerminalText(title);
-  const safeDetail = detail ? sanitizeTerminalText(detail) : undefined;
+  const safeDetail = detail ? sanitizeTerminalText(detail).replace(/[\r\n\t]+/gu, ' ') : undefined;
   const safeMeta = meta ? sanitizeTerminalText(meta) : undefined;
   const safeAlert = alert ? sanitizeTerminalText(alert) : undefined;
   const status = ok ? glyphs.success : glyphs.failure;
   const statusColor = ok ? theme.success : theme.error;
   const cardLead = viewMode ? INSPECT_PREFIX : TOOL_CARD_INDENT;
   const controlPrefix = viewMode ? VIEW_CONTROL_PREFIX : '';
-  const useChip = theme.supportsBackground;
+  // Interactive headers already have the inspect, view and status marks.
+  const icon = viewMode ? '' : glyph + ' ';
+  const useChip = !viewMode && theme.supportsBackground;
   const chipPad = useChip ? ' ' : '';
   // A plain raised surface can equal the terminal's own background (the
   // default preset's is the common #1e1e2e), so tint it toward the tool
@@ -103,7 +105,7 @@ export function ToolHeader({
 
   const avail = Math.max(1, termWidth - HEADER_EDGE_SLACK);
   const prefixWidth = displayWidth(`${cardLead}${controlPrefix}${status} `);
-  const chipFixedWidth = displayWidth(`${chipPad}${glyph} ${chipPad}`);
+  const chipFixedWidth = displayWidth(`${chipPad}${icon}${chipPad}`);
   // A long title (a namespaced MCP tool, say) may not starve what follows it:
   // it leaves room for the first meta part, the alert and the head of the
   // detail. With nothing to share the row, it keeps the whole width.
@@ -156,7 +158,7 @@ export function ToolHeader({
 
   return (
     <Text>
-      <Text color={viewMode ? theme.accent : undefined}>{cardLead}</Text>
+      <Text color={viewMode ? theme.textMuted : undefined}>{cardLead}</Text>
       {viewMode ? (
         <>
           <Text color={viewMode === 'minimal' ? theme.borderSubtle : theme.textMuted}>
@@ -173,8 +175,7 @@ export function ToolHeader({
       <Text> </Text>
       <Text {...(useChip ? { backgroundColor: chipBackground } : {})}>
         {chipPad}
-        <Text color={color}>{glyph}</Text>
-        <Text> </Text>
+        {icon ? <Text color={color}>{icon}</Text> : null}
         <Text bold color={ok ? theme.textPrimary : theme.error}>
           {visibleTitle}
         </Text>

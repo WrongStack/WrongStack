@@ -109,6 +109,7 @@ describe('minimal-mode mixed tool grouping', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/tools +3 calls/u);
     expect(lines[0]).toContain('1 failed');
+    expect(lines[0]).toContain('read · bash · grep');
     // Shared three-space card lead: triangles sit at the hit-test columns.
     expect(lines[0]?.startsWith(' ⌕ ▲  ▼')).toBe(true);
     expect(frame).not.toContain('╭');

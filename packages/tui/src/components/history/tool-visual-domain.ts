@@ -236,18 +236,33 @@ export function visualMetaExecution(
     },
   ];
   const results = Array.isArray(obj['results']) ? obj['results'] : [];
-  for (const result of results.slice(0, 5)) {
-    if (result && typeof result === 'object') {
-      const r = result as Record<string, unknown>;
-      const success = r['success'] !== false;
+  const successes = new Map<string, number>();
+  for (const [index, result] of results.entries()) {
+    if (!result || typeof result !== 'object') continue;
+    const r = result as Record<string, unknown>;
+    const name = stringOf(r['tool']) ?? 'tool';
+    if (r['success'] !== false) {
+      successes.set(name, (successes.get(name) ?? 0) + 1);
+    } else if (rows.length < VISUAL_MAX_LINES) {
       rows.push({
-        kind: success ? 'ok' : 'error',
-        marker: success ? 'ok ' : 'x ',
-        text: `${stringOf(r['tool']) ?? 'tool'} · ${numOf(r['executionMs']) ?? 0}ms${success ? '' : ` · ${stringOf(r['error']) ?? 'failed'}`}`,
+        kind: 'error',
+        marker: '#' + (index + 1) + ' ',
+        text: name + ' · ' + (stringOf(r['error']) ?? 'failed'),
       });
     }
   }
-  return rows.slice(0, VISUAL_MAX_LINES);
+  if (failed > rows.length - 1 && rows.length === VISUAL_MAX_LINES) {
+    rows[VISUAL_MAX_LINES - 1] = {
+      kind: 'meta',
+      text: '+' + (failed - VISUAL_MAX_LINES + 2) + ' more failed',
+    };
+  } else if (successes.size && rows.length < VISUAL_MAX_LINES) {
+    const labels = Array.from(successes, ([name, count]) =>
+      count > 1 ? name + ' ×' + count : name,
+    );
+    rows.push({ kind: 'meta', text: labels.join('  ·  ') });
+  }
+  return rows;
 }
 
 export function visualCodebase(

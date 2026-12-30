@@ -465,3 +465,87 @@ describe('<ToolGroup /> frame', () => {
     expect(groups.every((g) => g.type === 'single')).toBe(true);
   });
 });
+
+it.each([36, 80])('folds older successes while retaining errors at %i cells', (termWidth) => {
+  const entries = Array.from({ length: 12 }, (_, i) => ({
+    id: i + 1,
+    kind: 'tool' as const,
+    name: 'read',
+    durationMs: 10,
+    ok: i !== 1,
+    input: { path: '資料/'.repeat(5) + i + '.ts' },
+    output: i === 1 ? JSON.stringify({ error: 'denied' }) : 'ok',
+  }));
+  const group = groupEntries(entries)[0];
+  if (group?.type !== 'tool-group') throw new Error('expected read group');
+  const view = render(<ToolGroup data={group.data} termWidth={termWidth} />);
+  const frame = view.lastFrame() ?? '';
+  view.unmount();
+  expect(frame).toContain('+8 more');
+  expect(frame).toContain('#2');
+  expect(frame).toContain('denied');
+  expect(frame).toContain('11.ts');
+  expect(frame).not.toContain('10ms');
+  const rows = frame.split('\n');
+  expect(rows).toHaveLength(6);
+  expect(estimateRenderGroupRows(group, termWidth)).toBe(rows.length);
+  for (const row of rows) expect(displayWidth(row)).toBeLessThanOrEqual(termWidth);
+});
+
+it('keeps consecutive batch summaries individually visible in normal view', () => {
+  const entries = [1, 2].map((id) => ({
+    id,
+    kind: 'tool' as const,
+    name: 'batch_tool_use',
+    durationMs: 1,
+    ok: true,
+  }));
+  expect(groupEntries(entries)).toHaveLength(2);
+  expect(groupEntries(entries, () => 'minimal')).toHaveLength(1);
+});
+
+it.each([40, 78])('pairs targets and results without extra rows at %i cells', (termWidth) => {
+  for (const [name, input, output, expected] of [
+    [
+      'read',
+      { path: 'src/main.ts' },
+      'read: src/main.ts (total_lines=72)\n4→foo\n5→bar',
+      'L4–5 of 72',
+    ],
+    [
+      'grep',
+      { pattern: 'test' },
+      JSON.stringify({ matches: [{ file: 'a.ts', line: 9, text: 'test' }] }),
+      'a.ts:9',
+    ],
+    [
+      'bash',
+      { command: 'bun test' },
+      JSON.stringify({ exit_code: 0, stdout: '12 passed\nnext line' }),
+      '12 passed',
+    ],
+    ['bash', { command: 'git status' }, 'clean', 'clean'],
+  ] as const) {
+    const group = groupEntries(
+      [1, 2].map((id) => ({
+        id,
+        kind: 'tool' as const,
+        name,
+        input,
+        output,
+        durationMs: 3,
+        ok: true,
+      })),
+    )[0];
+    if (group?.type !== 'tool-group') throw new Error('expected group');
+    const view = render(<ToolGroup data={group.data} termWidth={termWidth} />);
+    const rows = view.lastFrame()?.split('\n') ?? [];
+    view.unmount();
+    expect(rows).toHaveLength(3);
+    for (const row of rows.slice(1)) {
+      expect(row).toContain(expected);
+      expect(row).not.toContain('#');
+      expect(displayWidth(row)).toBeLessThanOrEqual(termWidth);
+    }
+  }
+});

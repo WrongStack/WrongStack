@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { extractToolImageArtifactPath } from '../../graphics/image-preview-cache.js';
 import { langFromPath } from '../../highlight.js';
 import { Box, Text } from '../../ink.js';
-import { sanitizeTerminalText } from '../../terminal-width.js';
+import { displayWidth, sanitizeTerminalText } from '../../terminal-width.js';
 import { theme } from '../../theme.js';
 import { getToolVisual } from '../../tool-glyph.js';
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
@@ -19,6 +19,7 @@ import {
 } from './code-block.js';
 import { SageMemoryBlock } from './sage-memory-block.js';
 import { ToolCard } from './tool-card.js';
+import { compactReadResult } from './visual-tool-output.js';
 import { ToolImagePreview } from './tool-image-preview.js';
 import type { HistoryEntry } from './types.js';
 import {
@@ -224,7 +225,6 @@ export function ToolEntry({
   if (mutation) {
     const statsText = formatDiffStats(mutation.added, mutation.removed) ?? 'No line changes';
     const targetBudget = Math.max(24, termWidth - mutation.verb.length - 16);
-    const hasCounts = mutation.added > 0 || mutation.removed > 0;
     const toolContentWidth = Math.max(1, termWidth - 2);
     return (
       <Box flexDirection="column">
@@ -241,14 +241,6 @@ export function ToolEntry({
           {!minimal ? (
             <Text>
               <Text dimColor>{'⎿  '}</Text>
-              {mutation.added > 0 ? (
-                <Text bold color={theme.success}>{`+${mutation.added}`}</Text>
-              ) : null}
-              {mutation.added > 0 && mutation.removed > 0 ? <Text> </Text> : null}
-              {mutation.removed > 0 ? (
-                <Text bold color={theme.error}>{`-${mutation.removed}`}</Text>
-              ) : null}
-              {hasCounts ? <Text dimColor>{'  '}</Text> : null}
               <Text dimColor>{statsText}</Text>
             </Text>
           ) : null}
@@ -307,8 +299,22 @@ export function ToolEntry({
       entry.ok &&
       extractToolImageArtifactPath(entry.name, outputForFormatting, entry.input),
   );
+  const readSummary =
+    effectiveViewMode === 'normal' &&
+    entry.ok &&
+    (entry.name === 'read' || entry.name === 'view_file')
+      ? compactReadResult(visualLines?.[0]?.text)
+      : undefined;
+  // Leave room for controls, the title and a recognizable path on small screens.
+  const inlineRead =
+    readSummary &&
+    termWidth >= Math.max(40 + displayWidth(readSummary), 24 + 2 * displayWidth(readSummary)) &&
+    !hasImageArtifact
+      ? readSummary
+      : undefined;
   const hasToolBody = Boolean(
-    !minimal &&
+    !inlineRead &&
+      !minimal &&
       (hasImageArtifact ||
         (full
           ? fullOutputLines.length > 0 || diff || multiDiffs
@@ -321,7 +327,7 @@ export function ToolEntry({
         color={color}
         title={toolDisplayName(entry.name, entry.input)}
         detail={argSummary || undefined}
-        meta={[`${entry.durationMs}ms`, sizeChip].filter(Boolean).join(' · ')}
+        meta={inlineRead ?? [`${entry.durationMs}ms`, full && sizeChip].filter(Boolean).join(' · ')}
         ok={entry.ok}
         termWidth={termWidth}
         hasBody={hasToolBody}

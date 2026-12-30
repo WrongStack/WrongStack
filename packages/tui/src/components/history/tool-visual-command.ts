@@ -33,7 +33,13 @@ export function visualCommand(
 
   const header = parseHeaderLine(text);
   const sections = parseNamedSections(text);
-  if (toolName === 'pwsh' && !header.fields['exit_code'] && !header.fields['exitCode']) {
+  if (
+    !header.fields['exit_code'] &&
+    !header.fields['exitCode'] &&
+    !header.fields['timed_out'] &&
+    !header.fields['timedOut'] &&
+    sections.size === 0
+  ) {
     return undefined;
   }
   return commandRows({

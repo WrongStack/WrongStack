@@ -1,33 +1,31 @@
 import { useActiveTheme } from '../../hooks/use-active-theme.js';
 
-/**
- * tool-group — Consecutive same-tool entries grouped under a single header.
- *
- * Instead of rendering N separate tool cards for N consecutive `read` (or
- * `bash`, `grep`, …) calls, this module collapses them into one visual group:
- *
- *  ⌕  ▲  ▼  ✓  ◆ read   5 calls                              512ms
- *       ✓ #1 path/to/a.ts  …
- *       ✓ #2 path/to/b.tsx …
- *
- * The group header carries a count badge and aggregated stats; each sub-entry
- * keeps its own arg preview, output, diff, and timing. Non-tool entries and
- * isolated tool entries pass through unchanged.
- */
-
 import { toolDisplayName } from '@wrongstack/tools/tool-summary';
 import type React from 'react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Box, Text } from '../../ink.js';
-import { displayWidth, sanitizeTerminalText, truncateDisplayStart } from '../../terminal-width.js';
+import {
+  displayWidth,
+  sanitizeTerminalText,
+  truncateDisplay,
+  truncateDisplayStart,
+} from '../../terminal-width.js';
 import { theme } from '../../theme.js';
 import { getToolVisual } from '../../tool-glyph.js';
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
 import { glyphs } from '../../ui-glyphs.js';
 import { DIFF_MAX_LINES, MULTI_DIFF_MAX_ROWS } from './code-block.js';
+import { compactReadResult } from './visual-tool-output.js';
 import { ToolHeader } from './tool-card.js';
 import type { HistoryEntry } from './types.js';
-import { formatToolArgs, parseSageMemoryLine, resolveEntrySage } from './utils.js';
+import {
+  formatToolArgs,
+  formatToolVisualOutput,
+  parseSageMemoryLine,
+  resolveEntrySage,
+  stringOf,
+  tryParseJson,
+} from './utils.js';
 
 // ── Types ──
 
@@ -57,6 +55,11 @@ export type RenderGroup =
  * bounded history window.
  */
 const MAX_TOOL_GROUP_ENTRIES = 12;
+
+// Keep the first and two latest successful targets in context. Never fold a failure into the summary.
+function foldedSuccessCount(data: ToolGroupData): number {
+  return data.okCount > 4 ? data.okCount - 3 : 0;
+}
 
 /**
  * These tools render structured, potentially multi-row diff output through
@@ -115,7 +118,9 @@ export function estimateRenderGroupRows(
   viewMode: ToolResultViewMode = 'normal',
 ): number {
   if (group.type === 'tool-group')
-    return viewMode === 'minimal' ? 1 : group.data.entries.length + 1;
+    return viewMode === 'minimal'
+      ? 1
+      : group.data.entries.length + 1 - Math.max(0, foldedSuccessCount(group.data) - 1);
 
   const { entry } = group;
   if (entry.kind === 'tool') {
@@ -256,6 +261,7 @@ export function groupEntries(
       entry.kind === 'tool' &&
       !STRUCTURED_DIFF_TOOLS.has(entry.name) &&
       !containsInjectedMemory &&
+      (mode === 'minimal' || entry.name !== 'batch_tool_use') &&
       !expanded;
     if (eligible) {
       // Mode boundaries split runs: a normal-mode entry between two minimal
@@ -291,24 +297,33 @@ function ToolGroupHeader({
   name,
   totalDurationMs,
   failCount,
-  totalCount,
+  entries,
   termWidth,
   viewMode,
 }: {
   name: string;
   totalDurationMs: number;
   failCount: number;
-  totalCount: number;
+  entries: HistoryEntry[];
   termWidth: number;
   viewMode: ToolResultViewMode;
 }): React.ReactElement {
   const { glyph, color } = getToolVisual(name);
+  let detail = entries.length + ' calls';
+  if (name === 'tools' && viewMode === 'minimal') {
+    const counts = new Map<string, number>();
+    for (const entry of entries) {
+      if (entry.kind === 'tool') counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
+    }
+    const names = Array.from(counts, ([tool, n]) => (n > 1 ? tool + ' ×' + n : tool));
+    detail += ' · ' + names.join(' · ');
+  }
   return (
     <ToolHeader
       glyph={glyph}
       color={color}
       title={toolDisplayName(name)}
-      detail={`${totalCount} calls`}
+      detail={detail}
       meta={`${totalDurationMs}ms`}
       alert={failCount > 0 ? `${failCount} failed` : undefined}
       ok={failCount === 0}
@@ -335,7 +350,9 @@ function ToolGroupImpl({
 }): React.ReactElement {
   useActiveTheme();
   const { name, entries, totalDurationMs, failCount } = data;
-  const toolContentWidth = Math.max(1, termWidth - 2);
+  const toolContentWidth = Math.max(1, termWidth - 4);
+  const folded = foldedSuccessCount(data);
+  let successIndex = 0;
 
   return (
     <Box flexDirection="column" marginY={0}>
@@ -343,7 +360,7 @@ function ToolGroupImpl({
         name={name}
         totalDurationMs={totalDurationMs}
         failCount={failCount}
-        totalCount={entries.length}
+        entries={entries}
         termWidth={termWidth}
         viewMode={viewMode}
       />
@@ -351,11 +368,20 @@ function ToolGroupImpl({
         <Box flexDirection="column" paddingLeft={2}>
           {entries.map((entry, idx) => {
             if (entry.kind !== 'tool') return null;
+            if (entry.ok) successIndex++;
+            if (entry.ok && successIndex > 1 && successIndex <= folded + 1) {
+              if (successIndex !== 2) return null;
+              return (
+                <Text key={entry.id} dimColor>
+                  {truncateDisplay('   +' + folded + ' more', toolContentWidth)}
+                </Text>
+              );
+            }
             return (
               <ToolGroupItem
                 key={entry.id}
                 entry={entry}
-                index={idx + 1}
+                index={failCount ? idx + 1 : undefined}
                 contentWidth={toolContentWidth}
               />
             );
@@ -366,58 +392,82 @@ function ToolGroupImpl({
   );
 }
 
-/**
- * One sub-entry inside a tool group.
- *
- * Rendered as a single, gapless row: ok/fail mark, numbered index, the arg
- * summary (typically the file path or target), and compact timing/size meta.
- * No per-tool glyph — the group header already carries the shared tool's
- * glyph. The arg is truncated so the whole entry stays on one line — no
- * separate output-preview row and no blank spacer between items.
- */
+const commands = new Set(['bash', 'shell', 'pwsh', 'run_command', 'exec', 'git', 'install']);
+
+function groupResult(entry: Extract<HistoryEntry, { kind: 'tool' }>): string {
+  const { name, output, ok } = entry;
+  if (!output || entry.resultRenderMode === 'simple') return '';
+  const command = commands.has(name);
+  if (!ok && !command) return failureReason(output);
+  if (!command && !['read', 'view_file', 'grep', 'grep_search', 'search'].includes(name)) return '';
+  const rows = formatToolVisualOutput(name, output, ok, entry.input);
+  if (command) {
+    if (rows?.[0]?.kind === 'warn') return rows[0].text;
+    const line =
+      rows?.find((row) => row.kind === 'stderr') ?? rows?.find((row) => row.kind === 'stdout');
+    return line?.text ?? rows?.[0]?.text ?? failureReason(output);
+  }
+  if (name === 'read' || name === 'view_file') {
+    return compactReadResult(rows?.[0]?.text) ?? '';
+  }
+  const match = rows?.find((row) => row.kind === 'match');
+  if (match?.path) return match.path + (match.lineNo ? ':' + match.lineNo : '');
+  return match?.text || rows?.[0]?.text || '';
+}
+
+function failureReason(output: string): string {
+  const json = tryParseJson(output);
+  const fields = json && typeof json === 'object' ? (json as Record<string, unknown>) : undefined;
+  const message =
+    stringOf(fields?.['error']) ??
+    stringOf(fields?.['stderr']) ??
+    stringOf(fields?.['message']) ??
+    output;
+  return (
+    sanitizeTerminalText(message.slice(0, 512)).trim().split(/\r?\n/u)[0]?.replace(/\s+/gu, ' ') ??
+    ''
+  );
+}
+
 function ToolGroupItem({
   entry,
   index,
   contentWidth,
 }: {
   entry: HistoryEntry & { kind: 'tool' };
-  index: number;
+  index: number | undefined;
   contentWidth: number;
 }): React.ReactElement {
-  const statusMark = entry.ok ? glyphs.success : glyphs.failure;
-  const statusColor = entry.ok ? theme.success : theme.error;
-  const metaParts: string[] = [];
-  if (entry.durationMs != null) metaParts.push(`${entry.durationMs}ms`);
-  if (entry.outputLines != null && entry.outputLines > 0) metaParts.push(`${entry.outputLines} L`);
-  if (entry.outputBytes != null && entry.outputBytes > 0) {
-    const bytes = entry.outputBytes;
-    metaParts.push(bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`);
-  }
-  const metaStr = metaParts.length > 0 ? metaParts.join(' · ') : '';
-
-  // Reserve room for the fixed prefix (mark, "#NN ") and the trailing meta so
-  // the arg never wraps the row onto a second line. The per-tool glyph is
-  // omitted here — every row shares the group's tool, whose glyph is already in
-  // the group header, so repeating it per row is redundant.
-  const prefixWidth = 4 + String(index).length;
-  const metaWidth = metaStr ? displayWidth(metaStr) + 5 : 0;
-  const argBudget = Math.max(1, contentWidth - prefixWidth - metaWidth);
-  const rawArg = sanitizeTerminalText(formatToolArgs(entry.name, entry.input));
-  const argPreview = truncateDisplayStart(rawArg, argBudget);
+  const prefix = index ? (entry.ok ? ' ' : glyphs.failure) + ' #' + index + ' ' : '   ';
+  const room = Math.max(0, contentWidth - displayWidth(prefix));
+  const arg = sanitizeTerminalText(formatToolArgs(entry.name, entry.input))
+    .replace(/\s+/gu, ' ')
+    .trim();
+  const result = useMemo(
+    () => sanitizeTerminalText(groupResult(entry)).replace(/\s+/gu, ' ').trim(),
+    [entry],
+  );
+  const target = arg || (!result ? toolDisplayName(entry.name) : '');
+  const right = truncateDisplay(result, target ? Math.floor(room * 0.48) : room);
+  const budget = right ? room - displayWidth(right) - 2 : room;
+  const preview =
+    entry.name === 'read' || entry.name === 'view_file'
+      ? truncateDisplayStart(target, budget)
+      : truncateDisplay(target, budget);
+  const gap = Math.max(0, room - displayWidth(preview) - displayWidth(right));
 
   return (
     <Text>
-      <Text bold color={statusColor}>
-        {statusMark}
+      <Text color={entry.ok ? theme.textMuted : theme.error}>
+        {truncateDisplay(prefix, contentWidth)}
       </Text>
-      <Text dimColor>{` #${index}`}</Text>
-      {argPreview ? (
-        <>
-          <Text> </Text>
-          <Text color={theme.textSecondary}>{argPreview}</Text>
-        </>
+      <Text color={entry.ok ? theme.textSecondary : theme.textPrimary}>{preview}</Text>
+      {right ? (
+        <Text color={entry.ok ? theme.textMuted : theme.error}>
+          {' '.repeat(gap)}
+          {right}
+        </Text>
       ) : null}
-      {metaStr ? <Text dimColor>{`  ·  ${metaStr}`}</Text> : null}
     </Text>
   );
 }

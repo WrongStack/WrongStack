@@ -32,7 +32,10 @@ export function ToolOutputLines({
     <>
       {lines.map((line, i) => {
         const color = colorForVisualKind(line.kind);
-        const marker = truncateDisplay(singleLine(line.marker), width);
+        const marker =
+          line.kind === 'ok' && line.marker === 'ok '
+            ? ''
+            : truncateDisplay(singleLine(line.marker), width);
         const number = numbers[i];
         const location = number ? `${number.padStart(numberWidth)} · ` : '';
         const room = Math.max(0, width - displayWidth(marker) - displayWidth(location));
@@ -70,7 +73,7 @@ export function ToolOutputLines({
 function colorForVisualKind(kind: ToolVisualLineKind): string {
   switch (kind) {
     case 'ok':
-      return theme.success;
+      return theme.textSecondary;
     case 'warn':
       return theme.warn;
     case 'error':

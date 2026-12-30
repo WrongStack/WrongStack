@@ -232,7 +232,7 @@ export const ScrollableHistory = memo(function ScrollableHistory({
           layoutStore.set(
             id,
             computeLayout(id, kind, text, termWidth, {
-              ...(group.type === 'tool-group' ? { groupCount: group.data.entries.length } : {}),
+              ...(group.type === 'tool-group' ? { groupCount: estimatedRows - 1 } : {}),
             }),
           );
         }

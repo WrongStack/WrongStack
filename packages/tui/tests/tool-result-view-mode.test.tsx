@@ -154,3 +154,22 @@ describe('tool result view modes', () => {
     expect(shiftToolResultViewMode('full', 1)).toBe('full');
   });
 });
+
+it('summarizes repeated batch successes and puts late failures first', () => {
+  const results = [
+    ...Array.from({ length: 9 }, () => ({ tool: 'read', success: true })),
+    { tool: 'write', success: false, error: 'denied' },
+  ];
+  const entry = {
+    ...tool,
+    name: 'batch_tool_use',
+    ok: false,
+    output: JSON.stringify({ results, total: 10, succeeded: 9, failed: 1 }),
+  };
+  const view = render(<Entry entry={entry} termWidth={80} toolResultViewMode="normal" />);
+  const rows = view.lastFrame()?.split('\n');
+  view.unmount();
+  expect(rows).toHaveLength(4);
+  expect(rows?.[2]).toContain('#10 write · denied');
+  expect(rows?.[3]).toContain('read ×9');
+});

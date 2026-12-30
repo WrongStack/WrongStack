@@ -223,7 +223,7 @@ describe('<Entry /> tool rendering', () => {
     [
       'total_lines=61 encoding=utf8 truncated=false cached=true note=Repeated read suppressed',
       '[unchanged since previous read: "src/a.ts" mtime=1; requested lines 1-61 were already shown.]',
-      'unchanged since the previous read · 61 lines',
+      'unchanged',
     ],
     ['total_lines=0 encoding=utf8 truncated=false', '', 'empty file'],
     [
@@ -259,7 +259,8 @@ describe('<Entry /> tool rendering', () => {
 
     expect(frame).toContain('read');
     expect(frame).toContain('src/a.ts');
-    expect(frame).toContain('L1–2 · 2 lines · 3 total');
+    expect(frame).toContain('L1–2 of 3');
+    expect(frame.split('\n')).toHaveLength(1);
     expect(frame).not.toContain('const a = 1;');
     expect(frame).not.toContain('const b = 2;');
   });

@@ -222,6 +222,15 @@ function visualEdit(toolName: string, text: string, ok: boolean): ToolVisualLine
   return rows;
 }
 
+/** Keep the range and any caveats, without repeating its length. */
+export function compactReadResult(summary: string | undefined): string | undefined {
+  if (!summary) return undefined;
+  if (summary.startsWith('unchanged since the previous read')) return 'unchanged';
+  if (/^(empty file|\d+ lines?)$/u.test(summary)) return summary;
+  if (!/^L\d+(?:–\d+)? · \d+ lines?/u.test(summary)) return undefined;
+  return summary.replace(/ · \d+ lines?( \(gaps\))?/u, '$1').replace(/ · (\d+) total/u, ' of $1');
+}
+
 function visualRead(text: string): ToolVisualLine[] | undefined {
   const header = parseHeaderLine(text);
   const lines = bodyLines(text);
