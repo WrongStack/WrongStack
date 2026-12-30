@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T15:58:43.798Z",
+  "generatedAt": "2026-12-30T15:59:41.837Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7135,
-    "testFiles": 7447,
+    "testFiles": 7450,
     "sourceLines": 1474422,
     "workspaceEdges": 274,
     "moduleEdges": 21306,
@@ -607,7 +607,7 @@
       "name": "@wrongstack/kanban-mcp",
       "dir": "packages/kanban-mcp",
       "sourceFiles": 6,
-      "testFiles": 8,
+      "testFiles": 9,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -625,7 +625,7 @@
         {
           "path": "packages/kanban-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 8
+          "testFiles": 9
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 116,
-      "testFiles": 77,
+      "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 77
+          "testFiles": 79
         }
       ]
     },
@@ -21646,6 +21646,12 @@
         ]
       },
       {
+        "file": "packages/kanban-mcp/tests/cli-entry.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban-mcp/tests/cli-privilege-revocation.test.ts",
         "projects": [
           "root-node"
@@ -38518,6 +38524,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/use-copy-text.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/use-message-delivery.test.tsx",
         "projects": [
           "root-node"
@@ -38609,6 +38621,12 @@
       },
       {
         "file": "packages/vibeui/tests/workspace-view-menu-label.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vibeui/tests/workspace.test.tsx",
         "projects": [
           "root-node"
         ]
