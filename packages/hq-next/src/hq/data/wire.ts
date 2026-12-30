@@ -189,11 +189,13 @@ export function createReconnectReauthorizer(
   minIntervalMs = 30_000,
   now: () => number = Date.now,
 ): (state: HqSocketState) => void {
+  const safeIntervalMs =
+    Number.isFinite(minIntervalMs) && minIntervalMs >= 0 ? minIntervalMs : 30_000;
   let lastAttemptAt = Number.NEGATIVE_INFINITY;
   return (state) => {
     if (state !== 'reconnecting') return;
     const at = now();
-    if (at - lastAttemptAt < minIntervalMs) return;
+    if (!Number.isFinite(at) || at - lastAttemptAt < safeIntervalMs) return;
     lastAttemptAt = at;
     void upgrade().catch(() => undefined);
   };

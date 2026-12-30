@@ -557,6 +557,7 @@ export class HqPublisher {
       | HqClientCommandPollMessage
       | HqClientCommandAckMessage,
   ): void {
+    if (this.stopped) return;
     const serialized = JSON.stringify(frame);
     const socket = this.socket;
     // Fast path: socket is open and nothing queued — send immediately.

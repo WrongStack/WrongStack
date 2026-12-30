@@ -111,7 +111,10 @@ export function startProxyProbe(opts: ProbeRunnerOptions = {}): ProbeRunner {
     consecutiveFailures: 0,
   };
 
+  let stopped = false;
+
   const runOnce = async (): Promise<boolean> => {
+    if (stopped) return false;
     const cfg = getProxyConfig();
     if (!cfg.enabled || !cfg.url) {
       // Toggle off → ensure we don't claim the proxy is active. Also reset
@@ -154,7 +157,7 @@ export function startProxyProbe(opts: ProbeRunnerOptions = {}): ProbeRunner {
       // the OLD target irrelevant, and resurrecting `active` from a stale
       // probe would undo the toggle-off above.
       const live = getProxyConfig();
-      const stillRelevant = live.enabled && live.url === cfg.url;
+      const stillRelevant = !stopped && live.enabled && live.url === cfg.url;
       if (stillRelevant) {
         if (ok) {
           // Healthy probe: reset the streak and mark the proxy active. A
@@ -186,7 +189,7 @@ export function startProxyProbe(opts: ProbeRunnerOptions = {}): ProbeRunner {
       // mid-flight) is NOT a health failure and must not accumulate. Same
       // relevancy guard as the success path: a stale probe never counts.
       const live = getProxyConfig();
-      const stillRelevant = live.enabled && live.url === cfg.url;
+      const stillRelevant = !stopped && live.enabled && live.url === cfg.url;
       if (stillRelevant && (timedOut || !abort.signal.aborted)) {
         state.consecutiveFailures += 1;
         if (state.consecutiveFailures >= deactivateAfterFailures) {
@@ -208,6 +211,7 @@ export function startProxyProbe(opts: ProbeRunnerOptions = {}): ProbeRunner {
 
   const runner: ProbeRunner = {
     stop(): void {
+      stopped = true;
       if (state.timer !== undefined) {
         clearIntervalImpl(state.timer);
         state.timer = undefined;
@@ -216,7 +220,9 @@ export function startProxyProbe(opts: ProbeRunnerOptions = {}): ProbeRunner {
         state.currentAbort.abort();
         state.currentAbort = undefined;
       }
-      activeRunner = undefined;
+      if (activeRunner === runner) {
+        activeRunner = undefined;
+      }
     },
     poke: runOnce,
   };

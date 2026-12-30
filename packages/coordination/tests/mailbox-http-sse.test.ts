@@ -214,4 +214,17 @@ describe('handleSse credential revalidation hardening', () => {
     expect(emitter.subscriberCount).toBe(0);
     expect(closeSseStreams.size).toBe(0);
   });
+
+  it('does not leak streams, timers, or subscriptions when request is already destroyed', () => {
+    const emitter = new MailboxEventEmitter();
+    const closeSseStreams = new Set<() => void>();
+    const recorder = makeResponse();
+    const req = makeRequest();
+    req.destroy();
+
+    handleSse(req, recorder.response, emitter, undefined, closeSseStreams);
+
+    expect(closeSseStreams.size).toBe(0);
+    expect(emitter.subscriberCount).toBe(0);
+  });
 });

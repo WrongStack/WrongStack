@@ -160,6 +160,7 @@ function advanceCursor(
 ): Partial<HqFleetState> {
   const previousSeq = (Object.hasOwn(cursors, key) ? cursors[key] : undefined) ?? 0;
   const nextSeq = event.seq;
+  if (!Number.isFinite(nextSeq)) return {};
   const publisherRestarted =
     previousSeq > 0 && nextSeq > 0 && nextSeq <= previousSeq / 2 && event.type !== 'client.hello';
   if (nextSeq > previousSeq || publisherRestarted) {

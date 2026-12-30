@@ -92,10 +92,20 @@ export class HqSocket {
   private resumeCursor: ResumeCursorProvider;
 
   constructor(options?: HqSocketOptions) {
+    const positiveFinite = (value: number | undefined, fallback: number): number =>
+      value !== undefined && Number.isFinite(value) && value > 0
+        ? Math.min(Math.floor(value), 2_147_483_647)
+        : fallback;
     this.maxRetries = options?.maxRetries ?? Infinity;
-    this.heartbeatIntervalMs = options?.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_INTERVAL;
-    this.heartbeatTimeoutMs = options?.heartbeatTimeoutMs ?? DEFAULT_HEARTBEAT_TIMEOUT;
-    this.maxBackoffMs = options?.maxBackoffMs ?? DEFAULT_MAX_BACKOFF;
+    this.heartbeatIntervalMs = positiveFinite(
+      options?.heartbeatIntervalMs,
+      DEFAULT_HEARTBEAT_INTERVAL,
+    );
+    this.heartbeatTimeoutMs = positiveFinite(
+      options?.heartbeatTimeoutMs,
+      DEFAULT_HEARTBEAT_TIMEOUT,
+    );
+    this.maxBackoffMs = positiveFinite(options?.maxBackoffMs, DEFAULT_MAX_BACKOFF);
     this.resumeCursor = options?.resumeCursor ?? (() => ({}));
     this.socketUrl = options?.url ?? resolveHqSocketUrl();
   }

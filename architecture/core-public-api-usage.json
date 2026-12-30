@@ -219,9 +219,9 @@
       "runtimeOrMixed": 7
     },
     "@wrongstack/core/wiring/proxy-rewrite": {
-      "files": 21,
+      "files": 22,
       "typeOnly": 3,
-      "runtimeOrMixed": 21
+      "runtimeOrMixed": 22
     }
   },
   "usages": [
@@ -20430,6 +20430,12 @@
     {
       "specifier": "@wrongstack/core/wiring/proxy-rewrite",
       "file": "packages/cli/src/wiring/proxy-wiring.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/wiring/proxy-rewrite",
+      "file": "packages/cli/tests/hq-lifecycle-audit.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

@@ -51,6 +51,11 @@ export function extractEventTimestamp(event: unknown): string | undefined {
 export function isEventOlderThan(event: unknown, minTimestampIso: string): boolean {
   const eventTimestamp = extractEventTimestamp(event);
   if (eventTimestamp === undefined) return false;
+  const eventMs = Date.parse(eventTimestamp);
+  const minMs = Date.parse(minTimestampIso);
+  if (Number.isFinite(eventMs) && Number.isFinite(minMs)) {
+    return eventMs < minMs;
+  }
   return eventTimestamp < minTimestampIso;
 }
 
@@ -107,6 +112,7 @@ export function handleSse(
   actor?: MailboxActorContext,
   revalidateCredential?: () => Promise<boolean>,
 ): void {
+  if (request.destroyed || response.destroyed || response.writableEnded) return;
   response.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-store',
@@ -122,6 +128,7 @@ export function handleSse(
     if (closed) return;
     closed = true;
     if (keepAlive !== undefined) clearInterval(keepAlive);
+    request.removeListener('close', close);
     unsubscribe();
     closeSseStreams.delete(close);
     try {
@@ -215,12 +222,19 @@ export function handleSse(
         }
         if (closed) return;
         response.write(': keepalive\n\n');
+        if (response.writableLength > MAX_SSE_BUFFER_BYTES) {
+          close();
+        }
       } catch {
         close();
       }
     });
   }, 15_000);
+  keepAlive.unref?.();
 
   closeSseStreams.add(close);
   request.once('close', close);
+  if (request.destroyed || response.destroyed || response.writableEnded) {
+    close();
+  }
 }

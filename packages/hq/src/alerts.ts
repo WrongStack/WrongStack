@@ -546,11 +546,16 @@ export class HqAlertEngine {
         /* best-effort — alert evaluation must never crash the server */
       }
     };
-    this.timer = setInterval(tick, intervalMs);
-    this.timer.unref?.();
+    const safeIntervalMs =
+      Number.isFinite(intervalMs) && intervalMs > 0
+        ? Math.min(Math.floor(intervalMs), 2_147_483_647)
+        : 15_000;
+    const handle = setInterval(tick, safeIntervalMs);
+    handle.unref?.();
+    this.timer = handle;
     return () => {
-      if (this.timer !== null) {
-        clearInterval(this.timer);
+      if (this.timer === handle) {
+        clearInterval(handle);
         this.timer = null;
       }
     };

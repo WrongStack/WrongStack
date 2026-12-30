@@ -81,7 +81,10 @@ export async function fetchJson<T>(path: string, options?: FetchOptions): Promis
   let response: Response;
   try {
     response = await authorizedFetch(path, options);
-  } catch {
+  } catch (err) {
+    if (options?.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      throw err;
+    }
     throw new Error(`Network error fetching ${path}`);
   }
   if (response.status === 401) {
@@ -106,7 +109,10 @@ export async function sendJson<T>(path: string, label: string, init: RequestInit
   let response: Response;
   try {
     response = await authorizedFetch(path, init);
-  } catch {
+  } catch (err) {
+    if (init.signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      throw err;
+    }
     throw new Error(`Network error ${label}`);
   }
   if (response.status === 401) {

@@ -37,8 +37,14 @@ export class LoginAttemptStore {
 
   constructor(dataDir: string, opts?: { debounceMs?: number; retentionMs?: number }) {
     this.filePath = path.join(dataDir, 'login-attempts.json');
-    this.debounceMs = opts?.debounceMs ?? 500;
-    this.retentionMs = opts?.retentionMs ?? 15 * 60_000;
+    this.debounceMs =
+      opts?.debounceMs !== undefined && Number.isFinite(opts.debounceMs) && opts.debounceMs >= 0
+        ? opts.debounceMs
+        : 500;
+    this.retentionMs =
+      opts?.retentionMs !== undefined && Number.isFinite(opts.retentionMs) && opts.retentionMs >= 0
+        ? opts.retentionMs
+        : 15 * 60_000;
   }
 
   /**
@@ -148,11 +154,13 @@ export class LoginAttemptStore {
    * Returns the updated IP entry (for the response Retry-After header).
    */
   recordFailure(ip: string, password?: string, maxBackoffMs = 16_000): LoginAttemptEntry {
+    const safeMaxBackoffMs =
+      Number.isFinite(maxBackoffMs) && maxBackoffMs > 0 ? maxBackoffMs : 16_000;
     const backoff = (prev: LoginAttemptEntry | undefined): LoginAttemptEntry => {
       const count = (prev?.count ?? 0) + 1;
       return {
         count,
-        blockedUntil: Date.now() + Math.min(2 ** count * 1000, maxBackoffMs),
+        blockedUntil: Date.now() + Math.min(2 ** count * 1000, safeMaxBackoffMs),
         lastAttempt: Date.now(),
       };
     };

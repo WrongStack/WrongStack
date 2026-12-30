@@ -211,6 +211,11 @@ export class MailboxGatewayManager {
   close(): void {
     clearInterval(this.rateLimitCleanupTimer);
     clearInterval(this.sweepTimer);
-    for (const { router } of this.mailboxGateways.values()) router.close();
+    for (const { router, mailbox } of this.mailboxGateways.values()) {
+      router.close();
+      mailbox.close();
+    }
+    this.mailboxGateways.clear();
+    this.mailboxGatewayLastUsed.clear();
   }
 }

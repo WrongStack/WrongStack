@@ -31,6 +31,15 @@ const MAX_TOASTS = 5;
 const DEFAULT_TTL_MS = 6_000;
 
 let counter = 0;
+const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function clearToastTimer(id: string): void {
+  const handle = toastTimers.get(id);
+  if (handle !== undefined) {
+    clearTimeout(handle);
+    toastTimers.delete(id);
+  }
+}
 
 export const useToastStore = create<ToastState>()((set) => ({
   toasts: [],
@@ -50,20 +59,35 @@ export const useToastStore = create<ToastState>()((set) => ({
       ttlMs: effectiveTtlMs,
       action,
     };
-    set((state) => ({
-      toasts: [...state.toasts.slice(-(MAX_TOASTS - 1)), entry],
-    }));
+    set((state) => {
+      const dropCount = Math.max(0, state.toasts.length - (MAX_TOASTS - 1));
+      for (let i = 0; i < dropCount; i++) {
+        const dropped = state.toasts[i];
+        if (dropped) clearToastTimer(dropped.id);
+      }
+      return {
+        toasts: [...state.toasts.slice(-(MAX_TOASTS - 1)), entry],
+      };
+    });
     if (effectiveTtlMs > 0) {
-      setTimeout(() => {
+      const handle = setTimeout(() => {
+        toastTimers.delete(id);
         set((state) => ({
           toasts: state.toasts.filter((t) => t.id !== id),
         }));
       }, effectiveTtlMs);
+      toastTimers.set(id, handle);
     }
   },
-  removeToast: (id) =>
+  removeToast: (id) => {
+    clearToastTimer(id);
     set((state) => ({
       toasts: state.toasts.filter((t) => t.id !== id),
-    })),
-  clearToasts: () => set({ toasts: [] }),
+    }));
+  },
+  clearToasts: () => {
+    for (const handle of toastTimers.values()) clearTimeout(handle);
+    toastTimers.clear();
+    set({ toasts: [] });
+  },
 }));

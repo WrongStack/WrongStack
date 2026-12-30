@@ -54,7 +54,9 @@ export class HqMachineWatch {
     for (const machine of offline) {
       known.add(machine.key);
       if (!this.seenLive.has(machine.key) || this.announced.has(machine.key)) continue;
-      if (now - Date.parse(machine.lastSeenAt) < this.graceMs) continue;
+      const lastSeenMs = Date.parse(machine.lastSeenAt);
+      const grace = Number.isFinite(this.graceMs) ? Math.max(0, this.graceMs) : 0;
+      if (!Number.isFinite(lastSeenMs) || now - lastSeenMs < grace) continue;
       this.announced.add(machine.key);
       const projects = machine.projects.map((project) => project.projectName).join(', ');
       out.push({
@@ -152,6 +154,7 @@ interface Pending {
 export class HqPendingRequestWatch {
   private readonly pending = new Map<string, Pending>();
   private readonly perClient = new Map<string, number>();
+  private closed = false;
 
   constructor(
     private readonly opts: {
@@ -164,6 +167,7 @@ export class HqPendingRequestWatch {
 
   /** Feed every client event; only request/resolve pairs matter. */
   observe(event: HqEventEnvelope, origin: HqRequestOrigin): void {
+    if (this.closed) return;
     const payload = event.payload as Record<string, unknown> | null;
     if (payload === null || typeof payload !== 'object') return;
     if (event.type === 'approval.requested' && typeof payload.toolUseId === 'string') {
@@ -200,6 +204,7 @@ export class HqPendingRequestWatch {
 
   /** Stop every timer (server shutdown). */
   close(): void {
+    this.closed = true;
     for (const entry of this.pending.values()) clearTimeout(entry.timer);
     this.pending.clear();
     this.perClient.clear();
@@ -210,7 +215,7 @@ export class HqPendingRequestWatch {
   }
 
   private schedule(key: string, clientId: string, note: HqNotification): void {
-    if (this.pending.has(key)) return;
+    if (this.closed || this.pending.has(key)) return;
     const mine = this.perClient.get(clientId) ?? 0;
     if (this.pending.size >= MAX_PENDING || mine >= MAX_PENDING_PER_CLIENT) return;
     const timer = setTimeout(() => {
