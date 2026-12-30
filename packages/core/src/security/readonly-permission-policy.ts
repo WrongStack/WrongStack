@@ -94,7 +94,11 @@ function isReportWriteTool(tool: Tool): boolean {
  * Check whether a tool input targets a `.md` file under `.temp_files/`.
  * Both the `write` and `edit` tools use `input.path` as the target path.
  */
-function isAllowedReportFile(input: unknown, projectRoot: string): boolean {
+function isAllowedReportFile(
+  input: unknown,
+  projectRoot: string,
+  baseDir: string = projectRoot,
+): boolean {
   if (!input || typeof input !== 'object') return false;
   const record = input as Record<string, unknown>;
   const inputPath = record['path'];
@@ -103,9 +107,9 @@ function isAllowedReportFile(input: unknown, projectRoot: string): boolean {
   // Only allow .md files.
   if (!inputPath.endsWith('.md')) return false;
 
-  // Resolve against the project root and verify it's under .temp_files/.
+  // Resolve against the tool's working directory and verify it's under projectRoot/.temp_files/.
   try {
-    const resolved = path.resolve(projectRoot, inputPath);
+    const resolved = path.resolve(baseDir, inputPath);
     const tempDir = path.resolve(projectRoot, '.temp_files');
     // Canonicalize through in-project symlinks. A link under .temp_files/ can
     // alias a protected file outside the sole read-mode exception; the file
@@ -172,7 +176,10 @@ export class ReadOnlyPermissionPolicy implements PermissionPolicy {
     }
 
     // Exception: writing .md reports to .temp_files/ is allowed only for pure FS_WRITE tools.
-    if (isReportWriteTool(tool) && isAllowedReportFile(input, this.projectRoot)) {
+    if (
+      isReportWriteTool(tool) &&
+      isAllowedReportFile(input, this.projectRoot, ctx.workingDir ?? this.projectRoot)
+    ) {
       return this.inner.evaluate(tool, input, ctx);
     }
 

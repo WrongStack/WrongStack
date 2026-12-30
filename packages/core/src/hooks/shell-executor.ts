@@ -173,12 +173,11 @@ function isCommandAllowed(command: string): string[] | null {
   // trusted executables (incl. wrapper scripts under .wrongstack/hooks/) and
   // are allowed as-is — on both POSIX and Windows path syntax.
   if (isAbsoluteCommandPath(executable)) return argv;
-  // Relative path with separators (e.g. ./scripts/hook.sh) — judge by filename.
-  const commandName = /[\\/]/.test(executable)
-    ? (executable.split(/[\\/]/).pop() ?? executable)
-    : executable;
+  // Relative paths with separators (e.g. ./evil/echo) must not bypass the
+  // allowlist by matching only their basename.
+  if (/[\\/]/.test(executable)) return null;
 
-  if (ALLOWED_SHELL_COMMANDS.has(commandName)) return argv;
+  if (ALLOWED_SHELL_COMMANDS.has(executable)) return argv;
   return null;
 }
 
@@ -318,6 +317,13 @@ export async function runShellHookDetailed(
       options.signal?.removeEventListener('abort', onAbort);
       resolve(v);
     };
+
+    if (options.signal?.aborted) {
+      return resolve({
+        outcome: null,
+        failure: { kind: 'aborted', message: 'hook invocation aborted' },
+      });
+    }
 
     let child: ReturnType<typeof spawn>;
     try {

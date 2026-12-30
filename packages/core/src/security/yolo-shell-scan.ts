@@ -299,7 +299,11 @@ function findCommandStringFlag(
     // `zsh -xc` carry -c inside the cluster and the NEXT word is the command
     // string — never a glued value.
     if (posix && /^-[a-z]*c[a-z]*$/.test(lower)) return { index: j, flag: lower };
-    const flag = flags.find((entry) => lower === entry || lower.startsWith(entry));
+    const flag = flags.find((entry) => {
+      if (lower === entry || lower.startsWith(`${entry}=`)) return true;
+      if (entry.startsWith('/')) return lower.startsWith(entry);
+      return posix && lower.startsWith(entry);
+    });
     if (flag !== undefined) return { index: j, flag };
   }
   return undefined;

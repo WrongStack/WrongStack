@@ -62,7 +62,7 @@ function describeScopedApproval(pattern: string): string {
 }
 
 function expiryNote(entry: TrustPolicy[string]): string | undefined {
-  if (entry?.allowUntil === undefined) return undefined;
+  if (entry?.allowUntil === undefined || !Number.isFinite(entry.allowUntil)) return undefined;
   return `expires ${new Date(entry.allowUntil).toISOString()}`;
 }
 

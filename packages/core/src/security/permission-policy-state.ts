@@ -417,8 +417,14 @@ export abstract class PermissionPolicyState {
           ...previous,
           [kind]: [...new Set([...(previous[kind] ?? []), rule.pattern])],
         };
-        if (kind === 'allow' && rule.ttlMs !== undefined)
+        if (
+          kind === 'allow' &&
+          rule.ttlMs !== undefined &&
+          Number.isFinite(rule.ttlMs) &&
+          rule.ttlMs > 0
+        ) {
           entry.allowUntil = Date.now() + rule.ttlMs;
+        }
         const next = { ...this.policy, [rule.tool]: entry };
         // Publish only after persistence succeeds. Failed/redundant writes leave
         // the old deny, expiry, wildcard index, and cached decisions intact.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:20:18.445Z",
+  "generatedAt": "2026-12-30T12:22:09.540Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7134,
-    "testFiles": 7413,
-    "sourceLines": 1473050,
+    "testFiles": 7415,
+    "sourceLines": 1473089,
     "workspaceEdges": 274,
     "moduleEdges": 21216,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 928,
+      "testFiles": 930,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 928
+          "testFiles": 930
         }
       ]
     },
@@ -15796,6 +15796,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/hooks/hook-audit.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/hooks/http-executor.test.ts",
         "projects": [
           "root-node"
@@ -16739,6 +16745,12 @@
       },
       {
         "file": "packages/core/tests/security/secret-vault.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/security/security-audit.test.ts",
         "projects": [
           "root-node"
         ]

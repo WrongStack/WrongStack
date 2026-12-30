@@ -1124,7 +1124,7 @@
       "classification": "product feature",
       "intendedOwner": "feature/plugin owner",
       "sourceFiles": 8,
-      "sourceLines": 1840
+      "sourceLines": 1859
     },
     {
       "directory": "infrastructure",
@@ -1208,7 +1208,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime security subsystem",
       "sourceFiles": 41,
-      "sourceLines": 10557
+      "sourceLines": 10577
     },
     {
       "directory": "session-catalog",

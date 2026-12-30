@@ -534,13 +534,25 @@ export class HookRunner {
     payload: HookInput,
     env: HookRunEnv,
   ): Promise<HookExecutionResult> {
-    const timeoutMs = Math.max(1, Math.min(hookTimeoutMs(entry), MAX_TIMEOUT_MS));
+    const rawTimeout = hookTimeoutMs(entry);
+    const timeoutMs = Number.isFinite(rawTimeout)
+      ? Math.max(1, Math.min(rawTimeout, MAX_TIMEOUT_MS))
+      : DEFAULT_TIMEOUT_MS;
     const controller = new AbortController();
     let timedOut = false;
-    const onParentAbort = () => controller.abort(env.signal?.reason);
     if (env.signal?.aborted) {
       return { outcome: null, failure: { kind: 'aborted', message: 'hook invocation aborted' } };
     }
+    let rejectAbort: ((err: Error) => void) | undefined;
+    const aborted = new Promise<never>((_, reject) => {
+      rejectAbort = reject;
+    });
+    // Prevent unhandled rejection when abort fires after race already settled.
+    aborted.catch(() => undefined);
+    const onParentAbort = () => {
+      controller.abort(env.signal?.reason);
+      rejectAbort?.(new Error('hook invocation aborted'));
+    };
     env.signal?.addEventListener('abort', onParentAbort, { once: true });
 
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -559,7 +571,8 @@ export class HookRunner {
 
     try {
       const invocation = Promise.resolve().then(() => entry.hook(payload, runtime));
-      const outcome = await Promise.race([invocation, timeout]);
+      invocation.catch(() => undefined);
+      const outcome = await Promise.race([invocation, timeout, aborted]);
       if (outcome === undefined) return { outcome: null };
       if (!outcome || typeof outcome !== 'object' || Array.isArray(outcome)) {
         return {

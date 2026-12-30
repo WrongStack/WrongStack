@@ -204,6 +204,9 @@ export function verifyTotpCounter(
   }
   if (secret.length === 0) return undefined;
   const currentCounter = totpCounter(Math.floor(atMs / 1000), stepSeconds);
+  if (!Number.isSafeInteger(currentCounter) || !Number.isSafeInteger(currentCounter + window)) {
+    return undefined;
+  }
 
   for (let offset = -window; offset <= window; offset++) {
     const counter = currentCounter + offset;
