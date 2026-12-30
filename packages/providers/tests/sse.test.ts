@@ -178,6 +178,19 @@ async function readAll(rs: ReadableStream<Uint8Array>): Promise<string> {
 }
 
 describe('createSseLineFoldingTransform', () => {
+  it.each(['[12345678]', '[false]', '[null]'])(
+    'keeps %s intact across the fold limit',
+    async (json) => {
+      const padding = ' '.repeat(200 * 1024 - 4);
+      const src = bodyFrom([`data:${padding}${json}\n\n`]);
+      const values: unknown[] = [];
+      for await (const msg of parseSSE(createSseLineFoldingTransform(src))) {
+        values.push(JSON.parse(msg.data));
+      }
+      expect(values).toEqual([JSON.parse(json)]);
+    },
+  );
+
   it('passes small lines through unchanged', async () => {
     const src = bodyFrom(['data: hello\n\n']);
     const folded = createSseLineFoldingTransform(src, 200);
@@ -243,6 +256,33 @@ async function* arr<T>(items: T[]): AsyncIterable<T> {
 }
 
 describe('aggregateStream', () => {
+  it('drops empty thinking blocks even when metadata is an empty object', async () => {
+    const events: StreamEvent[] = [
+      { type: 'thinking_start' },
+      { type: 'thinking_stop' },
+      { type: 'thinking_start', providerMeta: {} },
+      { type: 'thinking_stop' },
+      { type: 'thinking_meta', providerMeta: {} },
+      { type: 'thinking_stop' },
+      { type: 'text_delta', text: 'ok' },
+    ];
+    expect((await aggregateStream(arr(events))).content).toEqual([{ type: 'text', text: 'ok' }]);
+  });
+
+  it('retains thinking blocks with only metadata or a signature', async () => {
+    const events: StreamEvent[] = [
+      { type: 'thinking_meta', providerMeta: { id: 'one' } },
+      { type: 'thinking_stop' },
+      { type: 'thinking_start', providerMeta: {} },
+      { type: 'thinking_signature', signature: 'sig' },
+      { type: 'thinking_stop' },
+    ];
+    expect((await aggregateStream(arr(events))).content).toEqual([
+      { type: 'thinking', thinking: '', providerMeta: { id: 'one' } },
+      { type: 'thinking', thinking: '', signature: 'sig' },
+    ]);
+  });
+
   it.each([
     { chunks: ['{"path":', '"src/app.ts"}'], input: { path: 'src/app.ts' } },
     { chunks: ['not-json'], input: { __raw: 'not-json' } },
@@ -291,6 +331,21 @@ describe('aggregateStream', () => {
     await expect(aggregateStream(interrupted())).rejects.toBe(failure);
   });
 
+  it.each([8192, 0])(
+    'preserves reported agent context separately from usage (size %i)',
+    async (size) => {
+      const agentContext = { used: 512, size };
+      const usage = { input: 7, output: 2 };
+      const events: StreamEvent[] = [
+        { type: 'message_start', model: 'm' },
+        { type: 'message_stop', stopReason: 'end_turn', usage, agentContext },
+      ];
+      const res = await aggregateStream(arr(events));
+      expect(res.agentContext).toEqual(agentContext);
+      expect(res.usage).toEqual(usage);
+    },
+  );
+
   it('builds a text-only Response from text_delta sequence', async () => {
     const events: StreamEvent[] = [
       { type: 'message_start', model: 'm' },
@@ -302,6 +357,7 @@ describe('aggregateStream', () => {
     expect(res.content).toEqual([{ type: 'text', text: 'Hello world' }]);
     expect(res.stopReason).toBe('end_turn');
     expect(res.usage).toEqual({ input: 5, output: 2 });
+    expect(res).not.toHaveProperty('agentContext');
     expect(res.model).toBe('m');
   });
 

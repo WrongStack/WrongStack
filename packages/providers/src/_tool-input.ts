@@ -38,8 +38,9 @@ export function parseToolInput(raw: string | undefined): Record<string, unknown>
   if (!raw) return {};
   let parsed = safeParse<unknown>(raw);
 
-  // Fast path: parsed cleanly into an object
+  // Arrays are complete values; fenced examples inside them are not tool arguments.
   if (parsed.ok) {
+    if (Array.isArray(parsed.value)) return { __raw: parsed.value };
     const fast = asObject(parsed.value);
     if (fast) return fast;
   }

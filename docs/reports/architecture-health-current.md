@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-30T12:23:56.148Z
+**Generated:** 2026-12-30T12:25:38.408Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7134 |
-| Production source lines | 1473108 |
-| Test files | 7418 |
+| Production source lines | 1473184 |
+| Test files | 7420 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21216 |
 | Non-command slash imports | 0 |
@@ -55,9 +55,9 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/plug-lsp | 52 | 77 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugin-sdk | 14 | 21 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 176 | 191 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
-| @wrongstack/primitives | 28 | 64 | — |
+| @wrongstack/primitives | 28 | 65 | — |
 | @wrongstack/project-surfaces | 357 | 83 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
-| @wrongstack/providers | 164 | 178 | @wrongstack/contracts, @wrongstack/core |
+| @wrongstack/providers | 164 | 179 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 28 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 7 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |
 | @wrongstack/runtime | 152 | 128 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |

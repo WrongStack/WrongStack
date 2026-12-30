@@ -83,7 +83,11 @@ export class KiroStreamState {
       if (!this.toolCalls.has(toolUseId)) {
         this.toolCalls.set(toolUseId, { name, input: '' });
         this.activeToolId = toolUseId;
-        out.push(...this.closeText(), { type: 'tool_use_start', id: toolUseId, name });
+        out.push(...this.closeThinking(), ...this.closeText(), {
+          type: 'tool_use_start',
+          id: toolUseId,
+          name,
+        });
       }
       const call = this.toolCalls.get(toolUseId)!;
       if (input) {

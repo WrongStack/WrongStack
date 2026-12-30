@@ -18,6 +18,13 @@ describe('parseToolInput (provider stream → canonical Record<string, unknown>)
     expect((r as { __raw: unknown }).__raw).toEqual([1, 2, 3]);
   });
 
+  it('preserves arrays instead of extracting fenced objects from their elements', () => {
+    const input = ['```json {} ```', 42];
+    expect(parseToolInput(JSON.stringify(input))).toEqual({ __raw: input });
+    expect(parseToolInput('[]')).toEqual({ __raw: [] });
+    expect(parseToolInput('```json {} ```')).toEqual({});
+  });
+
   it('wraps a scalar (string) under __raw', () => {
     const r = parseToolInput('"plain string"');
     expect(r).toEqual({ __raw: 'plain string' });

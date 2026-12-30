@@ -137,6 +137,15 @@ export function stripCodeFences(s: string): string | null {
     const fencePattern = opener[1] + '`*';
     const lineStart = opener[2] ? '(?:^|\\r?\\n)' : '';
     const closer = new RegExp(`${lineStart}[ \\t]*${fencePattern}[ \\t]*(?:\\r?\\n|$)`).exec(body);
+    // Trailing prose can follow an inline closer. Prefer the last full run
+    // so literal backticks in a quoted JSON value stay in the payload.
+    if (!closer && !opener[2]) {
+      let end = body.lastIndexOf(opener[1]);
+      if (end >= 0) {
+        while (body[end - 1] === '`') end--;
+        return body.slice(0, end).trim() || null;
+      }
+    }
     const rawInner = closer
       ? body.slice(0, closer.index)
       : body.replace(new RegExp(`(\\r?\\n)?[ \\t]*${fencePattern}[ \\t]*$`), '');
@@ -176,8 +185,13 @@ function escapeControlCharsInStrings(s: string): string {
         continue;
       }
       if (c === '\\') {
-        escaped = true;
-        out += c;
+        // A raw control cannot complete a JSON escape. Preserve the backslash
+        // literally and let the next iteration escape the control itself.
+        if (s.charCodeAt(i + 1) < 0x20) out += '\\\\';
+        else {
+          escaped = true;
+          out += c;
+        }
         continue;
       }
       if (c === '"') {

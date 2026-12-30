@@ -41,8 +41,14 @@ function readHeaderValue(
       return { value: String(view.getBigInt64(offset)), next: offset + 8 };
     case 6:
     case 7: {
+      if (offset + 2 > bytes.byteLength) {
+        throw new Error('Truncated Kiro event-stream header length');
+      }
       const length = view.getUint16(offset);
       const start = offset + 2;
+      if (start + length > bytes.byteLength) {
+        throw new Error('Truncated Kiro event-stream header value');
+      }
       const raw = bytes.subarray(start, start + length);
       return {
         value: type === 7 ? new TextDecoder().decode(raw) : Buffer.from(raw).toString('base64'),
@@ -52,6 +58,9 @@ function readHeaderValue(
     case 8:
       return { value: String(view.getBigInt64(offset)), next: offset + 8 };
     case 9: {
+      if (offset + 16 > bytes.byteLength) {
+        throw new Error('Truncated Kiro event-stream UUID header');
+      }
       const raw = bytes.subarray(offset, offset + 16);
       const hex = Buffer.from(raw).toString('hex');
       return {
@@ -71,8 +80,14 @@ export function decodeKiroHeaders(bytes: Uint8Array): Record<string, string> {
   while (offset < bytes.byteLength) {
     const nameLength = view.getUint8(offset);
     offset += 1;
+    if (offset + nameLength > bytes.byteLength) {
+      throw new Error('Truncated Kiro event-stream header name');
+    }
     const name = new TextDecoder().decode(bytes.subarray(offset, offset + nameLength));
     offset += nameLength;
+    if (offset >= bytes.byteLength) {
+      throw new Error('Truncated Kiro event-stream header type');
+    }
     const type = view.getUint8(offset);
     offset += 1;
     const decoded = readHeaderValue(view, bytes, offset, type);
@@ -101,11 +116,20 @@ export async function* decodeKiroEventStream(
           }
         })();
 
+  const abortError = (): unknown => signal?.reason ?? new DOMException('Aborted', 'AbortError');
+  if (signal?.aborted) {
+    throw abortError();
+  }
   const abort = () => {
     if ('releaseLock' in reader) void reader.cancel(signal?.reason).catch(() => undefined);
+    else {
+      const destroyable = body as NodeJS.ReadableStream & { destroy?: (err?: Error) => void };
+      destroyable.destroy?.(
+        signal?.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError'),
+      );
+    }
   };
-  if (signal?.aborted) abort();
-  else signal?.addEventListener('abort', abort, { once: true });
+  signal?.addEventListener('abort', abort, { once: true });
 
   let buffered = new Uint8Array(0);
   const append = (chunk: Uint8Array): void => {
@@ -116,16 +140,32 @@ export async function* decodeKiroEventStream(
   };
 
   const readChunk = async (): Promise<Uint8Array | undefined> => {
-    if (Symbol.asyncIterator in reader) {
-      const result = await (reader as AsyncIterator<Uint8Array>).next();
-      return result.done ? undefined : result.value;
+    if (signal?.aborted) throw abortError();
+    const pending =
+      Symbol.asyncIterator in reader
+        ? (reader as AsyncIterator<Uint8Array>).next().then((r) => (r.done ? undefined : r.value))
+        : (reader as ReadableStreamDefaultReader<Uint8Array>)
+            .read()
+            .then((r) => (r.done ? undefined : r.value));
+    if (!signal) return pending;
+    let onAbort: (() => void) | undefined;
+    try {
+      return await Promise.race([
+        pending,
+        new Promise<never>((_resolve, reject) => {
+          onAbort = () => reject(abortError());
+          if (signal.aborted) onAbort();
+          else signal.addEventListener('abort', onAbort, { once: true });
+        }),
+      ]);
+    } finally {
+      if (onAbort) signal.removeEventListener('abort', onAbort);
     }
-    const result = await (reader as ReadableStreamDefaultReader<Uint8Array>).read();
-    return result.done ? undefined : result.value;
   };
 
   try {
     while (true) {
+      if (signal?.aborted) throw abortError();
       while (buffered.length < PRELUDE_LENGTH) {
         const chunk = await readChunk();
         if (signal?.aborted) {

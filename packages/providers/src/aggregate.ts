@@ -22,6 +22,7 @@ export async function aggregateStream(
 ): Promise<Response> {
   let model = '';
   let rerouted: Response['rerouted'];
+  let agentContext: Response['agentContext'];
   let stopReason: StopReason = 'end_turn';
   let usage: Usage = { input: 0, output: 0 };
   // Accumulate deltas as an array of chunks; join once at content-build time.
@@ -165,6 +166,7 @@ export async function aggregateStream(
       case 'message_stop':
         stopReason = ev.stopReason;
         usage = ev.usage;
+        if (ev.agentContext) agentContext = ev.agentContext;
         break;
       case 'model_rerouted':
         rerouted = {
@@ -189,11 +191,13 @@ export async function aggregateStream(
       const thinkingText = t?.chunks.join('') ?? '';
       // Drop completely empty thinking blocks — emitting one would make
       // Anthropic 400 on the round-trip ("thinking: cannot be empty").
-      if (!t || (!thinkingText && !t.signature && !t.providerMeta)) continue;
+      const meta = t?.providerMeta;
+      const hasMeta = meta && Object.keys(meta).length > 0;
+      if (!t || (!thinkingText && !t.signature && !hasMeta)) continue;
       const block: ContentBlock = { type: 'thinking', thinking: thinkingText };
       if (t.signature) (block as { signature?: string | undefined }).signature = t.signature;
-      if (t.providerMeta && Object.keys(t.providerMeta).length > 0) {
-        (block as { providerMeta?: Record<string, unknown> }).providerMeta = t.providerMeta;
+      if (hasMeta) {
+        (block as { providerMeta?: Record<string, unknown> }).providerMeta = meta;
       }
       content.push(block);
     } else {
@@ -219,5 +223,12 @@ export async function aggregateStream(
   }
   if (content.length === 0) content.push({ type: 'text', text: '' });
 
-  return { content, stopReason, usage, model, ...(rerouted ? { rerouted } : {}) };
+  return {
+    content,
+    stopReason,
+    usage,
+    model,
+    ...(agentContext ? { agentContext } : {}),
+    ...(rerouted ? { rerouted } : {}),
+  };
 }

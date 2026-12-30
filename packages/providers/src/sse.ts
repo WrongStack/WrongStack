@@ -59,9 +59,8 @@ function findJsonSafeSplit(
   // If the window ends inside a JSON string, extend the scan a little so the
   // split lands *after* the closing quote rather than slicing through an
   // escaped sequence. The extra scan is capped at 4 KiB to keep us safe
-  // against pathological or hostile payloads; if we still haven't found a
-  // close, we fall back to the byte boundary and let parseSSE surface the
-  // parse error with the original diagnostic intact.
+  // against pathological or hostile payloads; without a safe boundary we
+  // leave the remainder unfolded.
   let lastStringEnd = -1;
 
   const step = (i: number): void => {
@@ -103,7 +102,9 @@ function findJsonSafeSplit(
   }
   scan.inString = atHardEnd.inString;
   scan.escaped = atHardEnd.escaped;
-  return hardEnd;
+  // Outside strings the byte limit can still bisect a number or literal.
+  // Without a safe separator, leave the rest of the bounded line intact.
+  return payload.length;
 }
 
 export async function* parseSSE(

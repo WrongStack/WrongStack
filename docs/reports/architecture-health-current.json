@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:23:56.148Z",
+  "generatedAt": "2026-12-30T12:25:38.408Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7134,
-    "testFiles": 7418,
-    "sourceLines": 1473108,
+    "testFiles": 7420,
+    "sourceLines": 1473184,
     "workspaceEdges": 274,
     "moduleEdges": 21216,
     "nonCommandSlashImports": 0,
@@ -790,7 +790,7 @@
       "name": "@wrongstack/primitives",
       "dir": "packages/primitives",
       "sourceFiles": 28,
-      "testFiles": 64,
+      "testFiles": 65,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -801,7 +801,7 @@
         {
           "path": "packages/primitives/tsconfig.test.json",
           "error": null,
-          "testFiles": 64
+          "testFiles": 65
         }
       ]
     },
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 178,
+      "testFiles": 179,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 178
+          "testFiles": 179
         }
       ]
     },
@@ -26002,6 +26002,12 @@
         ]
       },
       {
+        "file": "packages/primitives/tests/safe-json-control-characters.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/primitives/tests/safe-json-fence-length.test.ts",
         "projects": [
           "root-node"
@@ -26981,6 +26987,12 @@
       },
       {
         "file": "packages/providers/tests/kimi-quota-timeout-neg.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/kiro-event-stream-regressions.test.ts",
         "projects": [
           "root-node"
         ]

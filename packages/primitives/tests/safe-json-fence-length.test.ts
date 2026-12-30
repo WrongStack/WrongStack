@@ -41,6 +41,26 @@ describe('Markdown fence delimiter length', () => {
     expect(stripCodeFences(`Result: \`\`\`\`json ${body} \`\`\`\` Done.`)).toBe(body);
   });
 
+  it('stops a leading inline fence before trailing prose', () => {
+    const inner = '{"path":"a.ts"}';
+    const block = '```json ' + inner + ' ```';
+    expect(stripCodeFences(block)).toBe(inner);
+    expect(stripCodeFences('Here: ' + block + ' Done.')).toBe(inner);
+    expect(stripCodeFences(block + ' Done.')).toBe(inner);
+    expect(stripCodeFences('````json ' + inner + ' ````` Done.')).toBe(inner);
+  });
+
+  it('preserves literal backticks inside a complete inline JSON payload', () => {
+    const inner = '{"text":"Use ``` for code"}';
+    expect(stripCodeFences('```json ' + inner + ' ```')).toBe(inner);
+    expect(stripCodeFences('```json ' + inner + ' ``` Done.')).toBe(inner);
+  });
+
+  it('still requires a standalone closer for a multiline block', () => {
+    const inner = 'before\n``` not a closer\nafter';
+    expect(stripCodeFences('```text\n' + inner + '\n```')).toBe(inner);
+  });
+
   it('preserves inline code in the first single-line block embedded in prose', () => {
     const inner = '{"text":"Use `bun`"}';
     const input = 'Result: ```json ' + inner + ' ``` Done.';

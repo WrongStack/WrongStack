@@ -50,11 +50,16 @@ export interface PromptCacheWarmerHandle {
 }
 
 export function createPromptCacheWarmer(opts: PromptCacheWarmerOptions): PromptCacheWarmerHandle {
-  const intervalMs = Math.max(
-    1_000,
-    Math.floor(opts.intervalMs ?? DEFAULT_CACHE_WARMING_INTERVAL_MS),
-  );
-  const maxPings = Math.max(0, Math.floor(opts.maxPingsPerIdle ?? DEFAULT_CACHE_WARMING_MAX_PINGS));
+  const rawInterval =
+    typeof opts.intervalMs === 'number' && Number.isFinite(opts.intervalMs)
+      ? opts.intervalMs
+      : DEFAULT_CACHE_WARMING_INTERVAL_MS;
+  const intervalMs = Math.min(2_147_483_647, Math.max(1_000, Math.floor(rawInterval)));
+  const rawMaxPings =
+    typeof opts.maxPingsPerIdle === 'number' && Number.isFinite(opts.maxPingsPerIdle)
+      ? opts.maxPingsPerIdle
+      : DEFAULT_CACHE_WARMING_MAX_PINGS;
+  const maxPings = Math.max(0, Math.floor(rawMaxPings));
 
   let enabled = opts.enabled;
   let busy = false;
