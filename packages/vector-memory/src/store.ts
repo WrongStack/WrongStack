@@ -187,6 +187,7 @@ export class VectorMemoryStore {
   }
 
   get activeProviderId(): string {
+    this.assertOpen();
     const row = this.db
       .prepare('SELECT value FROM schema_meta WHERE key = ?')
       .get(VECTOR_PROVIDER_KEY) as { value: string } | undefined;

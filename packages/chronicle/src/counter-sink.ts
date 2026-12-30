@@ -124,7 +124,11 @@ export function createChronicleCounterSink(
   options: ChronicleCounterSinkOptions,
 ): ChronicleCounterSink {
   const now = options.now ?? (() => Date.now());
-  const windowMs = Math.max(1_000, options.windowMs ?? DEFAULT_COUNTER_WINDOW_MS);
+  const rawWindowMs =
+    typeof options.windowMs === 'number' && Number.isFinite(options.windowMs)
+      ? options.windowMs
+      : DEFAULT_COUNTER_WINDOW_MS;
+  const windowMs = Math.min(2_147_483_647, Math.max(1_000, Math.floor(rawWindowMs)));
   const buckets = new Map<string, CounterBucket>();
   let disposed = false;
 

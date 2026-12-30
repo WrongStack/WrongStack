@@ -12,9 +12,14 @@ type PreparedStatement = ReturnType<DatabaseSync['prepare']>;
 export class SqliteStatementCache {
   private readonly cache = new Map<string, PreparedStatement>();
 
-  constructor(private readonly maxEntries: number) {}
+  private readonly maxEntries: number;
+
+  constructor(maxEntries: number) {
+    this.maxEntries = Number.isFinite(maxEntries) ? Math.max(0, Math.floor(maxEntries)) : 0;
+  }
 
   get(db: DatabaseSync, sql: string): PreparedStatement {
+    if (this.maxEntries === 0) return db.prepare(sql);
     let prepared = this.cache.get(sql);
     if (prepared !== undefined) {
       this.cache.delete(sql);

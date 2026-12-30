@@ -36,8 +36,10 @@ export {
 const MAX_CACHED_CONNECTIONS = 8;
 
 function forgetConnection(endpoint: string, connection: ProjectServerConnection): void {
-  if (connections.get(endpoint) === connection) connections.delete(endpoint);
   connection.close();
+  const current = connections.get(endpoint);
+  if (current !== undefined && current !== connection) return;
+  if (current === connection) connections.delete(endpoint);
   connectionStates.delete(endpoint);
   if (latestConnectionState.endpoint !== endpoint) return;
   setLatestConnectionState(
@@ -115,8 +117,6 @@ export async function shutdownProjectIndexServer(
   try {
     return await connection.shutdownRemote(reason);
   } finally {
-    connection.close();
-    connections.delete(endpoint);
-    connectionStates.delete(endpoint);
+    forgetConnection(endpoint, connection);
   }
 }

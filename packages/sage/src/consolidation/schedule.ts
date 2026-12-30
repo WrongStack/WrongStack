@@ -101,7 +101,20 @@ function releaseOwnedLock(file: string, token: string): void {
  */
 export function scheduleConsolidation(deps: ConsolidationScheduleDeps): () => void {
   const now = deps.now ?? Date.now;
-  const idleMs = deps.idleMs ?? IDLE_MS;
+  const idleMs =
+    deps.idleMs !== undefined && Number.isFinite(deps.idleMs) && deps.idleMs >= 0
+      ? deps.idleMs
+      : IDLE_MS;
+  const firstCheckMs =
+    deps.firstCheckMs !== undefined && Number.isFinite(deps.firstCheckMs) && deps.firstCheckMs >= 0
+      ? Math.min(deps.firstCheckMs, 2_147_483_647)
+      : FIRST_CHECK_MS;
+  const checkIntervalMs =
+    deps.checkIntervalMs !== undefined &&
+    Number.isFinite(deps.checkIntervalMs) &&
+    deps.checkIntervalMs > 0
+      ? Math.min(deps.checkIntervalMs, 2_147_483_647)
+      : CHECK_INTERVAL_MS;
   const statePath = path.join(deps.stateDir, STATE_FILE);
   const lockPath = path.join(deps.stateDir, LOCK_FILE);
   let lastActivity = now();
@@ -172,9 +185,9 @@ export function scheduleConsolidation(deps: ConsolidationScheduleDeps): () => vo
   const first = setTimeout(() => {
     if (disposed) return;
     void check();
-    interval = setInterval(() => void check(), deps.checkIntervalMs ?? CHECK_INTERVAL_MS);
+    interval = setInterval(() => void check(), checkIntervalMs);
     interval.unref?.();
-  }, deps.firstCheckMs ?? FIRST_CHECK_MS);
+  }, firstCheckMs);
   first.unref?.();
 
   return () => {

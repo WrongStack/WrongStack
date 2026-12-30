@@ -37,9 +37,13 @@ export interface ProjectServerFramesHost {
 }
 
 export function onData(this: ProjectServerFramesHost, socket: net.Socket, chunk: Buffer): void {
-  if (socket !== this.socket) return;
+  if (socket !== this.socket || socket.destroyed) return;
   this.readBuffer = this.readBuffer.length === 0 ? chunk : Buffer.concat([this.readBuffer, chunk]);
   while (true) {
+    if (socket !== this.socket || socket.destroyed) {
+      this.readBuffer = Buffer.alloc(0);
+      return;
+    }
     if (this.readBuffer.length === 0) return;
     if (this.useBinary && isBinaryFrame(this.readBuffer[0]!)) {
       if (this.readBuffer.length < 5) return; // header not fully received yet

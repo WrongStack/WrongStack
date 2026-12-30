@@ -63,10 +63,18 @@ const DEFAULT_GAUGE_WINDOW_MS = 120_000;
 /** Converts high-frequency ephemeral signals into bounded window aggregates before persistence. */
 export function wireRollupsToChronicle(options: ChronicleRollupAdapterOptions): () => void {
   const buckets = new Map<string, Bucket>();
-  const windowMs = Math.max(1_000, options.windowMs ?? 10_000);
+  const rawWindowMs =
+    typeof options.windowMs === 'number' && Number.isFinite(options.windowMs)
+      ? options.windowMs
+      : 10_000;
+  const windowMs = Math.min(2_147_483_647, Math.max(1_000, Math.floor(rawWindowMs)));
   // Never below the burst window: a gauge window shorter than the tick that
   // checks it would just reproduce the one-sample-per-rollup behaviour.
-  const gaugeWindowMs = Math.max(windowMs, options.gaugeWindowMs ?? DEFAULT_GAUGE_WINDOW_MS);
+  const rawGaugeWindowMs =
+    typeof options.gaugeWindowMs === 'number' && Number.isFinite(options.gaugeWindowMs)
+      ? options.gaugeWindowMs
+      : DEFAULT_GAUGE_WINDOW_MS;
+  const gaugeWindowMs = Math.min(2_147_483_647, Math.max(windowMs, Math.floor(rawGaugeWindowMs)));
   let timer: ReturnType<typeof setInterval> | undefined;
   const bucket = (
     key: string,

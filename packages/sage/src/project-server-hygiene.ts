@@ -101,6 +101,7 @@ export function createHygieneRunner(
     automaticHygieneInFlight = store
       .hygiene(options)
       .then((report) => {
+        if (disposed) return report;
         lastAutomaticHygieneAt = now();
         lastAutomaticHygieneReport = report;
         persisted.lastRunAt = new Date(lastAutomaticHygieneAt).toISOString();
@@ -111,8 +112,10 @@ export function createHygieneRunner(
         return report;
       })
       .catch((error: unknown) => {
-        persisted.lastError = error instanceof Error ? error.message : String(error);
-        writeState(runnerOptions.statePath, persisted, log);
+        if (!disposed) {
+          persisted.lastError = error instanceof Error ? error.message : String(error);
+          writeState(runnerOptions.statePath, persisted, log);
+        }
         throw error;
       })
       .finally(() => {
@@ -151,30 +154,37 @@ export function createHygieneRunner(
     busyRetries = 0;
     try {
       const report = await runAutomatic(scheduledOptions);
+      if (disposed) return;
       log(
         `sage maintenance: hygiene examined=${report.examined} deleted=${report.deleted} staled=${report.staled} candidates=${report.reviewCandidatesCreated} in ${persisted.lastDurationMs ?? 0}ms`,
       );
     } catch (error) {
+      if (disposed) return;
       log(
         `sage maintenance: hygiene failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+    if (disposed) return;
     try {
       // Consolidation proposals nobody rejected within the review window.
       const due = await acceptDueConsolidations(store, now(), undefined, runnerOptions.projectRoot);
+      if (disposed) return;
       if (due.accepted.length > 0 || due.failed > 0 || due.held > 0) {
         log(
           `sage maintenance: consolidation accepted=${due.accepted.length} failed=${due.failed} heldForReview=${due.held}`,
         );
       }
     } catch (error) {
+      if (disposed) return;
       log(
         `sage maintenance: consolidation auto-accept failed: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+    if (disposed) return;
     try {
       await runnerOptions.afterMaintenance?.();
     } catch (error) {
+      if (disposed) return;
       log(
         `sage maintenance: doctor failed: ${error instanceof Error ? error.message : String(error)}`,
       );

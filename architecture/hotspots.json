@@ -31,7 +31,7 @@
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server-client.ts": {
-      "lines": 733,
+      "lines": 735,
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server.ts": {
@@ -327,7 +327,7 @@
       "relativeImports": 6
     },
     "packages/vector-memory/src/store.ts": {
-      "lines": 760,
+      "lines": 761,
       "relativeImports": 8
     },
     "packages/vibeui/src/components/memory-browser.tsx": {

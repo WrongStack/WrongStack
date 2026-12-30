@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:29:30.925Z",
+  "generatedAt": "2026-12-30T12:31:08.812Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7134,
-    "testFiles": 7427,
-    "sourceLines": 1473317,
+    "testFiles": 7431,
+    "sourceLines": 1473366,
     "workspaceEdges": 274,
     "moduleEdges": 21216,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 45,
+    "testsWithoutTypecheck": 46,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1137
   },
@@ -208,7 +208,7 @@
       "name": "@wrongstack/chronicle",
       "dir": "packages/chronicle",
       "sourceFiles": 54,
-      "testFiles": 74,
+      "testFiles": 75,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -224,7 +224,7 @@
         {
           "path": "packages/chronicle/tsconfig.test.json",
           "error": null,
-          "testFiles": 74
+          "testFiles": 75
         }
       ]
     },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 42,
+      "testFiles": 43,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 220,
+      "testFiles": 221,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 220
+          "testFiles": 221
         }
       ]
     },
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vector-memory",
       "dir": "packages/vector-memory",
       "sourceFiles": 18,
-      "testFiles": 34,
+      "testFiles": 35,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1196,7 +1196,7 @@
         {
           "path": "packages/vector-memory/tsconfig.test.json",
           "error": null,
-          "testFiles": 34
+          "testFiles": 35
         }
       ]
     },
@@ -6365,6 +6365,12 @@
       },
       {
         "file": "packages/chronicle/tests/remote-journal-batch-bound.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/chronicle/tests/remote-journal-dispose.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11837,6 +11843,12 @@
       },
       {
         "file": "packages/codebase/tests/project-server-election-close-race.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/project-server-shutdown-and-frames.test.ts",
         "projects": [
           "root-node"
         ]
@@ -29002,6 +29014,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/lifecycle-audit.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/list-page-status-resolution.test.ts",
         "projects": [
           "root-node"
@@ -37978,6 +37996,12 @@
         ]
       },
       {
+        "file": "packages/vector-memory/tests/store-and-tools-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vector-memory/tests/store-rollback-mask.test.ts",
         "projects": [
           "root-node"
@@ -46207,6 +46231,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/project-server-shutdown-and-frames.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/project-server-watcher-generation.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -47526,7 +47557,7 @@
     },
     {
       "file": "packages/chronicle/src/project-server-client.ts",
-      "lines": 733,
+      "lines": 735,
       "relativeImports": 6
     },
     {
@@ -47896,7 +47927,7 @@
     },
     {
       "file": "packages/vector-memory/src/store.ts",
-      "lines": 760,
+      "lines": 761,
       "relativeImports": 8
     },
     {
@@ -48358,7 +48389,7 @@
     },
     {
       "file": "packages/vector-memory/src/store.ts",
-      "lines": 760,
+      "lines": 761,
       "relativeImports": 8
     },
     {

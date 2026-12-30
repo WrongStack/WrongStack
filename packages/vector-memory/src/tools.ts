@@ -113,7 +113,8 @@ function vectorMemoryRememberTool(
       },
       required: ['id', 'hasVector'],
     },
-    execute: async (input) => {
+    execute: async (input, _ctx, opts) => {
+      opts?.signal?.throwIfAborted();
       const entry = await store.remember(input);
       return { id: entry.id, hasVector: entry.vector !== undefined };
     },
@@ -361,7 +362,8 @@ function vectorMemoryForgetTool(store: VectorMemoryStore): Tool<ForgetInput, For
       },
       required: ['removed'],
     },
-    execute: async (input) => {
+    execute: async (input, _ctx, opts) => {
+      opts?.signal?.throwIfAborted();
       // An unknown id THROWS: `{ removed: false }` was recorded as a success.
       if (!(await store.forget(input.id))) {
         throw new Error(`vector_memory_forget: no entry with id "${input.id}".`);

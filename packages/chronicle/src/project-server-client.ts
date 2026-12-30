@@ -643,6 +643,7 @@ export class ChronicleRemoteJournal implements ChronicleEventSink {
   }
 
   async flush(): Promise<void> {
+    if (this.disposed) return;
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = undefined;
@@ -656,10 +657,11 @@ export class ChronicleRemoteJournal implements ChronicleEventSink {
   }
 
   async dispose(): Promise<void> {
-    this.disposed = true;
+    if (this.disposed) return;
     try {
       await this.flush();
     } finally {
+      this.disposed = true;
       await this.client.close();
     }
   }
