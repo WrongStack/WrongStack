@@ -17,8 +17,6 @@ describe('SddBoardProjector post-dispose regression', () => {
       store: store as never,
       graph: { nodes: new Map(), edges: [] } as never,
       tracker: { subscribe: () => () => {}, snapshot: () => ({ counts: {}, tasks: [] }) } as never,
-      specTitle: 't',
-      specPath: 's.md',
     });
 
     projector.refresh();

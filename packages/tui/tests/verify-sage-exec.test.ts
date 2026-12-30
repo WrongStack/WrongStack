@@ -67,9 +67,9 @@ describe('SAGE stripping for exec output (empirical verification)', () => {
   });
 
   it('NEGATIVE CONTROL: formatToolVisualOutput on raw exec+SAGE (no pre-strip)', () => {
-    // Trailing SAGE text makes the exec JSON unparseable. The formatter does
-    // not leak the SAGE block, but it also loses the real output and falls
-    // back to a generic summary — which is exactly why entry.tsx must
+    // Trailing SAGE text makes the exec JSON unparseable. The formatter then
+    // declines, and the caller falls back to plain text lines, so the exit
+    // status and output lose their structure. That is why entry.tsx must
     // pre-strip with extractSageBlock. (This test used to only console.log.)
     const execResult =
       JSON.stringify({
@@ -78,11 +78,7 @@ describe('SAGE stripping for exec output (empirical verification)', () => {
         stderr: '',
       }) + `\n\n${SAGE_BLOCK}`;
 
-    const visual = formatToolVisualOutput('exec', execResult, true) ?? [];
-    const text = visual.map((line) => line.text).join('\n');
-    expect(visual).toEqual([expect.objectContaining({ kind: 'ok', text: 'exec completed' })]);
-    expect(text).not.toContain('hello');
-    expect(text).not.toContain('SAGE:');
+    expect(formatToolVisualOutput('exec', execResult, true)).toBeUndefined();
   });
 
   it('also works for grep output with SAGE block', () => {

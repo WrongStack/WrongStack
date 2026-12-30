@@ -40,6 +40,7 @@ describe('sage lifecycle and timer sanitization (F85, F87)', () => {
         stateDir: tmpDir,
         projectRoot: tmpDir,
         surface: {} as any,
+        maxCalls: 1,
         getLlmCall: () => {
           llmLookups += 1;
           return undefined;

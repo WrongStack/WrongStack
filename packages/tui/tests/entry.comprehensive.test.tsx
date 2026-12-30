@@ -5,7 +5,11 @@ import { Entry, type HistoryEntry } from '../src/components/history.js';
 
 function renderEntry(
   entry: HistoryEntry,
-  opts: { termWidth?: number; showModelReasoning?: boolean } = {},
+  opts: {
+    termWidth?: number;
+    showModelReasoning?: boolean;
+    toolResultViewMode?: 'full';
+  } = {},
 ): string {
   const { lastFrame, unmount } = render(
     React.createElement(Entry, {
@@ -14,6 +18,7 @@ function renderEntry(
       ...(opts.showModelReasoning !== undefined
         ? { showModelReasoning: opts.showModelReasoning }
         : {}),
+      ...(opts.toolResultViewMode ? { toolResultViewMode: opts.toolResultViewMode } : {}),
     }),
   );
   const frame = lastFrame() ?? '';
@@ -372,9 +377,23 @@ describe('<Entry /> — comprehensive coverage', () => {
     });
   });
 
-  describe('tool kind — with outputLines and outputBytes', () => {
-    it('renders size chip when outputLines > 0 and outputBytes > 0', () => {
+  describe('tool kind — command output with no recognizable structure', () => {
+    it.each([true, false])('shows the text itself when ok is %s', (ok) => {
       const frame = renderEntry({
+        id: 1,
+        kind: 'tool',
+        name: 'exec',
+        durationMs: 10,
+        ok,
+        output: 'plain unstructured text',
+      });
+      expect(frame).toContain('plain unstructured text');
+    });
+  });
+
+  describe('tool kind — with outputLines and outputBytes', () => {
+    it('renders the size chip only in the full view', () => {
+      const entry: HistoryEntry = {
         id: 1,
         kind: 'tool',
         name: 'read',
@@ -384,9 +403,14 @@ describe('<Entry /> — comprehensive coverage', () => {
         output: 'content',
         outputLines: 5,
         outputBytes: 100,
-      });
-      expect(frame).toContain('5 L');
-      expect(frame).toContain('100B');
+      };
+      const full = renderEntry(entry, { toolResultViewMode: 'full' });
+      expect(full).toContain('5 L');
+      expect(full).toContain('100B');
+
+      const normal = renderEntry(entry);
+      expect(normal).not.toContain('5 L');
+      expect(normal).not.toContain('100B');
     });
   });
 

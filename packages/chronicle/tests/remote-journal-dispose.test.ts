@@ -10,7 +10,17 @@ describe('ChronicleRemoteJournal dispose idempotency regression', () => {
     const close = vi.fn(async () => undefined);
     const client = { call, close } as unknown as ChronicleProjectServerClient;
 
-    const journal = new ChronicleRemoteJournal({ projectDir: '/tmp/p', batchWindowMs: 0 }, client);
+    const journal = new ChronicleRemoteJournal(
+      {
+        projectRoot: '/tmp/p',
+        globalRoot: '/tmp/g',
+        projectId: 'p',
+        projectDir: '/tmp/p',
+        workspaceId: 'w',
+        batchWindowMs: 0,
+      },
+      client,
+    );
     journal.append({ type: 'test', scope: { sessionId: 's1' } } as never);
 
     await journal.dispose();

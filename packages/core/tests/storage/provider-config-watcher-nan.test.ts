@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DefaultSecretVault } from '../../src/security/secret-vault.js';
 import { watchProviderConfig } from '../../src/storage/provider-config-watcher.js';
 
 describe('watchProviderConfig debounceMs validation (F71)', () => {
@@ -14,10 +15,10 @@ describe('watchProviderConfig debounceMs validation (F71)', () => {
       let fires = 0;
       const watcher = watchProviderConfig(
         cfgPath,
+        new DefaultSecretVault({ keyFile: path.join(tmpDir, '.key') }),
         () => {
           fires += 1;
         },
-        undefined,
         { debounceMs: Number.NaN },
       );
 
@@ -41,7 +42,8 @@ describe('watchProviderConfig debounceMs validation (F71)', () => {
   it('closes cleanly when target directory does not exist', async () => {
     const missingPath = path.join(os.tmpdir(), `ws-f71-missing-${Date.now()}`, 'config.json');
     const warnings: string[] = [];
-    const watcher = watchProviderConfig(missingPath, () => {}, undefined, {
+    const vault = new DefaultSecretVault({ keyFile: path.join(path.dirname(missingPath), '.key') });
+    const watcher = watchProviderConfig(missingPath, vault, () => {}, {
       warn: (m) => warnings.push(m),
     });
     expect(warnings.length).toBeGreaterThan(0);

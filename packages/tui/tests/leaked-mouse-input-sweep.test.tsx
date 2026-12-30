@@ -424,11 +424,11 @@ const UNSWEPT: Record<string, UnsweptEntry> = {
   },
   'user-input-prompt.tsx': {
     reason: 'drops the leak itself before handling question and text input',
-    guard: { line: 171, contains: 'isLeakedMouseInput' },
+    guard: { line: 173, contains: 'isLeakedMouseInput' },
   },
   'refine-failure-panel.tsx': {
     reason: 'single-printable-char gate: an SGR report is 9 chars and can never be typed',
-    guard: { line: 134, contains: 'input.length === 1' },
+    guard: { line: 135, contains: 'input.length === 1' },
   },
   'kanban-panel.tsx': {
     reason:
@@ -440,11 +440,11 @@ const UNSWEPT: Record<string, UnsweptEntry> = {
   },
   'session-tree-overlay.tsx': {
     reason: 'drops the leak itself before the branch-name editor appends a keystroke',
-    guard: { line: 165, contains: 'isLeakedMouseInput' },
+    guard: { line: 167, contains: 'isLeakedMouseInput' },
   },
   'plugin-prompt-modal.tsx': {
     reason: 'drops the leak itself before the text-input kind appends a keystroke',
-    guard: { line: 58, contains: 'isLeakedMouseInput' },
+    guard: { line: 60, contains: 'isLeakedMouseInput' },
   },
   'plugin-panel-overlay.tsx': {
     reason:

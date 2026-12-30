@@ -22,9 +22,12 @@ describe('telegram approve NaN timeout and custom abort reason regressions', () 
     const tool = makeTelegramApproveTool({
       bot: bot as never,
       getDefaultChatId: () => '123',
+      maxMessageLength: 4000,
       log: { info() {}, warn() {}, error() {}, debug() {} } as never,
     });
-    await tool.execute({ prompt: 'Deploy?', timeout_ms: Number.NaN }, {} as never);
+    await tool.execute({ prompt: 'Deploy?', timeout_ms: Number.NaN }, {} as never, {
+      signal: new AbortController().signal,
+    });
     expect(Number.isFinite(seenExpiresAt)).toBe(true);
     expect(sentTexts[0]).toContain('Auto-denies in 60s.');
   });
@@ -32,15 +35,18 @@ describe('telegram approve NaN timeout and custom abort reason regressions', () 
   it('marks TelegramNetworkError.aborted=true for custom abort reasons', async () => {
     const ac = new AbortController();
     ac.abort(new Error('cancelled'));
+    let fetchCalls = 0;
     const client = new TelegramApiClient({
       token: 'tok',
-      fetchImpl: async (_u, init) => {
+      fetch: async (_u, init) => {
+        fetchCalls += 1;
         throw init?.signal?.reason;
       },
     });
     await expect(client.sendMessage(1, 'hi', { signal: ac.signal })).rejects.toMatchObject({
       aborted: true,
     });
+    expect(fetchCalls).toBe(1);
     try {
       await client.sendMessage(1, 'hi', { signal: ac.signal });
     } catch (err) {

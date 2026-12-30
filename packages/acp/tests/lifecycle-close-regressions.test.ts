@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ACPProtocolHandler } from '../src/agent/protocol-handler.js';
-import type { ACPMessage, ACPTransport } from '../src/agent/stdio-transport.js';
+import type { AgentServerTransport } from '../src/agent/stdio-transport.js';
 import { AcpChildSessions } from '../src/client/acp-child-sessions.js';
+import type { ACPMessage } from '../src/types/acp-messages.js';
 
 describe('ACP protocol handler and child sessions close lifecycle regressions', () => {
   it('detaches transport listener and ignores handleMessage after close()', async () => {
@@ -16,7 +17,7 @@ describe('ACP protocol handler and child sessions close lifecycle regressions', 
         return () => listeners.delete(cb);
       },
       close() {},
-    } as unknown as ACPTransport;
+    } as unknown as AgentServerTransport;
 
     const handler = new ACPProtocolHandler({
       transport,

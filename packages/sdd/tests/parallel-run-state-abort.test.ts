@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { SddParallelRunState } from '../src/sdd-parallel-run-state.js';
 
 class TestRunState extends SddParallelRunState {
+  isRunning() {
+    return false;
+  }
+  async executeOne(): Promise<never> {
+    throw new Error('not used');
+  }
+  setTaskModel() {
+    return false;
+  }
+  splitTask() {
+    return [];
+  }
   public async park() {
     this.paused = true;
     await this.waitWhilePaused();
