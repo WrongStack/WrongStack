@@ -668,3 +668,7 @@ export function glyphSet(style: IconStyle = resolveIconStyle()): UiGlyphs {
 }
 
 export const glyphs = glyphSet();
+
+// Use the same startup profile as the rest of the TUI. A text rail keeps
+// colour unless the user explicitly selects no-color.
+export const textStatusline = glyphs !== glyphSet('nerd') && glyphs !== glyphSet('unicode');

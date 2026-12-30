@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-30T12:42:36.994Z
+**Generated:** 2026-12-30T13:01:18.847Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,19 +9,19 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7135 |
-| Production source lines | 1474427 |
+| Production source lines | 1474422 |
 | Test files | 7447 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21306 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 2 |
+| Type-inclusive module cycles | 1 |
 | Tests without TypeScript test-project coverage | 46 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-- 1 unexcepted module cycle(s)
+PASS — no blocking architecture-health errors.
 
 ## Workspace packages
 
@@ -89,7 +89,6 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
-- packages/tui/src/components/status-bar-icons.ts ↔ packages/tui/src/components/statusline-picker.tsx
 
 ## Largest production files
 

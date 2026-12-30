@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:42:36.994Z",
+  "generatedAt": "2026-12-30T13:01:18.847Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,19 +14,17 @@
     "packages": 52,
     "sourceFiles": 7135,
     "testFiles": 7447,
-    "sourceLines": 1474427,
+    "sourceLines": 1474422,
     "workspaceEdges": 274,
     "moduleEdges": 21306,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 2,
+    "typeModuleCycles": 1,
     "testsWithoutTypecheck": 46,
     "testsWithMultipleTypechecks": 0,
     "testOnlyExports": 1136
   },
-  "errors": [
-    "1 unexcepted module cycle(s)"
-  ],
+  "errors": [],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1424,27 +1422,12 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
-      },
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/tui/src/components/status-bar-icons.ts",
-          "packages/tui/src/components/statusline-picker.tsx"
-        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": [
-      {
-        "kind": "type-module-cycle",
-        "members": [
-          "packages/tui/src/components/status-bar-icons.ts",
-          "packages/tui/src/components/statusline-picker.tsx"
-        ]
-      }
-    ]
+    "unexcepted": []
   },
   "testOwnership": {
     "runtimeAssignments": [

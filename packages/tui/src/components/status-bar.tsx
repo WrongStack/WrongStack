@@ -14,6 +14,7 @@ import { useTokenCounterRefresh } from '../hooks/use-token-counter-refresh.js';
 import { Box, Text, useAnimation } from '../ink.js';
 import { useElapsedMs } from '../second-clock.js';
 import { theme } from '../theme.js';
+import { textStatusline } from '../ui-glyphs.js';
 import type { AnimationStyle } from './animation-style.js';
 import { layoutPluginStatusStrip, PluginStatusStrip } from './plugin-panel-overlay.js';
 import { layoutRail, type RailSpanEntry, StatusRail } from './powerline-rail.js';
@@ -25,12 +26,7 @@ import {
   truncateChip,
 } from './status-bar-format.js';
 import { countdownColor, hasMailboxActivity, isStreamChipVisible } from './status-bar-helpers.js';
-import {
-  SPINNER_FRAMES,
-  SPINNER_INTERVAL_MS,
-  STATUSLINE_ICONS,
-  textStatusline,
-} from './status-bar-icons.js';
+import { SPINNER_FRAMES, SPINNER_INTERVAL_MS, STATUSLINE_ICONS } from './status-bar-icons.js';
 import {
   buildIndexStatusChip,
   buildMemoryDetailEntries,
