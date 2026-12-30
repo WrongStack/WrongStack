@@ -392,7 +392,7 @@ describe('settings picker fills its box (no blank area above the bottom border)'
     const detailedLines = detailed.lines();
     detailed.unmount();
 
-    expect(noColorLines.length).toBe(minimumLines.length);
+    expect(noColorLines.length).toBe(detailedLines.length);
     expect(minimumLines.length).toBeLessThanOrEqual(15);
     expect(detailedLines.length).toBeLessThanOrEqual(12);
     expect(detailedLines.length).toBeLessThan(minimumLines.length);

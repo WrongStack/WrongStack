@@ -9,6 +9,34 @@ import { countdownColor } from './status-bar-helpers.js';
 import { chipColor, STATUSLINE_ICONS } from './status-bar-icons.js';
 import { compact, entry, icon, type StatusBarRailBuildParams } from './status-bar-rails-common.js';
 
+function textProgress(
+  p: StatusBarRailBuildParams,
+  key: 'todos' | 'tasks' | 'plan',
+  done: number,
+  active: number,
+  pending: number,
+  scope?: string,
+  failed = 0,
+  blocked = 0,
+) {
+  const progress = key + ' ' + done + '/' + (done + active + pending + failed + blocked);
+  const alerts = [failed && failed + ' failed', blocked && blocked + ' blocked']
+    .filter(Boolean)
+    .join(' ');
+  const info = [
+    progress + ' done',
+    active && active + ' active',
+    alerts,
+    scope && '[' + scope + ']',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return entry(key, key, p, [
+    <Text>{info}</Text>,
+    <Text>{alerts ? key + ' ' + alerts : progress}</Text>,
+  ]);
+}
+
 /**
  * Standing posture (is this session dangerous? is it throttled?) followed by
  * the work in flight. A reader scans this rail left-to-right to answer
@@ -100,7 +128,7 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
           const color = countdownColor(secs, 20, 10);
           return entry('breaker', 'breaker', p, [
             <Text color={isNoColor ? undefined : color} bold>
-              {STATUSLINE_ICONS.breaker} kill/reset in {secs}s
+              {icon(STATUSLINE_ICONS.breaker, isNoColor)}kill/reset in {secs}s
             </Text>,
             <Text color={isNoColor ? undefined : color} bold>
               wait {secs}s
@@ -123,7 +151,9 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
             quota.reached || pct >= 90 ? theme.error : pct >= 70 ? theme.warn : theme.textSecondary,
             isNoColor,
           );
-          const reset = quota.resetIn ? ` ${glyphs.clock}${quota.resetIn}` : '';
+          const reset = quota.resetIn
+            ? ` ${isNoColor ? 'reset ' : glyphs.clock}${quota.resetIn}`
+            : '';
           // Only when the last hour's pace fills the window before it resets;
           // the widest variant alone, so a narrow bar is unchanged.
           const pace = quota.exhaustsIn ? ` →100% ~${quota.exhaustsIn}` : '';
@@ -159,12 +189,13 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
     processCount != null && processCount > 0 && showChip('processes')
       ? entry('processes', 'processes', p, [
           <Text color={chipColor(theme.error, isNoColor)}>
-            {STATUSLINE_ICONS.processes} {processCount}{' '}
-            {processCount === 1 ? 'process' : 'processes'}
+            {icon(STATUSLINE_ICONS.processes, isNoColor)}
+            {processCount} {processCount === 1 ? 'process' : 'processes'}
           </Text>,
           <Text color={chipColor(theme.error, isNoColor)}>
-            {STATUSLINE_ICONS.processes}
+            {icon(STATUSLINE_ICONS.processes, isNoColor)}
             {processCount}
+            {isNoColor ? ' proc' : ''}
           </Text>,
         ])
       : null,
@@ -220,34 +251,30 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
     (todos.pending > 0 || todos.inProgress > 0 || (todos.completed > 0 && !todosCleared)) &&
     showChip('todos')
       ? (() => {
+          if (isNoColor)
+            return textProgress(p, 'todos', todos.completed, todos.inProgress, todos.pending);
           const counts = (
             <>
               {todos.inProgress > 0 ? (
-                <Text color={isNoColor ? undefined : theme.warn}>
-                  {isNoColor ? `?${todos.inProgress}` : `${glyphs.running} ${todos.inProgress}`}
-                </Text>
+                <Text color={theme.warn}>{`${glyphs.running} ${todos.inProgress}`}</Text>
               ) : null}
               {todos.inProgress > 0 && (todos.pending > 0 || todos.completed > 0) ? ' ' : ''}
               {todos.pending > 0 ? (
-                <Text dimColor={!isNoColor}>
-                  {isNoColor ? `.${todos.pending}` : `${glyphs.pending} ${todos.pending}`}
-                </Text>
+                <Text dimColor>{`${glyphs.pending} ${todos.pending}`}</Text>
               ) : null}
               {todos.pending > 0 && todos.completed > 0 ? ' ' : ''}
               {todos.completed > 0 ? (
-                <Text color={isNoColor ? undefined : theme.success}>
-                  {isNoColor ? `+${todos.completed}` : `${glyphs.success} ${todos.completed}`}
-                </Text>
+                <Text color={theme.success}>{`${glyphs.success} ${todos.completed}`}</Text>
               ) : null}
             </>
           );
           return entry('todos', 'todos', p, [
             <Text>
-              <Text dimColor={!isNoColor}>todos </Text>
+              <Text dimColor>todos </Text>
               {counts}
             </Text>,
             <Text>{counts}</Text>,
-            <Text color={isNoColor ? undefined : theme.warn}>
+            <Text color={theme.warn}>
               {`${STATUSLINE_ICONS.todos}${todos.inProgress + todos.pending}`}
             </Text>,
           ]);
@@ -255,43 +282,33 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
       : null,
     plan && (plan.open > 0 || plan.inProgress > 0 || plan.done > 0) && showChip('plan')
       ? (() => {
+          if (isNoColor)
+            return textProgress(p, 'plan', plan.done, plan.inProgress, plan.open, plan.scope);
           const counts = (
             <>
               {plan.inProgress > 0 ? (
-                <Text color={isNoColor ? undefined : theme.warn}>
-                  {isNoColor ? `?${plan.inProgress}` : `${glyphs.running} ${plan.inProgress}`}
-                </Text>
+                <Text color={theme.warn}>{`${glyphs.running} ${plan.inProgress}`}</Text>
               ) : null}
               {plan.inProgress > 0 && (plan.open > 0 || plan.done > 0) ? ' ' : ''}
-              {plan.open > 0 ? (
-                <Text dimColor={!isNoColor}>
-                  {isNoColor ? `.${plan.open}` : `${glyphs.pending} ${plan.open}`}
-                </Text>
-              ) : null}
+              {plan.open > 0 ? <Text dimColor>{`${glyphs.pending} ${plan.open}`}</Text> : null}
               {plan.open > 0 && plan.done > 0 ? ' ' : ''}
               {plan.done > 0 ? (
-                <Text color={isNoColor ? undefined : theme.success}>
-                  {isNoColor ? `+${plan.done}` : `${glyphs.success} ${plan.done}`}
-                </Text>
+                <Text color={theme.success}>{`${glyphs.success} ${plan.done}`}</Text>
               ) : null}
             </>
           );
-          const lead = (
-            <Text color={isNoColor ? undefined : theme.accent}>
-              {icon(STATUSLINE_ICONS.plan, isNoColor)}
-            </Text>
-          );
+          const lead = <Text color={theme.accent}>{icon(STATUSLINE_ICONS.plan, isNoColor)}</Text>;
           return entry('plan', 'plan', p, [
             <Text>
               {lead}
               {counts}
-              {plan.scope ? <Text dimColor={!isNoColor}> [{plan.scope}]</Text> : null}
+              {plan.scope ? <Text dimColor> [{plan.scope}]</Text> : null}
             </Text>,
             <Text>
               {lead}
               {counts}
             </Text>,
-            <Text color={isNoColor ? undefined : theme.accent}>
+            <Text color={theme.accent}>
               {`${STATUSLINE_ICONS.plan}${plan.inProgress + plan.open}`}
             </Text>,
           ]);
@@ -299,57 +316,56 @@ export function buildSafetyWorkEntries(p: StatusBarRailBuildParams): RailSpanEnt
       : null,
     hasTaskActivity && tasks && showChip('tasks')
       ? (() => {
+          if (isNoColor)
+            return textProgress(
+              p,
+              'tasks',
+              tasks.completed,
+              tasks.inProgress,
+              tasks.pending,
+              tasks.scope,
+              tasks.failed,
+              tasks.blocked,
+            );
           const counts = (
             <>
               {tasks.inProgress > 0 ? (
-                <Text color={isNoColor ? undefined : theme.warn}>
-                  {isNoColor ? `?${tasks.inProgress}` : `${glyphs.running} ${tasks.inProgress}`}
-                </Text>
+                <Text color={theme.warn}>{`${glyphs.running} ${tasks.inProgress}`}</Text>
               ) : null}
               {tasks.inProgress > 0 && (tasks.pending > 0 || tasks.blocked > 0) ? ' ' : ''}
               {tasks.pending > 0 ? (
-                <Text dimColor={!isNoColor}>
-                  {isNoColor ? `.${tasks.pending}` : `${glyphs.pending} ${tasks.pending}`}
-                </Text>
+                <Text dimColor>{`${glyphs.pending} ${tasks.pending}`}</Text>
               ) : null}
               {tasks.pending > 0 && tasks.blocked > 0 ? ' ' : ''}
               {tasks.blocked > 0 ? (
-                <Text color={isNoColor ? undefined : theme.error}>
-                  {isNoColor ? `!${tasks.blocked}` : `${glyphs.warning} ${tasks.blocked}`}
-                </Text>
+                <Text color={theme.error}>{`${glyphs.warning} ${tasks.blocked}`}</Text>
               ) : null}
               {(tasks.pending > 0 || tasks.blocked > 0) && (tasks.completed > 0 || tasks.failed > 0)
                 ? ' '
                 : ''}
               {tasks.completed > 0 ? (
-                <Text color={isNoColor ? undefined : theme.success}>
-                  {isNoColor ? `+${tasks.completed}` : `${glyphs.success} ${tasks.completed}`}
-                </Text>
+                <Text color={theme.success}>{`${glyphs.success} ${tasks.completed}`}</Text>
               ) : null}
               {tasks.completed > 0 && tasks.failed > 0 ? ' ' : ''}
               {tasks.failed > 0 ? (
-                <Text color={isNoColor ? undefined : theme.error}>
-                  {isNoColor ? `x${tasks.failed}` : `${glyphs.failure} ${tasks.failed}`}
-                </Text>
+                <Text color={theme.error}>{`${glyphs.failure} ${tasks.failed}`}</Text>
               ) : null}
             </>
           );
           const lead = (
-            <Text color={isNoColor ? undefined : theme.monitor.agents}>
-              {icon(STATUSLINE_ICONS.tasks, isNoColor)}
-            </Text>
+            <Text color={theme.monitor.agents}>{icon(STATUSLINE_ICONS.tasks, isNoColor)}</Text>
           );
           return entry('tasks', 'tasks', p, [
             <Text>
               {lead}
               {counts}
-              {tasks.scope ? <Text dimColor={!isNoColor}> [{tasks.scope}]</Text> : null}
+              {tasks.scope ? <Text dimColor> [{tasks.scope}]</Text> : null}
             </Text>,
             <Text>
               {lead}
               {counts}
             </Text>,
-            <Text color={isNoColor ? undefined : theme.monitor.agents}>
+            <Text color={theme.monitor.agents}>
               {`${STATUSLINE_ICONS.tasks}${tasks.inProgress + tasks.pending}`}
             </Text>,
           ]);

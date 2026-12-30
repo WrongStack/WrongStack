@@ -20,17 +20,17 @@ function buildMailboxDetailEntries(
     const parts: string[] = [];
     if (mailbox.onlineClients.tui > 0) {
       parts.push(
-        `${glyphs.desktop} TUI${mailbox.onlineClients.tui > 1 ? `×${mailbox.onlineClients.tui}` : ''}`,
+        `${icon(glyphs.desktop, isNoColor)}TUI${mailbox.onlineClients.tui > 1 ? `×${mailbox.onlineClients.tui}` : ''}`,
       );
     }
     if (mailbox.onlineClients.webui > 0) {
       parts.push(
-        `${glyphs.web} WebUI${mailbox.onlineClients.webui > 1 ? `×${mailbox.onlineClients.webui}` : ''}`,
+        `${icon(glyphs.web, isNoColor)}WebUI${mailbox.onlineClients.webui > 1 ? `×${mailbox.onlineClients.webui}` : ''}`,
       );
     }
     if (mailbox.onlineClients.repl > 0) {
       parts.push(
-        `${glyphs.terminal} REPL${mailbox.onlineClients.repl > 1 ? `×${mailbox.onlineClients.repl}` : ''}`,
+        `${icon(glyphs.terminal, isNoColor)}REPL${mailbox.onlineClients.repl > 1 ? `×${mailbox.onlineClients.repl}` : ''}`,
       );
     }
     return short || parts.length === 0 ? '' : ` · ${parts.join(' · ')}`;
@@ -40,26 +40,27 @@ function buildMailboxDetailEntries(
     entry('mailbox', 'mailbox', p, [
       mailbox.unread > 0 ? (
         <Text color={chipColor(theme.warn, isNoColor)} bold>
-          {STATUSLINE_ICONS.mailbox} {mailbox.unread} new
+          {isNoColor ? 'mail' : STATUSLINE_ICONS.mailbox} {mailbox.unread} new
         </Text>
       ) : (
-        <Text dimColor={!isNoColor}>{STATUSLINE_ICONS.mailbox} 0</Text>
+        <Text dimColor={!isNoColor}>{isNoColor ? 'mail' : STATUSLINE_ICONS.mailbox} 0</Text>
       ),
       <Text
         color={mailbox.unread > 0 ? chipColor(theme.warn, isNoColor) : undefined}
         dimColor={mailbox.unread === 0 && !isNoColor}
       >
-        {STATUSLINE_ICONS.mailbox}
+        {isNoColor ? 'mail ' : STATUSLINE_ICONS.mailbox}
         {mailbox.unread}
       </Text>,
     ]),
     entry('mailbox_peers', 'mailbox', p, [
       <Text color={chipColor(theme.accent, isNoColor)}>
-        {glyphs.peers} {mailbox.onlineAgents} agent{mailbox.onlineAgents === 1 ? '' : 's'}
+        {icon(glyphs.peers, isNoColor)}
+        {mailbox.onlineAgents} agent{mailbox.onlineAgents === 1 ? '' : 's'}
         {clients(false)}
       </Text>,
       <Text color={chipColor(theme.accent, isNoColor)}>
-        {glyphs.peers}
+        {isNoColor ? 'peers ' : glyphs.peers}
         {mailbox.onlineAgents}
       </Text>,
     ]),
@@ -95,7 +96,7 @@ function buildFleetAgentEntries(
             {agent.label}
           </Text>
           <Text color={agent.running && !isNoColor ? theme.warn : undefined}>
-            {` ${agent.running ? glyphs.running : '·'} `}
+            {` ${agent.running ? (isNoColor ? 'running' : glyphs.running) : '·'} `}
           </Text>
           <Text dimColor={!isNoColor}>
             {fmtElapsed(agent.elapsedMs)} · {agent.toolCalls}t
@@ -105,7 +106,7 @@ function buildFleetAgentEntries(
           ) : null}
           {agent.extensions && agent.extensions > 0 ? (
             <Text color={isNoColor ? undefined : theme.warn}>
-              {` · ${glyphs.process} ×${agent.extensions}`}
+              {` · ${isNoColor ? 'ext' : glyphs.process} ×${agent.extensions}`}
             </Text>
           ) : null}
         </Text>,
@@ -115,7 +116,7 @@ function buildFleetAgentEntries(
           </Text>
           <Text
             dimColor={!isNoColor}
-          >{` ${agent.running ? glyphs.running : '·'} ${fmtElapsed(agent.elapsedMs)}`}</Text>
+          >{` ${agent.running ? (isNoColor ? 'running' : glyphs.running) : '·'} ${fmtElapsed(agent.elapsedMs)}`}</Text>
         </Text>,
         <Text color={isNoColor ? undefined : agent.color} bold>
           {truncateChip(agent.label, 6)}
@@ -159,6 +160,20 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
     fleetHasActivity && showChip('fleet')
       ? fleet
         ? (() => {
+            if (isNoColor) {
+              const summary = [
+                fleet.running + ' running',
+                fleet.pending && fleet.pending + ' pending',
+                fleet.idle && fleet.idle + ' idle',
+                fleet.completed && fleet.completed + ' done',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return entry('fleet', 'fleet', p, [
+                <Text>agents {summary}</Text>,
+                <Text>{fleet.running} running</Text>,
+              ]);
+            }
             const counts = (
               <>
                 {fleet.running > 0 ? (
@@ -197,11 +212,11 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
               <Text>
                 {lead}
                 <Text color={isNoColor ? undefined : theme.warn}>
-                  {`${glyphs.running} ${fleet.running}`}
+                  {isNoColor ? fleet.running + ' running' : `${glyphs.running} ${fleet.running}`}
                 </Text>
               </Text>,
               <Text color={isNoColor ? undefined : theme.accent}>
-                {`${STATUSLINE_ICONS.fleet}${fleet.running}`}
+                {`${isNoColor ? 'agents ' : STATUSLINE_ICONS.fleet}${fleet.running}`}
               </Text>,
             ]);
           })()
@@ -211,7 +226,7 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
               {subagentCount} agent{subagentCount === 1 ? '' : 's'}
             </Text>,
             <Text color={chipColor(theme.accent, isNoColor)}>
-              {`${STATUSLINE_ICONS.fleet}${subagentCount}`}
+              {`${isNoColor ? 'agents ' : STATUSLINE_ICONS.fleet}${subagentCount}`}
             </Text>,
           ])
       : null,
@@ -230,10 +245,10 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
             <Text dimColor={!isNoColor}> · {fmtDebugBytes(debugStreamStats.totalBytes)}</Text>
           </Text>,
           <Text color={chipColor(theme.accent, isNoColor)}>
-            {`${STATUSLINE_ICONS.debug_stream}${debugStreamStats.chunkCount} · ${fmtDebugBytes(debugStreamStats.totalBytes)}`}
+            {`${isNoColor ? 'stream ' : STATUSLINE_ICONS.debug_stream}${debugStreamStats.chunkCount} · ${fmtDebugBytes(debugStreamStats.totalBytes)}`}
           </Text>,
           <Text color={chipColor(theme.accent, isNoColor)}>
-            {`${STATUSLINE_ICONS.debug_stream}${debugStreamStats.chunkCount}`}
+            {`${isNoColor ? 'stream ' : STATUSLINE_ICONS.debug_stream}${debugStreamStats.chunkCount}`}
           </Text>,
         ])
       : null,
@@ -250,12 +265,12 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
               {nextStepsAutoSubmitLabel
                 ? ` ${formatSuggestionLabel(nextStepsAutoSubmitLabel)}`
                 : ''}
-              {' · ⇥ edit'}
+              {isNoColor ? ' · Tab edit' : ' · ⇥ edit'}
             </Text>
           </Text>,
           <Text color={isNoColor ? undefined : nextStepsColor} bold>
             {isNoColor
-              ? `${nextStepsAutoSubmitCountdown}s ⇥`
+              ? `${nextStepsAutoSubmitCountdown}s Tab`
               : `${STATUSLINE_ICONS.next_steps} ${nextStepsAutoSubmitCountdown}s ⇥`}
           </Text>,
         ])
@@ -276,7 +291,7 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
               : `${STATUSLINE_ICONS.auto_proceed} auto in ${autoProceedCountdown}s`}
           </Text>,
           <Text color={isNoColor ? undefined : theme.accent}>
-            {`${STATUSLINE_ICONS.auto_proceed}${autoProceedCountdown}s`}
+            {`${isNoColor ? 'auto ' : STATUSLINE_ICONS.auto_proceed}${autoProceedCountdown}s`}
           </Text>,
         ])
       : null,
@@ -288,7 +303,7 @@ export function buildAsyncChipEntries(p: StatusBarRailBuildParams): RailSpanEntr
               : `${STATUSLINE_ICONS.enhance} refinement ready · send in ${enhanceCountdown}s`}
           </Text>,
           <Text color={isNoColor ? undefined : countdownColor(enhanceCountdown, 15, 5)}>
-            {`${STATUSLINE_ICONS.enhance} send ${enhanceCountdown}s`}
+            {`${isNoColor ? 'refine ' : STATUSLINE_ICONS.enhance} send ${enhanceCountdown}s`}
           </Text>,
         ])
       : null,

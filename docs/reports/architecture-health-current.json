@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:35:09.032Z",
+  "generatedAt": "2026-12-30T12:36:38.006Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,17 +14,19 @@
     "packages": 52,
     "sourceFiles": 7134,
     "testFiles": 7443,
-    "sourceLines": 1473618,
+    "sourceLines": 1473711,
     "workspaceEdges": 274,
-    "moduleEdges": 21218,
+    "moduleEdges": 21219,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
-    "typeModuleCycles": 1,
+    "typeModuleCycles": 2,
     "testsWithoutTypecheck": 46,
     "testsWithMultipleTypechecks": 0,
-    "testOnlyExports": 1137
+    "testOnlyExports": 1136
   },
-  "errors": [],
+  "errors": [
+    "1 unexcepted module cycle(s)"
+  ],
   "packageCycles": [],
   "coreAreas": {
     "actual": [
@@ -1422,12 +1424,27 @@
           "packages/contracts/src/types/run-env.ts",
           "packages/contracts/src/types/tool.ts"
         ]
+      },
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/tui/src/components/status-bar-icons.ts",
+          "packages/tui/src/components/statusline-picker.tsx"
+        ]
       }
     ],
     "matchedExceptions": [
       "ARCH-CYCLE-TYPE-12"
     ],
-    "unexcepted": []
+    "unexcepted": [
+      {
+        "kind": "type-module-cycle",
+        "members": [
+          "packages/tui/src/components/status-bar-icons.ts",
+          "packages/tui/src/components/statusline-picker.tsx"
+        ]
+      }
+    ]
   },
   "testOwnership": {
     "runtimeAssignments": [
@@ -52234,10 +52251,6 @@
     {
       "file": "packages/tui/src/tui-memory-counters.ts",
       "name": "resetTuiMemoryCounters"
-    },
-    {
-      "file": "packages/tui/src/ui-glyphs.ts",
-      "name": "glyphSet"
     },
     {
       "file": "packages/tui/src/workbench-slash.ts",

@@ -463,6 +463,7 @@ export interface StatusBarProps {
 
 /** Column spans of clickable status-bar chips, per rendered content line. */
 export interface StatusBarClickMap {
+  mode?: StatuslineMode;
   lines: Array<{
     /** 0-based content-line index within the status-bar box (line 1 = 0). */
     line: number;

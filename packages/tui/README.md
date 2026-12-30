@@ -95,10 +95,12 @@ chooses the set:
 | Value | Draws |
 |-------|-------|
 | `nerd` | Nerd Font icons and Powerline arrows. Needs a Nerd Font in the terminal. |
-| `ascii` | The same layout, with each icon replaced by a character every monospace font has (`◖ ▶ ◗` for the Powerline arrows, `◑`, `=`, `@`, `$` … for the icons), each at the icon's cell width, so nothing shifts. The `❯` prompt and box drawing are unchanged. |
+| `ascii` | Text labels and simple separators in the statusline. Other controls use fixed-width fallback symbols. The `❯` prompt and box drawing are unchanged. |
 | `auto` (default) | `nerd` only where it is known to render, otherwise `ascii`. |
 
-Set it with, from highest precedence:
+Use `/settings statusline detailed` for up to four rows or `/settings statusline no-color` for monochrome text. The default `minimum` mode uses one summary row. In `/settings`, Ctrl+D jumps to Statusline. In `/statusline`, filter with `/`, toggle with the arrow keys, assign rows with `1`–`4`, reorder with `o`/`O`, and cycle density with `d`. Row and order changes apply to the multi-row modes. Items without data stay hidden.
+
+Set the icon profile with, from highest precedence:
 
 ```powershell
 wstack --tui --icons ascii          # flag

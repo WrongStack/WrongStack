@@ -151,3 +151,23 @@ describe('statusline live regrouping', () => {
     expect(new Set(fields).size).toBe(STATUSLINE_ITEMS.length);
   });
 });
+
+it.each([48, 80])('explains the minimum layout at %i columns', async (columns) => {
+  const view = renderRealTty(
+    <MonitorViewportProvider value={{ columns, rows: 24 }}>
+      <StatuslinePicker {...initial().statuslinePicker} clickMap={{ mode: 'minimum', lines: [] }} />
+    </MonitorViewportProvider>,
+    { columns, rows: 24 },
+  );
+  try {
+    await settle();
+    const frame = view.lastFrame();
+    expect(frame).toContain('minimum');
+    expect(frame).toContain('/settings');
+    expect(frame).toContain('detailed');
+    expect(frame).not.toContain('L4 ASYNC');
+    expect(frame).toContain('working_dir');
+  } finally {
+    view.unmount();
+  }
+});

@@ -25,7 +25,12 @@ import {
   truncateChip,
 } from './status-bar-format.js';
 import { countdownColor, hasMailboxActivity, isStreamChipVisible } from './status-bar-helpers.js';
-import { SPINNER_FRAMES, SPINNER_INTERVAL_MS, STATUSLINE_ICONS } from './status-bar-icons.js';
+import {
+  SPINNER_FRAMES,
+  SPINNER_INTERVAL_MS,
+  STATUSLINE_ICONS,
+  textStatusline,
+} from './status-bar-icons.js';
 import {
   buildIndexStatusChip,
   buildMemoryDetailEntries,
@@ -52,8 +57,9 @@ function statusPriority(id: string): number {
   }
 }
 
-function prioritizeStatus(entries: readonly RailSpanEntry[]): RailSpanEntry[] {
-  return [...entries].sort((a, b) => statusPriority(a.id) - statusPriority(b.id));
+function prioritizeStatus(entries: readonly RailSpanEntry[], keepModel = false): RailSpanEntry[] {
+  const rank = (id: string) => (keepModel && id === 'model' ? 2.5 : statusPriority(id));
+  return [...entries].sort((a, b) => rank(a.id) - rank(b.id));
 }
 
 export {
@@ -162,6 +168,8 @@ export const StatusBar = memo(function StatusBar({
   const { columns: termWidth } = useTerminalSize({ maxWidth, fallbackColumns: 90 });
 
   const isNoColor = mode === 'no-color';
+  const plain = isNoColor || textStatusline;
+  const variant = plain ? 'inline' : 'capsule';
   const hiddenSet = useMemo(() => new Set(hiddenItems), [hiddenItems]);
   const showChip = (item: StatuslineItem): boolean => !hiddenSet.has(item);
   const chipDensity = (item: StatuslineItem): StatuslineDensity =>
@@ -214,8 +222,13 @@ export const StatusBar = memo(function StatusBar({
     fleet?.running ?? 0,
     thinkingWord,
   );
-  const statePrefix =
-    state === 'idle' || state === 'aborting' ? '●' : animationStyle === 'static' ? '●' : spinner;
+  const statePrefix = plain
+    ? ''
+    : state === 'idle' || state === 'aborting'
+      ? '●'
+      : animationStyle === 'static'
+        ? '●'
+        : spinner;
   const thinking = state === 'running' || state === 'streaming';
 
   const hasAutoProceed = autoProceedCountdown != null && autoProceedCountdown > 0;
@@ -255,16 +268,20 @@ export const StatusBar = memo(function StatusBar({
     hasTaskActivity && showChip('tasks') ? `task ${tasks!.inProgress}/${tasks!.pending}` : '',
     fleetHasActivity && showChip('fleet')
       ? fleet
-        ? `agent ▶${fleet.running} ·${fleet.idle}`
+        ? plain
+          ? fleet.running + ' running / ' + fleet.idle + ' idle'
+          : `agent ▶${fleet.running} ·${fleet.idle}`
         : `agent ${subagentCount}`
       : '',
     processCount != null && processCount > 0 && showChip('processes')
-      ? `${STATUSLINE_ICONS.processes} ${processCount}`
+      ? plain
+        ? processCount + ' proc'
+        : `${STATUSLINE_ICONS.processes} ${processCount}`
       : '',
   ].filter(Boolean);
 
   const stateStatusChip =
-    showChip('state') && thinking ? (
+    showChip('state') && thinking && !plain ? (
       <ThinkingChip
         text={`${statePrefix} ${stateLabel}`}
         style={animationStyle}
@@ -273,7 +290,8 @@ export const StatusBar = memo(function StatusBar({
       />
     ) : showChip('state') ? (
       <Text color={isNoColor ? undefined : stateColor}>
-        {statePrefix} {stateLabel}
+        {statePrefix ? statePrefix + ' ' : ''}
+        {stateLabel}
       </Text>
     ) : null;
 
@@ -308,7 +326,7 @@ export const StatusBar = memo(function StatusBar({
     <Text color={modelColor}>{truncateChip(model, 10)}</Text>
   ) : null;
 
-  const indexStatusChip = buildIndexStatusChip(indexState, showChip, isNoColor);
+  const indexStatusChip = buildIndexStatusChip(indexState, showChip, plain);
 
   // Subscription quota is push-driven and provider-neutral, so it is resolved
   // here rather than threaded through app state: no session owns it, and every
@@ -325,7 +343,8 @@ export const StatusBar = memo(function StatusBar({
   const buildParams: StatusBarRailBuildParams = {
     showChip,
     chipDensity,
-    isNoColor,
+    // InlineRail applies its own palette after measuring text-only payloads.
+    isNoColor: plain,
     model,
     provider,
     version,
@@ -513,11 +532,19 @@ export const StatusBar = memo(function StatusBar({
           },
         ]
       : fittingRails.map(({ logical, entries, rightAnchor }) => {
-          const layout = layoutRail(entries, railBudget, rightAnchor);
+          const layout = layoutRail(entries, railBudget, rightAnchor, variant);
           return {
             logical,
-            layout: layout.droppedIds.some((id) => statusPriority(id) < 3)
-              ? layoutRail(prioritizeStatus(entries), railBudget, rightAnchor)
+            layout: layout.droppedIds.some(
+              (id) =>
+                statusPriority(id) < 3 || (plain && id === 'model' && !statuslineOrder?.length),
+            )
+              ? layoutRail(
+                  prioritizeStatus(entries, plain && !statuslineOrder?.length),
+                  railBudget,
+                  rightAnchor,
+                  variant,
+                )
               : layout,
             rightAnchor,
           };
@@ -545,6 +572,7 @@ export const StatusBar = memo(function StatusBar({
           }))
         : [];
     clickMapRef.current = {
+      mode,
       lines: [
         ...renderedRails.map(({ logical, layout }, physical) => {
           return {

@@ -2086,9 +2086,6 @@
     "packages/tui/src/tui-memory-counters.ts": [
       "resetTuiMemoryCounters"
     ],
-    "packages/tui/src/ui-glyphs.ts": [
-      "glyphSet"
-    ],
     "packages/tui/src/workbench-slash.ts": [
       "renderWorkbenchReport"
     ],

@@ -363,3 +363,24 @@ describe('StatusBar version chip + update notice', () => {
     expect(frame).toContain('(update v0.8.1)');
   });
 });
+
+it.each([58, 100])(
+  'keeps monochrome context and process counts legible at %i columns',
+  async (columns) => {
+    const lines = await frameAt(columns, {
+      mode: 'no-color',
+      model: 'gpt-5.4',
+      projectName: 'WrongStack',
+      workingDir: 'D:/Codebox/PROJECTS/WrongStack',
+      context: { used: 21800, max: 128000 },
+      processCount: 2,
+      queueCount: 2,
+    });
+    const frame = lines.join('\n');
+    expect(frame).toContain('gpt-5.4');
+    expect(frame).toContain('ctx 17%');
+    expect(frame).toContain('2 processes');
+    expect(frame).not.toMatch(/[◖▶◗●◔]/u);
+    for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(columns);
+  },
+);

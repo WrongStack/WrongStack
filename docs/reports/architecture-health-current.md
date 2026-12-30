@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-30T12:35:09.032Z
+**Generated:** 2026-12-30T12:36:38.006Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,19 +9,19 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7134 |
-| Production source lines | 1473618 |
+| Production source lines | 1473711 |
 | Test files | 7443 |
 | Workspace dependency edges | 274 |
-| Relative module edges | 21218 |
+| Relative module edges | 21219 |
 | Non-command slash imports | 0 |
 | Runtime module cycles | 0 |
-| Type-inclusive module cycles | 1 |
+| Type-inclusive module cycles | 2 |
 | Tests without TypeScript test-project coverage | 46 |
 | Tests in multiple TypeScript projects | 0 |
 
 ## Verification result
 
-PASS — no blocking architecture-health errors.
+- 1 unexcepted module cycle(s)
 
 ## Workspace packages
 
@@ -89,6 +89,7 @@ None.
 ### Type-inclusive
 
 - packages/contracts/src/types/context.ts ↔ packages/contracts/src/types/conversation-state.ts ↔ packages/contracts/src/types/provider.ts ↔ packages/contracts/src/types/run-env.ts ↔ packages/contracts/src/types/tool.ts
+- packages/tui/src/components/status-bar-icons.ts ↔ packages/tui/src/components/statusline-picker.tsx
 
 ## Largest production files
 
@@ -147,7 +148,7 @@ None.
 
 ## Exports only tests reference
 
-- 1137 runtime exports are referenced by tests and by no other production file.
+- 1136 runtime exports are referenced by tests and by no other production file.
 - Green coverage on one of these proves the function works, not that anything calls it.
 - The set is frozen in `architecture/test-only-exports.json`; the check fires on additions.
 

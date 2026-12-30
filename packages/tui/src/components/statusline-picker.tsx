@@ -18,6 +18,7 @@ import type React from 'react';
 import { Box, Text } from '../ink.js';
 import { theme } from '../theme.js';
 import type { ChipMeta } from '../ui-contracts.js';
+import { textStatusline } from './status-bar-icons.js';
 import { glyphs } from '../ui-glyphs.js';
 import { KeyCap, MonitorShell, truncatePanelText, useMonitorSize } from './monitor-shell.js';
 import { renderMeter } from './status-bar-format.js';
@@ -114,7 +115,10 @@ export function StatuslinePicker({
   clickMap,
 }: StatuslinePickerProps): React.ReactElement {
   const size = useMonitorSize();
-  const compact = size.rows < 22;
+  const minimum = clickMap?.mode === 'minimum';
+  const narrow = size.columns < 70;
+  const compact = size.rows < 22 || size.columns < 56;
+  const plain = textStatusline || clickMap?.mode === 'no-color';
   const tight = size.rows < 12;
   const hiddenSet = new Set(hiddenItems);
   const visibleChipsMap = new Map(visibleChips.map((chip) => [chip.key, chip]));
@@ -205,23 +209,23 @@ export function StatuslinePicker({
   };
 
   const descWidth = Math.max(10, size.contentWidth - 56);
-  const showDescriptions = size.columns >= 140;
+  const showDescriptions = size.columns >= 90;
 
   return (
     <MonitorShell
       accent={theme.warn}
       icon={glyphs.terminal}
-      title="STATUS LINE"
-      kicker="chip · on/off · line 1-4 · order · density"
+      title={clickMap?.mode ? 'STATUS LINE · ' + clickMap.mode : 'STATUS LINE'}
+      kicker={plain ? 'text' : 'icons'}
       right={
         <Text color={theme.textMuted}>
           {totalFields - hiddenItems.length}/{totalFields} on
         </Text>
       }
       footer={
-        tight ? (
+        tight || size.columns < 56 ? (
           <Text dimColor wrap="truncate-end">
-            ↑↓ · 1–4 line · o/O · Esc close
+            ↑↓ move ←→ toggle / find Esc close
           </Text>
         ) : (
           <Box flexDirection="column">
@@ -252,16 +256,26 @@ export function StatuslinePicker({
       }
     >
       {/* Live layout strip — the real rails, not a mock-up. */}
-      {!compact ? (
+      {minimum && !tight ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
+          {narrow
+            ? '/settings → detailed for layout'
+            : 'One row · Choose detailed in /settings to see line and order changes.'}
+        </Text>
+      ) : !compact ? (
         <Box flexDirection="column" marginTop={1}>
           {strip.map((rail) => {
-            const budgetText = rail.fill
-              ? `${renderMeter(rail.ratio, 8)} ${String(rail.fill.used).padStart(3)}/${rail.fill.budget}`
-              : ' '.repeat(10);
+            const budgetText = plain
+              ? rail.fill
+                ? (rail.fill.used + '/' + rail.fill.budget).padStart(8)
+                : ' '.repeat(8)
+              : rail.fill
+                ? `${renderMeter(rail.ratio, 8)} ${String(rail.fill.used).padStart(3)}/${rail.fill.budget}`
+                : ' '.repeat(10);
             // Label (18) + `[meter] used/budget` (18) + the two-space gutter,
             // plus room for the `+N` elision marker. Overshooting here makes
             // Ink squeeze the row and silently eat the inter-chip spaces.
-            const chipBudget = Math.max(10, size.contentWidth - 38 - 4);
+            const chipBudget = Math.max(10, size.contentWidth - (plain ? 28 : 38) - 4);
             let used = 0;
             const shown: Array<{ item: StatuslineItem; tone: string; mark: string }> = [];
             for (const item of rail.items) {
@@ -349,16 +363,18 @@ export function StatuslinePicker({
                 color={selected ? theme.accent : moved ? theme.warn : theme.textMuted}
                 bold={selected}
               >
-                {lineSelectorText(line)}
+                {narrow ? 'L' + line : lineSelectorText(line)}
                 {'  '}
               </Text>
-              <Text color={selected ? theme.warn : theme.textMuted}>
-                {`#${String(orderIndex).padStart(2, '0')} `}
-              </Text>
+              {size.columns >= 45 ? (
+                <Text color={selected ? theme.warn : theme.textMuted}>
+                  {`#${String(orderIndex).padStart(2, '0')} `}
+                </Text>
+              ) : null}
               <Text color={density === 'auto' ? theme.textMuted : theme.brand}>
                 {DENSITY_LABEL[density].padEnd(6)}
               </Text>
-              {composerOwned.has(item) ? (
+              {!narrow && composerOwned.has(item) ? (
                 <Text color={theme.textMuted}>in composer</Text>
               ) : showDescriptions ? (
                 <Text color={theme.textMuted}>

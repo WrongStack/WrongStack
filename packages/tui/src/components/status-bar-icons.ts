@@ -1,4 +1,4 @@
-import { glyphs } from '../ui-glyphs.js';
+import { glyphs, glyphSet } from '../ui-glyphs.js';
 import type { StatuslineItem } from './statusline-picker.js';
 
 export const STATUSLINE_ICONS = {
@@ -54,3 +54,7 @@ export function chipColor(color: string, isNoColor: boolean): string | undefined
 
 export const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 export const SPINNER_INTERVAL_MS = 1_000;
+
+// Use the same startup profile as the rest of the TUI. A text rail keeps
+// colour unless the user explicitly selects no-color.
+export const textStatusline = glyphs !== glyphSet('nerd') && glyphs !== glyphSet('unicode');

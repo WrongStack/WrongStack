@@ -84,16 +84,16 @@ export function buildWorkspaceChipEntries(
       ? entry('git', 'git', p, [
           <Text>
             <Text color={theme.monitor.agents}>
-              {STATUSLINE_ICONS.git} {truncateChip(git.branch, 24)}
+              {isNoColor ? 'git' : STATUSLINE_ICONS.git} {truncateChip(git.branch, 24)}
             </Text>
             {git.deleted > 0 ? <Text color={theme.error}> -{git.deleted}</Text> : null}
             {git.untracked > 0 ? <Text dimColor={!isNoColor}> ?{git.untracked}</Text> : null}
           </Text>,
           <Text color={theme.monitor.agents}>
-            {STATUSLINE_ICONS.git} {truncateChip(git.branch, 12)}
+            {isNoColor ? 'git' : STATUSLINE_ICONS.git} {truncateChip(git.branch, 12)}
           </Text>,
           <Text color={theme.monitor.agents}>
-            {STATUSLINE_ICONS.git}
+            {isNoColor ? '' : STATUSLINE_ICONS.git}
             {truncateChip(git.branch, 7)}
           </Text>,
         ])
@@ -151,6 +151,7 @@ export function buildWorkspaceChipEntries(
           <Text color={accent}>
             {icon(STATUSLINE_ICONS.sessions, isNoColor)}
             {sessionCount}
+            {isNoColor ? ' sessions' : ''}
           </Text>,
         ])
       : null,
@@ -163,6 +164,7 @@ export function buildWorkspaceChipEntries(
           <Text color={accent}>
             {icon(STATUSLINE_ICONS.tools, isNoColor)}
             {toolCount}
+            {isNoColor ? ' tools' : ''}
           </Text>,
         ])
       : null,
@@ -204,15 +206,18 @@ export function buildVitalsChipEntries(p: StatusBarRailBuildParams): RailSpanEnt
     context && showChip('context')
       ? entry('context', 'context', p, [
           <Text color={barColor}>
-            <Text dimColor={!isNoColor}>{`${STATUSLINE_ICONS.context} ctx `}</Text>
-            {renderMeter(ratio, 10)} {fmtTok(context.used)}/{fmtTok(context.max)}
+            <Text dimColor={!isNoColor}>
+              {isNoColor ? 'ctx ' : `${STATUSLINE_ICONS.context} ctx `}
+            </Text>
+            {isNoColor ? fmtRatioPct(ratio, 0) : renderMeter(ratio, 10)} {fmtTok(context.used)}/
+            {fmtTok(context.max)}
             {contextStrategy ? <Text dimColor={!isNoColor}>{` [${contextStrategy}]`}</Text> : null}
           </Text>,
           <Text color={barColor}>
-            {renderMeter(ratio, 6)} {fmtRatioPct(ratio, 0)}
+            {isNoColor ? 'ctx' : renderMeter(ratio, 6)} {fmtRatioPct(ratio, 0)}
           </Text>,
           <Text color={barColor}>
-            {STATUSLINE_ICONS.context}
+            {isNoColor ? 'ctx ' : STATUSLINE_ICONS.context}
             {fmtRatioPct(ratio, 0)}
           </Text>,
         ])
@@ -220,26 +225,28 @@ export function buildVitalsChipEntries(p: StatusBarRailBuildParams): RailSpanEnt
     showTokenDisplay && showChip('tokens')
       ? entry('tokens', 'tokens', p, [
           <Text>
-            <Text color={chipColor(theme.textSecondary, isNoColor)}>{'↑'}</Text>
+            <Text color={chipColor(theme.textSecondary, isNoColor)}>{isNoColor ? 'in ' : '↑'}</Text>
             <Text color={chipColor(theme.accent, isNoColor)}>{fmtTok(displayTokens.input)}</Text>
-            <Text color={chipColor(theme.textSecondary, isNoColor)}>{' ↓'}</Text>
+            <Text color={chipColor(theme.textSecondary, isNoColor)}>
+              {isNoColor ? ' out ' : ' ↓'}
+            </Text>
             <Text color={chipColor(theme.accent, isNoColor)}>{fmtTok(displayTokens.output)}</Text>
           </Text>,
           <Text color={chipColor(theme.accent, isNoColor)}>
-            {`↑${fmtTok(displayTokens.input)}↓${fmtTok(displayTokens.output)}`}
+            {`${isNoColor ? 'in ' : '↑'}${fmtTok(displayTokens.input)}${isNoColor ? ' out ' : '↓'}${fmtTok(displayTokens.output)}`}
           </Text>,
           <Text color={chipColor(theme.accent, isNoColor)}>
-            {`↑${fmtTok(displayTokens.input)}`}
+            {`${isNoColor ? 'in ' : '↑'}${fmtTok(displayTokens.input)}`}
           </Text>,
         ])
       : null,
     hasCost && showChip('cost')
       ? entry('cost', 'cost', p, [
           <Text color={chipColor(theme.warn, isNoColor)}>
-            {STATUSLINE_ICONS.cost} {cost.total.toFixed(4)}
+            {isNoColor ? '$' : STATUSLINE_ICONS.cost} {cost.total.toFixed(4)}
           </Text>,
           <Text color={chipColor(theme.warn, isNoColor)}>
-            {STATUSLINE_ICONS.cost}
+            {isNoColor ? '$' : STATUSLINE_ICONS.cost}
             {cost.total.toFixed(2)}
           </Text>,
         ])
@@ -250,19 +257,19 @@ export function buildVitalsChipEntries(p: StatusBarRailBuildParams): RailSpanEnt
           // tokens of the tokens chip. Saved USD only when cache reads
           // actually saved money (0 = no priced cache reads yet).
           <Text dimColor={!isNoColor}>
-            {STATUSLINE_ICONS.cache} {fmtRatioPct(lastHit)}
+            {isNoColor ? 'cache ' : STATUSLINE_ICONS.cache} {fmtRatioPct(lastHit)}
             {cache.last ? <Text> avg {fmtRatioPct(cache.hitRatio, 0)}</Text> : null}
             <Text> r{fmtTok(cache.readTokens)}</Text>
             <Text> w{fmtTok(cache.writeTokens)}</Text>
             {cache.savedUsd > 0 ? <Text> ~${cache.savedUsd.toFixed(2)}</Text> : null}
           </Text>,
           <Text dimColor={!isNoColor}>
-            {STATUSLINE_ICONS.cache}
+            {isNoColor ? 'cache ' : STATUSLINE_ICONS.cache}
             {fmtRatioPct(lastHit, 0)}
             {cache.savedUsd > 0 ? <Text> ~${cache.savedUsd.toFixed(2)}</Text> : null}
           </Text>,
           <Text dimColor={!isNoColor}>
-            {STATUSLINE_ICONS.cache}
+            {isNoColor ? 'cache ' : STATUSLINE_ICONS.cache}
             {fmtRatioPct(lastHit, 0)}
           </Text>,
         ])
@@ -279,7 +286,7 @@ export function buildVitalsChipEntries(p: StatusBarRailBuildParams): RailSpanEnt
     queueCount != null && queueCount > 0 && showChip('queue')
       ? entry('queue', 'queue', p, [
           <Text color={chipColor(theme.accent, isNoColor)}>
-            {STATUSLINE_ICONS.queue} queued {queueCount}
+            {icon(STATUSLINE_ICONS.queue, isNoColor)}queued {queueCount}
           </Text>,
           <Text color={chipColor(theme.accent, isNoColor)}>{queueCount} queued</Text>,
         ])
@@ -320,18 +327,20 @@ export function buildMinimumChips(p: StatusBarRailBuildParams, summary = false):
     fleetWorkingTime,
     minimalWorkParts,
   } = p;
-  const state = thinking ? (
-    <ThinkingChip
-      text={`${statePrefix} ${stateLabel}`}
-      style={animationStyle}
-      phase={spinnerIdx}
-      cycleTick={cycleTick}
-    />
-  ) : (
-    <Text color={chipColor(stateColor, isNoColor)}>
-      {statePrefix} {stateLabel}
-    </Text>
-  );
+  const state =
+    thinking && !isNoColor ? (
+      <ThinkingChip
+        text={`${statePrefix} ${stateLabel}`}
+        style={animationStyle}
+        phase={spinnerIdx}
+        cycleTick={cycleTick}
+      />
+    ) : (
+      <Text color={chipColor(stateColor, isNoColor)}>
+        {statePrefix ? statePrefix + ' ' : ''}
+        {stateLabel}
+      </Text>
+    );
   const modelName = model.split('/').at(-1) || model;
   const modelIdentity =
     provider && !model.startsWith(`${provider}/`) ? `${provider}/${model}` : model;
@@ -380,7 +389,10 @@ export function buildMinimumChips(p: StatusBarRailBuildParams, summary = false):
     !context && showTokenDisplay && showChip('tokens')
       ? entry('tokens', 'tokens', p, [
           <Text>
-            ↑{fmtTok(displayTokens.input)} ↓{fmtTok(displayTokens.output)}
+            {isNoColor ? 'in ' : '↑'}
+            {fmtTok(displayTokens.input)}
+            {isNoColor ? ' out ' : ' ↓'}
+            {fmtTok(displayTokens.output)}
           </Text>,
         ])
       : null,
@@ -435,7 +447,8 @@ export function buildIndexStatusChip(
           : theme.textMuted;
   return (
     <Text color={isNoColor ? undefined : color}>
-      {STATUSLINE_ICONS.index} {label}
+      {icon(STATUSLINE_ICONS.index, isNoColor)}
+      {label}
     </Text>
   );
 }
@@ -471,7 +484,7 @@ export function buildMemoryDetailEntries(p: StatusBarRailBuildParams): RailSpanE
         ) : null}
       </Text>,
       <Text color={chipColor(theme.accent, isNoColor)}>
-        {STATUSLINE_ICONS.memory_context}
+        {isNoColor ? 'mem ' : STATUSLINE_ICONS.memory_context}
         {Sage ? Sage.total : reportedActive}
         {reportedActive > 0 && Sage ? (
           <Text color={chipColor(theme.success, isNoColor)}>{`·${reportedActive}`}</Text>
