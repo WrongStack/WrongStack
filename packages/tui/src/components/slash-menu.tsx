@@ -1,3 +1,4 @@
+import { PanelHint, panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import type { SlashCommandMatch } from '../app-state.js';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
@@ -60,15 +61,15 @@ export function SlashMenu({
       flexDirection="column"
       width={viewport.columns}
       borderStyle="round"
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
-      <Text bold color={theme.accent} wrap="truncate-end">
+      <PanelTitle>
         {minimal ? 'Commands · Esc' : 'Commands'}{' '}
         <Text color={theme.textSecondary}>
           /{query} ({resultMeta})
         </Text>
-      </Text>
+      </PanelTitle>
       {!compact ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
           Type to find a command.
@@ -91,7 +92,7 @@ export function SlashMenu({
           <Text
             key={row.item.name}
             wrap="truncate-end"
-            inverse={row.index === visible.focus}
+            {...panelFocus(row.index === visible.focus)}
             color={row.index === visible.focus ? theme.accent : theme.textPrimary}
           >
             {row.index === visible.focus ? '› ' : '  '}
@@ -125,11 +126,11 @@ export function SlashMenu({
         </Text>
       ) : null}
       {!minimal ? (
-        <Text color={theme.textSecondary} wrap="truncate-end">
+        <PanelHint width={viewport.columns - 4}>
           {viewport.columns < 50
             ? '↑↓ · Enter · Tab · Esc'
             : '↑↓ · Enter run · Tab fill · Esc close'}
-        </Text>
+        </PanelHint>
       ) : null}
     </Box>
   );

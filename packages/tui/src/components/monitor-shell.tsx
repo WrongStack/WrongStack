@@ -1,3 +1,4 @@
+import { PanelTitle, panelChrome, panelIcons } from './panel-chrome.js';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTerminalMouse } from '../hooks/use-terminal-mouse.js';
@@ -121,7 +122,10 @@ export function MonitorShell({
   const headerRef = useRef<DOMElement>(null);
   const rightRef = useRef<DOMElement>(null);
   const [headerFit, setHeaderFit] = useState<{ header: number; right: number } | null>(null);
-  const showRight = size.columns >= 64 && right != null;
+  const prefix =
+    icon === '⚠' || (panelIcons && icon && size.columns >= 52) ? icon.trim() + ' ' : '';
+  const titleWidth = displayWidth(prefix + title);
+  const showRight = right != null && size.contentWidth >= titleWidth + 14;
   const compactClose = size.rows < 8 ? viewport?.functionKey : null;
   const panelFooter = compactClose ? (
     <Text color={theme.textMuted} wrap="truncate-end">{`F${compactClose}/Esc close`}</Text>
@@ -148,7 +152,7 @@ export function MonitorShell({
     size.columns >= 64 &&
     kicker !== undefined &&
     kicker !== '' &&
-    displayWidth(`${icon} ${title} · ${kicker}`) + (showRight ? (headerFit?.right ?? 0) + 1 : 0) <=
+    titleWidth + displayWidth(` · ${kicker}`) + (showRight ? (headerFit?.right ?? 0) + 1 : 0) <=
       available;
   useLayoutEffect(() => {
     if (!viewport || !bodyRef.current || !contentRef.current) return;
@@ -190,7 +194,7 @@ export function MonitorShell({
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
       flexGrow={grow ? 1 : 0}
       maxHeight={viewport ? Math.min(maxHeight ?? viewport.rows, viewport.rows) : maxHeight}
@@ -199,10 +203,11 @@ export function MonitorShell({
       <Box ref={headerRef} height={1} flexShrink={0} overflow="hidden">
         {/* While a kicker is shown it yields first: until a resize is
             re-measured it truncates, never the title. */}
-        <Box flexShrink={kickerFits ? 0 : 1}>
-          <Text color={theme.textPrimary} bold wrap="truncate-end">
-            <Text color={accent}>{icon}</Text> {title}
-          </Text>
+        <Box flexShrink={0} maxWidth={size.contentWidth}>
+          <PanelTitle color={accent}>
+            {prefix}
+            {title}
+          </PanelTitle>
         </Box>
         {kickerFits ? (
           <Box flexShrink={1}>
@@ -214,7 +219,13 @@ export function MonitorShell({
         ) : null}
         <Box flexGrow={1} />
         {showRight ? (
-          <Box ref={rightRef} flexShrink={0}>
+          <Box
+            ref={rightRef}
+            flexShrink={0}
+            maxWidth={Math.max(1, size.contentWidth - titleWidth - 2)}
+            height={1}
+            overflow="hidden"
+          >
             {right}
           </Box>
         ) : null}
@@ -230,13 +241,14 @@ export function MonitorShell({
       )}
       {maxScroll > 0 && !compactClose ? (
         <Box flexShrink={0}>
-          <Text dimColor>
-            Alt+PgUp/Dn scroll {scroll}/{maxScroll}
+          <Text color={theme.textMuted} wrap="truncate-end">
+            {size.contentWidth >= 28 ? 'Alt+PgUp/Dn scroll ' : 'Alt+PgUp/Dn '}
+            {scroll}/{maxScroll}
           </Text>
         </Box>
       ) : null}
       {panelFooter ? (
-        <Box marginTop={size.rows >= 16 ? 1 : 0} flexShrink={0}>
+        <Box marginTop={size.rows >= 18 ? 1 : 0} flexShrink={0}>
           {panelFooter}
         </Box>
       ) : null}
@@ -271,15 +283,10 @@ export function KeyCap({
 }) {
   const content = (
     <Text>
-      <Text
-        color={color}
-        bold
-        {...(theme.supportsBackground ? { backgroundColor: theme.surfaceRaised } : {})}
-      >
-        {' '}
-        {keyName}{' '}
+      <Text color={color} bold>
+        {keyName}
       </Text>
-      <Text color={theme.textMuted}> {label}</Text>
+      <Text color={theme.textSecondary}> {label}</Text>
     </Text>
   );
   return keepTogether ? <Box flexShrink={0}>{content}</Box> : content;
@@ -296,14 +303,17 @@ export function EmptyPanelState({
   detail?: ReactNode | undefined;
   accent?: string | undefined;
 }) {
+  const { rows } = useMonitorSize();
+  const roomy = rows >= 16;
   return (
-    <Box flexDirection="column" paddingY={1}>
+    <Box flexDirection="column" paddingY={roomy ? 1 : 0}>
       <Text color={accent} bold>
-        {icon} {title}
+        {panelIcons && icon ? icon + ' ' : ''}
+        {title}
       </Text>
       {detail ? (
-        <Box marginTop={1}>
-          <Text color={theme.textMuted}>{detail}</Text>
+        <Box marginTop={roomy ? 1 : 0}>
+          <Text color={theme.textSecondary}>{detail}</Text>
         </Box>
       ) : null}
     </Box>

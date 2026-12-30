@@ -1,3 +1,6 @@
+import { theme } from '../theme.js';
+import { displayWidth, padDisplayEnd, truncateDisplay } from '../terminal-width.js';
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type { SkillEntry } from '@wrongstack/contracts/types';
 import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
@@ -24,7 +27,7 @@ export function SkillPicker({
   maxRows,
 }: SkillPickerProps): React.ReactElement {
   const longestNameColumns = entries.reduce(
-    (longest, entry) => Math.max(longest, Array.from(entry.name).length),
+    (longest, entry) => Math.max(longest, displayWidth(entry.name)),
     0,
   );
   const listColumnWidth = Math.max(MIN_LIST_COLUMN_WIDTH, longestNameColumns + LIST_NAME_CHROME);
@@ -33,7 +36,12 @@ export function SkillPicker({
     columns >= listColumnWidth + detailMinWidth + PANE_GAP_COLUMNS &&
     entries.length > 0 &&
     (maxRows === undefined || maxRows >= DETAIL_MIN_ROWS);
-  const nameColumns = split ? listColumnWidth - LIST_NAME_CHROME : longestNameColumns;
+  const nameColumns = split
+    ? listColumnWidth - LIST_NAME_CHROME
+    : Math.min(
+        longestNameColumns,
+        columns > 0 ? Math.max(10, Math.floor(columns * 0.48)) : longestNameColumns,
+      );
   const listMaxRows =
     split && maxRows !== undefined ? Math.min(maxRows, DETAIL_FULL_ROWS) : maxRows;
   const { start, end, hasAbove, hasBelow } = useWindowedPicker({
@@ -51,18 +59,18 @@ export function SkillPicker({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="magenta"
+      borderColor={panelChrome.border}
       paddingX={1}
       {...(split ? { width: listColumnWidth, flexShrink: 0 } : {})}
     >
-      <Text color="cyan" bold>
-        ━━ Skills ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+      <PanelTitle selected={safeSelected} total={entries.length}>
+        Skills
+      </PanelTitle>
+      <PanelHint width={(split ? listColumnWidth : columns) - 4}>
         {mention
           ? '↑↓ · Enter/Tab insert · Esc dismiss · keep typing to filter'
           : '↑↓ · Enter open · Esc cancel'}
-      </Text>
+      </PanelHint>
       {hasAbove ? <Text dimColor> … {start} more above</Text> : null}
       {visible.map((entry, offset) => {
         const index = start + offset;
@@ -70,20 +78,20 @@ export function SkillPicker({
         return (
           <Text
             key={`${entry.source}:${entry.name}`}
-            inverse={isSelected}
+            {...panelFocus(isSelected)}
             wrap="truncate-end"
-            {...(isSelected ? { color: 'cyan' } : {})}
+            {...(isSelected ? { color: panelChrome.focus } : {})}
           >
             {isSelected ? '› ' : '  '}
-            <Text bold>{entry.name.padEnd(nameColumns)}</Text>
-            {split ? null : <Text dimColor>{truncate(entry.trigger, 44)}</Text>}
+            <Text bold>{padDisplayEnd(truncateDisplay(entry.name, nameColumns), nameColumns)}</Text>
+            {split ? null : <Text dimColor> {truncate(entry.trigger, 44)}</Text>}
           </Text>
         );
       })}
       {hasBelow ? <Text dimColor> … {entries.length - end} more below</Text> : null}
       {entries.length === 0 ? <Text dimColor>No skills found.</Text> : null}
       {hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {hint}
         </Text>
       ) : null}
@@ -128,10 +136,14 @@ function SkillDetail({
     triggerLines,
   );
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1} flexGrow={1}>
-      <Text color="cyan" bold wrap="truncate-end">
-        {entry.name}
-      </Text>
+    <Box
+      flexDirection="column"
+      borderStyle="round"
+      borderColor={panelChrome.border}
+      paddingX={1}
+      flexGrow={1}
+    >
+      <PanelTitle>{entry.name}</PanelTitle>
       <Text dimColor>use when</Text>
       {triggerWrapped.map((line, i) => (
         <Text key={`trig-${i}`} wrap="truncate-end">

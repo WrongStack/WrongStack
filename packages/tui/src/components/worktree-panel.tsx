@@ -1,3 +1,6 @@
+import { padDisplayEnd, truncateDisplay } from '../terminal-width.js';
+import { theme } from '../theme.js';
+import { PanelTitle, panelIcons } from './panel-chrome.js';
 import { Box, Text } from '../ink.js';
 import type React from 'react';
 
@@ -57,21 +60,12 @@ export function WorktreePanel({
   const failed = list.filter((w) => w.status === 'failed' || w.status === 'needs-review').length;
 
   return (
-    <Box
-      flexDirection="column"
-      paddingX={1}
-      borderStyle="single"
-      borderTop={false}
-      borderBottom={false}
-      borderLeft={false}
-      borderRight={false}
-    >
-      <Box flexDirection="row" gap={2}>
-        <Text dimColor>Worktrees</Text>
-        <Text dimColor>│</Text>
-        <Text color="yellow">▶{active}</Text>
-        <Text color="green">✓{merged}</Text>
-        {failed > 0 ? <Text color="red">✗{failed}</Text> : null}
+    <Box flexDirection="column" paddingX={1}>
+      <Box flexDirection="row" gap={1}>
+        <PanelTitle>Worktrees</PanelTitle>
+        <Text color={theme.warn}>▶{active}</Text>
+        <Text color={theme.success}>✓{merged}</Text>
+        {failed > 0 ? <Text color={theme.error}>✗{failed}</Text> : null}
         <Text dimColor>· {list.length} total · Ctrl+T for details</Text>
       </Box>
 
@@ -81,16 +75,13 @@ export function WorktreePanel({
         const elapsed = w.allocatedAt ? fmtElapsed(nowTick - w.allocatedAt) : '';
         return (
           <Box key={w.branch} flexDirection="row" gap={1}>
-            <Text color={s.color}>{s.icon}</Text>
+            <Text color={s.color}>{panelIcons ? s.icon : w.status}</Text>
             <Text>
-              {w.branch
-                .replace(/^wstack\/ap\//, '')
-                .slice(0, 18)
-                .padEnd(18)}
+              {padDisplayEnd(truncateDisplay(w.branch.replace(/^wstack\/ap\//, ''), 18, ''), 18)}
             </Text>
-            <Text dimColor>{w.ownerLabel.slice(0, 12)}</Text>
+            <Text dimColor>{truncateDisplay(w.ownerLabel, 12)}</Text>
             {conflict ? (
-              <Text color="magenta"> CONFLICT</Text>
+              <Text color={theme.warn}> CONFLICT</Text>
             ) : (
               <Text dimColor>
                 {' '}

@@ -1,7 +1,8 @@
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
-import { type ThemeName, type ThemePickerOption, themePresets } from '../theme.js';
+import { type ThemeName, type ThemePickerOption, theme, themePresets } from '../theme.js';
 import {
   buildThemeRows,
   filterThemeOptions,
@@ -121,18 +122,16 @@ export function ThemePicker({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="magenta"
+      borderColor={panelChrome.border}
       paddingX={1}
       {...(split ? { width: LIST_COLUMN_WIDTH, flexShrink: 0 } : {})}
     >
-      <Text color="cyan" bold>
-        ━━ TUI Theme ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        ↑↓ Enter apply · / · u undo · Esc
-      </Text>
+      <PanelTitle selected={safeSelected} total={visibleOptions.length}>
+        TUI Theme
+      </PanelTitle>
+      <PanelHint width={innerWidth}>↑↓ · Enter apply · / · u undo · Esc</PanelHint>
       {filter ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           /{filter}
           {visibleOptions.length} match{visibleOptions.length === 1 ? '' : 'es'}
         </Text>
@@ -143,7 +142,7 @@ export function ThemePicker({
       )}
       {window.hasBelow ? <Text dimColor> … more below</Text> : null}
       {hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {hint}
         </Text>
       ) : null}
@@ -195,7 +194,7 @@ function renderRow(
 ): React.ReactElement {
   if (row.kind === 'header') {
     return (
-      <Text key={key} color="blue" bold dimColor wrap="truncate-end">
+      <Text key={key} color={theme.accent} bold dimColor wrap="truncate-end">
         {row.family}
       </Text>
     );
@@ -224,10 +223,10 @@ function renderRow(
     // would render in the complement of its own colour, which defeats the
     // point of sampling the palette.
     <Box key={key} flexDirection="row">
-      <Text inverse={isSelected} {...(isSelected ? { color: 'cyan' } : {})}>
+      <Text {...panelFocus(isSelected)} {...(isSelected ? { color: panelChrome.focus } : {})}>
         {isSelected ? '› ' : '  '}
         <Text bold>{fitName(opt.name)}</Text>
-        {isActive ? <Text color="green"> [active]</Text> : null}
+        {isActive ? <Text color={theme.success}> [active]</Text> : null}
       </Text>
       {showSwatches ? <Swatches optionId={opt.id} /> : null}
       {showDescription ? (

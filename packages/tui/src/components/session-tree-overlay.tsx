@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import type { SessionBranchDescriptor, SessionTreeSnapshot } from '@wrongstack/contracts/types';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -303,15 +305,15 @@ export function SessionTreeOverlay({
   const focusedRow = rows[currentIndex];
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
       <Box flexDirection="column">
-        <Text bold color="cyan">
+        <PanelTitle>
           Session Tree ({rows.length} {rows.length === 1 ? 'branch' : 'branches'})
-        </Text>
-        <Text dimColor wrap="truncate-end">
+        </PanelTitle>
+        <PanelHint>
           ↑/↓/←/→ nav · Enter switch · s keep-files · b branch · f fold · d details · a archive ·
           Esc close
-        </Text>
+        </PanelHint>
       </Box>
 
       {aboveCount > 0 ? <Text dimColor>↑ {aboveCount} more above</Text> : null}
@@ -343,15 +345,17 @@ export function SessionTreeOverlay({
                 {row.glyph} {row.branch.name}
               </Text>
               <Text dimColor> ({turnsText})</Text>
-              {row.isActive ? <Text color="green"> [ACTIVE]</Text> : null}
+              {row.isActive ? <Text color={theme.success}> [ACTIVE]</Text> : null}
               {row.branch.status === 'folded' ? (
-                <Text color="magenta"> [folded → {intoName}]</Text>
+                <Text color={theme.brand}> [folded → {intoName}]</Text>
               ) : null}
-              {row.branch.status === 'archived' ? <Text color="gray"> [archived]</Text> : null}
+              {row.branch.status === 'archived' ? (
+                <Text color={theme.textMuted}> [archived]</Text>
+              ) : null}
               {row.branch.forkPromptIndex !== undefined ? (
                 <Text dimColor> @p{row.branch.forkPromptIndex}</Text>
               ) : null}
-              {row.casShortHash ? <Text color="yellow"> cas:{row.casShortHash}</Text> : null}
+              {row.casShortHash ? <Text color={theme.warn}> cas:{row.casShortHash}</Text> : null}
             </Box>
           );
         })}
@@ -361,7 +365,7 @@ export function SessionTreeOverlay({
 
       {creatingBranch && focusedRow ? (
         <Box marginTop={1}>
-          <Text color="cyan" bold>
+          <Text color={theme.accent} bold>
             New branch from {focusedRow.branch.name}:{' '}
           </Text>
           <Text>{draftBranchName}█</Text>
@@ -374,10 +378,10 @@ export function SessionTreeOverlay({
           marginTop={1}
           flexDirection="column"
           borderStyle="single"
-          borderColor="magenta"
+          borderColor={panelChrome.border}
           paddingX={1}
         >
-          <Text color="magenta" bold>
+          <Text color={theme.brand} bold>
             Fold preview: {foldPreviewBranch.name} ({foldPreviewBranch.turnCount} turn
             {foldPreviewBranch.turnCount === 1 ? '' : 's'}) →{' '}
             {foldPreviewBranch.parentBranchId

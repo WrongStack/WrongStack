@@ -66,9 +66,9 @@ export const SYSTEM_PROMPT_CHOICE_LABELS: Record<SystemPromptChoice, string> = {
 };
 
 export const STATUSLINE_MODE_DESCS: Record<StatuslineMode, string> = {
-  minimum: 'Single line with essential chips only (default)',
-  detailed: 'Full multi-line statusline',
-  'no-color': 'Multiline statusline without colors or icons',
+  minimum: 'One row · /statusline for visibility',
+  detailed: 'Up to 4 rows · /statusline for layout',
+  'no-color': 'Up to 4 rows · plain text · /statusline',
 };
 
 /** Presets for max iterations — cyclable via ←/→. 0 = unlimited. */

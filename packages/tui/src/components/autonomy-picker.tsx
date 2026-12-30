@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
@@ -74,13 +76,11 @@ export function AutonomyPicker({
   });
   const visibleOptions = options.slice(start, end);
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1}>
-      <Text color="cyan" bold>
-        ━━ Autonomy Mode ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        ↑↓ · Enter select · Esc cancel
-      </Text>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle selected={selected} total={options.length}>
+        Autonomy Mode
+      </PanelTitle>
+      <PanelHint>↑↓ · Enter select · Esc cancel</PanelHint>
       {hasAbove ? <Text dimColor> … {start} more above</Text> : null}
       {visibleOptions.map((opt, j) => {
         const i = start + j;
@@ -88,7 +88,7 @@ export function AutonomyPicker({
           <Text
             key={opt.mode}
             wrap="truncate-end"
-            inverse={i === selected}
+            {...panelFocus(i === selected)}
             {...(i === selected ? { color: opt.color } : {})}
           >
             {i === selected ? '› ' : '  '}
@@ -99,7 +99,7 @@ export function AutonomyPicker({
       })}
       {hasBelow ? <Text dimColor> … {options.length - end} more below</Text> : null}
       {hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {hint}
         </Text>
       ) : null}

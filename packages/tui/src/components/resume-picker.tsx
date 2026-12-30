@@ -1,7 +1,15 @@
+import { useTerminalSize } from '../hooks/use-terminal-size.js';
+import { displayWidth, truncateDisplay, sanitizeTerminalText } from '../terminal-width.js';
+import { theme } from '../theme.js';
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import type { ResumeSessionEntry } from '../app-state.js';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
+
+function oneLine(text: string): string {
+  return sanitizeTerminalText(text).replace(/\s+/gu, ' ').trim();
+}
 
 interface ResumePickerProps {
   sessions: ResumeSessionEntry[];
@@ -17,6 +25,7 @@ interface ResumePickerProps {
    * status bar + input bar chrome — the resume panel could then grow past
    * the terminal on ordinary session counts.
    */
+  columns?: number | undefined;
   maxRows?: number | undefined;
 }
 
@@ -25,9 +34,7 @@ interface ResumePickerProps {
  * sessions with metadata (id, date, tokens, tools, outcome badge) so the user
  * can pick one to resume. The current session is grayed out and non-selectable.
  *
- * Windowed via {@link useWindowedPicker} with `rowSpan=3` — each session takes
- * three rows (title line, meta line, preview line). The window auto-recenters
- * on the focused session so 30+ entries stay navigable on a 24-row terminal.
+ * Windowed with a single optional preview for the focused session.
  */
 export function ResumePicker({
   sessions,
@@ -36,41 +43,35 @@ export function ResumePicker({
   error,
   hint,
   maxRows,
+  columns,
 }: ResumePickerProps): React.ReactElement {
   const compact = maxRows !== undefined && maxRows < 12;
-  // Each session occupies 3 visual rows (title + meta + preview). The window
-  // is sized against the caller's measured `maxRows` budget when provided;
-  // the legacy `rows - 10` guess under-reserved the real status bar + input
-  // bar chrome, so the panel overflowed the terminal. `markerRows` = 2 scroll
-  // markers + 1 conditional hint/error row — worst case, so the window never
-  // overflows whether or not those rows actually render.
+  const terminal = useTerminalSize();
+  const width = Math.max(1, (columns ?? terminal.columns) - 4);
+  const narrow = width < 65;
   const { start, end, hasAbove, hasBelow } = useWindowedPicker({
     total: sessions.length,
     selected,
-    rowSpan: compact ? 1 : 3,
+    rowSpan: compact ? 1 : 2,
     chromeRows: 4,
-    markerRows: 2 + Number(Boolean(error)) + Number(Boolean(hint)),
+    markerRows: (compact ? 2 : 3) + Number(Boolean(error)) + Number(Boolean(hint)),
     maxRows,
   });
   const visibleSessions = sessions.slice(start, end);
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      <Text color="cyan" bold>
-        ━━ Resume Session ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle selected={selected} total={sessions.length}>
+        Resume Session
+      </PanelTitle>
+      <PanelHint width={width}>
         {busy
           ? 'Resuming selected session…'
-          : // Position and total, because the list is windowed: three rows per
-            // session means most of it is off-screen at any moment, and without
-            // a count a scrollable list of 200 is indistinguishable from the
-            // page of 20 this picker used to be handed.
-            compact
+          : compact || narrow
             ? '↑↓ · Enter select · Esc cancel'
-            : `${sessions.length > 0 ? `${selected + 1}/${sessions.length} · ` : ''}↑/↓ navigate · Enter select · Esc cancel`}
-      </Text>
+            : '↑/↓ navigate · Enter select · Esc cancel'}
+      </PanelHint>
       {error ? (
-        <Text color="red" wrap="truncate-end">
+        <Text color={theme.error} wrap="truncate-end">
           {error}
         </Text>
       ) : null}
@@ -88,8 +89,17 @@ export function ResumePicker({
             const live = s.live;
             const isSelected = i === selected;
             const date = (s.lastActivityAt ?? s.startedAt).slice(0, 16).replace('T', ' ');
-            const displayName = s.name?.trim() || s.title || s.id;
-            const contentPreview = s.lastUserMessage?.trim();
+            const displayName = oneLine(s.name?.trim() || s.title || s.id);
+            const contentPreview = oneLine(s.lastUserMessage?.trim() || s.title);
+            const availability = isCurrent
+              ? '(current)'
+              : live
+                ? width < 30
+                  ? 'open'
+                  : 'open in ' + (live.clientType ?? 'another wstack')
+                : '';
+            const preview =
+              isSelected && contentPreview && contentPreview !== displayName ? contentPreview : '';
             const outcomeBadge =
               s.outcome === 'completed'
                 ? '✓ '
@@ -109,18 +119,45 @@ export function ResumePicker({
                 ? `${s.iterationCount} iter${s.iterationCount === 1 ? '' : 's'}`
                 : '';
 
+            const stats = [
+              s.toolErrorCount && s.toolErrorCount + ' err',
+              live && 'pid ' + live.pid,
+              s.worktree &&
+                '[' + truncateDisplay(s.worktree.name, Math.max(4, Math.floor(width / 3))) + ']',
+              date.slice(5, 10),
+              s.tokenTotal.toLocaleString() + ' tok',
+              toolStr,
+              iterStr,
+            ].filter(Boolean);
+            let shortStats = '';
+            for (const stat of stats) {
+              const next = shortStats ? shortStats + ' · ' + stat : String(stat);
+              if (displayWidth(next) <= width - displayWidth(outcomeBadge) - 3) shortStats = next;
+            }
+
             return (
               <Box key={s.id} flexDirection="column">
                 <Text
                   wrap="truncate-end"
-                  inverse={isSelected}
+                  {...panelFocus(isSelected)}
                   dimColor={(isCurrent ?? false) || live !== undefined}
-                  {...(isSelected ? { color: isCurrent || live ? 'gray' : 'cyan' } : {})}
+                  {...(isSelected
+                    ? { color: isCurrent || live ? theme.textMuted : theme.accent }
+                    : {})}
                 >
                   {isSelected ? '› ' : '  '}
+                  {availability ? (
+                    <Text color={live ? theme.warn : theme.textMuted}>{availability} · </Text>
+                  ) : null}
+                  {!isCurrent && live && !narrow ? (
+                    <Text color={theme.warn}>(pid {live.pid}) </Text>
+                  ) : null}
                   {s.treePrefix ? <Text dimColor>{s.treePrefix}</Text> : null}
-                  {s.worktree ? (
-                    <Text color="magenta">
+                  {s.worktree && narrow && compact ? (
+                    <Text color={theme.brand}>[{truncateDisplay(s.worktree.name, 9)}] </Text>
+                  ) : null}
+                  {s.worktree && !narrow ? (
+                    <Text color={theme.brand}>
                       [{s.worktree.name}
                       {s.worktree.branch && s.worktree.branch !== s.worktree.name
                         ? ` · ${s.worktree.branch}`
@@ -131,40 +168,39 @@ export function ResumePicker({
                   <Text bold dimColor={(isCurrent ?? false) || live !== undefined}>
                     {displayName}
                   </Text>
-                  {isCurrent ? <Text dimColor> (current)</Text> : null}
-                  {!isCurrent && live ? (
-                    <Text color="yellow">
+                  {!narrow && s.id !== displayName ? (
+                    <Text dimColor>
                       {' '}
-                      ● open in {live.clientType ?? 'another wstack'} (pid {live.pid})
+                      · {s.id} · {date}
                     </Text>
                   ) : null}
-                  <Text dimColor>
-                    {' '}
-                    · {s.id} · {date}
-                  </Text>
                 </Text>
                 {!compact ? (
                   <Text dimColor wrap="truncate-end">
-                    {isSelected ? '   ' : '   '}
+                    {'   '}
                     {outcomeBadge}
-                    {s.tokenTotal.toLocaleString()} tok
-                    {(s.messageCount ?? 0) > 0 ? ` · ${s.messageCount} msg` : ''}
-                    {(s.branchCount ?? 0) > 1
-                      ? ` · ⎇ ${s.branchCount} branches${s.activeBranchName ? ` (${s.activeBranchName})` : ''}`
-                      : ''}
-                    {toolStr ? ` · ${toolStr}` : ''}
-                    {iterStr ? ` · ${iterStr}` : ''}
-                    {s.toolErrorCount > 0 ? (
-                      <Text color="yellow"> · {s.toolErrorCount} err</Text>
-                    ) : null}
+                    {narrow ? (
+                      shortStats
+                    ) : (
+                      <>
+                        {s.toolErrorCount > 0 ? (
+                          <Text color={theme.warn}>{s.toolErrorCount} err · </Text>
+                        ) : null}
+                        {s.tokenTotal.toLocaleString()} tok
+                        {(s.messageCount ?? 0) > 0 ? ` · ${s.messageCount} msg` : ''}
+                        {(s.branchCount ?? 0) > 1
+                          ? ` · ⎇ ${s.branchCount} branches${s.activeBranchName ? ` (${s.activeBranchName})` : ''}`
+                          : ''}
+                        {toolStr ? ` · ${toolStr}` : ''}
+                        {iterStr ? ` · ${iterStr}` : ''}
+                      </>
+                    )}
                   </Text>
                 ) : null}
-                {!compact ? (
-                  <Text dimColor wrap="truncate-end">
-                    {isSelected ? '   ' : '   '}
-                    {(contentPreview ?? s.title).length > 72
-                      ? `${(contentPreview ?? s.title).slice(0, 71)}…`
-                      : (contentPreview ?? s.title)}
+                {!compact && preview ? (
+                  <Text color={theme.textSecondary} wrap="truncate-end">
+                    {'   '}
+                    {truncateDisplay(preview, Math.min(72, width - 3))}
                   </Text>
                 ) : null}
               </Box>
@@ -174,7 +210,7 @@ export function ResumePicker({
         </>
       )}
       {hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {hint}
         </Text>
       ) : null}

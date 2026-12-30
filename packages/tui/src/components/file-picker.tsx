@@ -1,3 +1,4 @@
+import { PanelHint, panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -55,13 +56,13 @@ export function FilePicker({
       flexDirection="column"
       width={viewport.columns}
       borderStyle="round"
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
-      <Text color={theme.textSecondary} wrap="truncate-end">
+      <PanelTitle>
         {minimal ? 'Esc · ' : ''}@{query || '…'} ·{' '}
         {matches.length ? `${focus + 1}/${matches.length}` : 'no matches'}
-      </Text>
+      </PanelTitle>
       {matches.length === 0 ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
           Try a different file name or path.
@@ -79,7 +80,7 @@ export function FilePicker({
           <Text
             key={path}
             wrap="truncate-end"
-            inverse={active}
+            {...panelFocus(active)}
             color={active ? theme.accent : theme.textPrimary}
           >
             {active ? '› ' : '  '}
@@ -98,9 +99,7 @@ export function FilePicker({
         );
       })}
       {!minimal ? (
-        <Text color={theme.textSecondary} wrap="truncate-end">
-          ↑↓ · Enter attach · Esc cancel
-        </Text>
+        <PanelHint width={viewport.columns - 4}>↑↓ · Enter attach · Esc cancel</PanelHint>
       ) : null}
     </Box>
   );

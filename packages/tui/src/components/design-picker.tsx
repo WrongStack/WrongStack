@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type { DesignKitEntry } from '@wrongstack/contracts/types';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -46,15 +47,15 @@ export function DesignPicker({
   });
   const visibleKits = kits.slice(start, end);
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1}>
-      <Text color="magenta" bold wrap="truncate-end">
-        ━━ Design Studio · pick a kit ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle selected={selected} total={kits.length}>
+        Design Studio · pick a kit
+      </PanelTitle>
+      <PanelHint width={columns - 4}>
         {columns < 80
           ? '↑↓ · ←→ stack · Enter apply · Esc'
           : `↑/↓ navigate · ←/→ stack:${stack} · Enter apply · Esc cancel`}
-      </Text>
+      </PanelHint>
       {kits.length === 0 ? (
         <Text dimColor>No design kits installed.</Text>
       ) : (
@@ -66,8 +67,8 @@ export function DesignPicker({
               <Box key={kit.id} flexDirection="column">
                 <Text
                   wrap="truncate-end"
-                  inverse={i === selected}
-                  {...(i === selected ? { color: 'cyan' } : {})}
+                  {...panelFocus(i === selected)}
+                  {...(i === selected ? { color: panelChrome.focus } : {})}
                 >
                   {i === selected ? '› ' : '  '}
                   <Text bold>{kit.id.padEnd(20)}</Text>

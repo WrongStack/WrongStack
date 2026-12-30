@@ -1,6 +1,8 @@
+import { padDisplayEnd, truncateDisplay } from '../terminal-width.js';
+import { theme } from '../theme.js';
+import { PanelTitle, panelIcons } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
-import { rainbowColor } from './animation-style.js';
 
 const fmtElapsed = (ms: number): string => {
   const s = Math.floor(ms / 1000);
@@ -57,22 +59,13 @@ export function PhasePanel({ phases, nowTick }: PhasePanelProps): React.ReactEle
   const failed = list.filter((p) => p.status === 'failed').length;
 
   return (
-    <Box
-      flexDirection="column"
-      paddingX={1}
-      borderStyle="single"
-      borderTop={false}
-      borderBottom={false}
-      borderLeft={false}
-      borderRight={false}
-    >
+    <Box flexDirection="column" paddingX={1}>
       {/* Header */}
-      <Box flexDirection="row" gap={2}>
-        <Text dimColor>Phases</Text>
-        <Text dimColor>│</Text>
-        <Text color="yellow">▶{running}</Text>
+      <Box flexDirection="row" gap={1}>
+        <PanelTitle>Phases</PanelTitle>
+        <Text color={theme.warn}>▶{running}</Text>
         <Text dimColor>✓{done}</Text>
-        {failed > 0 ? <Text color="red">✗{failed}</Text> : null}
+        {failed > 0 ? <Text color={theme.error}>✗{failed}</Text> : null}
         <Text dimColor>· {list.length} total</Text>
         <Text dimColor>· Ctrl+P for details</Text>
       </Box>
@@ -83,34 +76,17 @@ export function PhasePanel({ phases, nowTick }: PhasePanelProps): React.ReactEle
         const st = s(phase.status);
         const progress = phase.totalTasks > 0 ? `${phase.completedTasks}/${phase.totalTasks}` : '';
         const elapsed = phase.startedAt ? fmtElapsed(nowTick - phase.startedAt) : '';
-        const isRunning = st.icon === '●';
-        // Animation phase for the rainbow gradient: derive a ~4fps counter
-        // from nowTick (ms). 250ms per step matches the status bar spinner
-        // cadence so the gradient feels lively but not frantic.
-        const animPhase = Math.floor(nowTick / 250);
-        // A partially mapped phase without a name took the whole TUI down with
-        // it (#373); render its key instead.
-        const label = (typeof phase.name === 'string' && phase.name ? phase.name : phaseKey).slice(
-          0,
-          14,
-        );
+        const isRunning = phase.status === 'running';
+        const name = typeof phase.name === 'string' && phase.name ? phase.name : phaseKey;
+        const label = padDisplayEnd(truncateDisplay(name, 14, ''), 14);
 
         return (
           <Box key={phaseKey} flexDirection="row" gap={1}>
-            <Text color={st.color}>{st.icon}</Text>
-            {isRunning ? (
-              // Running phase: smooth rainbow gradient on the name
-              Array.from(label).map((ch, ci) => (
-                <Text key={ci} bold color={rainbowColor(ci, animPhase)}>
-                  {ch}
-                </Text>
-              ))
-            ) : (
-              <Text>{label.padEnd(14)}</Text>
-            )}
-            <Text color={st.color} dimColor>
-              {isRunning ? phase.status : ''}
+            {panelIcons ? <Text color={st.color}>{st.icon}</Text> : null}
+            <Text bold={isRunning} color={isRunning ? theme.accent : theme.textPrimary}>
+              {label}
             </Text>
+            {isRunning || !panelIcons ? <Text color={st.color}>{phase.status}</Text> : null}
             {progress ? <Text dimColor> {progress}</Text> : null}
             {elapsed && isRunning ? <Text dimColor> {elapsed}</Text> : null}
           </Box>

@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 
@@ -17,22 +19,18 @@ interface ShadowPanelProps {
 export function ShadowPanel({ shadow, hint, maxRows }: ShadowPanelProps): React.ReactElement {
   const compact = maxRows !== undefined && maxRows < 14;
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="blue" paddingX={1}>
-      <Text bold color="blue">
-        ━━ Shadow Agent ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        s start · t stop · Esc close
-      </Text>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>Shadow Agent</PanelTitle>
+      <PanelHint>s start · t stop · Esc close</PanelHint>
 
       <Box marginTop={compact ? 0 : 1} flexDirection="column">
         {/* Status */}
         <Box>
           <Text bold>Status: </Text>
           {shadow.running ? (
-            <Text color="green">● running</Text>
+            <Text color={theme.success}>● running</Text>
           ) : (
-            <Text color="gray">○ stopped</Text>
+            <Text color={theme.textMuted}>○ stopped</Text>
           )}
           {shadow.activeId ? <Text dimColor>{`  ${shadow.activeId.slice(0, 12)}…`}</Text> : null}
         </Box>
@@ -40,7 +38,7 @@ export function ShadowPanel({ shadow, hint, maxRows }: ShadowPanelProps): React.
         {/* Model */}
         <Box marginTop={compact ? 0 : 1}>
           <Text bold>Model: </Text>
-          <Text color="cyan" wrap="truncate-end">
+          <Text color={theme.accent} wrap="truncate-end">
             {shadow.model}
           </Text>
         </Box>
@@ -48,7 +46,7 @@ export function ShadowPanel({ shadow, hint, maxRows }: ShadowPanelProps): React.
         {/* Interval */}
         <Box marginTop={compact ? 0 : 1}>
           <Text bold>Interval: </Text>
-          <Text color="yellow">
+          <Text color={theme.warn}>
             {shadow.intervalMs >= 1000 ? `${shadow.intervalMs / 1000}s` : `${shadow.intervalMs}ms`}
           </Text>
           <Text dimColor> (min 5s)</Text>

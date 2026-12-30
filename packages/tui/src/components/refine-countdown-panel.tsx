@@ -1,3 +1,4 @@
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Box, Text, useInput } from '../ink.js';
@@ -104,13 +105,13 @@ export function RefineCountdownPanel({
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.brand}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
       <Box height={1}>
-        <Text color={theme.brand} bold>
-          {glyphs.brain} PROMPT REFINER
-        </Text>
+        <PanelTitle color={theme.brand} icon={glyphs.brain}>
+          PROMPT REFINER
+        </PanelTitle>
         {providerId && model ? (
           <Text color={theme.textMuted}>
             {' '}

@@ -1,3 +1,4 @@
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import type { PluginUiTone, PluginViewNode } from '@wrongstack/contracts/types';
 import type {
   PluginUiRegistry,
@@ -416,16 +417,14 @@ export function PluginPanelOverlay({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="cyan"
+      borderColor={panelChrome.border}
       paddingX={1}
       width={maxWidth}
     >
-      <Text bold color="cyan" wrap="truncate-end">
-        ━━ Plugin Panels ({panels.length}) ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+      <PanelTitle>Plugin Panels ({panels.length})</PanelTitle>
+      <PanelHint>
         {panels.length > 1 ? '←/→ or Tab switch panel · ' : ''}r refresh · Esc close
-      </Text>
+      </PanelHint>
       {panels.length === 0 ? (
         <Text dimColor>No declarative plugin UI panels are currently registered.</Text>
       ) : activePanel ? (

@@ -1,3 +1,6 @@
+import { theme } from '../theme.js';
+import { padDisplayEnd, truncateDisplay } from '../terminal-width.js';
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type { Mode } from '@wrongstack/contracts/types';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
@@ -78,18 +81,19 @@ export function ModePicker({
     markerRows: 2 + (hint ? 1 : 0),
   });
   const activeMode = modes.find((mode) => mode.isActive);
+  const nameWidth = Math.max(6, Math.min(18, Math.floor(columns * 0.35)));
   const modeMeta = `${modes.length} mode${modes.length === 1 ? '' : 's'}`;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="blue" paddingX={1}>
-      <Text color="cyan" bold wrap="truncate-end">
-        ━━ Mode Selection ━━ <Text dimColor>{modeMeta}</Text>
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>
+        Mode Selection <Text dimColor>{modeMeta}</Text>
+      </PanelTitle>
+      <PanelHint width={columns - 4}>
         {columns < 100
           ? '↑↓ navigate · Enter select · Esc cancel'
           : `Current: ${activeMode ? activeMode.name : 'none'} · ↑/↓ navigate · Enter select · Esc cancel`}
-      </Text>
+      </PanelHint>
       {modes.length === 0 ? (
         <Text dimColor>No modes available.</Text>
       ) : (
@@ -98,22 +102,22 @@ export function ModePicker({
           return (
             <Text
               key={opt.id}
-              inverse={i === selected}
+              {...panelFocus(i === selected)}
               wrap="truncate-end"
-              {...(i === selected ? { color: 'cyan' } : {})}
+              {...(i === selected ? { color: panelChrome.focus } : {})}
             >
               {i === selected ? '› ' : '  '}
-              <Text bold>{opt.name.padEnd(18)}</Text>
+              <Text bold>{padDisplayEnd(truncateDisplay(opt.name, nameWidth - 1), nameWidth)}</Text>
               <Text color={familyColor(opt.family)}>[{familyLabel(opt.family)}]</Text>
+              {opt.isActive ? <Text color={theme.success}> ● active</Text> : null}
               <Text dimColor> {opt.description}</Text>
-              {opt.isActive ? <Text color="green"> ● active</Text> : null}
             </Text>
           );
         })
       )}
       {hasAbove || hasBelow ? <Text dimColor>{`${start + 1}–${end}/${modes.length}`}</Text> : null}
       {hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {hint}
         </Text>
       ) : null}

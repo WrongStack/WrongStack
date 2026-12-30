@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 import type { SubagentLaneView, SubagentRoleView } from '../ui-contracts.js';
@@ -52,23 +54,25 @@ export function SubagentModelsPanel({
   const visible = lanes.slice(start, start + maxVisible);
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="blue" paddingX={1}>
-      <Text bold color="blue" wrap="truncate-end">
-        ━━ Subagent models (this session) ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>Subagent models (this session)</PanelTitle>
+      <PanelHint>
         {compact
           ? 'Esc · ↑↓ · Enter · c/l/s · Space'
           : 'Esc close · ↑↓ move · Enter set model · c clear · l lock · s session model · space on/off'}
-      </Text>
+      </PanelHint>
 
       <Box marginTop={compact ? 0 : 1}>
         <Text wrap="truncate-end">
           <Text bold>Plan: </Text>
-          {enabled ? <Text color="green">● on</Text> : <Text color="gray">○ off</Text>}
+          {enabled ? (
+            <Text color={theme.success}>● on</Text>
+          ) : (
+            <Text color={theme.textMuted}>○ off</Text>
+          )}
           <Text dimColor>{'   '}</Text>
           <Text bold>Lock: </Text>
-          {lock ? <Text color="green">on</Text> : <Text color="gray">off</Text>}
+          {lock ? <Text color={theme.success}>on</Text> : <Text color={theme.textMuted}>off</Text>}
           <Text dimColor>
             {compact
               ? ` · session:${followSessionModel ? 'on' : 'off'}`
@@ -82,7 +86,11 @@ export function SubagentModelsPanel({
       {!compact ? (
         <Text wrap="truncate-end">
           <Text bold>Use session model: </Text>
-          {followSessionModel ? <Text color="green">on</Text> : <Text color="gray">off</Text>}
+          {followSessionModel ? (
+            <Text color={theme.success}>on</Text>
+          ) : (
+            <Text color={theme.textMuted}>off</Text>
+          )}
           {followSessionModel ? (
             <Text dimColor>{`  every plain subagent → ${sessionTarget}`}</Text>
           ) : null}
@@ -123,7 +131,7 @@ export function SubagentModelsPanel({
           {roles.slice(0, roleLimit).map((role) => (
             <Text key={`role-${role.role}`} wrap="truncate-end">
               <Text dimColor>{`    ${role.role.padEnd(20)} → `}</Text>
-              <Text color="cyan">{role.target}</Text>
+              <Text color={theme.accent}>{role.target}</Text>
             </Text>
           ))}
         </Box>

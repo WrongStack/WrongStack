@@ -1,3 +1,4 @@
+import { panelChrome } from './panel-chrome.js';
 import {
   describeKanbanBoundary,
   type KanbanBoard,
@@ -89,8 +90,14 @@ export function BoardList({
 }): React.ReactElement {
   const window = panelWindow(boards.length, selected, 12);
   return (
-    <Box flexDirection="column" width={24} borderStyle="single" borderColor="gray" paddingX={1}>
-      <Text bold color="cyan">
+    <Box
+      flexDirection="column"
+      width={24}
+      borderStyle="single"
+      borderColor={panelChrome.border}
+      paddingX={1}
+    >
+      <Text bold color={panelChrome.focus}>
         Boards
       </Text>
       {boards.slice(window.start, window.end).map((item, index) => (
@@ -305,8 +312,14 @@ export function TaskDetail({
   target?: KanbanBoardSummary | undefined;
 }): React.ReactElement {
   return (
-    <Box flexDirection="column" width={34} borderStyle="single" borderColor="gray" paddingX={1}>
-      <Text bold color="cyan">
+    <Box
+      flexDirection="column"
+      width={34}
+      borderStyle="single"
+      borderColor={panelChrome.border}
+      paddingX={1}
+    >
+      <Text bold color={panelChrome.focus}>
         Task
       </Text>
       {!task ? (

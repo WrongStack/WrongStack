@@ -2,7 +2,7 @@
 
 exports[`routed sidebar variants — real-TTY visual matrix > agents at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ⧉ AGENTS
+                                                             AGENTS
                                                              3 1 1
                                                              ▎ ! HOTTEST
                                                              refactor-plan…
@@ -62,7 +62,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > agents at 160 colu
 
 exports[`routed sidebar variants — real-TTY visual matrix > connections at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ⚙ CONNECTIONS
+                                                             CONNECTIONS
                                                              1 DOWN
                                                              ▎ SIGNAL MATRIX
 
@@ -113,7 +113,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > connections at 160
 
 exports[`routed sidebar variants — real-TTY visual matrix > coordinator at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ◴ COORDINATOR
+                                                             COORDINATOR
                                                              3 active
                                                              ▎ ☷ PHASES⟦4/3⟧
 
@@ -170,7 +170,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > coordinator at 160
 
 exports[`routed sidebar variants — real-TTY visual matrix > fleet at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ◈ AGENT SWARM
+                                                             AGENT SWARM
                                                              3 LIVE
 
                                                              ▶3 ✓1 ×1
@@ -215,7 +215,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > fleet at 160 colum
 
 exports[`routed sidebar variants — real-TTY visual matrix > goal at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ◎ GOAL
+                                                             GOAL
                                                              ▶ ACTIVE
                                                              ▎ ◎ MISSION
                                                              Ship a dense,…
@@ -297,7 +297,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > goal at 160 column
 
 exports[`routed sidebar variants — real-TTY visual matrix > kanban at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ◆ KANBAN
+                                                             KANBAN
                                                              ✓0 24
                                                              ▎ ◈ COLUMNS
                                                              Backlog       14
@@ -382,7 +382,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > kanban at 160 colu
 
 exports[`routed sidebar variants — real-TTY visual matrix > plan at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ☷ PLAN
+                                                             PLAN
                                                              ◐1 ✓1 4
                                                              ▎ ☷ PROGRESS
 
@@ -458,7 +458,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > plan at 160 column
 
 exports[`routed sidebar variants — real-TTY visual matrix > processList at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ⚡ PROCESSES
+                                                             PROCESSES
                                                              3/4
 
                                                              ▶3
@@ -503,7 +503,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > processList at 160
 
 exports[`routed sidebar variants — real-TTY visual matrix > projectPicker at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ▣ PROJECT
+                                                             PROJECT
                                                              2 projects
                                                              ▎ ▣ CURRENT
                                                              WrongStack — …
@@ -569,7 +569,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > projectPicker at 1
 
 exports[`routed sidebar variants — real-TTY visual matrix > queue at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ◴ QUEUE
+                                                             QUEUE
                                                              3
                                                              01 Explain why
                                                              the connection
@@ -631,7 +631,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > queue at 160 colum
 
 exports[`routed sidebar variants — real-TTY visual matrix > sessions at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ⧉ SESSIONS
+                                                             SESSIONS
                                                              4
 
                                                              ●2 ▰2
@@ -682,7 +682,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > sessions at 160 co
 
 exports[`routed sidebar variants — real-TTY visual matrix > todos at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ◎ TODOS
+                                                             TODOS
                                                              1/3
                                                              █████░░░░░░░░░░░
 
@@ -756,7 +756,7 @@ exports[`routed sidebar variants — real-TTY visual matrix > todos at 160 colum
 
 exports[`routed sidebar variants — real-TTY visual matrix > worktree at 80 columns 1`] = `
 "                                                             ╭──────────────╮
-                                                             ▌ ⎇ WORKTREES
+                                                             WORKTREES
                                                              A1 D0 !1
 
                                                              ▶1 ×1

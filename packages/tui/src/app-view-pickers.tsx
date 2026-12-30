@@ -178,6 +178,7 @@ export function AppViewPickers({
         ) : null}
         {state.resumePicker.open ? (
           <ResumePicker
+            columns={mainColumnWidth}
             sessions={state.resumePicker.sessions}
             selected={state.resumePicker.selected}
             busy={state.resumePicker.busy}

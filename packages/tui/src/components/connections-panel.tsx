@@ -1,3 +1,4 @@
+import { panelFocus } from './panel-chrome.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { executeConnectionAction, isRestartableService } from '../connection-actions.js';
 import {
@@ -85,7 +86,7 @@ function ServiceRow({
           {isSelected ? '› ' : '  '}
         </Text>
         <Text color={color}>{glyph}</Text>
-        <Text bold inverse={isSelected}>
+        <Text bold {...panelFocus(isSelected)}>
           {service.label}
         </Text>
         {service.required ? <Text dimColor>required</Text> : null}

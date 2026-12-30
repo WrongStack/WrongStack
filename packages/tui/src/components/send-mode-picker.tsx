@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text, useInput } from '../ink.js';
@@ -70,13 +71,11 @@ export function SendModePicker({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="magenta"
+      borderColor={panelChrome.border}
       paddingX={1}
       marginY={size.rows >= 10 ? 1 : 0}
     >
-      <Text color="cyan" bold>
-        {truncateDisplay('━━ Deliver this message how? ━━', innerWidth)}
-      </Text>
+      <PanelTitle>{truncateDisplay('Deliver this message how?', innerWidth)}</PanelTitle>
       {preview ? (
         <Text>
           <Text dimColor>Message: </Text>
@@ -95,7 +94,7 @@ export function SendModePicker({
         return (
           <Text
             key={opt.mode}
-            inverse={i === selected}
+            {...panelFocus(i === selected)}
             {...(i === selected ? { color: opt.color } : {})}
           >
             {marker}

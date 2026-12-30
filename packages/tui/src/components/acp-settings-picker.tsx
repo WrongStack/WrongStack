@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import { acpAgentName } from '@wrongstack/contracts/types/agent-identity';
 import type React from 'react';
 import {
@@ -53,13 +55,13 @@ function ChoicesSubView({
   const visible = filtered.slice(start, end);
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      <Text color="cyan" bold wrap="truncate-end">
-        ━━ {agentName} · {row.name} ({filtered.length}/{row.choices.length}) ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>
+        {agentName} · {row.name} ({filtered.length}/{row.choices.length})
+      </PanelTitle>
+      <PanelHint>
         {saving ? 'Applying selection…' : 'Type to filter · ↑↓ move · Enter apply · Esc back'}
-      </Text>
+      </PanelHint>
       <Text color={searchQuery ? 'yellow' : 'gray'} wrap="truncate-end">
         Search: {searchQuery || '(type to filter)'}
       </Text>
@@ -100,7 +102,7 @@ function ChoicesSubView({
       )}
       {hasBelow ? <Text dimColor> … {filtered.length - end} more below</Text> : null}
       {hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {hint}
         </Text>
       ) : null}
@@ -148,17 +150,15 @@ export function AcpSettingsPicker({
   const visible = rows.slice(start, end);
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      <Text color="cyan" bold wrap="truncate-end">
-        ━━ ACP · {agentName} ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>ACP · {agentName}</PanelTitle>
+      <PanelHint>
         {picker.loading
           ? 'Reading agent settings…'
           : picker.saving
             ? 'Applying…'
             : '↑↓ field · ←→ cycle · Enter search/pick · r refresh · R reset · Esc close'}
-      </Text>
+      </PanelHint>
       {hasAbove ? <Text dimColor> … {start} more above</Text> : null}
       {!picker.loading && rows.length === 0 ? (
         <Text dimColor> This ACP agent does not advertise model, effort, or mode options.</Text>
@@ -187,7 +187,7 @@ export function AcpSettingsPicker({
       )}
       {hasBelow ? <Text dimColor> … {rows.length - end} more below</Text> : null}
       {picker.hint ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={theme.warn} wrap="truncate-end">
           {picker.hint}
         </Text>
       ) : null}

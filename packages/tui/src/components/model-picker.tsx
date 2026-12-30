@@ -1,7 +1,8 @@
+import { fitPanelId, panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
-import { truncateDisplay } from '../terminal-width.js';
+import { displayWidth, padDisplayEnd } from '../terminal-width.js';
 import { EFFORT_KEEP, type ModelEffortChoice } from './model-picker-effort.js';
 import { colorForFamily, UI_COLORS } from './provider-colors.js';
 
@@ -129,27 +130,34 @@ export function ModelPicker({
   if (step === 'provider') {
     const focused = providerOptions[Math.max(0, Math.min(selected, providerOptions.length - 1))];
     const longest = providerOptions.reduce(
-      (value, provider) => Math.max(value, provider.id.length),
+      (value, provider) => Math.max(value, displayWidth(provider.id)),
       0,
     );
     const listWidth = Math.max(38, Math.min(56, longest + 24));
     const split =
       columnsOverride !== undefined && !compact && columns >= listWidth + 42 && Boolean(focused);
+    const rowWidth = Math.max(1, (split ? listWidth : columns) - 6);
+    const countWidth = providerOptions.reduce(
+      (max, p) => Math.max(max, String(p.models.length).length + 7),
+      8,
+    );
+    const showFamily = rowWidth >= countWidth + 26;
+    const providerWidth = Math.max(1, rowWidth - countWidth - 1);
     const providerWindow = getVisibleWindow(selected, providerOptions.length, visibleLimit);
     const list = (
       <Box
         flexDirection="column"
         borderStyle="round"
-        borderColor={UI_COLORS.border}
+        borderColor={panelChrome.border}
         paddingX={1}
         {...(split ? { width: listWidth, flexShrink: 0 } : {})}
       >
-        <Text color={UI_COLORS.title} bold wrap="truncate-end">
-          {compact ? `${title} · Step 1/2` : `━━ ${title} — Step 1/2: Pick provider ━━`}
-        </Text>
-        <Text dimColor wrap="truncate-end">
+        <PanelTitle>
+          {compact ? `${title} · Step 1/2` : `${title} — Step 1/2: Pick provider`}
+        </PanelTitle>
+        <PanelHint width={(split ? listWidth : columns) - 4}>
           ↑↓ · Enter select · Esc cancel
-        </Text>
+        </PanelHint>
         {providerOptions.length === 0 ? (
           <Text dimColor>(no providers with keys — add one via `wstack auth`)</Text>
         ) : (
@@ -158,28 +166,30 @@ export function ModelPicker({
             {providerOptions.slice(providerWindow.start, providerWindow.end).map((p, i) => {
               const isSelected = providerWindow.start + i === selected;
               const famColor = colorForFamily(p.family);
+              const label = p.id === 'acp' ? 'ACP coding agents' : p.id;
+              const family =
+                showFamily && p.family && p.family !== p.id ? ' [' + p.family + ']' : '';
+              const suffix = displayWidth(family) + 10 <= providerWidth ? family : '';
+              const labelWidth = providerWidth - displayWidth(suffix);
+              const count =
+                p.models.length +
+                (p.id === 'acp' ? ' agent' : ' model') +
+                (p.models.length === 1 ? '' : 's');
               return (
                 <Text
                   key={p.id}
                   wrap="truncate-end"
-                  inverse={isSelected}
+                  {...panelFocus(isSelected)}
                   {...(isSelected ? { color: UI_COLORS.focused } : {})}
                 >
                   {isSelected ? '› ' : '  '}
                   <Text bold color={isSelected ? undefined : famColor}>
-                    {(p.id === 'acp' ? 'ACP coding agents' : p.id).padEnd(
-                      split ? Math.max(1, listWidth - 23) : 28,
-                    )}
+                    {padDisplayEnd(fitPanelId(label, labelWidth), labelWidth)}
                   </Text>
                   <Text color={isSelected ? undefined : famColor} dimColor={!isSelected}>
-                    {' '}
-                    [{p.family}]
+                    {suffix}
                   </Text>
-                  <Text dimColor>
-                    {' '}
-                    {p.models.length} {p.id === 'acp' ? 'agent' : 'model'}
-                    {p.models.length === 1 ? '' : 's'}
-                  </Text>
+                  <Text dimColor>{' ' + count.padStart(countWidth)}</Text>
                 </Text>
               );
             })}
@@ -210,15 +220,13 @@ export function ModelPicker({
         <Box
           flexDirection="column"
           borderStyle="round"
-          borderColor={UI_COLORS.border}
+          borderColor={panelChrome.border}
           paddingX={1}
           flexGrow={1}
           maxHeight={rowBudget}
           overflow="hidden"
         >
-          <Text color={UI_COLORS.title} bold wrap="truncate-end">
-            {focused.id}
-          </Text>
+          <PanelTitle>{focused.id}</PanelTitle>
           <Text wrap="truncate-end">
             <Text dimColor>family: </Text>
             {focused.family}
@@ -277,14 +285,16 @@ export function ModelPicker({
   const navHint = compact
     ? `↑↓ · Enter select · Esc back${effortOptions.length > 0 ? ' · ←→ effort' : ''}`
     : [
-        '↑/↓ navigate',
+        '↑↓',
         ...(effortOptions.length > 0 ? ['←/→ effort'] : []),
         'Enter select',
         'Esc back',
-        'Ctrl+C exit',
         'type to filter',
       ].join(' · ');
-  const longestModel = filteredOptions.reduce((value, model) => Math.max(value, model.length), 0);
+  const longestModel = filteredOptions.reduce(
+    (value, model) => Math.max(value, displayWidth(model)),
+    0,
+  );
   // The focused row carries an effort chip ("  ‹ medium ›"). Its width is added
   // to the fixed list width rather than eaten from it: a bordered Box with a
   // hard `width` clips, it does not grow, so a chip sized in after the fact
@@ -299,24 +309,44 @@ export function ModelPicker({
     !compact &&
     columns >= modelListWidth + 42 &&
     Boolean(focusedModel);
+  const listColumns = (split ? modelListWidth : columns) - 4;
+  const narrow = listColumns < 56;
+  const stepLabel = title + ' · Step 2/2';
+  const providerRoom = listColumns - displayWidth(stepLabel) - 3;
+  const narrowTitle = searchQuery
+    ? 'Filter · ' + searchQuery + ' (' + total + ')'
+    : stepLabel +
+      (pickedProviderId && providerRoom >= 7
+        ? ' · ' + fitPanelId(pickedProviderId, providerRoom)
+        : '');
   const modelList = (
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor={UI_COLORS.border}
+      borderColor={panelChrome.border}
       paddingX={1}
       {...(split ? { width: modelListWidth, flexShrink: 0 } : {})}
     >
-      <Text color={UI_COLORS.title} bold wrap="truncate-end">
-        {compact
-          ? `${title} · Step 2/2 (${pickedProviderId}${searchHint})`
-          : `━━ ${title} — Step 2/2: Pick model (${pickedProviderId}${searchHint}) ━━`}
-      </Text>
-      <Text dimColor wrap="truncate-end">
+      <PanelTitle>
+        {narrow
+          ? narrowTitle
+          : compact
+            ? `${title} · Step 2/2 (${pickedProviderId}${searchHint})`
+            : `${title} — Step 2/2: Pick model (${pickedProviderId}${searchHint})`}
+      </PanelTitle>
+      <PanelHint width={(split ? modelListWidth : columns) - 4}>
         {pickedProviderId === 'acp'
-          ? `Tab: model/effort/mode (${focusedModel ?? '<agent>'}) · Enter: select · Esc: back`
-          : navHint}
-      </Text>
+          ? narrow
+            ? 'Tab options · Enter select · Esc back'
+            : 'Tab model/effort/mode · Enter select · Esc back'
+          : narrow
+            ? effortOptions.length
+              ? listColumns < 29
+                ? '←/→ effort · Enter · Esc'
+                : '↑↓ · ←/→ effort · Enter · Esc'
+              : '↑↓ · Enter select · Esc back'
+            : navHint}
+      </PanelHint>
       {total === 0 ? (
         <Text dimColor>
           {searchQuery
@@ -324,7 +354,10 @@ export function ModelPicker({
             : '(no models known for this provider)'}
         </Text>
       ) : (
-        <Box flexDirection="column" minHeight={visibleLimit + 2}>
+        <Box
+          flexDirection="column"
+          minHeight={split ? Math.min(visibleLimit + 2, Math.max(7, total + 2)) : undefined}
+        >
           {start > 0 && <Text dimColor>▲ {start} above</Text>}
           {visibleItems.map((id, vi) => {
             const absoluteIndex = start + vi;
@@ -333,11 +366,11 @@ export function ModelPicker({
               <Text
                 key={id}
                 wrap="truncate-end"
-                inverse={isSelected}
+                {...panelFocus(isSelected)}
                 {...(isSelected ? { color: UI_COLORS.selectedModel } : {})}
               >
                 {isSelected ? '› ' : '  '}
-                {truncateDisplay(
+                {fitPanelId(
                   pickedProviderId === 'acp' ? `ACP · ${id}` : id,
                   Math.max(
                     1,
@@ -348,10 +381,6 @@ export function ModelPicker({
               </Text>
             );
           })}
-          {/* Pad remaining slots so old longer list never leaves ghost text */}
-          {Array.from({ length: visibleLimit - visibleItems.length }).map((_, i) => (
-            <Text key={`pad-${i}`}> </Text>
-          ))}
           {end < total && <Text dimColor>▼ {total - end} below</Text>}
         </Box>
       )}
@@ -365,47 +394,51 @@ export function ModelPicker({
   if (!split || !focusedModel) return modelList;
   const provider = providerOptions.find((option) => option.id === pickedProviderId);
   const detail = provider?.modelDetails?.[focusedModel];
+  const catalogSize = provider?.models.length ?? total;
+  const capabilities = [
+    detail?.tools && 'tools',
+    detail?.vision && 'vision',
+    detail?.reasoning && 'reasoning',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const priced = [detail?.inputCost, detail?.outputCost, detail?.cacheReadCost].some(
+    (cost) => cost !== undefined,
+  );
   return (
     <Box flexDirection="row">
       {modelList}
       <Box
         flexDirection="column"
         borderStyle="round"
-        borderColor={UI_COLORS.border}
+        borderColor={panelChrome.border}
         paddingX={1}
         flexGrow={1}
         maxHeight={rowBudget}
         overflow="hidden"
       >
-        <Text color={UI_COLORS.selectedModel} bold wrap="truncate-end">
-          {focusedModel}
-        </Text>
-        <Text>
-          <Text dimColor>provider: </Text>
-          {pickedProviderId ?? 'unknown'}
-        </Text>
-        <Text>
-          <Text dimColor>family: </Text>
-          {provider?.family ?? 'unknown'}
-        </Text>
-        <Text>
-          <Text dimColor>catalog size: </Text>
-          {provider?.models.length ?? filteredOptions.length}
-        </Text>
-        <Text>
-          <Text dimColor>context/output: </Text>
-          {formatTokens(detail?.maxContext)} / {formatTokens(detail?.maxOutput)}
-        </Text>
-        <Text>
-          <Text dimColor>capabilities: </Text>
+        <PanelTitle>{focusedModel}</PanelTitle>
+        <Text dimColor wrap="truncate-end">
           {[
-            detail?.tools ? 'tools' : null,
-            detail?.vision ? 'vision' : null,
-            detail?.reasoning ? 'reasoning' : null,
+            pickedProviderId,
+            provider?.family !== pickedProviderId ? provider?.family : '',
+            catalogSize + (catalogSize === 1 ? ' model' : ' models'),
           ]
             .filter(Boolean)
-            .join(', ') || 'not reported'}
+            .join(' · ')}
         </Text>
+        {detail?.maxContext || detail?.maxOutput ? (
+          <Text>
+            <Text dimColor>context/output: </Text>
+            {formatTokens(detail.maxContext)} / {formatTokens(detail.maxOutput)}
+          </Text>
+        ) : null}
+        {capabilities ? (
+          <Text>
+            <Text dimColor>capabilities: </Text>
+            {capabilities}
+          </Text>
+        ) : null}
         <Text>
           <Text dimColor>effort (←/→): </Text>
           {effortOptions.length === 0 ? (
@@ -425,11 +458,13 @@ export function ModelPicker({
             ))
           )}
         </Text>
-        <Text>
-          <Text dimColor>cost in/out/cache: </Text>
-          {formatCost(detail?.inputCost)} / {formatCost(detail?.outputCost)} /{' '}
-          {formatCost(detail?.cacheReadCost)}
-        </Text>
+        {priced ? (
+          <Text>
+            <Text dimColor>cost in/out/cache: </Text>
+            {formatCost(detail?.inputCost)} / {formatCost(detail?.outputCost)} /{' '}
+            {formatCost(detail?.cacheReadCost)}
+          </Text>
+        ) : null}
         {detail?.knowledge ? (
           <Text>
             <Text dimColor>knowledge: </Text>
@@ -442,15 +477,12 @@ export function ModelPicker({
             {detail.releaseDate}
           </Text>
         ) : null}
-        <Text>
-          <Text dimColor>filter: </Text>
-          {searchQuery || '(none)'}
-        </Text>
+
         <Text> </Text>
         <Text dimColor>
           {effortOptions.length > 0 && effortChoice !== EFFORT_KEEP
-            ? `Enter switches to this provider/model and saves reasoning effort "${effortChoice}".`
-            : 'Enter switches the active session to this provider/model pair.'}
+            ? `Enter switches model and saves reasoning effort "${effortChoice}".`
+            : 'Enter switches the active session.'}
         </Text>
       </Box>
     </Box>

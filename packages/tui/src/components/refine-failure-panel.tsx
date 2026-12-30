@@ -1,3 +1,4 @@
+import { PanelTitle, panelChrome, panelFocus } from './panel-chrome.js';
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -173,13 +174,11 @@ export function RefineFailurePanel({
         width="100%"
         flexDirection="column"
         borderStyle="round"
-        borderColor={theme.accent}
+        borderColor={panelChrome.border}
         paddingX={1}
       >
         <Box height={1}>
-          <Text color={theme.accent} bold>
-            {glyphs.brain} RETRY REFINEMENT ON
-          </Text>
+          <PanelTitle icon={glyphs.brain}>RETRY REFINEMENT ON</PanelTitle>
           <Box flexGrow={1} />
           <Text color={theme.textMuted}>
             {query ? `${total}/${models.length}` : `${models.length}`} model
@@ -187,7 +186,7 @@ export function RefineFailurePanel({
           </Text>
         </Box>
         <Box height={1} marginTop={1}>
-          <Text color={theme.textMuted}>{query ? `🔍 ${query} ` : '🔍 type to filter'}</Text>
+          <Text color={theme.textMuted}>{query ? `Filter · ${query} ` : 'type to filter'}</Text>
         </Box>
         {total === 0 ? (
           <Box height={1} marginTop={1}>
@@ -204,7 +203,10 @@ export function RefineFailurePanel({
                   <Text color={selected ? theme.accent : theme.textMuted}>
                     {selected ? '▸ ' : '  '}
                   </Text>
-                  <Text color={selected ? theme.textPrimary : theme.textSecondary}>
+                  <Text
+                    {...panelFocus(selected)}
+                    color={selected ? theme.textPrimary : theme.textSecondary}
+                  >
                     {`${m.providerId}/${m.model}`}
                   </Text>
                   <Text color={theme.textMuted}>{label}</Text>

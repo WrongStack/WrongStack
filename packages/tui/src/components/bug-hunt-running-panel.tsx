@@ -1,3 +1,4 @@
+import { PanelTitle, panelChrome } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 
@@ -24,10 +25,10 @@ export function BugHuntRunningPanel({
   return (
     <Box height={1} flexWrap="wrap" overflow="hidden">
       <Box>
-        <Text bold color="magenta" wrap="truncate-end">{`◇ ${title}`}</Text>
+        <PanelTitle icon="◇">{title}</PanelTitle>
         <Box flexShrink={0}>
           <Text dimColor>{' · '}</Text>
-          <Text bold color="cyan">
+          <Text bold color={panelChrome.focus}>
             {roundLabel}
           </Text>
           <Text dimColor>{` · ${stopCmd}`}</Text>

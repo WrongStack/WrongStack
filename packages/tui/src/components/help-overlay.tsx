@@ -1,3 +1,4 @@
+import { panelChrome } from './panel-chrome.js';
 import type React from 'react';
 import { useState } from 'react';
 import { F_KEY_PANEL_ENTRIES } from '../f-key-panels.js';
@@ -426,7 +427,7 @@ export function HelpOverlay({ onClose }: { onClose?: () => void } = {}): React.R
     <Box
       flexDirection="column"
       borderStyle={tight ? undefined : 'round'}
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
       <Text wrap="truncate-end">

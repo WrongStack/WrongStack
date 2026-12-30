@@ -1,3 +1,4 @@
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useEffect } from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -58,7 +59,7 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
   const viewport = pickerViewport(terminal, {
     columns,
     maxRows,
-    reservedRows: inputHeight + (statuslineMode === 'detailed' ? 4 : 1),
+    reservedRows: inputHeight + (statuslineMode === 'minimum' ? 1 : 4),
     rowCap: SETTINGS_PICKER_MAX_HEIGHT,
   });
   const { filterActive, filteredFieldIndices, highlightSegments } =
@@ -127,17 +128,15 @@ export function SettingsPicker(props: SettingsPickerProps): React.ReactElement {
       width={viewport.columns}
       height={viewport.rows}
       borderStyle="round"
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
       overflowY="hidden"
     >
-      <Text wrap="truncate-end" color={theme.accent} bold>
+      <PanelTitle>
         {position ? padDisplayEnd(truncateDisplay(titleText, titleWidth), titleWidth) : titleText}
         {position ? <Text color={theme.textSecondary} bold={false}>{`  ${position}`}</Text> : null}
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        {controls}
-      </Text>
+      </PanelTitle>
+      <PanelHint width={contentWidth}>{controls}</PanelHint>
       <Box flexDirection="column" height={listRows} flexShrink={0} overflowY="hidden">
         {filterActive && matchCount === 0 ? (
           <Text dimColor italic wrap="truncate-end">

@@ -1,3 +1,4 @@
+import { panelFocus } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 import {
@@ -63,7 +64,7 @@ export function CompactPicker({
     <Box flexDirection="column" width={columns} height={height} flexShrink={0} overflowY="hidden">
       <Text
         bold
-        inverse={selected}
+        {...panelFocus(selected)}
         color={selected ? theme.accent : theme.textSecondary}
         wrap="truncate-end"
       >

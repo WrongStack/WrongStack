@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
@@ -55,20 +56,20 @@ export function ResourceMenu({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.accent}
+      borderColor={panelChrome.border}
       paddingX={1}
       {...(split ? { width: listWidth, flexShrink: 0 } : {})}
     >
-      <Text color={theme.accent} bold wrap="truncate-end">
-        ━━ {snapshot.title} {filter ? `· ${items.length}/${snapshot.items.length}` : ''} ━━
-      </Text>
-      <Text color={theme.textMuted} wrap="truncate-end">
+      <PanelTitle>
+        {snapshot.title} {filter ? `· ${items.length}/${snapshot.items.length}` : ''}
+      </PanelTitle>
+      <PanelHint>
         {filtering
           ? `Esc clear · Enter done · filter: ${filter}`
           : quota
             ? 'Esc · ↑↓ · / · r'
             : 'Esc · ↑↓ · / · Enter action'}
-      </Text>
+      </PanelHint>
       {hasAbove ? <Text color={theme.textMuted}> … {start} more above</Text> : null}
       {visible.map((item, offset) => {
         const index = start + offset;
@@ -78,7 +79,7 @@ export function ResourceMenu({
           <Text
             key={item.id}
             wrap="truncate-end"
-            inverse={active}
+            {...panelFocus(active)}
             {...(active ? { color: theme.accent } : {})}
           >
             {active ? '› ' : '  '}

@@ -1,3 +1,4 @@
+import { theme } from '../theme.js';
 import { writeOut } from '@wrongstack/core/utils';
 import { truncate as truncateSafe } from '@wrongstack/primitives';
 import React from 'react';
@@ -31,13 +32,13 @@ export function ShellCommandWarning({
   });
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={theme.warn} paddingX={1}>
       <Box flexDirection="row">
-        <Text bold color="yellow">
+        <Text bold color={theme.warn}>
           ⚠ SHELL COMMAND
         </Text>
         <Text> </Text>
-        <Text bold color="white">
+        <Text bold color={theme.textPrimary}>
           !{truncateShellCommandWarningCommand(command)}
         </Text>
       </Box>
@@ -45,15 +46,15 @@ export function ShellCommandWarning({
       <Text dimColor>─────────────────</Text>
       <Box flexDirection="row">
         <Text>
-          <Text bold color="green">
+          <Text bold color={theme.success}>
             [y]
           </Text>
           <Text dimColor>es </Text>
-          <Text bold color="red">
+          <Text bold color={theme.error}>
             [n]
           </Text>
           <Text dimColor>o </Text>
-          <Text bold color="cyan">
+          <Text bold color={theme.accent}>
             [d]
           </Text>
           <Text dimColor>ont show again</Text>

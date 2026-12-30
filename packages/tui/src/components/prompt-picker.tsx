@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
@@ -100,19 +101,19 @@ export function PromptPicker({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="cyan"
+      borderColor={panelChrome.border}
       paddingX={1}
       {...(split ? { width: listWidth, flexShrink: 0 } : {})}
     >
-      <Text color="cyan" bold wrap="truncate-end">
-        ━━ Prompt library · {category} ({entries.length}/{total}) ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+      <PanelTitle>
+        Prompt library · {category} ({entries.length}/{total})
+      </PanelTitle>
+      <PanelHint width={(split ? listWidth : columns) - 4}>
         {(columns > 0 && columns < 100) || split
           ? // Esc leads: a narrow list column truncates the tail, and the exit hint must survive.
             `Esc · 1/2/3 ${level} · ↑↓ · ←→ · Enter`
           : `↑/↓ navigate · ←/→ category · Enter insert · f favorite · e edit · 1/2/3 ${level} · Esc cancel`}
-      </Text>
+      </PanelHint>
       {entries.length === 0 ? (
         <Text dimColor>No prompts in this category.</Text>
       ) : (
@@ -123,8 +124,8 @@ export function PromptPicker({
             <Text
               key={e.slug}
               wrap="truncate-end"
-              inverse={isSel}
-              {...(isSel ? { color: 'cyan' } : {})}
+              {...panelFocus(isSel)}
+              {...(isSel ? { color: panelChrome.focus } : {})}
             >
               {isSel ? '› ' : '  '}
               {glyph(e.source)} {e.favorite ? '★ ' : ''}
@@ -156,10 +157,14 @@ export function PromptPicker({
   return (
     <Box flexDirection="row">
       {list}
-      <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1} flexGrow={1}>
-        <Text color="cyan" bold wrap="truncate-end">
-          {focused.title}
-        </Text>
+      <Box
+        flexDirection="column"
+        borderStyle="round"
+        borderColor={panelChrome.border}
+        paddingX={1}
+        flexGrow={1}
+      >
+        <PanelTitle>{focused.title}</PanelTitle>
         {descWrapped.map((line, i) => (
           <Text key={`desc-${i}`} wrap="truncate-end">
             {line}

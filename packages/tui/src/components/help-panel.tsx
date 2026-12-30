@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import wrapAnsi from 'wrap-ansi';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
@@ -153,20 +154,20 @@ export function HelpPanel({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
       width={width}
       height={panelHeight}
       flexShrink={0}
       overflowY="hidden"
     >
-      <Text bold color={theme.accent} wrap="truncate-end">
+      <PanelTitle>
         {minimal ? 'Help · Esc' : width < 50 ? 'Help' : 'Help / Command Palette'}
         <Text color={theme.textSecondary}>
           {' '}
           · {filtered.length ? `${window.focus + 1}/${filtered.length}` : 'no matches'}
         </Text>
-      </Text>
+      </PanelTitle>
       {!minimal ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
           {query
@@ -204,7 +205,7 @@ export function HelpPanel({
             ) : (
               <Text
                 key={row.item.name}
-                inverse={row.index === window.focus}
+                {...panelFocus(row.index === window.focus)}
                 color={row.index === window.focus ? theme.accent : theme.textPrimary}
                 wrap="truncate-end"
               >

@@ -1,3 +1,4 @@
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import type { MutableRefObject } from 'react';
 import { memo, useLayoutEffect, useMemo } from 'react';
@@ -221,7 +222,7 @@ export const InspectOverlay = memo(function InspectOverlay({
         width={width}
         height={height}
         borderStyle={framed ? 'round' : undefined}
-        borderColor={theme.accent}
+        borderColor={panelChrome.border}
         paddingX={padding}
         overflowY="hidden"
       >
@@ -233,9 +234,7 @@ export const InspectOverlay = memo(function InspectOverlay({
             flexShrink={0}
           >
             <Box flexGrow={1} overflowX="hidden">
-              <Text bold color={theme.accent} wrap="truncate-end">
-                {`${INSPECT_ICON} ${title}`}
-              </Text>
+              <PanelTitle icon={INSPECT_ICON}>{title}</PanelTitle>
             </Box>
             {width >= 48 ? (
               <Text dimColor>{`${lines.length} line${lines.length === 1 ? '' : 's'} · `}</Text>

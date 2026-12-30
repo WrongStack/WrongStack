@@ -1,3 +1,4 @@
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import { readFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import type { TerminalCapability } from '@wrongstack/core/utils';
@@ -158,13 +159,11 @@ export function ImagePreviewModal({
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="cyan"
+      borderColor={panelChrome.border}
       paddingX={1}
       width={Math.max(36, size.columns - 2)}
     >
-      <Text bold color="cyan" wrap="truncate-end">
-        ━━ Image Preview · {sanitizeTerminalText(fileName)} ━━
-      </Text>
+      <PanelTitle>Image Preview · {sanitizeTerminalText(fileName)}</PanelTitle>
       <Text dimColor wrap="truncate-end">
         {loaded
           ? `${loaded.header.width}×${loaded.header.height} ${loaded.header.format.toUpperCase()} · ${fmtBytes(loaded.header.byteLength)} · protocol: ${protocol} · Esc / q close`

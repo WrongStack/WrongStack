@@ -1,3 +1,4 @@
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import type { TodoItem } from '@wrongstack/core/agent';
 import type React from 'react';
 import type { FleetEntry } from '../app-state.js';
@@ -405,13 +406,13 @@ export function FleetPanel({
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.monitor.fleet}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
       <Box height={1}>
-        <Text color={theme.monitor.fleet} bold>
-          {glyphs.fleet} AGENT SWARM
-        </Text>
+        <PanelTitle color={theme.monitor.fleet} icon={glyphs.fleet}>
+          AGENT SWARM
+        </PanelTitle>
         {terminal.columns >= 60 ? <Text color={theme.textMuted}> / parallel workspace</Text> : null}
         <Box flexGrow={1} />
         <Text color={runningCount > 0 ? theme.success : theme.textMuted} bold={runningCount > 0}>

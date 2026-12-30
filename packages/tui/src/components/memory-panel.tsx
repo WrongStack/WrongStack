@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type { MemoryEntry, MemoryScope } from '@wrongstack/contracts/types';
 import type React from 'react';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
@@ -55,15 +56,15 @@ export function MemoryPanel({
   const meta = `${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}${busy ? ' · loading…' : ''}`;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={theme.brand} paddingX={1}>
-      <Text color={theme.brand} bold wrap="truncate-end">
-        ━━ Memory ━━ <Text dimColor>{meta}</Text>
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>
+        Memory <Text dimColor>{meta}</Text>
+      </PanelTitle>
+      <PanelHint>
         {columns < 100
           ? '↑↓ move · type to filter · Esc close'
           : `filter: ${filter || '(none)'} · ↑/↓ move · type to filter · Backspace edit · Esc close`}
-      </Text>
+      </PanelHint>
       {entries.length === 0 ? (
         <Text dimColor>{busy ? 'Loading memory…' : 'No memories match.'}</Text>
       ) : (
@@ -73,7 +74,7 @@ export function MemoryPanel({
           return (
             <Text
               key={`${entry.scope}-${entry.ts}-${i}`}
-              inverse={i === selected}
+              {...panelFocus(i === selected)}
               wrap="truncate-end"
               {...(i === selected ? { color: theme.brand } : {})}
             >

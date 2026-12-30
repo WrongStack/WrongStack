@@ -150,16 +150,13 @@ describe('PhasePanel', () => {
       } as never),
     );
     const frame = view.lastFrame() ?? '';
-    // Running phase renders each character individually with rainbow colors,
-    // so "Phase-running" appears as "P h a s e - r u n n i n g"
     expect(frame).toContain('Phase-pending');
     expect(frame).toContain('Phase-ready');
     expect(frame).toContain('Phase-paused');
     expect(frame).toContain('Phase-complete');
     expect(frame).toContain('Phase-failed');
     expect(frame).toContain('Phase-skipped');
-    // For running phase, each char is rendered individually with rainbow colors
-    expect(frame).toContain('P h a s e - r u n n i n g');
+    expect(frame).toContain('Phase-running');
     view.unmount();
   });
 
@@ -191,7 +188,7 @@ describe('PhasePanel', () => {
     view.unmount();
   });
 
-  it('renders running phase with rainbow-colored chars', () => {
+  it('keeps running phase names together in one column', () => {
     const view = render(
       React.createElement(PhasePanel, {
         phases: {
@@ -207,9 +204,8 @@ describe('PhasePanel', () => {
       } as never),
     );
     const frame = view.lastFrame() ?? '';
-    // Running phase renders each character individually with rainbow colors,
-    // so "Active" appears as "A c t i v e" with spaces between chars
-    expect(frame).toContain('A c t i v e');
+    expect(frame).toContain('Active');
+    expect(frame).not.toContain('A c t i v e');
     view.unmount();
   });
 

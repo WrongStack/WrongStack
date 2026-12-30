@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 
@@ -73,27 +75,14 @@ export function PhaseMonitor({
   const failed = phaseList.filter((p) => p.status === 'failed');
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      {/* Header */}
-      <Box flexDirection="row" gap={1} marginBottom={1}>
-        <Text bold color="cyan">
-          PHASE MONITOR
-        </Text>
-        <Text>{title}</Text>
-        <Text dimColor>│</Text>
-        <Text dimColor>⏱ {fmtElapsed(elapsedMs)}</Text>
-        <Text dimColor>│</Text>
-        <Text color="yellow">▶{running.length}</Text>
-        <Text dimColor>·</Text>
-        <Text color="green">✓{done.length}</Text>
-        {failed.length > 0 ? (
-          <>
-            <Text dimColor>·</Text>
-            <Text color="red">✗{failed.length}</Text>
-          </>
-        ) : null}
-        <Text dimColor>│ Ctrl+P to close</Text>
-      </Box>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>PHASE MONITOR · {title}</PanelTitle>
+      <Text wrap="truncate-end">
+        <Text color={theme.warn}>▶{running.length}</Text>
+        <Text color={theme.success}> ✓{done.length}</Text>
+        {failed.length > 0 ? <Text color={theme.error}> ✗{failed.length}</Text> : null}
+        <Text dimColor> · {fmtElapsed(elapsedMs)}</Text>
+      </Text>
 
       {phaseList.length === 0 ? (
         <Text dimColor>No phases active. Use /goal start [title] to begin.</Text>
@@ -107,7 +96,7 @@ export function PhaseMonitor({
             phase.totalTasks > 0 ? `${phase.completedTasks}/${phase.totalTasks}` : '—';
 
           return (
-            <Box key={phaseKey} flexDirection="column" marginTop={1}>
+            <Box key={phaseKey} flexDirection="column" marginTop={i === 0 ? 1 : 0}>
               <Box flexDirection="row" gap={1}>
                 <Text color={s.color} bold>
                   {s.icon}
@@ -131,8 +120,8 @@ export function PhaseMonitor({
               {/* Live workers — which agent is on which task right now. */}
               {(phase.activeTasks ?? []).map((t) => (
                 <Box key={t.taskId} flexDirection="row" gap={1} marginLeft={2}>
-                  <Text color="yellow">●</Text>
-                  <Text color="cyan">{t.agent ?? 'agent'}</Text>
+                  <Text color={theme.warn}>●</Text>
+                  <Text color={theme.accent}>{t.agent ?? 'agent'}</Text>
                   <Text dimColor>→</Text>
                   <Text dimColor>{t.title || '(task)'}</Text>
                 </Box>
@@ -144,7 +133,7 @@ export function PhaseMonitor({
 
       {/* Keyboard hints */}
       <Box marginTop={1}>
-        <Text dimColor>↑/↓ navigate phases</Text>
+        <PanelHint>Ctrl+P to close · ↑/↓ navigate phases</PanelHint>
       </Box>
     </Box>
   );

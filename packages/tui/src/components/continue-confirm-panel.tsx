@@ -1,3 +1,4 @@
+import { theme } from '../theme.js';
 import React from 'react';
 import { Box, Text, useInput } from '../ink.js';
 
@@ -105,12 +106,14 @@ export function ContinueConfirmPanel({
 
       <Box flexDirection="row">
         <Text dimColor>resolves to: </Text>
-        <Text color="white">{label.replace(/^▶\s*Continue\s*→\s*/, '')}</Text>
+        <Text color={theme.textPrimary}>{label.replace(/^▶\s*Continue\s*→\s*/, '')}</Text>
       </Box>
 
       {source === 'open' ? (
         <Box flexDirection="column" marginTop={1}>
-          <Text color="yellow">No pending todo or suggestion — "continue" has no anchor here.</Text>
+          <Text color={theme.warn}>
+            No pending todo or suggestion — "continue" has no anchor here.
+          </Text>
           <Text dimColor>
             If you proceed, I'll choose the next step myself from the conversation and project
             state. That's a guess — it can drift from what you meant.
@@ -125,7 +128,7 @@ export function ContinueConfirmPanel({
       <Text dimColor>─────────────────</Text>
       <Box flexDirection="row">
         <Text>
-          <Text bold color="green">
+          <Text bold color={theme.success}>
             [Enter]
           </Text>
           <Text dimColor>
@@ -133,11 +136,11 @@ export function ContinueConfirmPanel({
               ? ` proceed (auto ${autoProceedSecs}s) · `
               : ' proceed anyway · '}
           </Text>
-          <Text bold color="cyan">
+          <Text bold color={theme.accent}>
             [e]
           </Text>
           <Text dimColor> {source === 'open' ? 'type what to continue' : 'edit'} · </Text>
-          <Text bold color="red">
+          <Text bold color={theme.error}>
             [Esc]
           </Text>
           <Text dimColor> cancel</Text>

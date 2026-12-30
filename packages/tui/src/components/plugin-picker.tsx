@@ -1,9 +1,18 @@
+import { theme } from '../theme.js';
+import {
+  fitPanelId,
+  panelIcons,
+  panelFocus,
+  panelChrome,
+  PanelHint,
+  PanelTitle,
+} from './panel-chrome.js';
 import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
-import { displayWidth } from '../terminal-width.js';
+import { displayWidth, padDisplayEnd } from '../terminal-width.js';
 
 export interface PluginPickerItem {
   name: string;
@@ -38,7 +47,7 @@ interface PluginPickerProps {
 const MAX_PICKER_ITEMS = 15;
 
 /** Border/padding + selection cursor around the longest list-row name. */
-const LIST_NAME_CHROME = 6;
+const LIST_NAME_CHROME = 4 + 8 + (panelIcons ? 3 : 7);
 /** Border/padding around the longest name rendered as the detail heading. */
 const DETAIL_NAME_CHROME = 4;
 const PANE_GAP_COLUMNS = 1;
@@ -66,12 +75,8 @@ export function PluginPicker({
   const total = items.length;
   const hasLockedRows = items.some((item) => item.lockable === false);
 
-  // Column widths for the two-pane split — mirrors the SkillPicker idiom.
-  // Without a two-pane split we keep the legacy single-pane full-width
-  // rendering so the existing tests (and any narrow terminals) are
-  // unaffected.
   const longestNameColumns = items.reduce(
-    (longest, item) => Math.max(longest, Array.from(item.name).length),
+    (longest, item) => Math.max(longest, displayWidth(item.name)),
     0,
   );
   const availableColumns = columns ?? size.columns;
@@ -85,7 +90,25 @@ export function PluginPicker({
     availableColumns >= listColumnWidth + detailMinWidth + PANE_GAP_COLUMNS &&
     total > 0 &&
     (maxRows === undefined || maxRows >= DETAIL_MIN_ROWS);
-  const nameColumns = split ? listColumnWidth - LIST_NAME_CHROME : longestNameColumns;
+  const subheaderWidth = Math.max(
+    1,
+    (split ? listColumnWidth : availableColumns) - PANE_CHROME_COLUMNS,
+  );
+  const inlineRisk = !split && subheaderWidth >= 48;
+  const lockWidth = !hasLockedRows ? 0 : panelIcons ? 3 : 7;
+  const nameColumns = Math.max(
+    1,
+    Math.min(
+      inlineRisk ? Math.max(18, longestNameColumns) : Infinity,
+      subheaderWidth - 8 - lockWidth - (inlineRisk ? 14 : 0),
+    ),
+  );
+  const showLockLegend =
+    items[selected]?.lockable !== false &&
+    panelIcons &&
+    hasLockedRows &&
+    !compact &&
+    (subheaderWidth < 66 || split);
   // When splitting, cap the list at the same budget the detail pane uses so
   // the two panes stay the same height. The single-pane path keeps the
   // generous 15-row ceiling.
@@ -96,7 +119,7 @@ export function PluginPicker({
     total,
     selected,
     maxRows: listMaxRows ?? Math.min(budget, MAX_PICKER_ITEMS + 9),
-    chromeRows: 4 + (compact ? 0 : 1) + (hint ? (compact ? 1 : 2) : 0),
+    chromeRows: 4 + (compact ? 0 : 1) + Number(showLockLegend) + (hint ? (compact ? 1 : 2) : 0),
     markerRows: 2,
   });
   const above = windowStart;
@@ -104,20 +127,7 @@ export function PluginPicker({
 
   const safeSelected = Math.max(0, Math.min(selected, total - 1));
   const selectedItem = total > 0 ? items[safeSelected] : undefined;
-  // Subheader text — always includes `↑/↓ select · Enter/←/→ toggle · Esc close`
-  // so the existing viewport tests can match all four tokens regardless of
-  // terminal width. The inline `🔒 = locked` token is only added when the
-  // pane is wide enough (single-pane, ≥70 cols); on narrow panes it surfaces
-  // as a dedicated row below the subheader instead. In both modes the list
-  // row still carries the per-row `🔒` marker so per-row lock-marker
-  // assertions remain green.
-  const hasRoomForFullHint = (columns ?? size.columns) >= 70 && !split;
-  // The subheader renders with `truncate-end`, so on a narrow pane (the 32-col
-  // list column of the split layout) the long form loses its tail — including
-  // the only `Esc` affordance. Step down through shorter forms and pick the
-  // first that fits the pane's content width; the shortest still names Esc.
-  const subheaderWidth =
-    (split ? listColumnWidth : (columns ?? size.columns)) - PANE_CHROME_COLUMNS;
+  const hasRoomForFullHint = !split && subheaderWidth >= 66 && panelIcons;
   const subheaderCandidates = [
     ...(hasRoomForFullHint && hasLockedRows
       ? ['↑/↓ select · Enter/←/→ toggle · 🔒 = locked · Esc close']
@@ -129,28 +139,40 @@ export function PluginPicker({
   const shortestSubheader = '↑/↓ · Enter · Esc';
   const subheaderText =
     subheaderCandidates.find((text) => displayWidth(text) <= subheaderWidth) ?? shortestSubheader;
-  const showInlineLockedHint = hasRoomForFullHint && hasLockedRows && subheaderText.includes('🔒');
+  const lockNotice = selectedItem?.lockable === false;
 
   const list = (
     <Box
       flexDirection="column"
       borderStyle="round"
-      borderColor="cyan"
+      borderColor={panelChrome.border}
       paddingX={1}
       {...(split ? { width: listColumnWidth, flexShrink: 0 } : {})}
     >
-      <Text bold color="cyan">
+      <PanelTitle selected={selected} total={items.length}>
         Plugin menu
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        {subheaderText}
-      </Text>
-      {hasLockedRows && !showInlineLockedHint && !compact ? (
+      </PanelTitle>
+      <PanelHint width={subheaderWidth}>
+        {lockNotice
+          ? panelIcons
+            ? '🔒 Locked · ↑↓ move · Esc'
+            : '↑↓ move · Esc close'
+          : subheaderText}
+      </PanelHint>
+      {showLockLegend ? (
         <Text dimColor wrap="truncate-end">
           🔒 = locked
         </Text>
       ) : null}
-      <Box marginTop={compact ? 0 : 1} flexDirection="column">
+      {!compact && !inlineRisk && !split && selectedItem ? (
+        <Text wrap="truncate-end" color={theme.textSecondary}>
+          <Text color={selectedItem.risk === 'high' ? theme.warn : theme.textSecondary}>
+            {selectedItem.risk} risk
+          </Text>
+          {selectedItem.summary ? ' · ' + selectedItem.summary : ''}
+        </Text>
+      ) : null}
+      <Box marginTop={compact || (!inlineRisk && !split) ? 0 : 1} flexDirection="column">
         {items.length === 0 ? (
           <Text dimColor>{busy ? 'Loading plugins…' : 'No plugins available.'}</Text>
         ) : (
@@ -161,35 +183,29 @@ export function PluginPicker({
               const focused = index === selected;
               const marker = focused ? '›' : ' ';
               const isLocked = item.lockable === false;
-              const state = item.enabled ? '● on ' : '○ off';
-              const color = item.enabled ? 'green' : 'gray';
-              // The 🔒 lives in its own column after the name (not inside the
-              // on/off column) so the state column stays uniform. The emoji
-              // occupies 2 cells, so the unlocked filler is 2 spaces.
-              const lock = isLocked ? '🔒' : '  ';
-              // The 🔒 marker stays on every row in both modes — it's the
-              // strongest at-a-glance signal that a row is non-toggleable.
-              // The trailing summary moves to the right pane at full width in
-              // split mode (where the list row is narrower); the single-pane
-              // path keeps the original 18-cell name pad + trailing summary.
-              if (split) {
-                // Split-mode row drops the trailing `risk=` (the right pane
-                // already surfaces `risk=<level>` as a colour-coded badge)
-                // so the per-row `🔒` marker stays visible without
-                // `wrap="truncate-end"` clipping it. The marker + state +
-                // padded name + 🔒 column is the at-a-glance scanning row.
-                return (
-                  <Text key={item.name} color={focused ? 'cyan' : undefined} wrap="truncate-end">
-                    {marker} <Text color={color}>{state}</Text> {item.name.padEnd(nameColumns)}{' '}
-                    <Text color={isLocked ? 'yellow' : undefined}>{lock}</Text>
-                  </Text>
-                );
-              }
+              const state = item.enabled
+                ? panelIcons
+                  ? '● on '
+                  : 'on   '
+                : panelIcons
+                  ? '○ off'
+                  : 'off  ';
+              const lock = isLocked ? (panelIcons ? ' 🔒' : ' locked') : ' '.repeat(lockWidth);
+              const summaryRoom = subheaderWidth - 8 - nameColumns - lockWidth - 14;
               return (
-                <Text key={item.name} color={focused ? 'cyan' : undefined} wrap="truncate-end">
-                  {marker} <Text color={color}>{state}</Text> {item.name.padEnd(18)}{' '}
-                  <Text color={isLocked ? 'yellow' : undefined}>{lock}</Text>{' '}
-                  <Text dimColor>risk={item.risk.padEnd(6)}</Text> {item.summary}
+                <Text key={item.name} {...panelFocus(focused)} wrap="truncate-end">
+                  {marker}{' '}
+                  <Text color={item.enabled ? theme.success : theme.textMuted}>{state}</Text>{' '}
+                  <Text bold={focused} color={focused ? theme.accent : theme.textPrimary}>
+                    {padDisplayEnd(fitPanelId(item.name, nameColumns), nameColumns)}
+                  </Text>
+                  <Text color={theme.warn}>{lock}</Text>
+                  {inlineRisk ? (
+                    <Text color={item.risk === 'high' ? theme.warn : theme.textSecondary}>
+                      {'  risk=' + item.risk.padEnd(6)}
+                    </Text>
+                  ) : null}
+                  {inlineRisk && summaryRoom >= 12 ? <Text dimColor> {item.summary}</Text> : null}
                 </Text>
               );
             })}
@@ -231,9 +247,16 @@ function PluginDetail({
   maxRows?: number | undefined;
 }): React.ReactElement {
   const isLocked = item.lockable === false;
-  const stateLabel = item.enabled ? '● enabled' : '○ disabled';
-  const stateColor = item.enabled ? 'green' : 'gray';
-  const riskColor = item.risk === 'high' ? 'red' : item.risk === 'medium' ? 'yellow' : 'gray';
+  const stateLabel = item.enabled
+    ? panelIcons
+      ? '● enabled'
+      : 'enabled'
+    : panelIcons
+      ? '○ disabled'
+      : 'disabled';
+  const stateColor = item.enabled ? theme.success : theme.textMuted;
+  const riskColor =
+    item.risk === 'high' ? theme.error : item.risk === 'medium' ? theme.warn : theme.textMuted;
   const contentColumns = Math.max(20, columns - 4);
   // Word-wrap the summary into a fixed number of lines so the detail panel's
   // height never changes as the user navigates between plugins with
@@ -243,10 +266,14 @@ function PluginDetail({
   const summaryWrapped = wrapText(item.summary || '(no summary)', contentColumns, summaryLines);
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1} flexGrow={1}>
-      <Text bold color="cyan" wrap="truncate-end">
-        {item.name}
-      </Text>
+    <Box
+      flexDirection="column"
+      borderStyle="round"
+      borderColor={panelChrome.border}
+      paddingX={1}
+      flexGrow={1}
+    >
+      <PanelTitle>{item.name}</PanelTitle>
       <Box gap={1} flexWrap="wrap">
         <Text color={stateColor} bold>
           {stateLabel}
@@ -255,8 +282,8 @@ function PluginDetail({
           risk={item.risk}
         </Text>
         {isLocked ? (
-          <Text color="yellow" bold>
-            🔒 locked
+          <Text color={theme.warn} bold>
+            {panelIcons ? '🔒 locked' : 'locked'}
           </Text>
         ) : (
           <Text dimColor>toggleable</Text>
@@ -275,11 +302,11 @@ function PluginDetail({
       <Text> </Text>
       {isLocked ? (
         <Text dimColor wrap="truncate-end">
-          Locked rows ignore Enter / ← / → — see `/plugin report` for details.
+          Locked · /plugin report for details
         </Text>
       ) : (
         <Text dimColor wrap="truncate-end">
-          Enter / ← / → toggles this plugin on or off.
+          Enter or ←/→ to toggle
         </Text>
       )}
     </Box>

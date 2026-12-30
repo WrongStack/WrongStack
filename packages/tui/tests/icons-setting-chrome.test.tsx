@@ -103,7 +103,7 @@ describe('icons setting — status bar and input box', () => {
     expect(statusBar).toMatchSnapshot();
   });
 
-  it('ascii: same layout, no private-use code point anywhere in the output', async () => {
+  it('ascii: text rails without any private-use code points', async () => {
     const { statusBar, raw } = await renderChrome({ WSTACK_ICONS: 'ascii' });
     const offenders = [...raw]
       .filter((char) => PRIVATE_USE.test(char))
@@ -112,16 +112,18 @@ describe('icons setting — status bar and input box', () => {
     expect(statusBar).toMatchSnapshot();
   });
 
-  it('ascii keeps every status-bar cell where nerd put it', async () => {
+  it('auto without Nerd Font preserves key facts on the same logical rows', async () => {
     const nerd = await renderChrome({ WSTACK_ICONS: 'nerd' });
-    const ascii = await renderChrome({ WSTACK_ICONS: 'ascii' });
-    const { displayWidth } = await import('../src/terminal-width.js');
-    const nerdLines = nerd.statusBar.split('\n');
-    const asciiLines = ascii.statusBar.split('\n');
-    expect(asciiLines.map(displayWidth)).toEqual(nerdLines.map(displayWidth));
-    // Same text in the same columns: only the icon cells differ.
-    const words = (line: string) => line.match(/[A-Za-z0-9][\w./-]*/g) ?? [];
-    expect(asciiLines.map(words)).toEqual(nerdLines.map(words));
+    const auto = await renderChrome({ WSTACK_ICONS: 'auto', NERD_FONT: '0' });
+    const rows = auto.statusBar.split('\n');
+    expect(rows).toHaveLength(nerd.statusBar.split('\n').length);
+    expect(rows[0]).toContain('claude-opus-4-8');
+    expect(rows[1]).toContain('queued 2');
+    expect(rows[2]).toContain('YOLO');
+    expect(rows[2]).toContain('todos 3/6 done');
+    expect(rows[2]).toContain('plan 1/3 done');
+    expect(auto.statusBar).not.toMatch(/[◖▶◗●]/u);
+    expect(PRIVATE_USE.test(auto.statusBar)).toBe(false);
   });
 
   it('ascii leaves the input box and permission prompt exactly as non-Nerd terminals drew them', async () => {

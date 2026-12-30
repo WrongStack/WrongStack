@@ -38,10 +38,11 @@ it('foreground statusline scrolling remains active over suspended monitors, but 
   const view = renderRealTty(content(true), { columns: 60, rows: 24 });
   try {
     await settle(100);
-    expect(view.lastFrame()).toContain('scroll 0/');
+    const limit = Number(/scroll 0\/(\d+)/u.exec(view.lastFrame())?.[1]);
+    expect(limit).toBeGreaterThan(0);
     view.stdin.write('\x1b[6;3~');
     await settle();
-    expect(view.lastFrame()).toContain('scroll 3/');
+    expect(view.lastFrame()).toContain(`scroll ${Math.min(3, limit)}/${limit}`);
     view.rerender(content(false));
     await settle();
     view.stdin.write('\x1b[6;3~');

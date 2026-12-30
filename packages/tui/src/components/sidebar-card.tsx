@@ -131,8 +131,8 @@ export function Card({
           borderRight
           borderTop={false}
           borderBottom={false}
-          borderLeftColor={frameColor}
-          borderRightColor={frameColor}
+          borderLeftColor={palette.borderDefault}
+          borderRightColor={palette.borderDefault}
           paddingX={bodyPadX}
           overflowX="hidden"
           overflowY="hidden"

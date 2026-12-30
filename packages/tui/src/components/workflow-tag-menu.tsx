@@ -1,8 +1,8 @@
+import { PanelHint, panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
 import type { WorkflowTag } from '@wrongstack/contracts/types/workflow-tags';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
 import type { WorkflowTagPickerView } from '../hooks/use-workflow-tag-picker.js';
 import { Box, Text } from '../ink.js';
-import { theme } from '../theme.js';
 import { CompactPicker } from './compact-picker.js';
 import { pickerViewport } from './picker-viewport.js';
 
@@ -45,21 +45,19 @@ export function WorkflowTagMenu({
       flexDirection="column"
       width={viewport.columns}
       borderStyle="round"
-      borderColor={theme.borderActive}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
-      <Text bold color={theme.accent}>
+      <PanelTitle selected={selected} total={tags.length}>
         Workflow tags
-      </Text>
+      </PanelTitle>
       {tags.slice(start, start + visible).map((value, index) => (
-        <Text key={value} inverse={start + index === selected} wrap="truncate-end">
+        <Text key={value} {...panelFocus(start + index === selected)} wrap="truncate-end">
           {start + index === selected ? '› ' : '  '}
           {value} {descriptions[value]}
         </Text>
       ))}
-      <Text color={theme.textSecondary} wrap="truncate-end">
-        ↑↓ · Enter/Tab insert · Esc
-      </Text>
+      <PanelHint width={viewport.columns - 4}>↑↓ · Enter/Tab insert · Esc</PanelHint>
     </Box>
   );
 }

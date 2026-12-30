@@ -1,3 +1,4 @@
+import { panelFocus } from './panel-chrome.js';
 import type React from 'react';
 import { Text } from '../ink.js';
 import {
@@ -122,7 +123,7 @@ export function SettingsPickerRowList({
         return (
           <Text
             key={fieldIdx}
-            inverse={selected}
+            {...panelFocus(selected)}
             color={selected ? theme.accent : theme.textPrimary}
             wrap="truncate-end"
           >

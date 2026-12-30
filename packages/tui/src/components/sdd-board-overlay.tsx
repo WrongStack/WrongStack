@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelIcons, panelChrome, PanelHint, PanelTitle } from './panel-chrome.js';
 import { truncate as truncateSafe } from '@wrongstack/primitives';
 import type { SddBoardSnapshot, SddBoardTask, SddTaskDisplayStatus } from '@wrongstack/sdd';
 import type React from 'react';
@@ -73,8 +75,8 @@ function TaskCard({ task }: { task: SddBoardTask }): React.ReactElement {
       {task.agentName ? (
         <Box flexDirection="row" gap={1}>
           <Text color={task.displayStatus === 'in_progress' ? 'yellow' : 'gray'}>●</Text>
-          <Text color="cyan">{clip(task.agentName, 14)}</Text>
-          {task.retries > 0 ? <Text color="red">↻{task.retries}</Text> : null}
+          <Text color={theme.accent}>{clip(task.agentName, 14)}</Text>
+          {task.retries > 0 ? <Text color={theme.error}>↻{task.retries}</Text> : null}
         </Box>
       ) : null}
       {task.worktreeBranch ? <Text dimColor>⌥ {clip(task.worktreeBranch, 22)}</Text> : null}
@@ -110,42 +112,42 @@ export function SddBoardOverlay({
   const columns = focused === null ? snapshot.columns : [snapshot.columns[focused]!];
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      {/* Header */}
-      <Box flexDirection="row" gap={1} marginBottom={1}>
-        <Text bold color="cyan">
-          SDD BOARD
-        </Text>
-        <Text dimColor>│</Text>
-        <Text bold>{clip(snapshot.title, 32)}</Text>
-        <Text dimColor>│</Text>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>SDD BOARD · {clip(snapshot.title, 32)}</PanelTitle>
+      <Text wrap="truncate-end">
         <Text color={RUN_STATUS[snapshot.status] ?? 'white'}>{snapshot.status}</Text>
-        <Text dimColor>│</Text>
-        <Text dimColor>wave {snapshot.wave + 1}</Text>
-        <Text dimColor>│</Text>
-        <Text color="green">✓{p.completed}</Text>
-        <Text dimColor>/</Text>
-        <Text>{p.total}</Text>
-        <Text dimColor>({p.percentComplete}%)</Text>
-        {p.inProgress > 0 ? <Text color="yellow">▶{p.inProgress}</Text> : null}
-        {p.review > 0 ? <Text color="blue">◆{p.review}</Text> : null}
-        {p.failed > 0 ? <Text color="red">✗{p.failed}</Text> : null}
-        <Text dimColor>│ Ctrl+B close · c clean wt · z rollback · x destroy</Text>
-        {focused !== null ? (
-          <Text dimColor>
-            │ column {focused + 1}/{snapshot.columns.length} (←/→)
+        <Text dimColor> · wave {snapshot.wave + 1} · </Text>
+        <Text color={theme.success}>
+          {panelIcons ? '✓' : ''}
+          {p.completed}/{p.total}
+        </Text>{' '}
+        ({p.percentComplete}%)
+        {p.inProgress > 0 ? (
+          <Text color={theme.warn}>
+            {' '}
+            {panelIcons ? '▶' + p.inProgress : p.inProgress + ' active'}
           </Text>
         ) : null}
-      </Box>
+        {p.review > 0 ? <Text color={theme.accent}> {p.review} review</Text> : null}
+        {p.failed > 0 ? (
+          <Text color={theme.error}> {panelIcons ? '✗' + p.failed : p.failed + ' failed'}</Text>
+        ) : null}
+      </Text>
+      <PanelHint>Ctrl+B close · c clean wt · z rollback · x destroy</PanelHint>
+      {focused !== null ? (
+        <Text dimColor>
+          column {focused + 1}/{snapshot.columns.length} (←/→)
+        </Text>
+      ) : null}
 
       {/* Deadlock diagnostics */}
       {chains.length > 0 ? (
         <Box flexDirection="column" marginBottom={1}>
-          <Text color="red" bold>
+          <Text color={theme.error} bold>
             ⚠ Deadlock — blocked by failed tasks:
           </Text>
           {chains.map((c) => (
-            <Text key={c.blocked} color="red">
+            <Text key={c.blocked} color={theme.error}>
               {'  '}
               {c.blocked} ← {c.blockedBy.join(', ')}
             </Text>
@@ -156,7 +158,7 @@ export function SddBoardOverlay({
       {/* Tasks that only a person can decide */}
       {waiting.length > 0 ? (
         <Box flexDirection="column" marginBottom={1}>
-          <Text color="blue" bold>
+          <Text color={theme.accent} bold>
             ◆ Waiting for your review — /sdd done {'<title>'} accepts, /sdd return {'<title>'} ::{' '}
             {'<note>'} sends back
           </Text>
@@ -182,7 +184,7 @@ export function SddBoardOverlay({
         <Box flexDirection="row" gap={2}>
           {columns.map((col) => (
             <Box key={col.label} flexDirection="column" marginRight={1}>
-              <Text bold color="cyan">
+              <Text bold color={theme.accent}>
                 {col.label}
               </Text>
               <Text dimColor>{'─'.repeat(12)}</Text>
@@ -201,7 +203,7 @@ export function SddBoardOverlay({
           alongside the usual task lifecycle so the overlay isn't board-only. */}
       {recentFeed.length > 0 ? (
         <Box flexDirection="column" marginTop={1}>
-          <Text bold color="cyan">
+          <Text bold color={theme.accent}>
             Recent activity
           </Text>
           <Text dimColor>{'─'.repeat(12)}</Text>

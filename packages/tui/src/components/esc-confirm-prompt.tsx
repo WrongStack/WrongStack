@@ -1,3 +1,4 @@
+import { theme } from '../theme.js';
 import type React from 'react';
 import { Box, Text, useInput } from '../ink.js';
 
@@ -44,9 +45,15 @@ export function EscConfirmPrompt({
   const toolHint = toolLabel ? ` (${toolLabel})` : running > 1 ? ` (${running} tools)` : '';
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="yellow" paddingX={1} marginY={1}>
+    <Box
+      flexDirection="column"
+      borderStyle="round"
+      borderColor={theme.warn}
+      paddingX={1}
+      marginY={1}
+    >
       <Box flexDirection="row">
-        <Text bold color="yellow">
+        <Text bold color={theme.warn}>
           ⏸ Interrupt the current run?
         </Text>
       </Box>
@@ -62,11 +69,11 @@ export function EscConfirmPrompt({
       <Text dimColor>─────────────────</Text>
       <Box flexDirection="row">
         <Text>
-          <Text bold color="green">
+          <Text bold color={theme.success}>
             [y]
           </Text>
           <Text dimColor>es — stop and steer </Text>
-          <Text bold color="red">
+          <Text bold color={theme.error}>
             [n]
           </Text>
           <Text dimColor>o / Esc — keep running</Text>

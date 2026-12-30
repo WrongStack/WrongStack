@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import React from 'react';
 import { Box, Text, useInput } from '../ink.js';
 
@@ -56,19 +58,19 @@ export function BugHuntContinuePanel({
     : `Round ${completedRounds} completed`;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      <Text bold color="cyan">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>
         {label ?? 'Proof-Driven Bug Hunter'} — {roundLabel}
-      </Text>
+      </PanelTitle>
       <Text>Continue with the next proof-driven round?</Text>
       <Text dimColor>Automatically continuing in {remaining}s.</Text>
       <Text dimColor>─────────────────</Text>
       <Text>
-        <Text bold color="green">
+        <Text bold color={theme.success}>
           [Enter/Y]
         </Text>
         <Text dimColor> Yes · </Text>
-        <Text bold color="red">
+        <Text bold color={theme.error}>
           [Esc/S/N]
         </Text>
         <Text dimColor> Stop</Text>

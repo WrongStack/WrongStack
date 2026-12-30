@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { PanelTitle, panelChrome, panelFocus } from './panel-chrome.js';
 import type { EventBus } from '@wrongstack/contracts/kernel';
 import type {
   UserInputQuestion,
@@ -345,7 +347,7 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
   const questionList = (
     <Box flexDirection="column">
       <Box justifyContent="space-between">
-        <Text bold color="white">
+        <Text bold color={theme.textPrimary}>
           QUESTIONS
         </Text>
         <Text dimColor>
@@ -354,7 +356,11 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
       </Box>
       {visibleQuestions.above ? <Text dimColor> ↑ {visibleQuestions.above} earlier</Text> : null}
       {visibleQuestions.items.map(({ item, index }) => (
-        <Text key={item.id} color={index === questionIndex ? 'cyan' : undefined}>
+        <Text
+          key={item.id}
+          {...panelFocus(index === questionIndex)}
+          color={index === questionIndex ? theme.accent : undefined}
+        >
           {index === questionIndex ? '›' : ' '} {answerMarker(item, draft[item.id])} {index + 1}.{' '}
           {truncate(
             item.prompt,
@@ -368,27 +374,27 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
 
   const answerPanel = (
     <Box flexDirection="column" flexGrow={1} overflow="hidden">
-      <Text color="gray">
+      <Text color={theme.textMuted}>
         QUESTION {questionIndex + 1}/{questions.length}
         {!compact && allQuestions.length !== questions.length
           ? ` · FORM ${activeQuestionNumber}/${allQuestions.length}`
           : ''}{' '}
         · {compact ? '←/→ navigate' : question.kind.replace('_', ' ')}
       </Text>
-      <Text bold color="white">
+      <Text bold color={theme.textPrimary}>
         {question.prompt}
-        {question.required ? <Text color="yellow"> *</Text> : <Text dimColor> optional</Text>}
+        {question.required ? <Text color={theme.warn}> *</Text> : <Text dimColor> optional</Text>}
       </Text>
       {!compact && question.description ? <Text dimColor>{question.description}</Text> : null}
       {!compact && question.recommendationReason ? (
-        <Box borderStyle="single" borderColor="cyan" paddingX={1} marginY={1}>
-          <Text color="cyan">
+        <Box marginBottom={1}>
+          <Text color={theme.accent}>
             ★ RECOMMENDED · {truncate(question.recommendationReason, terminalColumns - 28)}
           </Text>
         </Box>
       ) : null}
       {value.delegated ? (
-        <Text backgroundColor="blue" color="white">
+        <Text bold color={theme.accent}>
           ↪ YOU DECIDE · This question is delegated to the model
         </Text>
       ) : null}
@@ -414,7 +420,8 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
             return (
               <Text
                 key={option.id}
-                color={index === optionIndex ? 'cyan' : selected ? 'green' : undefined}
+                {...panelFocus(index === optionIndex)}
+                color={index === optionIndex ? theme.accent : selected ? theme.success : undefined}
               >
                 {index === optionIndex ? '›' : ' '}{' '}
                 {question.kind === 'multi_select'
@@ -452,23 +459,21 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
   return (
     <Box
       flexDirection="column"
-      borderStyle="double"
-      borderColor="cyan"
+      borderStyle="round"
+      borderColor={panelChrome.border}
       height={Math.max(10, terminalRows)}
       overflow="hidden"
       paddingX={1}
     >
       <Box flexDirection="column" flexShrink={0}>
         <Box justifyContent="space-between">
-          <Text bold backgroundColor="cyan" color="black">
-            {' CLARIFY '}
-          </Text>
+          <PanelTitle>CLARIFY</PanelTitle>
           <Text dimColor>
             {answeredTotal}/{allQuestions.length} answered{' '}
             {progressBar(answeredTotal, allQuestions.length, compact ? 6 : 10)}
           </Text>
         </Box>
-        <Text bold color="white">
+        <Text bold color={theme.textPrimary}>
           {truncate(pending.request.title, Math.max(20, terminalColumns - 6))}
         </Text>
         {!compact && pending.request.description ? (
@@ -479,7 +484,7 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
 
         <Text>{renderTabs(pending.request, activeTabIndex, draft, terminalColumns - 6)}</Text>
         {!compact ? (
-          <Text color="cyan">
+          <Text color={theme.accent}>
             CATEGORY {activeTabIndex + 1}/{pending.request.tabs.length} · {activeTab.label}
           </Text>
         ) : null}
@@ -491,7 +496,7 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
             flexDirection="column"
             width={Math.min(42, Math.max(30, Math.floor(terminalColumns * 0.34)))}
             borderStyle="single"
-            borderColor="gray"
+            borderColor={panelChrome.border}
             paddingX={1}
             overflow="hidden"
           >
@@ -501,7 +506,7 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
             flexDirection="column"
             flexGrow={1}
             borderStyle="single"
-            borderColor="cyan"
+            borderColor={panelChrome.border}
             paddingX={1}
             overflow="hidden"
           >
@@ -512,7 +517,7 @@ function UserInputForm({ pending, onInterrupt }: UserInputPromptProps): React.Re
         <Box flexDirection="column" flexGrow={1} overflow="hidden" marginTop={compact ? 0 : 1}>
           {!compact ? questionList : null}
           {!compact ? (
-            <Text color="gray">{'─'.repeat(Math.max(8, terminalColumns - 6))}</Text>
+            <Text color={theme.textMuted}>{'─'.repeat(Math.max(8, terminalColumns - 6))}</Text>
           ) : null}
           {answerPanel}
         </Box>
@@ -588,7 +593,7 @@ function ManualAnswer({
           kind === 'multi_select' ? (selected ? '[x]' : '[ ]') : selected ? '(●)' : '( )'
         } Other:`;
   return (
-    <Text color={editing || focused ? 'cyan' : undefined}>
+    <Text color={editing || focused ? theme.accent : undefined}>
       {prefix} {truncate(shown, Math.max(12, width))}
       {editing ? <Text inverse> </Text> : <Text dimColor> [e to edit]</Text>}
     </Text>

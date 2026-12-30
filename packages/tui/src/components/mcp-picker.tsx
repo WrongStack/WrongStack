@@ -1,8 +1,17 @@
+import { theme } from '../theme.js';
+import {
+  panelIcons,
+  fitPanelId,
+  panelFocus,
+  panelChrome,
+  PanelHint,
+  PanelTitle,
+} from './panel-chrome.js';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { useWindowedPicker } from '../hooks/use-windowed-picker.js';
 import { Box, Text } from '../ink.js';
-import { displayWidth } from '../terminal-width.js';
+import { displayWidth, padDisplayEnd, truncateDisplayStart } from '../terminal-width.js';
 import type { McpPickerEditor, McpPickerItem } from '../ui-contracts.js';
 
 export type { McpPickerItem } from '../ui-contracts.js';
@@ -17,23 +26,36 @@ interface McpPickerProps {
   editor?: McpPickerEditor | undefined;
 }
 
-/** Colourise an MCP connection status string. */
-function statusBadge(status: string, enabled: boolean): React.ReactElement {
-  if (!enabled) return <Text dimColor>○ disabled</Text>;
-  switch (status) {
-    case 'connected':
-      return <Text color="green">● connected</Text>;
-    case 'connecting':
-      return <Text color="cyan">◐ connecting</Text>;
-    case 'reconnecting':
-      return <Text color="cyan">◑ reconnecting</Text>;
-    case 'disconnected':
-      return <Text dimColor>○ disconnected</Text>;
-    case 'failed':
-      return <Text color="red">✗ failed</Text>;
-    default:
-      return <Text dimColor>{status}</Text>;
-  }
+const statusIcons: Record<string, string> = {
+  connected: '●',
+  connecting: '◐',
+  reconnecting: '◑',
+  disconnected: '○',
+  disabled: '○',
+  failed: '✗',
+};
+
+function statusBadge(item: McpPickerItem, width: number): React.ReactElement {
+  const status = item.enabled ? item.status : 'disabled';
+  const icon = panelIcons && Object.hasOwn(statusIcons, status) ? statusIcons[status] + ' ' : '';
+  const color =
+    status === 'failed'
+      ? theme.error
+      : status === 'connected'
+        ? theme.success
+        : status === 'connecting' || status === 'reconnecting'
+          ? theme.accent
+          : theme.textMuted;
+  return <Text color={color}>{padDisplayEnd(fitPanelId(icon + status, width), width)}</Text>;
+}
+
+function serverSummary(item: McpPickerItem, width: number, align = false) {
+  const count = item.toolCount ? item.toolCount + (item.toolCount === 1 ? ' tool' : ' tools') : '';
+  const transport = item.sessionOnly ? 'Session only' : item.transport;
+  const summary = [align && count ? padDisplayEnd(transport, 15) : transport, count]
+    .filter(Boolean)
+    .join(' · ');
+  return item.lazy && displayWidth(summary) + 7 <= width ? summary + ' · lazy' : summary;
 }
 
 export function McpPicker({
@@ -63,10 +85,17 @@ export function McpPicker({
   // Round border (2) + paddingX (2). The long hint truncates away "Esc" on a
   // 40- or 52-column terminal, so step down until the exit key still fits.
   const hintColumns = Math.max(1, (columns ?? size.columns) - 4);
+  const narrow = hintColumns < 61;
+  const statusWidth = panelIcons ? 14 : 12;
+  // Cursor, two gaps, and enough room for a session label and tool count.
+  const nameColumns = Math.min(42, Math.max(12, hintColumns - statusWidth - 35));
+  const summaryWidth = hintColumns - statusWidth - nameColumns - 6;
+  const current = items[selected];
   const hints = items[selected]?.sessionOnly
     ? [
         '↑/↓ select · a add · Enter start/stop · r restart · Esc close',
         'Enter start/stop · r restart · Esc',
+        'Enter start/stop · r · Esc',
         'Enter · r · Esc',
       ]
     : [
@@ -81,37 +110,52 @@ export function McpPicker({
   if (editor) {
     const fields = [
       ['Name', editor.name],
-      ['Transport (stdio / streamable-http / sse)', editor.transport],
+      [narrow ? 'Transport' : 'Transport (stdio / streamable-http / sse)', editor.transport],
       [
-        editor.transport === 'stdio' || !editor.transport ? 'Command (empty for preset)' : 'URL',
+        editor.transport === 'stdio' || !editor.transport
+          ? narrow
+            ? 'Command'
+            : 'Command (empty for preset)'
+          : 'URL',
         editor.target,
       ],
-      ['Arguments (JSON array)', editor.args],
+      [narrow ? 'Args' : 'Arguments (JSON array)', editor.args],
     ];
     return (
-      <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-        <Text bold color="cyan">
+      <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+        <PanelTitle>
           {editor.mode === 'remove'
             ? 'Remove MCP server'
             : editor.mode === 'add'
               ? 'Add MCP server'
               : 'Edit MCP server'}
-        </Text>
+        </PanelTitle>
         {editor.mode === 'remove' ? (
           <Text>Remove "{editor.name}" from config? y confirm · n/Esc cancel</Text>
         ) : (
           <>
             <Text dimColor wrap="truncate-end">
-              Tab fields · Enter save · Ctrl+U clear · Esc cancel
+              {narrow
+                ? hintColumns < 29
+                  ? 'Tab · Enter save · Esc'
+                  : 'Tab fields · Enter save · Esc'
+                : 'Tab fields · Enter save · Ctrl+U clear · Esc cancel'}
             </Text>
             {fields.map(([label, value], index) =>
               !compact || editor.field === index ? (
                 <Text
                   key={label}
-                  color={editor.field === index ? 'cyan' : undefined}
+                  {...panelFocus(editor.field === index)}
+                  color={editor.field === index ? theme.accent : undefined}
                   wrap="truncate-end"
                 >
-                  {editor.field === index ? '›' : ' '} {label}: {value}
+                  {editor.field === index ? '›' : ' '} {label}:{' '}
+                  {editor.field === index
+                    ? truncateDisplayStart(
+                        value ?? '',
+                        Math.max(1, hintColumns - displayWidth(label ?? '') - 5),
+                      )
+                    : value}
                   {editor.field === index ? '▌' : ''}
                 </Text>
               ) : null,
@@ -124,7 +168,7 @@ export function McpPicker({
           </>
         )}
         {hint ? (
-          <Text color="yellow" wrap="truncate-end">
+          <Text color={theme.warn} wrap="truncate-end">
             {hint}
           </Text>
         ) : null}
@@ -134,14 +178,17 @@ export function McpPicker({
   }
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
-      <Text bold color="cyan">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle selected={selected} total={items.length}>
         MCP Servers
-      </Text>
-      <Text dimColor wrap="truncate-end">
-        {subheaderText}
-      </Text>
-      <Box marginTop={compact ? 0 : 1} flexDirection="column">
+      </PanelTitle>
+      <PanelHint width={hintColumns}>{subheaderText}</PanelHint>
+      {narrow && current && !compact ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
+          {serverSummary(current, hintColumns)}
+        </Text>
+      ) : null}
+      <Box marginTop={compact || narrow ? 0 : 1} flexDirection="column">
         {items.length === 0 ? (
           <Text dimColor>{busy ? 'Loading servers…' : 'No MCP servers configured.'}</Text>
         ) : (
@@ -151,15 +198,43 @@ export function McpPicker({
               const index = windowStart + i;
               const focused = index === selected;
               const marker = focused ? '›' : ' ';
-              return (
-                <Text key={item.name} color={focused ? 'cyan' : undefined} wrap="truncate-end">
-                  {marker} {statusBadge(item.status, item.enabled)}{' '}
-                  <Text bold>{item.name.padEnd(18)}</Text>
-                  <Text dimColor>
-                    {(item.sessionOnly ? 'Session only' : item.transport).padEnd(14)}
-                    {item.toolCount > 0 ? `${item.toolCount} tools` : ''}
-                    {item.lazy ? ' lazy' : ''}
+              if (narrow) {
+                const state = item.enabled ? item.status : 'disabled';
+                const nameWidth = Math.max(1, hintColumns - 4 - displayWidth(state));
+                return (
+                  <Text key={item.name} wrap="truncate-end" {...panelFocus(focused)}>
+                    {marker}{' '}
+                    <Text color={focused ? theme.accent : theme.textPrimary} bold={focused}>
+                      {padDisplayEnd(fitPanelId(item.name, nameWidth), nameWidth)}
+                    </Text>
+                    <Text
+                      color={
+                        state === 'failed'
+                          ? theme.error
+                          : state === 'connected'
+                            ? theme.success
+                            : theme.textSecondary
+                      }
+                    >
+                      {'  ' + state}
+                    </Text>
                   </Text>
+                );
+              }
+              return (
+                <Text
+                  key={item.name}
+                  {...panelFocus(focused)}
+                  color={focused ? panelChrome.focus : undefined}
+                  wrap="truncate-end"
+                >
+                  {marker} {statusBadge(item, statusWidth)}
+                  {'  '}
+                  <Text bold>
+                    {padDisplayEnd(fitPanelId(item.name, nameColumns), nameColumns)}
+                    {'  '}
+                  </Text>
+                  <Text dimColor>{serverSummary(item, summaryWidth, true)}</Text>
                 </Text>
               );
             })}

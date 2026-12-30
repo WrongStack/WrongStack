@@ -40,6 +40,7 @@ import { Box, Text } from '../ink.js';
 import { displayWidth, truncateDisplay } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { PILL_MIN_INNER_WIDTH } from '../ui-contracts.js';
+import { panelIcons } from './panel-chrome.js';
 import { glyphs } from '../ui-glyphs.js';
 import { Card, type CardProps } from './sidebar-card.js';
 
@@ -143,15 +144,12 @@ export function SidebarStatRow({
   valueMuted?: boolean | undefined;
 }): React.ReactElement {
   const left = label;
-  const leftW = displayWidth(left);
   const railW = accent ? 1 : 0;
-  const fill = Math.max(1, innerWidth - leftW - displayWidth(value) - railW);
-  // Note: we deliberately do NOT set `width={innerWidth}` on the Box here.
-  // The Card's per-row wrapper already constrains the middle slot to
-  // `innerWidth - 2` (the space between the two `│` bars). If we re-set
-  // the full innerWidth, the Box would overflow the middle slot by 2
-  // columns and visually cover the right `│` bar. Letting Yoga size the
-  // Box to its content keeps it inside the middle slot.
+  const available = Math.max(0, innerWidth - railW);
+  const fittedValue = truncateDisplay(value, available);
+  const labelBudget = available - displayWidth(fittedValue) - 1;
+  const fittedLabel = truncateDisplay(left, Math.max(0, labelBudget));
+  const fill = Math.max(0, available - displayWidth(fittedLabel) - displayWidth(fittedValue));
   return (
     <Box flexDirection="row" width={innerWidth}>
       {accent ? (
@@ -160,11 +158,11 @@ export function SidebarStatRow({
         </Text>
       ) : null}
       <Text color={theme.textMuted} wrap="truncate">
-        {left}
+        {fittedLabel}
       </Text>
       <Text>{' '.repeat(fill)}</Text>
       <Text color={valueMuted ? theme.textMuted : color} bold={!valueMuted} wrap="truncate">
-        {value}
+        {fittedValue}
       </Text>
     </Box>
   );
@@ -335,7 +333,9 @@ export function SidebarPanelFrame({
 }: SidebarPanelFrameProps): React.ReactElement {
   // RightSidebar already owns the rail border and padding. The routed frame
   // is full-width and relies on the shared Card for its corners / sides.
-  const innerWidth = Math.max(8, width);
+  const innerWidth = Math.max(1, width);
+  const decorative = panelIcons;
+  const prefix = decorative && innerWidth >= 18 ? glyphs.railHeavy + ' ' + icon.trim() + ' ' : '';
   // Quiet chrome (kicker, footer ornament) only on rails roomy enough to
   // afford it; below this threshold every column goes to data.
   const roomyRail = innerWidth >= 24;
@@ -362,21 +362,18 @@ export function SidebarPanelFrame({
                 don't waste a row; narrower rails bump the pill to a second
                 status row beneath the title. */}
             <Box flexDirection="row" width={bodyWidth}>
-              <Text color={accent} bold>
-                {glyphs.railHeavy}
-              </Text>
-              <Text> </Text>
-              <Text color={accent} bold wrap="truncate">
-                {icon}
-              </Text>
-              <Text> </Text>
+              {prefix ? (
+                <Text color={accent} bold>
+                  {prefix}
+                </Text>
+              ) : null}
               <Text color={accent} bold wrap="truncate">
                 {trunc(
                   title,
                   Math.max(
                     2,
                     bodyWidth -
-                      4 -
+                      displayWidth(prefix) -
                       (effectivePill && bodyWidth >= PILL_MIN_INNER_WIDTH
                         ? displayWidth(getPillLabel(effectivePill)) + 2
                         : 0),
@@ -421,8 +418,8 @@ export function SidebarPanelFrame({
       </Card>
       {footer ? (
         <Box height={1} marginTop={1} width={innerWidth}>
-          <Text color={theme.borderSubtle} wrap="truncate" dimColor>
-            {roomyRail ? `${glyphs.dividerDiamond} ` : ''}
+          <Text color={theme.textSecondary} wrap="truncate">
+            {roomyRail && decorative ? `${glyphs.dividerDiamond} ` : ''}
             {footer}
           </Text>
         </Box>

@@ -1,3 +1,4 @@
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 import { theme } from '../theme.js';
@@ -15,12 +16,10 @@ export function TopicCheckPanel({ prompt }: TopicCheckPanelProps): React.ReactEl
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.brand}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
-      <Text bold color={theme.brand}>
-        CONTEXT ADVISOR · CHECKING TOPIC CONTINUITY
-      </Text>
+      <PanelTitle>CONTEXT ADVISOR · CHECKING TOPIC CONTINUITY</PanelTitle>
       <Text color={theme.textMuted}>
         Long history detected; checking whether a fresh context would avoid unrelated cache/history.
       </Text>

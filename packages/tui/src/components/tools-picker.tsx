@@ -1,3 +1,6 @@
+import { displayWidth, padDisplayEnd, truncateDisplay } from '../terminal-width.js';
+import { theme } from '../theme.js';
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import { toolDisplayName } from '@wrongstack/tools/tool-summary';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -40,14 +43,14 @@ function toolActionLabel(enabled: boolean): string {
 
 /** Distinguish direct provider schemas from lazy catalog entries and disabled tools. */
 function statusBadge(exposure: ToolPickerItem['exposure']): React.ReactElement {
-  if (exposure === 'direct') return <Text color="green">● direct</Text>;
-  if (exposure === 'lazy') return <Text color="cyan">◇ lazy</Text>;
-  return <Text color="red">○ disabled</Text>;
+  if (exposure === 'direct') return <Text color={theme.success}>● direct</Text>;
+  if (exposure === 'lazy') return <Text color={theme.accent}>◇ lazy</Text>;
+  return <Text color={theme.error}>○ disabled</Text>;
 }
 
 /** Colourise the mutating/read-only badge. */
 function rwBadge(mutating: boolean): React.ReactElement {
-  return mutating ? <Text color="yellow">mut</Text> : <Text color="cyan">ro</Text>;
+  return mutating ? <Text color={theme.warn}>mut</Text> : <Text color={theme.accent}>ro</Text>;
 }
 
 /**
@@ -108,10 +111,7 @@ function columnWidthsFor(columns: number): ColumnWidths {
 
 function fitCell(value: string, width: number): string {
   if (width <= 0) return '';
-  if (value.length > width) {
-    return `${value.slice(0, Math.max(0, width - 1))}…`;
-  }
-  return value.padEnd(width);
+  return padDisplayEnd(truncateDisplay(value, width), width);
 }
 
 /**
@@ -155,6 +155,10 @@ export function ToolsPicker({
     fallbackColumns: 100,
     fallbackRows: 24,
   });
+  const width = Math.max(1, (columns ?? termColumns) - 4);
+  const narrow = width < 90;
+  const ownerWidth = width >= 56 && narrow ? Math.min(20, width - 48) : 0;
+
   const columnWidths = columnWidthsFor(columns ?? termColumns);
   const budget = maxRows ?? Math.max(8, termRows - 6);
   const compact = budget < 12;
@@ -191,6 +195,11 @@ export function ToolsPicker({
   const lazyCount = items.filter((item) => item.exposure === 'lazy').length;
   const disabledCount = items.filter((item) => item.exposure === 'disabled').length;
   const selectedItem = visibleItems[visibleSelected];
+  const action = selectedItem?.enabled ? 'Enter disable' : 'Enter enable';
+  const showOwner =
+    selectedItem &&
+    !ownerWidth &&
+    displayWidth([action, selectedItem.permission, selectedItem.owner].join(' · ')) <= width;
 
   // Apply the visible-window cap regardless of filter state. The original
   // implementation skipped windowing when a filter was active, which let a
@@ -205,26 +214,28 @@ export function ToolsPicker({
   const hasFilter = filterActive;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="green" paddingX={1}>
-      <Text bold color="green">
-        ━━ Tools ━━
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle selected={visibleSelected} total={visibleItems.length}>
+        Tools
+      </PanelTitle>
+      <PanelHint width={(columns ?? termColumns) - 4}>
         {(columns ?? termColumns) < 100
           ? hasFilter
             ? `Esc clear · Filter: ${filter}`
-            : '↑↓ · type filter · Enter · Esc'
+            : width < 30
+              ? '↑↓ · Enter · Esc'
+              : '↑↓ · type filter · Enter · Esc'
           : hasFilter
             ? `Filter: ${filter} (${visibleItems.length} match${visibleItems.length === 1 ? '' : 'es'}) · Backspace edit · Esc clear`
             : `↑/↓ select · type to filter · Enter toggles · Esc close · ${directCount} direct / ${lazyCount} lazy / ${disabledCount} disabled`}
-      </Text>
-      {!compact ? (
+      </PanelHint>
+      {!compact && !narrow && lazyCount > 0 ? (
         <Text dimColor wrap="truncate-end">
           Lazy tools stay executable through discovery gateways without sending every schema to the
           provider.
         </Text>
       ) : null}
-      <Box marginTop={compact ? 0 : 1} flexDirection="column">
+      <Box marginTop={compact || narrow ? 0 : 1} flexDirection="column">
         {total === 0 ? (
           <Text dimColor>{busy ? 'Loading tools…' : 'No tools registered.'}</Text>
         ) : visibleItems.length === 0 ? (
@@ -234,11 +245,43 @@ export function ToolsPicker({
             {hiddenAbove > 0 ? <Text dimColor>{`  ↑ ${hiddenAbove} more`}</Text> : null}
             {displayRows.map(({ item, index }) => {
               const focused = index === visibleSelected;
+              if (narrow) {
+                const access =
+                  width < 32
+                    ? item.mutating
+                      ? 'mut'
+                      : 'ro'
+                    : item.mutating
+                      ? 'mutating'
+                      : 'read-only';
+                const exposure = item.exposure;
+                const nameWidth = Math.max(
+                  1,
+                  width - 14 - (width < 32 ? 3 : 9) - (ownerWidth ? ownerWidth + 2 : 0),
+                );
+                return (
+                  <Text key={item.name} wrap="truncate-end" {...panelFocus(focused)}>
+                    {focused ? '› ' : '  '}
+                    <Text color={focused ? theme.accent : theme.textPrimary} bold={focused}>
+                      {fitCell(toolDisplayName(item.name), nameWidth)}
+                    </Text>
+                    {ownerWidth ? (
+                      <Text color={theme.textMuted}>{'  ' + fitCell(item.owner, ownerWidth)}</Text>
+                    ) : null}
+                    <Text color={exposure === 'disabled' ? theme.error : theme.textSecondary}>
+                      {'  ' + exposure.padEnd(8)}
+                    </Text>
+                    <Text color={item.mutating ? theme.warn : theme.textSecondary}>
+                      {'  ' + access}
+                    </Text>
+                  </Text>
+                );
+              }
               return (
                 <Text
                   key={item.name}
-                  inverse={focused}
-                  {...(focused ? { color: 'green' } : {})}
+                  {...panelFocus(focused)}
+                  {...(focused ? { color: panelChrome.focus } : {})}
                   wrap="truncate-end"
                 >
                   {focused ? '› ' : '  '}
@@ -259,7 +302,17 @@ export function ToolsPicker({
           </>
         )}
       </Box>
-      {selectedItem && !compact ? (
+      {selectedItem && !compact && narrow ? (
+        <Box flexDirection="column" marginTop={1}>
+          <Text wrap="truncate-end">
+            <Text color={theme.accent}>{action}</Text> · {selectedItem.permission}
+            {showOwner ? ' · ' + selectedItem.owner : ''}
+          </Text>
+          <Text color={theme.textSecondary} wrap="truncate-end">
+            {selectedItem.description}
+          </Text>
+        </Box>
+      ) : selectedItem && !compact ? (
         <Box marginTop={1} flexDirection="column">
           <Text wrap="truncate-end">
             <Text color={selectedItem.enabled ? 'green' : 'red'}>

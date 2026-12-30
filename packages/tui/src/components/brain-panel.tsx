@@ -1,3 +1,4 @@
+import { panelChrome, panelFocus, PanelHint, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import type { BrainLogEntry, BrainRiskLevel } from '../brain-contracts.js';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -401,13 +402,11 @@ export function BrainPanel({
         : '↑/↓ navigate log · ←/→ change risk · Esc close';
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1}>
-      <Text bold color="magenta">
-        {`━━ Brain ━━${busy ? '  …' : ''}`}
-      </Text>
-      <Text dimColor wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>{`Brain${busy ? '  …' : ''}`}</PanelTitle>
+      <PanelHint width={(columns ?? size.columns) - 4}>
         {(columns ?? size.columns) < 80 ? 'Esc · ↑↓ · ←→ · Enter · Tab log' : headerHint}
-      </Text>
+      </PanelHint>
 
       {activeView === 'settings' && settings ? (
         <Box marginTop={compact ? 0 : 1} flexDirection="column">
@@ -433,7 +432,7 @@ export function BrainPanel({
                         : undefined
                   }
                   bold={r.kind === 'risk' || r.kind === 'mode'}
-                  inverse={focused}
+                  {...panelFocus(focused)}
                   dimColor={readOnly}
                 >
                   {value}
@@ -482,7 +481,7 @@ export function BrainPanel({
                   return (
                     <Text
                       key={`${entry.kind}-${i}`}
-                      inverse={focused}
+                      {...panelFocus(focused)}
                       {...(focused ? { color: 'magenta' } : {})}
                       wrap="truncate-end"
                     >

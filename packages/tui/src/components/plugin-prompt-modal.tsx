@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelTitle, panelFocus } from './panel-chrome.js';
 import type { PluginPromptOptions } from '@wrongstack/contracts/types/plugin';
 import type React from 'react';
 import { useEffect, useState } from 'react';
@@ -124,11 +126,9 @@ export function PluginPromptModal({
   const safeMessage = opts.message ? sanitizeTerminalText(opts.message) : undefined;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="cyan" paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
       <Box justifyContent="space-between">
-        <Text bold color="cyan">
-          {`[${safeOwner}] ${safeTitle}`}
-        </Text>
+        <PanelTitle>{`[${safeOwner}] ${safeTitle}`}</PanelTitle>
         <Text dimColor>{'Esc cancel'}</Text>
       </Box>
       {safeMessage ? <Text>{safeMessage}</Text> : null}
@@ -161,7 +161,8 @@ export function PluginPromptModal({
                     return (
                       <Text
                         key={`${opt.value}-${index}`}
-                        color={active ? 'cyan' : undefined}
+                        {...panelFocus(active)}
+                        color={active ? panelChrome.focus : undefined}
                         bold={active}
                       >
                         {`${active ? '❯ ' : '  '}${sanitizeTerminalText(opt.label)}`}
@@ -180,7 +181,7 @@ export function PluginPromptModal({
       ) : (
         <Box flexDirection="column" marginTop={1}>
           <Text>
-            <Text color="cyan">{'> '}</Text>
+            <Text color={theme.accent}>{'> '}</Text>
             <Text>{textValue}</Text>
             <Text inverse> </Text>
           </Text>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:36:38.006Z",
+  "generatedAt": "2026-12-30T12:40:07.427Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7134,
-    "testFiles": 7443,
-    "sourceLines": 1473711,
+    "sourceFiles": 7135,
+    "testFiles": 7445,
+    "sourceLines": 1474170,
     "workspaceEdges": 274,
-    "moduleEdges": 21219,
+    "moduleEdges": 21302,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 2,
@@ -1144,8 +1144,8 @@
     {
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
-      "sourceFiles": 525,
-      "testFiles": 537,
+      "sourceFiles": 526,
+      "testFiles": 539,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1174,7 +1174,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 537
+          "testFiles": 539
         }
       ]
     },
@@ -36231,6 +36231,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/panel-chrome.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/panel-launcher-selection.test.ts",
         "projects": [
           "root-node"
@@ -36316,6 +36322,12 @@
       },
       {
         "file": "packages/tui/tests/picker-paste-router.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/picker-readability.test.tsx",
         "projects": [
           "root-node"
         ]

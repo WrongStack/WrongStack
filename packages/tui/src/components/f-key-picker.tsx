@@ -1,3 +1,4 @@
+import { panelFocus } from './panel-chrome.js';
 import type React from 'react';
 import { Box, Text } from '../ink.js';
 import { panelLauncherEntries } from '../panel-launcher.js';
@@ -74,7 +75,7 @@ export function FKeyPicker({ selected, query = '' }: FKeyPickerProps): React.Rea
           <Box key={row.item.action} justifyContent="space-between">
             <Text
               color={active ? theme.accent : theme.textPrimary}
-              inverse={active}
+              {...panelFocus(active)}
               wrap="truncate-end"
             >
               {active ? '› ' : '  '}

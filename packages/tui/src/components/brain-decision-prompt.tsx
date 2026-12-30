@@ -1,3 +1,5 @@
+import { theme } from '../theme.js';
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import { Box, Text, useInput } from '../ink.js';
 import type React from 'react';
 
@@ -78,11 +80,9 @@ export function BrainDecisionPrompt({
   });
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
       <Box flexDirection="row">
-        <Text bold color="magenta">
-          🧠 BRAIN REQUIRES HUMAN DECISION
-        </Text>
+        <PanelTitle icon="🧠">BRAIN REQUIRES HUMAN DECISION</PanelTitle>
       </Box>
       <Box flexDirection="row" gap={1}>
         <Text dimColor>Source:</Text>
@@ -90,7 +90,7 @@ export function BrainDecisionPrompt({
         <Text dimColor>Risk:</Text>
         <Text color={color}>{risk}</Text>
       </Box>
-      <Text color="white">{question}</Text>
+      <Text color={theme.textPrimary}>{question}</Text>
       {ctx.length > 0 ? (
         <Box flexDirection="column" marginTop={1}>
           <Text dimColor>Context:</Text>
@@ -111,11 +111,11 @@ export function BrainDecisionPrompt({
             return (
               <Box key={option.id} flexDirection="column">
                 <Text>
-                  <Text bold color="yellow">
+                  <Text bold color={theme.warn}>
                     [{key}]
                   </Text>{' '}
                   <Text color={optionColor}>{option.label}</Text>
-                  {option.recommended ? <Text color="green"> recommended</Text> : null}
+                  {option.recommended ? <Text color={theme.success}> recommended</Text> : null}
                 </Text>
                 {option.consequence ? <Text dimColor> {option.consequence}</Text> : null}
               </Box>
@@ -123,7 +123,6 @@ export function BrainDecisionPrompt({
           })}
         </Box>
       ) : null}
-      <Text dimColor>─────────────────</Text>
       <Text dimColor>Press A/B/C or 1/2/3 to answer; Esc or D denies with the safe default.</Text>
     </Box>
   );

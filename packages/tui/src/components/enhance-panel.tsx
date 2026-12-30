@@ -1,3 +1,4 @@
+import { panelChrome, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
@@ -195,13 +196,13 @@ export function RefiningPanel({
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.brand}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
       <Box height={1}>
-        <Text color={theme.brand} bold>
-          {glyphs.brain} PROMPT REFINER
-        </Text>
+        <PanelTitle color={theme.brand} icon={glyphs.brain}>
+          PROMPT REFINER
+        </PanelTitle>
         {providerId && model ? (
           <Text color={theme.textMuted}>
             {' '}
@@ -335,13 +336,13 @@ export function EnhancePanel({
       width="100%"
       flexDirection="column"
       borderStyle="round"
-      borderColor={theme.accent}
+      borderColor={panelChrome.border}
       paddingX={1}
     >
       <Box height={1}>
-        <Text color={theme.accent} bold>
-          {glyphs.brain} REFINEMENT READY
-        </Text>
+        <PanelTitle color={theme.accent} icon={glyphs.brain}>
+          REFINEMENT READY
+        </PanelTitle>
         {providerId && model ? (
           <Text color={theme.textMuted}>
             {' '}

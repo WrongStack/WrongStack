@@ -1,3 +1,12 @@
+import { displayWidth, padDisplayEnd, truncateDisplayStart } from '../terminal-width.js';
+import {
+  fitPanelId,
+  panelIcons,
+  panelFocus,
+  panelChrome,
+  PanelHint,
+  PanelTitle,
+} from './panel-chrome.js';
 import type React from 'react';
 import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
@@ -102,7 +111,16 @@ function wrapNoteText(text: string, width: number): string[] {
   return lines;
 }
 
-function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactElement {
+function actionLabel(label: string | undefined) {
+  return panelIcons ? label : label?.replace(/^[＋⚡⇣✎↺✕←]\s+/u, '');
+}
+
+function renderRow(
+  row: AuthPanelRow,
+  focused: boolean,
+  i: number,
+  width: number,
+): React.ReactElement {
   const marker = focused ? '›' : ' ';
   const rowColor = focused ? UI_COLORS.focused : undefined;
   switch (row.kind) {
@@ -115,14 +133,31 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
             ? `1 key ${p.keys[0]?.masked ?? ''}`
             : `${p.keys.length} keys`;
       const famColor = colorForFamily(p.family);
+      const nameWidth = Math.max(22, Math.min(40, width - 42));
+      if (width < 64) {
+        const status =
+          p.keys.length === 0 ? 'no keys' : p.keys.length === 1 ? '1 key' : p.keys.length + ' keys';
+        const space = Math.max(1, width - 4 - displayWidth(status));
+        return (
+          <Text key={p.id} wrap="truncate-end" {...panelFocus(focused)}>
+            {marker}{' '}
+            <Text bold color={focused ? UI_COLORS.focused : famColor}>
+              {padDisplayEnd(fitPanelId(p.id, space), space)}
+            </Text>
+            <Text color={p.keys.length ? UI_COLORS.active : UI_COLORS.warning}>
+              {'  ' + status}
+            </Text>
+          </Text>
+        );
+      }
       return (
-        <Text key={`p-${p.id}`} color={rowColor} wrap="truncate-end">
+        <Text key={`p-${p.id}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
           {marker}{' '}
           <Text bold color={focused ? undefined : famColor}>
-            {p.id.padEnd(22)}
+            {padDisplayEnd(fitPanelId(p.id, nameWidth), nameWidth)}
           </Text>{' '}
           <Text color={focused ? undefined : dimColorForFamily(p.family)}>
-            {(p.family ?? '—').padEnd(18)}
+            {padDisplayEnd(fitPanelId(p.family ?? '—', 18), 18)}
           </Text>{' '}
           <Text color={p.keys.length > 0 ? UI_COLORS.active : UI_COLORS.warning}>{keys}</Text>
         </Text>
@@ -130,16 +165,35 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
     }
     case 'list-action':
       return (
-        <Text key={`a-${row.action}`} color={rowColor} wrap="truncate-end">
-          {marker} {LIST_ACTION_LABEL[row.action]}
+        <Text key={`a-${row.action}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
+          {marker}{' '}
+          {row.action === 'local' && width < 62
+            ? 'Add local server'
+            : row.action === 'oauth' && width < 32
+              ? 'Sign in with OAuth'
+              : actionLabel(LIST_ACTION_LABEL[row.action])}
         </Text>
       );
     case 'key': {
       const k = row.keyRow;
       const badge = badgeForKind(k.authMethod);
       const expiry = formatExpiry(k.expiresAt);
+      if (width < 64) {
+        const tag = [k.active ? 'active' : '', expiry?.text ?? badge?.label]
+          .filter(Boolean)
+          .join(' · ');
+        const room = Math.max(1, width - 2 - (tag ? displayWidth(tag) + 2 : 0));
+        return (
+          <Text key={k.label} wrap="truncate-end" {...panelFocus(focused)}>
+            {marker} <Text bold>{padDisplayEnd(fitPanelId(k.label, room), room)}</Text>
+            {tag ? (
+              <Text color={expiry?.color ?? badge?.color ?? UI_COLORS.active}>{'  ' + tag}</Text>
+            ) : null}
+          </Text>
+        );
+      }
       return (
-        <Text key={`k-${k.label}`} color={rowColor} wrap="truncate-end">
+        <Text key={`k-${k.label}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
           {marker}{' '}
           <Text color={k.active ? UI_COLORS.active : UI_COLORS.inactive}>
             {k.active ? '●' : '○'}
@@ -153,13 +207,23 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
     }
     case 'provider-action':
       return (
-        <Text key={`pa-${row.action}`} color={rowColor} wrap="truncate-end">
-          {marker} {PROVIDER_ACTION_LABEL[row.action]}
+        <Text
+          key={`pa-${row.action}`}
+          {...panelFocus(focused)}
+          color={rowColor}
+          wrap="truncate-end"
+        >
+          {marker} {actionLabel(PROVIDER_ACTION_LABEL[row.action])}
         </Text>
       );
     case 'model-row':
       return (
-        <Text key={`m-${row.providerId}-${row.modelId}`} color={rowColor} wrap="truncate-end">
+        <Text
+          key={`m-${row.providerId}-${row.modelId}`}
+          {...panelFocus(focused)}
+          color={rowColor}
+          wrap="truncate-end"
+        >
           {marker} {row.name}
         </Text>
       );
@@ -167,7 +231,7 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
       const c = row.entry;
       const famColor = colorForFamily(c.family);
       return (
-        <Text key={`c-${c.id}`} color={rowColor} wrap="truncate-end">
+        <Text key={`c-${c.id}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
           {marker}{' '}
           <Text color={c.saved ? UI_COLORS.active : UI_COLORS.inactive}>{c.saved ? '◉' : '○'}</Text>{' '}
           <Text bold color={focused ? undefined : famColor}>
@@ -183,7 +247,7 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
     case 'local-preset': {
       const p = row.preset;
       return (
-        <Text key={`l-${p.id}`} color={rowColor} wrap="truncate-end">
+        <Text key={`l-${p.id}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
           {marker}{' '}
           <Text bold color={focused ? undefined : readable(catppuccin.peach)}>
             {p.label.padEnd(12)}
@@ -199,7 +263,7 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
       const o = row.oauth;
       const kindColor = colorForOauthKind(o.id);
       return (
-        <Text key={`o-${o.id}`} color={rowColor} wrap="truncate-end">
+        <Text key={`o-${o.id}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
           {marker}{' '}
           <Text bold color={focused ? undefined : kindColor}>
             {o.label.padEnd(20)}
@@ -232,7 +296,7 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
             ? undefined
             : UI_COLORS.hint;
       return (
-        <Text key={`ff-${row.field}`} color={rowColor} wrap="truncate-end">
+        <Text key={`ff-${row.field}`} {...panelFocus(focused)} color={rowColor} wrap="truncate-end">
           {marker} <Text dimColor>{row.label.padEnd(22)}</Text>{' '}
           <Text color={valueColor}>{display}</Text>
           {focused ? <Text color={UI_COLORS.focused}>{placeholder}</Text> : null}
@@ -250,7 +314,12 @@ function renderRow(row: AuthPanelRow, focused: boolean, i: number): React.ReactE
             ? UI_COLORS.focused
             : UI_COLORS.warning;
       return (
-        <Text key={`fa-${row.action}`} color={rowColor} wrap="truncate-end">
+        <Text
+          key={`fa-${row.action}`}
+          {...panelFocus(focused)}
+          color={rowColor}
+          wrap="truncate-end"
+        >
           {marker} <Text color={color}>{label}</Text>
         </Text>
       );
@@ -351,7 +420,7 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
   const budget = maxRows ?? Math.max(8, size.rows - 7);
   const compact = budget < 14;
   // Border (2) + paddingX (1 each side) shrink the usable text width.
-  const noteWidth = Math.max(20, (columns ?? size.columns) - 4);
+  const noteWidth = Math.max(1, (columns ?? size.columns) - 4);
   // Oauth rows map 1:1 onto `oauthStrategies`, so the cursor index selects
   // the strategy whose guidance renders below the ToS warning.
   const oauthFocus = panel.view === 'oauth' ? panel.oauthStrategies?.[panel.selected] : undefined;
@@ -403,13 +472,15 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
   const logWindow = flowLog.slice(-flowLogRows);
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={UI_COLORS.border} paddingX={1}>
-      <Text bold color={UI_COLORS.title} wrap="truncate-end">
-        {viewTitle(panel)}
-      </Text>
-      <Text color={UI_COLORS.hint} wrap="truncate-end">
+    <Box flexDirection="column" borderStyle="round" borderColor={panelChrome.border} paddingX={1}>
+      <PanelTitle>{viewTitle(panel)}</PanelTitle>
+      <PanelHint width={noteWidth}>
         {panel.view === 'list' && !panel.input && !panel.confirm && noteWidth < 64
-          ? 'Esc close · s sign in · a add key · Enter open'
+          ? noteWidth >= 35
+            ? 's sign in · a add key · Enter · Esc'
+            : noteWidth >= 27
+              ? 's login · a key · Enter/Esc'
+              : 's login · a key · Esc'
           : (columns ?? size.columns) < 80 &&
               !panel.input &&
               !panel.confirm &&
@@ -417,7 +488,7 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
               panel.view !== 'list'
             ? 'Esc back · ↑↓ select · Enter'
             : viewLegend(panel)}
-      </Text>
+      </PanelHint>
 
       {panel.hint ? (
         <Text
@@ -555,7 +626,10 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
             <Text color={UI_COLORS.hint}>
               {panel.input.masked
                 ? '•'.repeat(Math.min(8, panel.input.draft.length))
-                : panel.input.draft}
+                : truncateDisplayStart(
+                    panel.input.draft,
+                    Math.max(1, noteWidth - displayWidth(panel.input.label) - 4),
+                  )}
             </Text>
             <Text color={UI_COLORS.focused}>▏</Text>
           </Text>
@@ -563,7 +637,7 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
       ) : null}
 
       {panel.view !== 'flow' && !panel.input && !panel.confirm ? (
-        <Box flexDirection="column" minHeight={maxVisible}>
+        <Box flexDirection="column">
           {above > 0 ? (
             <Text dimColor>
               {'\u25b2'} {above} above
@@ -571,13 +645,7 @@ export function AuthPanel({ panel, maxRows, columns }: AuthPanelProps): React.Re
           ) : null}
           {allRows.slice(windowStart, windowEnd).map((row, ri) => (
             <Box key={`row-${windowStart + ri}`} marginLeft={0}>
-              {renderRow(row, windowStart + ri === panel.selected, windowStart + ri)}
-            </Box>
-          ))}
-          {/* Pad trailing slots to prevent ghost text from a longer previous list */}
-          {Array.from({ length: maxVisible - (windowEnd - windowStart) }).map((_, i) => (
-            <Box key={`pad-${i}`}>
-              <Text> </Text>
+              {renderRow(row, windowStart + ri === panel.selected, windowStart + ri, noteWidth)}
             </Box>
           ))}
           {below > 0 ? (
