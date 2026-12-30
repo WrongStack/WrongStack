@@ -226,7 +226,11 @@ export function watchProviderConfig(
   onChange: (snapshot: ProviderConfigSnapshot) => void,
   opts: WatchProviderConfigOptions = {},
 ): { close: () => void } {
-  const debounceMs = opts.debounceMs ?? 200;
+  const rawDebounceMs =
+    typeof opts.debounceMs === 'number' && Number.isFinite(opts.debounceMs) && opts.debounceMs >= 0
+      ? opts.debounceMs
+      : 200;
+  const debounceMs = Math.min(2_147_483_647, Math.floor(rawDebounceMs));
   const warn = opts.warn;
   const base = path.basename(configPath);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -254,6 +258,7 @@ export function watchProviderConfig(
     // reliably across platforms.
     watcher = syncFs.watch(path.dirname(configPath), { recursive: false });
   } catch (err) {
+    closed = true;
     warn?.(`Provider config watcher could not start: ${(err as Error).message}`);
     return { close: () => {} };
   }

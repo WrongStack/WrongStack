@@ -105,8 +105,18 @@ export function takeHeapSample(): HeapSample {
  */
 export function startHeapWatchdog(opts: HeapWatchdogOptions = {}): () => Promise<void> {
   const profileMode = process.env['WRONGSTACK_MEMORY_PROFILE'] === '1';
-  const sampleEveryMs = opts.sampleEveryMs ?? (profileMode ? 5_000 : 30_000);
-  const logEveryMs = opts.logEveryMs ?? (profileMode ? 5_000 : 60_000);
+  const defaultSampleEveryMs = profileMode ? 5_000 : 30_000;
+  const sampleEveryMs =
+    opts.sampleEveryMs !== undefined &&
+    Number.isFinite(opts.sampleEveryMs) &&
+    opts.sampleEveryMs > 0
+      ? Math.min(Math.floor(opts.sampleEveryMs), 2_147_483_647)
+      : defaultSampleEveryMs;
+  const defaultLogEveryMs = profileMode ? 5_000 : 60_000;
+  const logEveryMs =
+    opts.logEveryMs !== undefined && Number.isFinite(opts.logEveryMs) && opts.logEveryMs >= 0
+      ? Math.min(Math.floor(opts.logEveryMs), 2_147_483_647)
+      : defaultLogEveryMs;
   const logPath = opts.logPath ?? defaultHeapLogPath();
   const warnAt = opts.warnAt ?? 0.6;
   const criticalAt = opts.criticalAt ?? 0.85;

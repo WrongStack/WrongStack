@@ -365,6 +365,7 @@ export async function diagnoseSessions(
   options: DiagnoseSessionsOptions,
 ): Promise<SessionDoctorReport> {
   const { sessionsDir, onProgress, signal } = options;
+  signal?.throwIfAborted();
   const oversizedBytes = options.oversizedBytes ?? 64 * 1024 * 1024;
   const journals = await collectJournals(sessionsDir);
   const sessions: SessionDiagnosis[] = [];
@@ -421,6 +422,7 @@ export async function repairSessionSummaries(options: {
   signal?: AbortSignal | undefined;
 }): Promise<SummaryRepairResult> {
   const { report, onProgress, signal } = options;
+  signal?.throwIfAborted();
   const scrubber = options.secretScrubber ?? new DefaultSecretScrubber();
   const targets = report.sessions.filter((session) =>
     session.findings.some((f) => f.code === 'missing_summary' || f.code === 'stale_summary'),

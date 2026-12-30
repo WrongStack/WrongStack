@@ -28,6 +28,12 @@ export const FORBIDDEN_PROTO_KEYS = new Set([
 // Helpers
 // ---------------------------------------------------------------------------
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
 /** True when every element is a primitive or null (no nested objects/arrays). */
 export function isPrimitiveArray(a: unknown[]): boolean {
   return a.every((v) => v === null || (typeof v !== 'object' && typeof v !== 'function'));
@@ -162,14 +168,7 @@ function deepMergeInternal(
       if (protectProto && FORBIDDEN_PROTO_KEYS.has(k)) continue;
 
       const existing = out[k];
-      if (
-        v !== null &&
-        typeof v === 'object' &&
-        !Array.isArray(v) &&
-        existing !== null &&
-        typeof existing === 'object' &&
-        !Array.isArray(existing)
-      ) {
+      if (isPlainRecord(v) && isPlainRecord(existing)) {
         // Recursive merge for nested plain objects.
         out[k] = deepMergeInternal(existing, v, options, seen);
       } else if (Array.isArray(v) && Array.isArray(existing)) {

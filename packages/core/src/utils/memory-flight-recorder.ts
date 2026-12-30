@@ -281,8 +281,10 @@ export function createMemoryFlightRecorder(
   let lastContinuousCaptureAt = startedAt;
   let captureInFlight = false;
   let capturePromise: Promise<void> | undefined;
+  let stopped = false;
 
   const observe = (sample: HeapSample, stats: HeapDiagnosticFields): HeapDiagnosticFields => {
+    if (stopped) return {};
     const at = now();
     const postGcHeapUsed =
       typeof stats['postGcHeapUsed'] === 'number' ? stats['postGcHeapUsed'] : 0;
@@ -402,6 +404,7 @@ export function createMemoryFlightRecorder(
     artifactDir: writer.artifactDir,
     observe,
     stop: async () => {
+      stopped = true;
       await capturePromise;
       await writer.stop();
     },

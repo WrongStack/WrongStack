@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T12:22:09.540Z",
+  "generatedAt": "2026-12-30T12:23:56.148Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7134,
-    "testFiles": 7415,
-    "sourceLines": 1473089,
+    "testFiles": 7418,
+    "sourceLines": 1473108,
     "workspaceEdges": 274,
     "moduleEdges": 21216,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 930,
+      "testFiles": 933,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 930
+          "testFiles": 933
         }
       ]
     },
@@ -17728,6 +17728,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/provider-config-watcher-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/provider-config-watcher-ordering.test.ts",
         "projects": [
           "root-node"
@@ -17867,6 +17873,12 @@
       },
       {
         "file": "packages/core/tests/storage/session-doctor-flat-journals.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/session-doctor-preaborted.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19145,6 +19157,12 @@
       },
       {
         "file": "packages/core/tests/utils/unified-diff-footer.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/utils/utils-audit.test.ts",
         "projects": [
           "root-node"
         ]
