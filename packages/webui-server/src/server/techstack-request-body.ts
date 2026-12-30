@@ -87,14 +87,14 @@ export async function readAnalyzeOptions(
   let model: string | undefined;
   let depth: AnalyzeDepth | undefined;
   if (obj.model !== undefined) {
-    if (typeof obj.model !== 'string' || obj.model.length > 200) {
+    if (typeof obj.model !== 'string' || obj.model.trim().length === 0 || obj.model.length > 200) {
       return {
         ok: false,
         status: 400,
         error: '`model` must be a non-empty string up to 200 characters',
       };
     }
-    model = obj.model;
+    model = obj.model.trim();
   }
   if (obj.depth !== undefined) {
     if (!isAnalyzeDepth(obj.depth)) {

@@ -149,8 +149,10 @@ export function startTechStackConsumer(opts: TechStackConsumerOptions): () => vo
         unreadBy: consumerAgentId,
         limit: 10,
       });
+      if (!state.running) return;
 
       for (const msg of messages) {
+        if (!state.running) return;
         // Skip already processed
         if (state.processedIds.has(msg.id)) continue;
         rememberProcessed(state, msg.id);
@@ -161,6 +163,7 @@ export function startTechStackConsumer(opts: TechStackConsumerOptions): () => vo
           readerId: consumerAgentId,
           read: true,
         });
+        if (!state.running) return;
 
         // Sender gate — see `senderAgentId`. Acked above, so a message from an
         // unexpected sender is consumed rather than re-polled forever, but it
@@ -192,6 +195,7 @@ export function startTechStackConsumer(opts: TechStackConsumerOptions): () => vo
           } catch (err) {
             handleError(err);
           }
+          if (!state.running) return;
         }
 
         log(`[techstack-consumer] Spawning tech-stack agent for ${manifestPath}`);
@@ -347,6 +351,7 @@ function isManifestFile(path: string): boolean {
   const name = pathBasename(path).toLowerCase();
   const manifests = [
     'package.json',
+    'tsconfig.json',
     'package-lock.json',
     'pnpm-lock.yaml',
     'yarn.lock',
@@ -373,7 +378,11 @@ function isManifestFile(path: string): boolean {
     'pom.xml',
     'build.gradle',
     'build.gradle.kts',
+    'settings.gradle',
+    'settings.gradle.kts',
     'gradle.properties',
+    'pubspec.yaml',
+    'pubspec.lock',
     // C/C++ ecosystems. `extractManifestPath` never consulted this list on the
     // `Manifest:` branch, so `CMakeLists.txt` "worked" without being listed —
     // the test named for it passed by accident. Now that every branch is

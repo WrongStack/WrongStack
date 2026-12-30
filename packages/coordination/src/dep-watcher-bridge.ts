@@ -185,10 +185,12 @@ export function attachDepWatcherBridge(opts: DepWatcherBridgeOptions): () => voi
       | undefined;
     if (!payload?.path) return;
 
-    // Forward to dep-watcher pipeline (includes debounce + filtering)
+    // Forward to dep-watcher pipeline (includes debounce + filtering).
+    // Relativize absolute paths from the file-watcher plugin so downstream
+    // `acceptManifestCandidate` receives the project-relative manifest path.
     void cfg
       .onChange({
-        path: payload.path,
+        path: relativize(projectRoot, payload.path),
         event: payload.event ?? 'change',
         timestamp: payload.timestamp ?? new Date().toISOString(),
       })

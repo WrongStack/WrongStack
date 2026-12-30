@@ -453,4 +453,49 @@ describe('techstack-mailbox-consumer', () => {
       task.lastIndexOf('Your task:'),
     );
   });
+
+  it('does not ack or spawn after dispose while a poll query is in flight', async () => {
+    let queryStarted!: () => void;
+    const queryStartedPromise = new Promise<void>((r) => {
+      queryStarted = r;
+    });
+    let releaseQuery!: (msgs: Array<Record<string, unknown>>) => void;
+    const queryPromise = new Promise<Array<Record<string, unknown>>>((r) => {
+      releaseQuery = r;
+    });
+    const ack = vi.fn(async () => undefined);
+    const onSpawn = vi.fn(async () => ({ subagentId: 's1', taskId: 't1' }));
+
+    const stubMailbox = {
+      query: vi.fn(async () => {
+        queryStarted();
+        return queryPromise;
+      }),
+      ack,
+    } as unknown as SqliteMailbox;
+
+    const stop = startTechStackConsumer({
+      mailbox: stubMailbox,
+      onSpawn,
+      pollIntervalMs: 60_000,
+    });
+
+    await queryStartedPromise;
+    stop();
+    releaseQuery([
+      {
+        id: 'stale-msg-1',
+        from: 'dep-watcher',
+        to: 'tech-stack',
+        type: 'assign',
+        subject: 'Dependency added: foo@^1.0.0 (package.json)',
+        body: 'Manifest: package.json\nFile: package.json',
+        timestamp: new Date().toISOString(),
+      },
+    ]);
+
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(ack).not.toHaveBeenCalled();
+    expect(onSpawn).not.toHaveBeenCalled();
+  });
 });

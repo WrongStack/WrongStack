@@ -1,5 +1,5 @@
 import { type LanguagePackageToolOutput, languagePackageTool } from '@wrongstack/tools';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyPlan,
   generateUpgradePlan,
@@ -175,5 +175,51 @@ describe('result of an applied item', () => {
     expect((await apply('installed; exit status=failed is only text here'))?.status).toBe(
       'applied',
     );
+  });
+
+  it('rejects action="none" in toLanguagePackageInput and skips it in applyPlan', async () => {
+    expect(() =>
+      toLanguagePackageInput({
+        ecosystem: 'npm',
+        workspaceId: 'root',
+        dependencyName: 'lodash',
+        action: 'none',
+      }),
+    ).toThrow(/manual package choice/);
+
+    const execute = vi.fn(async () => ({ detail: 'status=passed' }));
+    const res = await applyPlan(
+      {
+        snapshotId: 'snap-none',
+        generatedAt: '2026-01-01T00:00:00.000Z',
+        items: [
+          {
+            dependencyName: 'lodash',
+            ecosystem: 'npm',
+            workspaceId: 'root',
+            currentVersion: '4.17.21',
+            targetVersion: undefined,
+            action: 'none',
+            severity: 'info',
+            rationale: 'no action',
+            breakingRisk: undefined,
+            suggestedCommand: undefined,
+          },
+        ],
+        summary: {
+          total: 1,
+          patch: 0,
+          minor: 0,
+          major: 0,
+          replace: 0,
+          remove: 0,
+          investigate: 0,
+        },
+        warning: 'read-only',
+      },
+      { dryRun: false, approve: () => true, execute },
+    );
+    expect(execute).not.toHaveBeenCalled();
+    expect(res.items[0]?.status).toBe('skipped');
   });
 });

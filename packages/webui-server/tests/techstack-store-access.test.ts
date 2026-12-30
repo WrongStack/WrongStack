@@ -8,6 +8,7 @@ import {
   handleTechStackCancel,
   handleTechStackDependencyResearch,
 } from '../src/server/techstack-handlers.js';
+import { createTechStackRuntime } from '../src/server/techstack-runtime.js';
 
 function response() {
   const result = { status: 0, body: '' };
@@ -97,5 +98,16 @@ describe('TechStack store that cannot be opened', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it('rejects get() after close() instead of handing back a closed store', async () => {
+    const rt = createTechStackRuntime(home);
+    const open = await rt.get();
+    const ac = new AbortController();
+    open.runningJobs.set('job-1', ac);
+    rt.close();
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(ac.signal.aborted).toBe(true);
+    await expect(rt.get()).rejects.toThrow(/closed/i);
   });
 });

@@ -92,7 +92,11 @@ export function toLanguagePackageInput(
   operation: PackageOperation,
   workspace?: string,
 ): LanguagePackageInput {
-  if (operation.action === 'replace' || operation.action === 'investigate') {
+  if (
+    operation.action === 'replace' ||
+    operation.action === 'investigate' ||
+    operation.action === 'none'
+  ) {
     throw new Error(`${operation.action} requires a manual package choice`);
   }
   if (!EXECUTABLE_ECOSYSTEMS.has(operation.ecosystem)) {
@@ -524,7 +528,12 @@ export async function applyPlan(
       results.push({ dependencyName: item.dependencyName, status: 'planned' });
       continue;
     }
-    if (item.action === 'investigate' || item.action === 'replace' || item.executable === false) {
+    if (
+      item.action === 'investigate' ||
+      item.action === 'replace' ||
+      item.action === 'none' ||
+      item.executable === false
+    ) {
       results.push({
         dependencyName: item.dependencyName,
         status: 'skipped',

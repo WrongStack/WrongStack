@@ -62,3 +62,21 @@ it('keeps a snapshot whose report still has to be delivered', () => {
   expect(store.getSnapshotById('waiting')).toBeUndefined();
   expect(ids()).toHaveLength(100);
 });
+
+it('deleteSnapshotsBefore preserves snapshots referenced by pending or claimed outbox rows', () => {
+  store.saveSnapshot(snapshot('old-free', 0));
+  store.saveSnapshot(snapshot('old-pending', 0));
+  store.saveSnapshot(snapshot('old-claimed', 0));
+  store.createOutbox('d-pending', 'old-pending', 'chat');
+  store.createOutbox('d-claimed', 'old-claimed', 'chat');
+  store.claimOutbox('d-claimed', 'chat');
+
+  const deleted = store.deleteSnapshotsBefore(
+    'p',
+    new Date(Date.UTC(2026, 0, 1, 1, 0)).toISOString(),
+  );
+  expect(deleted).toBe(1);
+  expect(store.getSnapshotById('old-free')).toBeUndefined();
+  expect(store.getSnapshotById('old-pending')?.id).toBe('old-pending');
+  expect(store.getSnapshotById('old-claimed')?.id).toBe('old-claimed');
+});

@@ -279,10 +279,12 @@ export class TechStackStore {
       .filter((s): s is Snapshot => s !== undefined);
   }
 
-  /** Delete snapshots older than a given timestamp. */
+  /** Delete snapshots older than a given timestamp, preserving any referenced by undelivered outbox rows. */
   deleteSnapshotsBefore(projectId: string, before: string): number {
     const stmt = this.stmt(`
-      DELETE FROM snapshots WHERE ${SAME_PROJECT} AND created_at < ?
+      DELETE FROM snapshots
+      WHERE ${SAME_PROJECT} AND created_at < ?
+        AND id NOT IN (SELECT report_id FROM outbox WHERE status IN ('pending', 'claimed'))
     `);
     const result = stmt.run(projectId, before);
     return Number(result.changes);
