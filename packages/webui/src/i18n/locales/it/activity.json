@@ -1375,7 +1375,20 @@
     "msgSuffix_one": "{{count}} msg",
     "msgSuffix_other": "{{count}} msg",
     "footerPre": "Clicca un checkpoint per riavvolgere",
-    "footerPost": "per chiudere"
+    "footerPost": "per chiudere",
+    "review": "Seleziona un checkpoint per vedere l’anteprima del ripristino. Nulla cambia finché non confermi.",
+    "offline": "Connettiti a una sessione attiva per esaminare i checkpoint.",
+    "loading": "Caricamento dei checkpoint…",
+    "unsupported": "Impossibile verificare le opzioni di ripristino. Ricarica la pagina o aggiorna il server prima di ripristinare.",
+    "preview": "Anteprima",
+    "filesOnly": "Solo file — sovrascrive le modifiche nell’area di lavoro e mantiene la conversazione.",
+    "conversationOnly": "Solo conversazione — rimuove questo turno e la cronologia successiva, mantenendo i file.",
+    "both": "Entrambi — sovrascrive le modifiche nell’area di lavoro e rimuove questo turno e la cronologia successiva.",
+    "scope": "Checkpoint elencati: {{turns}} · Snapshot dei file: {{snapshots}} (i percorsi possono ripetersi)",
+    "restoreScope": "Che cosa ripristinare?",
+    "back": "Indietro",
+    "restoring": "Ripristino in corso…",
+    "confirm": "Conferma ripristino"
   },
   "goal": {
     "statusActive": "Attivo",

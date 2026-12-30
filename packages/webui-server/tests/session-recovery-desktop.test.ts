@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
+import type { Message } from '@wrongstack/contracts/types/messages';
 import { DefaultSessionStore } from '@wrongstack/core/storage';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSessionCheckpointHandlers } from '../src/server/session-checkpoint-handlers.js';
@@ -37,7 +38,31 @@ async function harness() {
   const broadcast: typeof sent = [];
   let active = false;
   const ws = { readyState: 1, send: (data: string) => sent.push(JSON.parse(data)) };
-  const context = { session: writer, state: { replaceMessages: () => {} }, meta: {} };
+  const live: Message[] = [];
+  const context = {
+    session: writer,
+    state: {
+      replaceMessages(messages: readonly Message[]) {
+        live.splice(0, live.length, ...messages);
+      },
+    },
+    meta: {},
+  };
+  async function recordTurn(index: number, prompt: string) {
+    const ts = new Date().toISOString();
+    const user: Message = { role: 'user', content: prompt, ts };
+    const reply: Message = { role: 'assistant', content: prompt + ' reply', ts };
+    await writer.append({ type: 'user_input', ts, content: prompt });
+    await writer.append({ type: 'message_appended', ts, version: 1, message: user });
+    await writer.writeCheckpoint(index, prompt);
+    await writer.append({ type: 'message_appended', ts, version: 1, message: reply });
+    live.push(user, reply);
+  }
+  async function expectConversation(expected: Message[]) {
+    const reloaded = await new DefaultSessionStore({ dir }).load(writer.id);
+    expect(reloaded.messages).toEqual(expected);
+    expect(live).toEqual(expected);
+  }
   const handlers = createSessionCheckpointHandlers({
     serializeSessionTransition: createSessionTransitionGate(),
     ctx: {
@@ -72,6 +97,9 @@ async function harness() {
     dir,
     project,
     writer,
+    live,
+    recordTurn,
+    expectConversation,
     call,
     broadcast,
     setActive: (value: boolean) => {
@@ -194,6 +222,71 @@ describe('desktop session recovery through the real session route', () => {
     }
   });
 
+  it.each(['files', 'conversation', 'both', 'invalid'])('isolates rewind mode %s', async (mode) => {
+    const h = await harness();
+    const file = join(h.project, 'proof.txt');
+    const journal = join(h.dir, h.writer.id + '.jsonl');
+    try {
+      await h.recordTurn(0, 'Retained');
+      const retained = [...h.live];
+      await h.recordTurn(1, 'Selected');
+      const full = [...h.live];
+      await h.writer.writeFileSnapshot(1, [
+        { path: file, action: 'modified', before: 'before', after: 'after' },
+      ]);
+      await writeFile(file, 'after');
+      await h.writer.flush();
+      await h.expectConversation(full);
+      const before = await readFile(journal, 'utf8');
+      const snapshot = await h.call('session.checkpoints', { includeRevision: true });
+      const reply = await h.call('session.rewind', {
+        checkpointIndex: 1,
+        mode,
+        expectedJournalRevision: snapshot.payload.journalRevision,
+      });
+      expect(reply.payload.success).toBe(mode !== 'invalid');
+      const files = mode === 'files' || mode === 'both';
+      expect(await readFile(file, 'utf8')).toBe(files ? 'before' : 'after');
+      const history = mode === 'conversation' || mode === 'both';
+      expect(h.broadcast).toHaveLength(history ? 1 : 0);
+      await h.expectConversation(history ? retained : full);
+      expect((await readFile(journal, 'utf8')) !== before).toBe(history);
+      expect(snapshot.payload.supportsRewindModes).toBe(true);
+      if (mode === 'conversation') {
+        await writeFile(file, 'manual edit');
+        expect((await h.call('session.redo', {})).payload.success).toBe(true);
+        expect(await readFile(file, 'utf8')).toBe('manual edit');
+        await h.expectConversation(full);
+      }
+    } finally {
+      await h.writer.close();
+    }
+  });
+
+  it('keeps history on file failure in explicit combined mode', async () => {
+    const h = await harness();
+    try {
+      await h.writer.writeCheckpoint(0, 'First prompt');
+      await h.writer.writeFileSnapshot(0, [
+        { path: join(h.root, 'outside.txt'), action: 'modified', before: 'a', after: 'b' },
+      ]);
+      await h.writer.flush();
+      const journal = join(h.dir, h.writer.id + '.jsonl');
+      const before = await readFile(journal, 'utf8');
+      const snapshot = await h.call('session.checkpoints', { includeRevision: true });
+      const reply = await h.call('session.rewind', {
+        checkpointIndex: 0,
+        mode: 'both',
+        expectedJournalRevision: snapshot.payload.journalRevision,
+      });
+      expect(reply.payload.success).toBe(false);
+      expect(h.broadcast).toHaveLength(0);
+      expect(await readFile(journal, 'utf8')).toBe(before);
+    } finally {
+      await h.writer.close();
+    }
+  });
+
   it('refuses stale reviewed journal and active runs before changing real files', async () => {
     const h = await harness();
     const file = join(h.project, 'proof.txt');
@@ -205,14 +298,21 @@ describe('desktop session recovery through the real session route', () => {
       await writeFile(file, 'after');
       await h.writer.flush();
       const snapshot = await h.call('session.checkpoints', { includeRevision: true });
-      await h.writer.writeCheckpoint(1, 'A later prompt');
+      await h.recordTurn(1, 'A later prompt');
       await h.writer.flush();
+      const current = [...h.live];
+      await h.expectConversation(current);
+      const missing = await h.call('session.rewind', { checkpointIndex: 0, mode: 'files' });
+      expect(missing.payload.success).toBe(false);
       const stale = await h.call('session.rewind', {
+        mode: 'both',
         checkpointIndex: 0,
         expectedJournalRevision: snapshot.payload.journalRevision,
       });
       expect(stale.payload.success).toBe(false);
       expect(stale.payload.message).toMatch(/changed/);
+      await h.expectConversation(current);
+      expect(h.broadcast).toHaveLength(0);
       expect(await readFile(file, 'utf8')).toBe('after');
       h.setActive(true);
       const active = await h.call('session.rewind', { checkpointIndex: 0 });

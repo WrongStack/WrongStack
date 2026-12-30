@@ -1375,7 +1375,20 @@
     "msgSuffix_one": "{{count}} msg",
     "msgSuffix_other": "{{count}} msgs",
     "footerPre": "Clic en cualquier punto de control para rebobinar",
-    "footerPost": "para cerrar"
+    "footerPost": "para cerrar",
+    "review": "Selecciona un punto de control para previsualizar la recuperación. Nada cambia hasta que confirmes.",
+    "offline": "Conéctate a una sesión activa para revisar los puntos de control.",
+    "loading": "Cargando puntos de control…",
+    "unsupported": "No se pueden verificar las opciones de recuperación. Recarga la página o actualiza el servidor antes de restaurar.",
+    "preview": "Vista previa",
+    "filesOnly": "Solo archivos — sobrescribe los cambios del espacio de trabajo y conserva la conversación.",
+    "conversationOnly": "Solo conversación — elimina este turno y el historial posterior, y conserva los archivos.",
+    "both": "Ambos — sobrescribe los cambios del espacio de trabajo y elimina este turno y el historial posterior.",
+    "scope": "Puntos de control listados: {{turns}} · Instantáneas de archivos: {{snapshots}} (las rutas pueden repetirse)",
+    "restoreScope": "¿Qué se debe restaurar?",
+    "back": "Atrás",
+    "restoring": "Restaurando…",
+    "confirm": "Confirmar restauración"
   },
   "goal": {
     "statusActive": "Activo",

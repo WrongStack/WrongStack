@@ -52,13 +52,16 @@ export type WSSystemMiscServerMessage =
   | {
       type: 'session.checkpoints';
       payload: {
+        sessionId: string;
+        requestId?: string;
+        journalRevision?: string;
+        supportsRewindModes?: boolean;
+        error?: string;
         checkpoints: Array<{
-          index: number;
-          iteration: number;
-          timestamp: string;
-          label: string;
-          messageCount: number;
-          tokens: number;
+          promptIndex: number;
+          promptPreview: string;
+          ts: string;
+          fileCount: number;
         }>;
       };
     }

@@ -1375,7 +1375,20 @@
     "msgSuffix_one": "{{count}} msg",
     "msgSuffix_other": "{{count}} msgs",
     "footerPre": "Cliquer un point de contrôle pour rembobiner",
-    "footerPost": "pour fermer"
+    "footerPost": "pour fermer",
+    "review": "Sélectionnez un point de contrôle pour prévisualiser la restauration. Rien ne change avant votre confirmation.",
+    "offline": "Connectez-vous à une session active pour consulter les points de contrôle.",
+    "loading": "Chargement des points de contrôle…",
+    "unsupported": "Impossible de vérifier les options de restauration. Actualisez la page ou mettez à jour le serveur avant de restaurer.",
+    "preview": "Aperçu",
+    "filesOnly": "Fichiers uniquement — écrase les modifications de l’espace de travail et conserve la conversation.",
+    "conversationOnly": "Conversation uniquement — supprime ce tour et l’historique suivant, et conserve les fichiers.",
+    "both": "Les deux — écrase les modifications de l’espace de travail et supprime ce tour et l’historique suivant.",
+    "scope": "Points de contrôle listés : {{turns}} · Instantanés de fichiers : {{snapshots}} (les chemins peuvent se répéter)",
+    "restoreScope": "Que faut-il restaurer ?",
+    "back": "Retour",
+    "restoring": "Restauration…",
+    "confirm": "Confirmer la restauration"
   },
   "goal": {
     "statusActive": "Actif",

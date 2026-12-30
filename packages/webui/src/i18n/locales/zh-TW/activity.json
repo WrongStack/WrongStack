@@ -1442,7 +1442,20 @@
     "msgSuffix_one": "{{count}} 訊息",
     "msgSuffix_other": "{{count}} 訊息",
     "footerPre": "點選任意檢查點可快退",
-    "footerPost": "關閉"
+    "footerPost": "關閉",
+    "review": "選擇一個檢查點以預覽還原內容。在您確認之前不會有任何變更。",
+    "offline": "請連線到使用中的工作階段以檢視檢查點。",
+    "loading": "正在載入檢查點…",
+    "unsupported": "無法驗證還原選項。請先重新整理頁面或更新伺服器，然後再還原。",
+    "preview": "預覽",
+    "filesOnly": "僅檔案 — 覆寫工作區中的編輯，保留對話。",
+    "conversationOnly": "僅對話 — 移除本輪及之後的歷史記錄，保留檔案。",
+    "both": "兩者 — 覆寫工作區中的編輯，並移除本輪及之後的歷史記錄。",
+    "scope": "列出的檢查點：{{turns}} · 檔案快照：{{snapshots}}（路徑可能重複）",
+    "restoreScope": "要還原什麼？",
+    "back": "返回",
+    "restoring": "正在還原…",
+    "confirm": "確認還原"
   },
   "goal": {
     "statusActive": "活躍",

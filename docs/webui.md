@@ -246,6 +246,12 @@ wstack --webui \
 
 ## UI surfaces
 
+### Checkpoint recovery
+
+Select a checkpoint to preview its prompt and the range of listed checkpoints and file snapshots. A path may appear more than once. Choose **Files only**, **Conversation only** or **Both**, then **Confirm restore**. Back or Escape before confirmation changes nothing. File restoration can overwrite local edits. If a file fails to restore, the WebUI keeps the conversation; inspect the workspace for partial changes.
+
+Stop active runs first. If the journal changed, reopen the timeline to review it again. The WebUI requires a server that confirms mode support and a stable journal revision. The revision covers history, not unsaved edits or later workspace changes.
+
 ### Review architecture decisions
 
 Open **ADRs** in the workspace dock to see pending proposals first. The badge counts

@@ -27,8 +27,20 @@ export type ClientMessageServices =
         | ({ systemPromptVariant?: string; replaceSessionId?: string } & SessionScopedPayload)
         | SessionScopedPayload;
     }
-  | { type: 'session.checkpoints'; payload?: SessionScopedPayload }
-  | { type: 'session.rewind'; payload: { checkpointIndex: number } & SessionScopedPayload }
+  | {
+      type: 'session.checkpoints';
+      payload?: SessionScopedPayload & { requestId?: string; includeRevision?: boolean };
+    }
+  | {
+      type: 'session.rewind';
+      payload: SessionScopedPayload & {
+        requestId?: string;
+        checkpointIndex: number;
+      } & (
+          | { mode?: never; expectedJournalRevision?: string }
+          | { mode: 'files' | 'conversation' | 'both'; expectedJournalRevision: string }
+        );
+    }
   | { type: 'session.focus'; payload: { id: string } & SessionScopedPayload }
   | {
       type: 'session.subscribe';

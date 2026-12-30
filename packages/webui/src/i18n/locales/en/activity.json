@@ -1442,7 +1442,20 @@
     "msgSuffix_one": "{{count}} msg",
     "msgSuffix_other": "{{count}} msgs",
     "footerPre": "Click any checkpoint to rewind",
-    "footerPost": "to close"
+    "footerPost": "to close",
+    "review": "Select a checkpoint to preview recovery. Nothing changes until you confirm.",
+    "offline": "Connect to an active session to review checkpoints.",
+    "loading": "Loading checkpoints…",
+    "unsupported": "Cannot verify recovery options. Refresh or update the server before restoring.",
+    "preview": "Preview",
+    "filesOnly": "Files only — overwrite workspace edits and keep the conversation.",
+    "conversationOnly": "Conversation only — remove this turn and later history, keeping files.",
+    "both": "Both — overwrite workspace edits and remove this turn and later history.",
+    "scope": "Listed checkpoints: {{turns}} · File snapshots: {{snapshots}} (paths may repeat)",
+    "restoreScope": "What should be restored?",
+    "back": "Back",
+    "restoring": "Restoring…",
+    "confirm": "Confirm restore"
   },
   "goal": {
     "statusActive": "Active",

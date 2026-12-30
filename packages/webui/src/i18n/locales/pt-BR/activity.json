@@ -1375,7 +1375,20 @@
     "msgSuffix_one": "{{count}} msg",
     "msgSuffix_other": "{{count}} msgs",
     "footerPre": "Clique em qualquer ponto de controle para rebobinar",
-    "footerPost": "para fechar"
+    "footerPost": "para fechar",
+    "review": "Selecione um checkpoint para visualizar a recuperação. Nada muda até você confirmar.",
+    "offline": "Conecte-se a uma sessão ativa para revisar os checkpoints.",
+    "loading": "Carregando checkpoints…",
+    "unsupported": "Não é possível verificar as opções de recuperação. Recarregue a página ou atualize o servidor antes de restaurar.",
+    "preview": "Visualizar",
+    "filesOnly": "Somente arquivos — sobrescreve as edições do espaço de trabalho e mantém a conversa.",
+    "conversationOnly": "Somente conversa — remove este turno e o histórico posterior, mantendo os arquivos.",
+    "both": "Ambos — sobrescreve as edições do espaço de trabalho e remove este turno e o histórico posterior.",
+    "scope": "Checkpoints listados: {{turns}} · Snapshots de arquivos: {{snapshots}} (os caminhos podem se repetir)",
+    "restoreScope": "O que deve ser restaurado?",
+    "back": "Voltar",
+    "restoring": "Restaurando…",
+    "confirm": "Confirmar restauração"
   },
   "goal": {
     "statusActive": "Ativo",

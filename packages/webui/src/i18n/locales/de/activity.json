@@ -1375,7 +1375,20 @@
     "msgSuffix_one": "{{count}} Nachricht",
     "msgSuffix_other": "{{count}} Nachrichten",
     "footerPre": "Beliebigen Checkpoint zum Zurückspulen klicken",
-    "footerPost": "zum Schließen"
+    "footerPost": "zum Schließen",
+    "review": "Wählen Sie einen Checkpoint, um die Wiederherstellung anzusehen. Bis zur Bestätigung ändert sich nichts.",
+    "offline": "Verbinden Sie sich mit einer aktiven Sitzung, um Checkpoints anzusehen.",
+    "loading": "Checkpoints werden geladen…",
+    "unsupported": "Wiederherstellungsoptionen können nicht geprüft werden. Laden Sie die Seite neu oder aktualisieren Sie den Server vor der Wiederherstellung.",
+    "preview": "Vorschau",
+    "filesOnly": "Nur Dateien — überschreibt Änderungen im Arbeitsbereich und behält die Unterhaltung.",
+    "conversationOnly": "Nur Unterhaltung — entfernt diese Runde und den späteren Verlauf, Dateien bleiben erhalten.",
+    "both": "Beides — überschreibt Änderungen im Arbeitsbereich und entfernt diese Runde und den späteren Verlauf.",
+    "scope": "Aufgeführte Checkpoints: {{turns}} · Datei-Snapshots: {{snapshots}} (Pfade können mehrfach vorkommen)",
+    "restoreScope": "Was soll wiederhergestellt werden?",
+    "back": "Zurück",
+    "restoring": "Wird wiederhergestellt…",
+    "confirm": "Wiederherstellung bestätigen"
   },
   "goal": {
     "statusActive": "Aktiv",

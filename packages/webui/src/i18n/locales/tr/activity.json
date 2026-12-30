@@ -1437,7 +1437,20 @@
     "msgSuffix_one": "{{count}} msg",
     "msgSuffix_other": "{{count}} msg",
     "footerPre": "Geri sarmak için herhangi bir kontrol noktasına tıklayın",
-    "footerPost": "kapatmak için"
+    "footerPost": "kapatmak için",
+    "review": "Geri yüklemeyi önizlemek için bir kontrol noktası seçin. Siz onaylayana kadar hiçbir şey değişmez.",
+    "offline": "Kontrol noktalarını incelemek için etkin bir oturuma bağlanın.",
+    "loading": "Kontrol noktaları yükleniyor…",
+    "unsupported": "Kurtarma seçenekleri doğrulanamıyor. Geri yüklemeden önce sayfayı yenileyin veya sunucuyu güncelleyin.",
+    "preview": "Önizle",
+    "filesOnly": "Yalnızca dosyalar — çalışma alanındaki düzenlemelerin üzerine yazar, konuşmayı korur.",
+    "conversationOnly": "Yalnızca konuşma — bu turu ve sonraki geçmişi kaldırır, dosyaları korur.",
+    "both": "İkisi de — çalışma alanındaki düzenlemelerin üzerine yazar, bu turu ve sonraki geçmişi kaldırır.",
+    "scope": "Listelenen kontrol noktaları: {{turns}} · Dosya anlık görüntüleri: {{snapshots}} (yollar tekrarlanabilir)",
+    "restoreScope": "Ne geri yüklensin?",
+    "back": "Geri",
+    "restoring": "Geri yükleniyor…",
+    "confirm": "Geri yüklemeyi onayla"
   },
   "goal": {
     "statusActive": "Etkin",

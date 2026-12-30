@@ -1,53 +1,19 @@
-import { Clock, History, Rewind } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { HueChip } from '@/components/ui/hue-chip';
+import { History } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useAppTranslation } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { useActiveSessionId, useConfigStore } from '@/stores';
+import type { WSServerMessage } from '@/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
-/**
- * Raw checkpoint payload sent by the server (core's CheckpointInfo).
- * Field names differ from the display interface — mapped on receipt.
- */
-interface ServerCheckpoint {
-  promptIndex: number;
-  promptPreview: string;
-  ts: string;
-  fileCount: number;
+type Listing = Extract<WSServerMessage, { type: 'session.checkpoints' }>['payload'];
+const modes = ['files', 'conversation', 'both'] as const;
+type Mode = (typeof modes)[number];
+let sequence = 0;
+function requestId() {
+  return `checkpoint-${Date.now()}-${++sequence}`;
 }
-
-/** Prepared checkpoint for rendering — fields match the JSX access patterns. */
-interface CheckpointInfo {
-  index: number;
-  iteration: number;
-  timestamp: string;
-  /** Human-readable label — first user message, tool name, etc. */
-  label: string;
-  /** Message count at this point. */
-  messageCount: number;
-  /** Token count at this point (not provided by server; defaults to 0). */
-  tokens: number;
-  /** File count at this point. */
-  fileCount: number;
-}
-
-function mapCheckpoint(cp: ServerCheckpoint): CheckpointInfo {
-  return {
-    index: cp.promptIndex,
-    iteration: cp.promptIndex,
-    timestamp: cp.ts ?? '',
-    label: cp.promptPreview ?? '',
-    messageCount: 0,
-    tokens: 0,
-    fileCount: cp.fileCount ?? 0,
-  };
-}
-
-// ── Component ──────────────────────────────────────────────────────────────
 
 export interface CheckpointTimelineProps {
   open: boolean;
@@ -55,184 +21,213 @@ export interface CheckpointTimelineProps {
   className?: string | undefined;
 }
 
-export function CheckpointTimeline({
-  open,
-  onClose,
-  className,
-}: CheckpointTimelineProps): React.ReactElement | null {
+export function CheckpointTimeline({ open, onClose, className }: CheckpointTimelineProps) {
   const { t } = useAppTranslation();
-  const [checkpoints, setCheckpoints] = useState<CheckpointInfo[]>([]);
-  const [rewinding, setRewinding] = useState(false);
-  const ws = useWebSocket();
-  // Reactive connection state — `ws.client` is a stable singleton, so the
-  // effect needs this dep to re-run once a reconnect completes.
-  const wsConnected = useConfigStore((s) => s.wsConnected);
-  const offRef = useRef<(() => void) | null>(null);
-
-  // Fetch checkpoints when opened, and again whenever the foreground moves.
-  // Rewind is the most destructive control in the product, so the list it
-  // offers must belong to the tab on screen: unaddressed, it listed the
-  // checkpoints of whichever session the runtime was pointing at, and a reply
-  // meant for another tab overwrote the list under the user's cursor.
   const sessionId = useActiveSessionId();
-  useEffect(() => {
-    if (!open || !wsConnected || !ws.client?.isConnected) return;
-    setCheckpoints([]);
-
-    ws.client.send?.({ type: 'session.checkpoints', payload: ws.client.withSession({}) });
-
-    offRef.current =
-      ws.client.on?.('session.checkpoints', (msg: unknown) => {
-        const payload = (
-          msg as { payload?: { checkpoints?: ServerCheckpoint[]; sessionId?: string } }
-        )?.payload;
-        if (payload?.sessionId !== undefined && sessionId !== undefined) {
-          if (payload.sessionId !== sessionId) return;
-        }
-        if (payload?.checkpoints) {
-          setCheckpoints(payload.checkpoints.map(mapCheckpoint));
-        }
-      }) ?? null;
-
-    return () => {
-      offRef.current?.();
-    };
-  }, [open, wsConnected, ws.client, sessionId]);
-
-  const handleRewind = useCallback(
-    async (index: number) => {
-      setRewinding(true);
-      ws.client.send?.({
-        type: 'session.rewind',
-        payload: ws.client.withSession({ checkpointIndex: index }),
-      });
-      setTimeout(() => {
-        onClose();
-        setRewinding(false);
-      }, 800);
-    },
-    [ws.client, onClose],
-  );
-
+  const connected = useConfigStore((s) => s.wsConnected);
+  if (!open) return null;
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (!v) onClose();
-      }}
-    >
-      <DialogContent
-        className={cn(
-          'max-w-md gap-0 overflow-hidden border-border/80 bg-card p-0 pt-[10dvh] flex flex-col max-h-[75dvh]',
-          className,
-        )}
-      >
-        <DialogTitle className="sr-only">{t('activity:checkpoint.heading')}</DialogTitle>
-        <DialogDescription className="sr-only">
-          {t('activity:checkpoint.countSuffix', { count: checkpoints.length })}
+    <Dialog open onOpenChange={(value) => !value && onClose()}>
+      <DialogContent className={cn('max-w-md max-h-[80dvh] overflow-y-auto bg-card', className)}>
+        <DialogTitle className="flex items-center gap-2">
+          <History className="size-5 text-primary" />
+          {t('activity:checkpoint.heading')}
+        </DialogTitle>
+        <DialogDescription>
+          {t('activity:checkpoint.review', {
+            defaultValue:
+              'Select a checkpoint to preview recovery. Nothing changes until you confirm.',
+          })}
         </DialogDescription>
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/70 bg-card/95 px-4 py-3 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="flex items-center justify-center w-8 h-8 rounded-md border border-primary/20 bg-primary/10 text-primary">
-              <History className="h-4 w-4" />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold">{t('activity:checkpoint.heading')}</h2>
-              <span className="text-[10px] text-muted-foreground tabular-nums">
-                {t('activity:checkpoint.countSuffix', { count: checkpoints.length })}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Description bar */}
-        <div className="border-b border-border/70 bg-muted/25 px-4 py-2.5 text-[10px] text-muted-foreground leading-relaxed">
-          {t('activity:checkpoint.description')}
-        </div>
-
-        {/* Checkpoint timeline */}
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
-          {checkpoints.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
-              <Clock className="h-10 w-10 opacity-15" />
-              <p className="text-sm font-medium">{t('activity:checkpoint.emptyTitle')}</p>
-              <p className="text-xs text-center max-w-xs">{t('activity:checkpoint.emptyBody')}</p>
-            </div>
-          ) : (
-            <div className="py-1">
-              {[...checkpoints].reverse().map((cp, i) => {
-                const isLatest = i === 0;
-                return (
-                  <button
-                    key={cp.index}
-                    type="button"
-                    onClick={() => handleRewind(cp.index)}
-                    disabled={rewinding}
-                    className={cn(
-                      'w-full flex items-start gap-3 px-4 py-3 text-left transition-colors group',
-                      isLatest ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-accent/40',
-                      rewinding && 'opacity-50 pointer-events-none',
-                    )}
-                  >
-                    {/* Timeline dot + line */}
-                    <div className="flex flex-col items-center mt-1.5">
-                      <div
-                        className={cn(
-                          'w-2.5 h-2.5 rounded-full border-2 shrink-0 transition-colors',
-                          isLatest
-                            ? 'border-primary bg-primary/20 shadow-[0_0_0_3px_hsl(var(--primary)/0.25)]'
-                            : 'border-muted-foreground/30 bg-background group-hover:border-primary/40',
-                        )}
-                      />
-                      {i < checkpoints.length - 1 && (
-                        <div className="w-px flex-1 min-h-[20px] bg-border/50" />
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-muted-foreground tabular-nums shrink-0">
-                          #{cp.index}
-                        </span>
-                        <span className="text-xs font-medium truncate">{cp.label}</span>
-                        {isLatest && (
-                          <HueChip
-                            tone="primary"
-                            className="rounded-full text-[9px] font-medium shrink-0"
-                          >
-                            {t('activity:checkpoint.latest')}
-                          </HueChip>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 mt-1 text-[10px] text-muted-foreground">
-                        <span className="tabular-nums">
-                          {t('activity:checkpoint.msgSuffix', { count: cp.messageCount })}
-                        </span>
-                        <span className="opacity-50">·</span>
-                        <span className="tabular-nums">{cp.fileCount ?? 0} files</span>
-                        <span className="opacity-50">·</span>
-                        <span className="tabular-nums">iter {cp.iteration}</span>
-                      </div>
-                    </div>
-
-                    <span className="shrink-0 mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Rewind className="h-4 w-4 text-primary" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Footer hint */}
-        <div className="border-t border-border/70 bg-muted/20 px-4 py-2 text-[10px] text-muted-foreground text-center shrink-0">
-          {t('activity:checkpoint.footerPre')} ·{' '}
-          <kbd className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">Esc</kbd>{' '}
-          {t('activity:checkpoint.footerPost')}
-        </div>
+        {connected && sessionId ? (
+          <Recovery key={sessionId} sessionId={sessionId} onClose={onClose} />
+        ) : (
+          <p role="alert">
+            {t('activity:checkpoint.offline', {
+              defaultValue: 'Connect to an active session to review checkpoints.',
+            })}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Recovery({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
+  const { client } = useWebSocket();
+  const { t } = useAppTranslation();
+  const [listing, setListing] = useState<Listing>();
+  const [selected, setSelected] = useState<number>();
+  const [mode, setMode] = useState<Mode>();
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const active = useRef<string | null>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const id = requestId();
+    const offList = client.on('session.checkpoints', ({ payload }) => {
+      if (payload.sessionId !== sessionId || payload.requestId !== id) return;
+      if (payload.error) setError(payload.error);
+      else setListing(payload);
+    });
+    const offResult = client.on('key.operation_result', ({ payload }) => {
+      if (payload.sessionId && payload.sessionId !== sessionId) return;
+      if (!active.current || payload.requestId !== active.current) return;
+      active.current = null;
+      if (payload.success) close.current();
+      else setError(payload.message || 'Restore failed. Reopen checkpoints to review again.');
+    });
+    const sent = client.send(
+      { type: 'session.checkpoints', payload: { sessionId, requestId: id, includeRevision: true } },
+      { queueIfDisconnected: false },
+    );
+    if (!sent) setError('Could not load checkpoints. Reconnect and reopen the timeline.');
+    return () => {
+      offList();
+      offResult();
+    };
+  }, [client, sessionId]);
+
+  if (error)
+    return (
+      <p role="alert" className="break-words text-destructive">
+        {error}
+      </p>
+    );
+  if (!listing)
+    return (
+      <p role="status">
+        {t('activity:checkpoint.loading', { defaultValue: 'Loading checkpoints…' })}
+      </p>
+    );
+  const { checkpoints, journalRevision } = listing;
+  if (!checkpoints.length) return <p>{t('activity:checkpoint.emptyTitle')}</p>;
+  // Old servers silently interpret every mode as a combined rewind.
+  if (listing.supportsRewindModes !== true || !journalRevision) {
+    return (
+      <p role="alert">
+        {t('activity:checkpoint.unsupported', {
+          defaultValue:
+            'Cannot verify recovery options. Refresh or update the server before restoring.',
+        })}
+      </p>
+    );
+  }
+  const target = checkpoints.find((cp) => cp.promptIndex === selected);
+  if (!target) {
+    return (
+      <div className="min-w-0 divide-y divide-border">
+        {[...checkpoints].reverse().map((cp) => (
+          <button
+            key={cp.promptIndex}
+            type="button"
+            className="flex w-full items-center gap-3 rounded-md p-3 text-left hover:bg-accent"
+            onClick={() => setSelected(cp.promptIndex)}
+          >
+            <span className="font-mono text-muted-foreground">#{cp.promptIndex}</span>
+            <span className="truncate">{cp.promptPreview}</span>
+            <span className="ml-auto text-xs text-primary">
+              {t('activity:checkpoint.preview', { defaultValue: 'Preview' })}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+  const affected = checkpoints.filter((cp) => cp.promptIndex >= target.promptIndex);
+  const labels = {
+    files: t('activity:checkpoint.filesOnly', {
+      defaultValue: 'Files only — overwrite workspace edits and keep the conversation.',
+    }),
+    conversation: t('activity:checkpoint.conversationOnly', {
+      defaultValue: 'Conversation only — remove this turn and later history, keeping files.',
+    }),
+    both: t('activity:checkpoint.both', {
+      defaultValue: 'Both — overwrite workspace edits and remove this turn and later history.',
+    }),
+  };
+  return (
+    <>
+      <div className="min-w-0 rounded-md bg-muted p-3 text-sm">
+        <p className="break-words font-medium">
+          #{target.promptIndex} · {target.promptPreview}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t('activity:checkpoint.scope', {
+            defaultValue:
+              'Listed checkpoints: {{turns}} · File snapshots: {{snapshots}} (paths may repeat)',
+            turns: affected.length,
+            snapshots: affected.reduce((sum, cp) => sum + cp.fileCount, 0),
+          })}
+        </p>
+      </div>
+      <fieldset disabled={pending} className="space-y-2">
+        <legend className="font-medium">
+          {t('activity:checkpoint.restoreScope', { defaultValue: 'What should be restored?' })}
+        </legend>
+        {modes.map((choice) => (
+          <label
+            key={choice}
+            className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm hover:bg-accent"
+          >
+            <input
+              type="radio"
+              name="recovery"
+              checked={mode === choice}
+              onChange={() => setMode(choice)}
+            />
+            {labels[choice]}
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex justify-between gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            setMode(undefined);
+            setSelected(undefined);
+          }}
+        >
+          {t('activity:checkpoint.back', { defaultValue: 'Back' })}
+        </button>
+        <button
+          type="button"
+          className="rounded-md bg-destructive px-3 py-2 text-destructive-foreground disabled:opacity-50"
+          disabled={!mode || pending}
+          onClick={() => {
+            if (!mode || active.current) return;
+            const id = requestId();
+            active.current = id;
+            setPending(true);
+            const sent = client.send(
+              {
+                type: 'session.rewind',
+                payload: {
+                  sessionId,
+                  requestId: id,
+                  checkpointIndex: target.promptIndex,
+                  expectedJournalRevision: journalRevision,
+                  mode,
+                },
+              },
+              { queueIfDisconnected: false },
+            );
+            if (!sent) {
+              active.current = null;
+              setError('Restore not sent. Reconnect and review the checkpoint again.');
+            }
+          }}
+        >
+          {pending
+            ? t('activity:checkpoint.restoring', { defaultValue: 'Restoring…' })
+            : t('activity:checkpoint.confirm', { defaultValue: 'Confirm restore' })}
+        </button>
+      </div>
+    </>
   );
 }

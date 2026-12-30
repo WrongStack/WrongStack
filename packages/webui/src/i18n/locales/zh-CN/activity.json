@@ -1442,7 +1442,20 @@
     "msgSuffix_one": "{{count}} 消息",
     "msgSuffix_other": "{{count}} 消息",
     "footerPre": "单击任意检查点可快退",
-    "footerPost": "关闭"
+    "footerPost": "关闭",
+    "review": "选择一个检查点以预览恢复内容。在您确认之前不会有任何更改。",
+    "offline": "请连接到活动会话以查看检查点。",
+    "loading": "正在加载检查点…",
+    "unsupported": "无法验证恢复选项。请先刷新页面或更新服务器，然后再恢复。",
+    "preview": "预览",
+    "filesOnly": "仅文件 — 覆盖工作区中的编辑，保留对话。",
+    "conversationOnly": "仅对话 — 移除本轮及之后的历史记录，保留文件。",
+    "both": "两者 — 覆盖工作区中的编辑，并移除本轮及之后的历史记录。",
+    "scope": "列出的检查点：{{turns}} · 文件快照：{{snapshots}}（路径可能重复）",
+    "restoreScope": "要恢复什么？",
+    "back": "返回",
+    "restoring": "正在恢复…",
+    "confirm": "确认恢复"
   },
   "goal": {
     "statusActive": "活跃",

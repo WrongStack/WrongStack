@@ -186,6 +186,7 @@ export function createSessionCheckpointHandlers(
           payload: {
             checkpoints,
             sessionId,
+            ...(revisionBefore && revisionAfter ? { supportsRewindModes: true } : {}),
             ...(revision ? { journalRevision: revision } : {}),
           },
         });
@@ -199,8 +200,12 @@ export function createSessionCheckpointHandlers(
     rewindSession: async (ws, msg) => {
       if (!ensureCurrentSession(ws, msg, 'session.rewind')) return;
       // Payload-less frames are legal here too — see inspectSession above.
-      const { checkpointIndex } =
-        (msg as { payload?: { checkpointIndex?: number | undefined } }).payload ?? {};
+      const { checkpointIndex, mode } = (msg.payload ?? {}) as Record<string, unknown>;
+      // Older clients omit mode and retain the original combined behavior.
+      if (mode !== undefined && mode !== 'files' && mode !== 'conversation' && mode !== 'both') {
+        result(ws, false, 'Invalid rewind mode.');
+        return;
+      }
       // The old non-optional cast asserted a number the wire may never carry;
       // rewind truncates a journal, so refuse rather than rewind to `undefined`.
       if (
@@ -243,7 +248,7 @@ export function createSessionCheckpointHandlers(
           }
           const expected = (msg.payload as { expectedJournalRevision?: unknown } | undefined)
             ?.expectedJournalRevision;
-          if (expected !== undefined) {
+          if (expected !== undefined || mode !== undefined) {
             if (typeof expected !== 'string') {
               result(
                 ws,
@@ -273,7 +278,28 @@ export function createSessionCheckpointHandlers(
               return;
             }
           }
-          const reverted = await rewinder.rewindToCheckpoint(targetSessionId, checkpointIndex);
+          const reverted =
+            mode === 'conversation'
+              ? {
+                  revertedFiles: [],
+                  errors: [],
+                  promptText: undefined,
+                  promptHasAttachments: false,
+                }
+              : await rewinder.rewindToCheckpoint(targetSessionId, checkpointIndex);
+          if (mode !== undefined && reverted.errors.length > 0) {
+            result(
+              ws,
+              false,
+              'File restore failed. History unchanged; some files may have changed. ' +
+                reverted.errors[0],
+            );
+            return;
+          }
+          if (mode === 'files') {
+            result(ws, true, 'Workspace files restored. Conversation unchanged.');
+            return;
+          }
           // Cut the live conversation too — the replay below comes from the
           // session's own state, so truncating only the JSONL would replay the
           // rewound turns straight back to the client and leave them in the
