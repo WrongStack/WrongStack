@@ -697,7 +697,7 @@ export class WrongStackClient {
             retryable: true,
           });
     if (this.closing || !error || this.options.reconnect === false) {
-      this.finish(error);
+      this.finish(this.closing ? undefined : error);
       return;
     }
     for (const waiter of [...this.waiters]) waiter.reject(error);

@@ -70,6 +70,7 @@ export async function runConsolidationPass(
     errors: 0,
     seenIds: [],
   };
+  if (options.signal?.aborted) return report;
   const [memories, candidates] = await Promise.all([
     surface.listSage(['active']),
     surface.listCandidates(true),

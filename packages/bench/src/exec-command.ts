@@ -62,6 +62,16 @@ export function execCommand(opts: {
   const useShell = opts.shell ?? true;
   const maxBufferBytes = positiveSafeInteger(opts.maxBufferBytes, DEFAULT_MAX_BUFFER_BYTES);
   return new Promise<ExecResult>((resolve) => {
+    if (opts.signal?.aborted) {
+      resolve({
+        exitCode: null,
+        stdout: '',
+        stderr: '',
+        timedOut: false,
+        truncated: false,
+      });
+      return;
+    }
     let child: ReturnType<typeof spawn>;
     try {
       if (useShell) {
@@ -137,9 +147,11 @@ export function execCommand(opts: {
     };
 
     const MAX_TIMEOUT_CHUNK_MS = 2_147_483_647;
+    const hasTimeout = opts.timeoutMs !== Number.POSITIVE_INFINITY;
     let remainingMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 0;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const scheduleTimeout = () => {
+      if (!hasTimeout) return;
       const chunkMs = Math.min(remainingMs, MAX_TIMEOUT_CHUNK_MS);
       remainingMs -= chunkMs;
       timer = setTimeout(() => {

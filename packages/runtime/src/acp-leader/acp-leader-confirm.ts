@@ -36,6 +36,7 @@ export interface EventConfirmRequest {
 export async function confirmThroughEvents(req: EventConfirmRequest): Promise<boolean> {
   // Only an observer (the HQ mirror) is listening: no one can answer.
   if (req.events.listenerCount('tool.confirm_needed') - confirmObserverCount() <= 0) return false;
+  if (req.signal.aborted) return false;
   const timeoutMs = req.timeoutMs ?? ACP_CONFIRM_TIMEOUT_MS;
   const answer = await new Promise<Answer | 'abort'>((resolve) => {
     let settled = false;

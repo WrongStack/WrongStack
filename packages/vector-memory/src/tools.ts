@@ -211,7 +211,8 @@ function vectorMemorySearchTool(
       },
       required: ['hits'],
     },
-    execute: async (input, ctx) => {
+    execute: async (input, ctx, opts) => {
+      opts?.signal?.throwIfAborted();
       const targetLimit =
         typeof input.limit === 'number' && Number.isFinite(input.limit)
           ? Math.max(1, Math.min(100, Math.floor(input.limit)))
@@ -219,6 +220,7 @@ function vectorMemorySearchTool(
       const visible: SearchOutput['hits'] = [];
       let cursor: { score: number; id: string } | undefined;
       while (visible.length < targetLimit) {
+        opts?.signal?.throwIfAborted();
         const hits = await store.search(input.query, {
           limit: targetLimit,
           threshold: input.threshold !== undefined ? input.threshold : undefined,

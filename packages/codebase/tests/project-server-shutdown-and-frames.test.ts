@@ -8,7 +8,9 @@ import { connectionStates, publishConnectionState } from '../src/project-server-
 import { projectIndexServerEndpoint } from '../src/project-server-endpoint.js';
 import { onData, type ProjectServerFramesHost } from '../src/project-server-frames.js';
 import { connections, type ProjectServerConnection } from '../src/project-server-frames-support.js';
+import { consumeClientChunk } from '../src/project-server-framing.js';
 import type { ProjectServerMessage } from '../src/project-server-protocol.js';
+import type { ClientState } from '../src/project-server-types.js';
 
 describe('project-server shutdown state and frame dispatch lifecycle', () => {
   const roots = ['/tmp/ws-test-f8-a', '/tmp/ws-test-f8-b'];
@@ -113,5 +115,37 @@ describe('project-server shutdown state and frame dispatch lifecycle', () => {
     onData.call(host, fakeSocket, chunk);
     expect(received).toHaveLength(1);
     expect(host.readBuffer.length).toBe(0);
+  });
+
+  it('stops dispatching buffered client frames in consumeClientChunk after socket is destroyed (F742)', () => {
+    const fakeSocket = {
+      destroyed: false,
+      destroy() {
+        this.destroyed = true;
+        return this;
+      },
+    } as unknown as net.Socket;
+    const state = {
+      socket: fakeSocket,
+      buffer: Buffer.alloc(0),
+      binary: false,
+      lastSeenAt: Date.now(),
+      watchExternal: false,
+      debounceMs: 400,
+      coalesceWindowMs: 50,
+    } as ClientState;
+
+    let received = 0;
+    const chunk = Buffer.from(
+      `${JSON.stringify({ type: 'ping' })}\n${JSON.stringify({ type: 'ping' })}\n{"type":"partial`,
+      'utf8',
+    );
+    consumeClientChunk(state, chunk, (s) => {
+      received++;
+      s.socket.destroy(new Error('rejected'));
+    });
+
+    expect(received).toBe(1);
+    expect(state.buffer.length).toBe(0);
   });
 });

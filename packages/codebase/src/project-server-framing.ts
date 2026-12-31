@@ -103,9 +103,17 @@ export function consumeClientChunk(
   chunk: Buffer,
   onMessage: (state: ClientState, message: ProjectServerClientMessage) => void | Promise<void>,
 ): void {
+  if (state.socket.destroyed) {
+    state.buffer = Buffer.alloc(0);
+    return;
+  }
   const buffer = state.buffer.length === 0 ? chunk : Buffer.concat([state.buffer, chunk]);
   let scan = 0;
   while (true) {
+    if (state.socket.destroyed) {
+      state.buffer = Buffer.alloc(0);
+      return;
+    }
     if (buffer.length - scan === 0) break;
     if (isBinaryFrame(buffer[scan]!)) {
       if (buffer.length - scan < 5) break; // header not fully received yet

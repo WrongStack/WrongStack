@@ -143,6 +143,9 @@ export function makeWrongForgeRunner(options: WrongForgeRunnerOptions): Subagent
   const endpointOf = options.endpoint ?? (() => resolveWrongForgeEndpoint());
 
   return async (task: TaskSpec, ctx: SubagentRunContext): Promise<SubagentRunOutcome> => {
+    if (ctx.signal.aborted) {
+      throw subagentError('aborted_by_parent', 'Task aborted before WrongForge dispatch');
+    }
     const ep = endpointOf();
     if (!ep) {
       throw subagentError(
@@ -193,10 +196,10 @@ export function makeWrongForgeRunner(options: WrongForgeRunnerOptions): Subagent
         ctx.config.modelRuntime?.cache,
         info,
       ),
-      ...(ctx.config.maxIterations !== undefined
+      ...(typeof ctx.config.maxIterations === 'number' && Number.isFinite(ctx.config.maxIterations)
         ? { max_steps: Math.max(1, Math.min(500, Math.trunc(ctx.config.maxIterations))) }
         : {}),
-      ...(timeoutMs !== undefined
+      ...(typeof timeoutMs === 'number' && Number.isFinite(timeoutMs)
         ? { timeout_ms: Math.max(1000, Math.min(14_400_000, Math.trunc(timeoutMs))) }
         : {}),
       system_append: systemAppend(gateway !== undefined, routed),

@@ -36,6 +36,10 @@ function ContextMemoryPanels() {
  */
 function requestDebug(signal: AbortSignal): Promise<ContextDebugPayload> {
   return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error('The context request was cancelled.'));
+      return;
+    }
     const ws = getWSClient(useConfigStore.getState().wsUrl);
     if (!ws?.send) {
       reject(new Error('WebSocket not connected'));

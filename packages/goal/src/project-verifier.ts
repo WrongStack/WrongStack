@@ -376,7 +376,7 @@ export async function verifyGoalProject(
 
   const manager = await detectPackageManager(jsTargetDir, parent);
   for (const step of steps) {
-    if (signal?.aborted) break;
+    if (signal?.aborted) return { ok: false, output: '[verify] aborted' };
     const result = await runStep(manager, step, jsTargetDir, timeoutMs, signal);
     if (!result.ok) return { ok: false, output: `[${step}] ${result.output}` };
   }

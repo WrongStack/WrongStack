@@ -339,11 +339,15 @@ export class AdaptiveConcurrencyController {
    */
   dispose(): void {
     this.disposed = true;
-    for (const dispose of this.disposers) {
-      dispose();
-    }
-    this.disposers.length = 0;
+    const toDispose = this.disposers.splice(0);
     this.stateChangeHandlers = [];
+    for (const dispose of toDispose) {
+      try {
+        dispose();
+      } catch {
+        // Isolate a failing disposer so remaining listeners still detach.
+      }
+    }
   }
 
   private notifyStateChange(): void {

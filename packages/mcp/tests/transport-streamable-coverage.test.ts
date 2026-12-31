@@ -273,3 +273,45 @@ describe('StreamableHTTPTransport coverage', () => {
     });
   });
 });
+
+it('ignores superseded discovery metadata after reconnect (F4228)', async () => {
+  const first = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<void>();
+  const transport = new StreamableHTTPTransport({
+    name: 'fixture',
+    url: 'https://example.test',
+    protocolMode: 'modern',
+  });
+  globalThis.fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+    const { id } = JSON.parse(String(init?.body));
+    if (id === 1) {
+      started.resolve();
+      await first.promise;
+    }
+    return jsonResponse({
+      jsonrpc: '2.0',
+      id,
+      result: {
+        resultType: 'complete',
+        supportedVersions: ['2026-07-28'],
+        capabilities: {},
+        instructions: id === 1 ? 'old' : 'new',
+        tools: [],
+      },
+    });
+  }) as unknown as typeof fetch;
+  try {
+    const old = transport.connect().catch((e: unknown) => e);
+    await started.promise;
+    await transport.connect();
+    expect(transport.getServerMetadata()?.instructions).toBe('new');
+    first.resolve();
+    expect(await old).toMatchObject({ name: 'AbortError' });
+    expect(transport.getServerMetadata()?.instructions).toBe('new');
+    await transport.connect();
+    expect(transport.getServerMetadata()?.instructions).toBe('new');
+  } finally {
+    first.resolve();
+    await transport.close();
+  }
+});

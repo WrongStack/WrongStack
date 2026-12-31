@@ -156,12 +156,14 @@ export class HqVaultSyncScheduler {
 
   /** Check HQ's revision now and sync if it moved; resolves when done. */
   async poll(): Promise<void> {
+    if (this.stopped) return;
     const device = await this.enrolledDevice();
-    if (!device) return;
+    if (this.stopped || !device) return;
     let answer: { hqId: string; revision: number };
     try {
       answer = await this.options.service.revision();
     } catch (error) {
+      if (this.stopped) return;
       // Offline, or an HQ without the vault: the next poll tries again. Said
       // once per streak, not every five minutes.
       if (!this.pollFailing) {
@@ -170,8 +172,10 @@ export class HqVaultSyncScheduler {
       this.pollFailing = true;
       return;
     }
+    if (this.stopped) return;
     this.pollFailing = false;
     if (await this.consider(answer.hqId, answer.revision)) {
+      if (this.stopped) return;
       this.wanted = Math.max(this.wanted ?? 0, answer.revision);
       await this.run();
     }
@@ -197,15 +201,18 @@ export class HqVaultSyncScheduler {
 
   /** One sync at a time; a notice arriving meanwhile is re-checked afterwards. */
   private run(): Promise<void> {
+    if (this.stopped) return Promise.resolve();
     if (this.running) return this.running;
     const target = this.wanted;
     this.running = (async () => {
       try {
+        if (this.stopped) return;
         // Another process may have synced while this one waited.
         const device = await this.enrolledDevice();
-        if (!device || target === undefined) return;
+        if (this.stopped || !device || target === undefined) return;
         if (device.syncedRevision !== undefined && device.syncedRevision >= target) return;
         const report = await this.options.service.sync();
+        if (this.stopped) return;
         // The sync delivered fresh leases (or none any more).
         this.scheduleLeases(this.options.service.nextLeaseRenewal());
         if (report.added.length + report.updated.length + report.removed.length > 0) {

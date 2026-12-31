@@ -690,7 +690,21 @@ export class LoomEngineCore {
         while (proc.isAlive(open.pid)) {
           if (run.signal.aborted)
             throw new LoomError('cancelled', 'Cancelled while waiting for an orphaned process');
-          await new Promise((resolve) => setTimeout(resolve, this.opts.pollMs ?? 2_000));
+          await new Promise<void>((resolve) => {
+            if (run.signal.aborted) {
+              resolve();
+              return;
+            }
+            const onAbort = () => {
+              clearTimeout(timer);
+              resolve();
+            };
+            const timer = setTimeout(() => {
+              run.signal.removeEventListener('abort', onAbort);
+              resolve();
+            }, this.opts.pollMs ?? 2_000);
+            run.signal.addEventListener('abort', onAbort, { once: true });
+          });
         }
       }
     }

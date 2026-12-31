@@ -31,7 +31,7 @@
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server-client.ts": {
-      "lines": 735,
+      "lines": 737,
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server.ts": {
@@ -163,7 +163,7 @@
       "relativeImports": 9
     },
     "packages/loom/src/engine/runner-core.ts": {
-      "lines": 723,
+      "lines": 737,
       "relativeImports": 17
     },
     "packages/mailbox-mcp/src/adapter.ts": {

@@ -182,4 +182,73 @@ describe('loom engine and scheduler regressions', () => {
       box.cleanup();
     }
   });
+
+  it('cancels orphan wait promptly when AbortSignal fires during poll sleep (F741)', async () => {
+    const box = sandbox();
+    try {
+      const pipelineText = [
+        'loom: 1',
+        'id: orphan-wait',
+        'entry: work',
+        'resume:',
+        '  orphan: wait',
+        'nodes:',
+        '  work:',
+        '    type: check',
+        '    run: "echo ok"',
+      ].join('\n');
+      let checks = 0;
+      const ac = new AbortController();
+      const engine = new LoomEngine({
+        library: box.library,
+        runs: box.runs,
+        projectRoot: box.projectRoot,
+        stateRoot: box.stateRoot,
+        ownerId: 'test',
+        pollMs: 5_000,
+        ports: {
+          agent: new FakeAgent(() => done('')),
+          shell: fakeShell(() => exit(0)).runner,
+          process: {
+            isAlive: () => {
+              checks++;
+              if (checks === 2) setTimeout(() => ac.abort(), 15);
+              return true;
+            },
+            kill: async () => undefined,
+          },
+          treeFingerprint: async () => '',
+        },
+      });
+      const meta = await engine.create({
+        pipeline: { text: pipelineText, label: 'orphan-wait.yaml' },
+        inputs: {},
+      });
+      const at = new Date().toISOString();
+      await box.runs.append(meta.runId, { type: 'run.started', seq: 1, at, inputs: {} });
+      await box.runs.append(meta.runId, {
+        type: 'node.started',
+        seq: 2,
+        at,
+        node: 'work',
+        attempt: 1,
+      });
+      await box.runs.append(meta.runId, {
+        type: 'node.spawned',
+        seq: 3,
+        at,
+        node: 'work',
+        attempt: 1,
+        pid: 999_999,
+        outputFile: `${box.root}/out.log`,
+      });
+
+      const t0 = performance.now();
+      const outcome = await engine.drive(meta.runId, ac.signal);
+      expect(outcome.status).toBe('interrupted');
+      expect(performance.now() - t0).toBeLessThan(1_000);
+    } finally {
+      box.cleanup();
+    }
+  });
 });

@@ -36,8 +36,12 @@ export function createClientLeaseSweep<T extends LeasedClient>(options: {
         continue;
       }
       if (client.lastSeenAt >= at - leaseMs) continue;
-      client.socket.destroy(new Error(reason));
       clients.delete(client);
+      try {
+        client.socket.destroy(new Error(reason));
+      } catch {
+        // Isolate a throwing socket so remaining expired clients are still swept.
+      }
     }
   };
 }

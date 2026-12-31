@@ -44,6 +44,10 @@ export const webuiStoryFeed: StoryFeed = {
   supportsChronicle: () => getWSClient().supportsCapability('chronicle.query'),
   queryChronicle: (query, signal) =>
     new Promise<ChronicleQueryResult>((resolve, reject) => {
+      if (signal.aborted) {
+        reject(new Error('The history request was cancelled.'));
+        return;
+      }
       const client = getWSClient();
       // The prefix keeps the Chronicle dashboard from taking the story's replies.
       const requestId = `session-story:${safeId()}`;

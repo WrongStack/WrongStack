@@ -195,6 +195,7 @@ export class HqPublisher {
         }),
       );
       this.notifyConnected();
+      if (this.stopped || this.socket !== socket) return;
       this.startHeartbeat();
       if (this.options.onCommand !== undefined) {
         this.startCommandPolling();

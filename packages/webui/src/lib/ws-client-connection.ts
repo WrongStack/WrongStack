@@ -206,6 +206,10 @@ export function attemptReconnectHelper(
   host: WsReconnectHost,
   config: { queueLimit: number; maxReconnectAttempts: number; shouldReconnect: () => boolean },
 ): void {
+  if (host.reconnectTimer !== null) {
+    clearTimeout(host.reconnectTimer);
+    host.reconnectTimer = null;
+  }
   if (!config.shouldReconnect()) {
     host.connectionState = stopConnection(host.connectionState);
     host.reconnectTimer = null;

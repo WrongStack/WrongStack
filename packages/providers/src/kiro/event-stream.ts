@@ -107,6 +107,10 @@ export async function* decodeKiroEventStream(
   signal?: AbortSignal,
 ): AsyncIterable<KiroEventFrame> {
   if (!body) return;
+  const abortError = (): unknown => signal?.reason ?? new DOMException('Aborted', 'AbortError');
+  if (signal?.aborted) {
+    throw abortError();
+  }
   const reader =
     body instanceof ReadableStream
       ? body.getReader()
@@ -115,11 +119,6 @@ export async function* decodeKiroEventStream(
             yield chunk as Uint8Array;
           }
         })();
-
-  const abortError = (): unknown => signal?.reason ?? new DOMException('Aborted', 'AbortError');
-  if (signal?.aborted) {
-    throw abortError();
-  }
   const abort = () => {
     if ('releaseLock' in reader) void reader.cancel(signal?.reason).catch(() => undefined);
     else {

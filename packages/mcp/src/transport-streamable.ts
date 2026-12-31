@@ -252,7 +252,10 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
     return Object.fromEntries(canonical.entries());
   }
 
-  private async discoverModern(signal: AbortSignal): Promise<boolean> {
+  private async discoverModern(
+    signal: AbortSignal,
+    assertCurrent: (response?: Response) => void,
+  ): Promise<boolean> {
     this.protocolVersion = MODERN_PROTOCOL_VERSION;
     this.sessionId = undefined;
     const id = this.genId();
@@ -265,7 +268,9 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
     };
     this.applyTlsAgent(options);
     const response = await this.fetchWithAuthorization(this.url, options, signal);
+    assertCurrent(response);
     const parsed = await this.readResponse(response, id);
+    assertCurrent();
     const data = parsed ? assertMatchingJsonRpcResult(parsed, id, 'server/discover') : undefined;
     if (data && isModernError(data.error)) {
       this.serverMetadata = parseDiscovery(this.name, data); // recognized modern errors never downgrade
@@ -302,15 +307,17 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
     const controller = new AbortController();
     this.abortController = controller;
     const signal = controller.signal;
-    const assertCurrent = (): void => {
+    const assertCurrent = (response?: Response): void => {
       if (this.abortController !== controller || signal.aborted || this.closed) {
+        void response?.body?.cancel().catch(() => undefined);
         throw makeAbortError('connect');
       }
     };
     const startupTimer = setTimeout(() => controller.abort(), this.timeout);
 
     try {
-      const modern = this.protocolMode !== 'legacy' && (await this.discoverModern(signal));
+      const modern =
+        this.protocolMode !== 'legacy' && (await this.discoverModern(signal, assertCurrent));
       assertCurrent();
       if (!modern) {
         if (this.protocolMode === 'modern') {

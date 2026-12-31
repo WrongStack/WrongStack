@@ -54,7 +54,9 @@ export class LoomChatPusher {
   /** A journal line landed for `runId`; `immediate` for approvals and endings. */
   async runChanged(runId: string, immediate = false): Promise<void> {
     if (this.stopped) return;
-    for (const sessionId of await this.deps.owners(runId)) this.queue(sessionId, immediate);
+    const owners = await this.deps.owners(runId);
+    if (this.stopped) return;
+    for (const sessionId of owners) this.queue(sessionId, immediate);
   }
 
   private queue(sessionId: string, immediate: boolean): void {

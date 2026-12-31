@@ -77,6 +77,19 @@ export async function runWstack(opts: RunWstackOptions): Promise<RawRun> {
 
   const startedAt = performance.now();
   return new Promise<RawRun>((resolve) => {
+    if (opts.signal?.aborted) {
+      resolve({
+        status: 'aborted',
+        finalText: null,
+        iterations: 0,
+        tokensIn: 0,
+        tokensOut: 0,
+        costUsd: 0,
+        elapsedMs: performance.now() - startedAt,
+        exitCode: null,
+      });
+      return;
+    }
     let child: ChildProcess;
     try {
       child = spawn(opts.nodeBin, args, {
@@ -111,9 +124,11 @@ export async function runWstack(opts: RunWstackOptions): Promise<RawRun> {
     let killBackstop: ReturnType<typeof setTimeout> | undefined;
 
     const MAX_TIMEOUT_CHUNK_MS = 2_147_483_647;
+    const hasTimeout = opts.timeoutMs !== Number.POSITIVE_INFINITY;
     let remainingMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 0;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const scheduleTimeout = () => {
+      if (!hasTimeout) return;
       const chunkMs = Math.min(remainingMs, MAX_TIMEOUT_CHUNK_MS);
       remainingMs -= chunkMs;
       timer = setTimeout(() => {

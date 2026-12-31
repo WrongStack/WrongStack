@@ -125,7 +125,7 @@ export class HistoryArchive {
     // reopen its file (the handle close() released could not be reclaimed).
     if (this.closed) return [];
     await this.buildIndex();
-    if (!this.index) return [];
+    if (this.closed || !this.index) return [];
 
     const clampedStart = Math.max(0, startIndex);
     const clampedEnd = Math.min(clampedStart + count, this.index.length);
@@ -206,7 +206,10 @@ export class HistoryArchive {
       await restrictFilePermissions(this.filePath, { label: 'history-archive' });
       this.handle = handle;
       return handle;
-    })();
+    })().catch((err) => {
+      this.opening = null;
+      throw err;
+    });
     return this.opening;
   }
 

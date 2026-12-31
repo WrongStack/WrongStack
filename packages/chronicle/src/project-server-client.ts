@@ -584,6 +584,7 @@ export class ChronicleRemoteJournal implements ChronicleEventSink {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private microtaskScheduled = false;
   private disposed = false;
+  private disposing = false;
   private readonly inflight = new Set<Promise<void>>();
   private readonly counters = {
     acceptedEvents: 0,
@@ -610,7 +611,7 @@ export class ChronicleRemoteJournal implements ChronicleEventSink {
   }
 
   append(input: ChronicleEventInput): Promise<ChronicleEvent> {
-    if (this.disposed) {
+    if (this.disposed || this.disposing) {
       this.counters.rejectedEvents++;
       return Promise.reject(new Error('Chronicle remote journal is disposed'));
     }
@@ -657,7 +658,8 @@ export class ChronicleRemoteJournal implements ChronicleEventSink {
   }
 
   async dispose(): Promise<void> {
-    if (this.disposed) return;
+    if (this.disposed || this.disposing) return;
+    this.disposing = true;
     try {
       await this.flush();
     } finally {

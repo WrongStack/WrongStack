@@ -79,8 +79,11 @@ export function createPluginUiWsBridge(opts: PluginUiWsBridgeOptions): PluginUiW
     });
   });
 
+  let disposed = false;
+
   registry.setHandlers({
     onNotify: (owner: string, message: string, tone: PluginUiTone) => {
+      if (disposed) return;
       if (tone === 'danger' || tone === 'warning') {
         logger.warn(`[plugin:${owner}] ${message}`);
       } else {
@@ -96,15 +99,13 @@ export function createPluginUiWsBridge(opts: PluginUiWsBridgeOptions): PluginUiW
       promptOpts: PluginPromptOptions<T>,
       signal: AbortSignal,
     ): Promise<T | boolean | string | null> => {
-      if (signal.aborted) return Promise.resolve(null);
+      if (disposed || signal.aborted) return Promise.resolve(null);
       const requestId = randomUUID();
-      const timeoutMs = Math.max(
-        1_000,
-        Math.min(
-          MAX_WEBUI_PLUGIN_PROMPT_TIMEOUT_MS,
-          promptOpts.timeoutMs ?? DEFAULT_WEBUI_PLUGIN_PROMPT_TIMEOUT_MS,
-        ),
-      );
+      const rawTimeout =
+        typeof promptOpts.timeoutMs === 'number' && Number.isFinite(promptOpts.timeoutMs)
+          ? promptOpts.timeoutMs
+          : DEFAULT_WEBUI_PLUGIN_PROMPT_TIMEOUT_MS;
+      const timeoutMs = Math.max(1_000, Math.min(MAX_WEBUI_PLUGIN_PROMPT_TIMEOUT_MS, rawTimeout));
 
       return new Promise<T | boolean | string | null>((resolve) => {
         const onAbort = () => {
@@ -160,6 +161,7 @@ export function createPluginUiWsBridge(opts: PluginUiWsBridgeOptions): PluginUiW
       return true;
     },
     dispose(): void {
+      disposed = true;
       unsubscribe();
       for (const requestId of [...pendingPrompts.keys()]) {
         settlePrompt(requestId, null);

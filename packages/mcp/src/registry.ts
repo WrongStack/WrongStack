@@ -48,6 +48,7 @@ import {
   type MCPDescribedTool,
   serverHealth,
 } from './registry-describe.js';
+import { resetDisconnectedSlotTools } from './registry-disconnect.js';
 import { buildRegistryOperationalHealth } from './registry-health.js';
 import { MCPRegistryRuntime } from './registry-runtime.js';
 import {
@@ -145,10 +146,12 @@ export class MCPRegistry extends MCPRegistryRuntime {
   forget(name: string): void {
     const slot = this.servers.get(name);
     if (slot) {
+      slot.reconnectPending = false;
       if (slot.reconnectTimer) {
         clearTimeout(slot.reconnectTimer);
         slot.reconnectTimer = undefined;
       }
+      slot.state = 'disconnected';
       const client = slot.client;
       if (client) {
         slot.client = undefined;
@@ -160,6 +163,7 @@ export class MCPRegistry extends MCPRegistryRuntime {
         this.removeCatalogListeners(client);
         void client.close?.().catch(() => undefined);
       }
+      resetDisconnectedSlotTools(slot, this.toolRegistry);
     }
     this.servers.delete(name);
     this.disabledServers.delete(name);

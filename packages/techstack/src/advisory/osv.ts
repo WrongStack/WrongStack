@@ -193,6 +193,7 @@ export async function queryOsvBatch(
   purls: readonly string[],
   options: OsvBatchOptions = {},
 ): Promise<OsvBatchResult> {
+  options.signal?.throwIfAborted();
   const advisories = new Map<string, readonly OsvAdvisory[]>();
   const stubsByPurl = new Map<string, readonly OsvVulnRecord[]>();
 

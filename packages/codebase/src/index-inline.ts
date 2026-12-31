@@ -44,13 +44,20 @@ export async function callInline<O extends OpName>(
     error.name = 'IndexRefreshInProgressError';
     throw error;
   }
+  if (opts.signal?.aborted) {
+    throw opts.signal.reason ?? new Error('Indexing cancelled');
+  }
   const ac = new AbortController();
-  const onOuterAbort = () => ac.abort(opts.signal?.reason ?? new Error('Indexing cancelled'));
-  if (opts.signal?.aborted) onOuterAbort();
-  else opts.signal?.addEventListener('abort', onOuterAbort, { once: true });
+  let onOuterAbort: (() => void) | undefined;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const watchdog = new Promise<never>((_, reject) => {
+    onOuterAbort = () => {
+      const err = opts.signal?.reason ?? new Error('Indexing cancelled');
+      ac.abort(err);
+      reject(err);
+    };
+    opts.signal?.addEventListener('abort', onOuterAbort, { once: true });
     timer = setTimeout(() => {
       const err = new IndexTimeoutError(
         `Index ${op} exceeded its ${opts.timeoutMs}ms watchdog timeout`,
@@ -99,6 +106,6 @@ export async function callInline<O extends OpName>(
     return await Promise.race([job(), watchdog]);
   } finally {
     if (timer) clearTimeout(timer);
-    opts.signal?.removeEventListener('abort', onOuterAbort);
+    if (onOuterAbort) opts.signal?.removeEventListener('abort', onOuterAbort);
   }
 }

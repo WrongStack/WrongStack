@@ -47,6 +47,7 @@ export class SessionSwitch<Frame = unknown> {
     this.target = desired;
     this.pending = true;
     this.held = undefined;
+    this.early = [];
     this.timer = this.clock.set(() => {
       this.timer = undefined;
       onTimeout(this.release());
