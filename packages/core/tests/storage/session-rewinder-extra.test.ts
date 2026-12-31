@@ -59,7 +59,8 @@ describe('session-rewinder — extra coverage', () => {
     const modPath = path.join(tmp, 'mod.ts');
     await fs.writeFile(modPath, 'changed', 'utf8'); // current content to be reverted
     const outsidePath = path.resolve(tmp, '..', 'rewind-outside-evil.ts');
-    const createdPath = path.join(tmp, 'never-existed.ts');
+    const createdPath = path.join(tmp, 'now-a-directory.ts');
+    await fs.mkdir(createdPath); // a directory took the created file's place
 
     const id = await writeSession([
       { type: 'checkpoint', ts: ts(), promptIndex: 0, promptPreview: 'p' },
@@ -70,7 +71,7 @@ describe('session-rewinder — extra coverage', () => {
         files: [
           { path: modPath, action: 'modified', before: 'orig', after: 'changed' },
           { path: outsidePath, action: 'modified', before: 'x', after: 'y' }, // outside root → skipped
-          { path: createdPath, action: 'created', before: null, after: 'new' }, // unlink ENOENT → error
+          { path: createdPath, action: 'created', before: null, after: 'new' }, // cannot be removed → error
         ],
       },
     ]);
@@ -81,7 +82,7 @@ describe('session-rewinder — extra coverage', () => {
     expect(result.revertedFiles).toContain(modPath); // modified file restored to 'orig'
     expect(await fs.readFile(modPath, 'utf8')).toBe('orig');
     expect(result.errors.some((e) => e.includes('outside project root'))).toBe(true);
-    expect(result.errors.length).toBeGreaterThanOrEqual(2); // outside-root skip + created-unlink ENOENT
+    expect(result.errors.length).toBeGreaterThanOrEqual(2); // outside-root skip + failed removal
   });
 
   it('blocks rewind through a symlink/junction pointing outside project root (F212)', async () => {

@@ -278,6 +278,17 @@ export function createSessionCheckpointHandlers(
               return;
             }
           }
+          // The file modes refuse an unknown checkpoint themselves; the journal cut
+          // would take the next later one, or cut nothing and still report success.
+          if (
+            mode === 'conversation' &&
+            !(await rewinder.listCheckpoints(targetSessionId)).some(
+              (checkpoint) => checkpoint.promptIndex === checkpointIndex,
+            )
+          ) {
+            result(ws, false, `Checkpoint ${checkpointIndex} not found`);
+            return;
+          }
           const reverted =
             mode === 'conversation'
               ? {

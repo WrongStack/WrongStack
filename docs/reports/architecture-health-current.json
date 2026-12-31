@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T21:38:42.809Z",
+  "generatedAt": "2026-12-31T21:41:48.734Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7465,
-    "sourceLines": 1475400,
+    "testFiles": 7468,
+    "sourceLines": 1475427,
     "workspaceEdges": 274,
     "moduleEdges": 21355,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 933,
+      "testFiles": 935,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 933
+          "testFiles": 935
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 401,
-      "testFiles": 514,
+      "testFiles": 515,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 514
+          "testFiles": 515
         }
       ]
     },
@@ -17866,6 +17866,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/storage/session-archive-in-use.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/storage/session-catalog-older-daemon.test.ts",
         "projects": [
           "root-node"
@@ -18137,6 +18143,12 @@
       },
       {
         "file": "packages/core/tests/storage/session-rewind-apply.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/session-rewind-redaction.test.ts",
         "projects": [
           "root-node"
         ]
@@ -41123,6 +41135,12 @@
       },
       {
         "file": "packages/webui-server/tests/session-checkpoint-handlers.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/session-checkpoint-modes.test.ts",
         "projects": [
           "root-node"
         ]

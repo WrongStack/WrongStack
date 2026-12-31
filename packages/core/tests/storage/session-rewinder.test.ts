@@ -311,6 +311,48 @@ describe('DefaultSessionRewinder', () => {
     });
   });
 
+  describe('files a rewind cannot or need not touch', () => {
+    it('treats a created file that is already gone as reverted', async () => {
+      const file = path.join(tmp, 'new.ts');
+      await fs.writeFile(file, 'x', 'utf8');
+      const id = await writeSession([
+        makeCheckpoint(0, 'p0'),
+        makeFileSnapshot(0, [{ path: file, action: 'created', before: null, after: 'x' }]),
+      ]);
+      const rewind = new DefaultSessionRewinder(tmp, tmp);
+      expect((await rewind.rewindToCheckpoint(id, 0)).revertedFiles).toEqual([file]);
+      expect((await rewind.rewindToCheckpoint(id, 0)).errors).toEqual([]);
+    });
+
+    it.each(['modified', 'deleted'])(
+      'reports a %s file whose earlier content was not recorded',
+      async (action) => {
+        const file = path.join(tmp, 'big.bin');
+        if (action === 'modified') await fs.writeFile(file, 'now', 'utf8');
+        const id = await writeSession([
+          makeCheckpoint(0, 'p0'),
+          makeFileSnapshot(0, [{ path: file, action, before: null, after: null }]),
+        ]);
+        const result = await new DefaultSessionRewinder(tmp, tmp).rewindToCheckpoint(id, 0);
+        expect(result.revertedFiles).toEqual([]);
+        expect(result.errors).toEqual([expect.stringContaining('content was not recorded')]);
+      },
+    );
+
+    it('does not report a gap that an older snapshot of the same file fills', async () => {
+      const file = path.join(tmp, 'a.txt');
+      await fs.writeFile(file, 'v2', 'utf8');
+      const id = await writeSession([
+        makeCheckpoint(0, 'p0'),
+        makeFileSnapshot(0, [{ path: file, action: 'modified', before: 'v0', after: 'v1' }]),
+        makeFileSnapshot(0, [{ path: file, action: 'modified', before: null, after: 'v2' }]),
+      ]);
+      const result = await new DefaultSessionRewinder(tmp, tmp).rewindToCheckpoint(id, 0);
+      expect(result).toMatchObject({ revertedFiles: [file], errors: [] });
+      expect(await fs.readFile(file, 'utf8')).toBe('v0');
+    });
+  });
+
   describe('rewindLastN', () => {
     it('undoes exactly the last prompt for n=1', async () => {
       const testFile = path.join(tmp, 'test.txt');
@@ -498,6 +540,35 @@ describe('DefaultSessionRewinder', () => {
       expect(await fs.readFile(aTxt, 'utf8')).toBe('a1');
       expect(await fs.readFile(bTxt, 'utf8')).toBe('b1');
       expect(await fs.readFile(cTxt, 'utf8')).toBe('c0');
+    });
+
+    it('lists only the checkpoints the active branch can be rewound to', async () => {
+      const file = path.join(tmp, 'x.txt');
+      const events = [
+        makeCheckpoint(0, 'main p0'),
+        branchCreated('br-x'),
+        branchSwitched('main', 'br-x'),
+        branchCheckpoint('br-x', 1, 'x p1'),
+        branchSnapshot('br-x', 1, [{ path: file, action: 'created', before: null, after: 'x' }]),
+        branchCheckpoint('br-x', 2, 'x p2'),
+      ];
+      const rewind = new DefaultSessionRewinder(tmp, tmp);
+      const list = async (id: string) =>
+        (await rewind.listCheckpoints(id)).map((c) => [
+          c.promptIndex,
+          c.promptPreview,
+          c.fileCount,
+        ]);
+
+      expect(await list(await writeSession(events))).toEqual([
+        [1, 'x p1', 1],
+        [2, 'x p2', 0],
+      ]);
+      const back = [...events, branchSwitched('br-x', 'main'), makeCheckpoint(1, 'main p1')];
+      expect(await list(await writeSession(back))).toEqual([
+        [0, 'main p0', 0],
+        [1, 'main p1', 0],
+      ]);
     });
 
     it('refuses and changes nothing when other branches’ events follow the target checkpoint', async () => {

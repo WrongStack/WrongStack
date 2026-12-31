@@ -111,7 +111,7 @@ export async function executeArchiveIdle(
       result.action === 'skipped' &&
       result.reason &&
       result.reason !== 'already-cold' &&
-      !/in use|live/i.test(result.reason)
+      !/ is (?:in use|live)\b/.test(result.reason)
     ) {
       failed++;
     }
@@ -156,7 +156,9 @@ export async function executeArchiveCanonical(
 ): Promise<SessionArchiveResult> {
   if (host.isSessionInUse) {
     const reason = await host.isSessionInUse(id);
-    if (reason) return { id, action: 'skipped', reason };
+    if (reason) {
+      return { id, action: 'skipped', reason: `Session ${id} is in use (${reason})` };
+    }
   }
   const located = await locateTranscript(host.dir, id);
   if (!located) throw new Error(`Session not found: ${id}`);

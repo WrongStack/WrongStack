@@ -71,12 +71,17 @@ export function scrubSessionWriterEvent(
     };
   }
   if (event.type === 'file_snapshot') {
+    // Rewind and redo write this text back to the user's files, so a redacted
+    // copy would replace the secret on disk. Record it as not recorded (null,
+    // which both report) rather than keep text that is not the file's.
+    const intact = (text: string | null) =>
+      text !== null && secretScrubber.scrub(text) === text ? text : null;
     return {
       ...event,
       files: event.files.map((f: FileSnapshot) => ({
         ...f,
-        before: f.before !== null ? secretScrubber.scrub(f.before) : null,
-        after: f.after !== null ? secretScrubber.scrub(f.after) : null,
+        before: intact(f.before),
+        after: intact(f.after),
       })),
     };
   }

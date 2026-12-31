@@ -84,13 +84,17 @@ export class DefaultSessionRewinder implements SessionRewinder {
     }
   }
 
+  /** The active branch's own checkpoints: the only ones a rewind can cut at. */
   async listCheckpoints(sessionId: string): Promise<CheckpointInfo[]> {
     const file = this.sessionFile(sessionId);
+    const branchId = await this.activeBranchOf(file);
 
     // Build a map of promptIndex -> file snapshot count
     const fileCountMap = new Map<number, number>();
     const checkpointMap = new Map<number, Omit<CheckpointInfo, 'fileCount'>>();
     for await (const event of this.readEvents(file)) {
+      // Prompt indices restart per branch, so another branch's would collide.
+      if ((event.branchId ?? 'main') !== branchId) continue;
       if (event.type === 'rewound') {
         const to = (event as { toPromptIndex: number }).toPromptIndex;
         for (const key of checkpointMap.keys()) {
@@ -370,6 +374,9 @@ async function revertSnapshots(
 ): Promise<RewindResult> {
   const revertedFiles: string[] = [];
   const errors: string[] = [];
+  // Files whose earlier content the journal lacks (too large, binary, or it
+  // held a secret), until an older snapshot of the same file restores them.
+  const gaps = new Map<string, string>();
 
   // Undo is the inverse of execution order. Reverse both event order and the
   // per-event file list so repeated edits of the same path restore the oldest
@@ -414,32 +421,34 @@ async function revertSnapshots(
           continue;
         }
 
-        if (file.action === 'deleted') {
-          // File was deleted — restore it from before
-          if (file.before !== null) {
-            // atomicWrite: torn restore would leave the user with a frankenstein file.
-            await atomicWrite(absPath, file.before, { mode: 0o644 });
-            revertedFiles.push(file.path);
-          }
-        } else if (file.action === 'created') {
-          // File was created — delete it
-          await fsp.unlink(absPath);
-          revertedFiles.push(file.path);
-        } else if (file.action === 'modified') {
-          // File was modified — restore before content
-          if (file.before !== null) {
-            // atomicWrite: torn restore would leave the user with a frankenstein file.
-            await atomicWrite(absPath, file.before, { mode: 0o644 });
-            revertedFiles.push(file.path);
-          }
+        if (file.action === 'created') {
+          // File was created — delete it. Already gone is the state a rewind
+          // wants: a files-only restore leaves the journal as it was, so the
+          // same snapshot can be reverted again.
+          await fsp.rm(absPath, { force: true });
+        } else if (file.before === null) {
+          gaps.set(
+            absPath,
+            `${file.path}: not restored, its earlier content was not recorded (too large, binary, or it held a secret)`,
+          );
+          continue;
+        } else {
+          // File was modified or deleted — restore before content.
+          // atomicWrite: torn restore would leave the user with a frankenstein file.
+          await atomicWrite(absPath, file.before, { mode: 0o644 });
         }
+        revertedFiles.push(file.path);
+        gaps.delete(absPath);
       } catch (err) {
         errors.push(`${file.path}: ${toErrorMessage(err)}`);
       }
     }
   }
 
-  return { revertedFiles: Array.from(new Set(revertedFiles)), errors };
+  return {
+    revertedFiles: Array.from(new Set(revertedFiles)),
+    errors: [...errors, ...gaps.values()],
+  };
 }
 
 /**
