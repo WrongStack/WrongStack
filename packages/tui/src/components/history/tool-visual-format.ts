@@ -16,14 +16,21 @@ export function appendOutputPreview(
   rows: ToolVisualLine[],
   output: string | undefined,
   kind: 'stdout' | 'stderr',
+  available = 4,
 ): void {
   if (!output) return;
   const lines = sanitizeTerminalText(output)
     .split('\n')
     .filter((line) => line.trim());
-  for (const line of lines.slice(0, 3)) rows.push({ kind, text: line.trim() });
-  if (lines.length > 3)
-    rows.push({ kind: 'meta', text: `${lines.length - 3} more ${kind} line(s)` });
+
+  const shown = Math.min(3, lines.length > available ? available - 1 : lines.length);
+  for (const line of lines.slice(0, shown)) rows.push({ kind, text: line.trim() });
+  const hidden = lines.length - shown;
+  if (hidden > 0)
+    rows.push({
+      kind: 'meta',
+      text: '+' + hidden + ' more ' + kind + ' ' + (hidden === 1 ? 'line' : 'lines'),
+    });
 }
 
 export function bodyLines(text: string): string[] {

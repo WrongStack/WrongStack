@@ -549,3 +549,51 @@ it.each([40, 78])('pairs targets and results without extra rows at %i cells', (t
     }
   }
 });
+
+it('uses spare argument cells for a failed command result at 40 columns', () => {
+  const entries = [1, 2].map((id) => ({
+    id,
+    kind: 'tool' as const,
+    name: 'bash',
+    input: { command: 'bun test' },
+    output: JSON.stringify(
+      id === 1
+        ? { exit_code: 0, stdout: 'passed' }
+        : { exit_code: 1, stderr: 'Missing config.toml' },
+    ),
+    ok: id === 1,
+    durationMs: 465,
+  }));
+  const group = groupEntries(entries)[0];
+  if (group?.type !== 'tool-group') throw new Error('expected group');
+  const view = render(<ToolGroup data={group.data} termWidth={40} />);
+  const rows = view.lastFrame()?.split('\n') ?? [];
+  view.unmount();
+  expect(rows).toHaveLength(3);
+  expect(rows[0]).toContain('1/2 failed');
+  expect(rows[2]).toMatch(/#2 bun test +Missing config.toml/u);
+  for (const row of rows) expect(displayWidth(row)).toBeLessThanOrEqual(38);
+});
+
+it('preserves the filename and line number for both serialized and JSON search groups', () => {
+  const file = 'packages/tui/src/history/widget.ts';
+  const entries = [
+    JSON.stringify({ matches: [{ file, line: 42, text: 'active' }] }),
+    file + ' (1 match(es), showing 1)\n42:active',
+  ].map((output, id) => ({
+    id,
+    kind: 'tool' as const,
+    name: 'grep',
+    input: { pattern: 'active' },
+    output,
+    ok: true,
+    durationMs: 3,
+  }));
+  const group = groupEntries(entries)[0];
+  if (group?.type !== 'tool-group') throw new Error('expected group');
+  const view = render(<ToolGroup data={group.data} termWidth={40} />);
+  const rows = view.lastFrame()?.split('\n') ?? [];
+  view.unmount();
+  expect(rows).toHaveLength(3);
+  for (const row of rows.slice(1)) expect(row).toMatch(/widget\.ts:42$/u);
+});

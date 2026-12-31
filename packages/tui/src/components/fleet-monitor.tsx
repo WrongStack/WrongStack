@@ -1,21 +1,17 @@
 import type React from 'react';
+import { useEffect, useState } from 'react';
+import { displayWidth, padDisplayEnd } from '../terminal-width.js';
+import { fitPanelId, fitPanelPhrase, panelIcons, PanelHint } from './panel-chrome.js';
 import type { FleetEntry } from '../app-state.js';
-import { Box, Text } from '../ink.js';
+import { Text } from '../ink.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
-import {
-  EmptyPanelState,
-  KeyCap,
-  MonitorShell,
-  SectionLabel,
-  truncatePanelText,
-  useMonitorSize,
-} from './monitor-shell.js';
-import { fmtElapsed, fmtRatioPct, renderProgress } from './status-bar-format.js';
+import { usePanelInput, MonitorShell, useMonitorSize } from './monitor-shell.js';
+import { fmtElapsed, fmtRatioPct } from './status-bar-format.js';
 
 function shortSessionId(sessionId: string): string {
   const leaf = sessionId.split('/').pop() ?? sessionId;
-  return leaf.length > 12 ? `${leaf.slice(0, 12)}…` : leaf;
+  return fitPanelId(leaf, 13);
 }
 
 interface FleetMonitorProps {
@@ -135,7 +131,9 @@ export function FleetMonitor({
   collabSession,
 }: FleetMonitorProps): React.ReactElement {
   const size = useMonitorSize();
-  const wide = size.columns >= 100;
+  const width = size.contentWidth;
+  const rows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const [page, setPage] = useState(0);
   /** Terminal agents older than this are excluded from table + timeline. */
   const TERMINAL_TTL_MS = 5 * 60_000; // 5 minutes
 
@@ -154,8 +152,6 @@ export function FleetMonitor({
     return nowTick - e.lastEventAt < TERMINAL_TTL_MS;
   });
 
-  const concurrencyRatio = maxConcurrent > 0 ? running.length / maxConcurrent : 0;
-
   // Sort: running → idle → recently-finished (newest first).
   const ordered = [...recent].sort((a, b) => {
     const ra = a.status === 'running' ? 0 : a.status === 'idle' ? 1 : 2;
@@ -164,13 +160,23 @@ export function FleetMonitor({
     if (ra === 2) return b.lastEventAt - a.lastEventAt;
     return a.startedAt - b.startedAt;
   });
-  const collabRows = collabSession ? 3 + Math.min(3, collabSession.timeline.length) : 0;
-  const agentLimit = Math.max(
-    1,
-    Math.min(8, Math.floor((size.contentRows - collabRows - 6) / (wide ? 1 : 2))),
-  );
-  const shown = ordered.slice(0, agentLimit);
-  const overflow = ordered.length - shown.length;
+  // Capacity and the latest collaboration verdict have one fixed row each.
+  const showCollab = Boolean(collabSession && rows >= 3);
+  const showCapacity = rows >= 2 || !ordered.length;
+  const room = Math.max(1, rows - Number(showCapacity) - Number(showCollab));
+  const agentLimit = Math.min(12, room);
+  const lastPage = Math.max(0, Math.ceil(ordered.length / agentLimit) - 1);
+  const currentPage = Math.min(page, lastPage);
+  useEffect(() => setPage((value) => Math.min(value, lastPage)), [lastPage]);
+  const start = currentPage * agentLimit;
+  const shown = ordered.slice(start, start + agentLimit);
+  usePanelInput((_input, key) => {
+    if (key.ctrl || key.meta) return;
+    if (key.pageUp || key.pageDown)
+      setPage((value) =>
+        Math.max(0, Math.min(lastPage, Math.min(lastPage, value) + (key.pageUp ? -1 : 1))),
+      );
+  });
 
   // Stale terminal count for the user so they know we pruned.
   const staleTerminal = all.length - recent.length;
@@ -194,176 +200,177 @@ export function FleetMonitor({
         at: e.budgetWarning.at,
         icon: '⚡',
         color: theme.warn,
-        text: `${e.name} ${e.budgetWarning.kind} ${e.budgetWarning.used}/${e.budgetWarning.limit} — extending`,
+        text: `${e.name} ${e.budgetWarning.kind} ${e.budgetWarning.used}/${e.budgetWarning.limit}`,
       });
     }
   }
   events.sort((a, b) => b.at - a.at);
-  const timelineLimit = Math.max(
+  const extraRows = Math.max(0, room - Math.max(1, shown.length));
+  const collabEvents = collabSession?.timeline.slice(0, Math.min(3, extraRows)) ?? [];
+  const timeline = events.slice(0, Math.min(5, Math.max(0, extraRows - collabEvents.length - 1)));
+  const summary = [
+    failed && failed + ' failed',
+    done && done + ' done',
+    idle && idle + ' idle',
+    staleTerminal && staleTerminal + ' archived',
+  ].filter(Boolean);
+  while (summary.length && displayWidth(summary.join(' · ')) > width - 18) summary.pop();
+  const capacity = 'CAPACITY ' + running.length + '/' + maxConcurrent;
+  const tokens =
+    totalTokens && (totalTokens.input || totalTokens.output)
+      ? panelIcons
+        ? fmtTokens(totalTokens.input) + '↑ ' + fmtTokens(totalTokens.output) + '↓'
+        : 'in ' + fmtTokens(totalTokens.input) + ' · out ' + fmtTokens(totalTokens.output)
+      : '';
+  const cost =
+    totalCost && displayWidth(capacity + fmtCost(totalCost)) + 3 <= width ? fmtCost(totalCost) : '';
+  const showTokens = tokens && displayWidth(capacity + tokens + cost) + 6 <= width;
+  const footer = lastPage
+    ? currentPage + 1 + '/' + (lastPage + 1) + ' · PgUp/Dn · F2/Esc'
+    : width >= 52
+      ? 'F2/Esc close · /fleet dispatch · /fleet status'
+      : 'F2/Esc close';
+  const verdict = collabSession?.overallVerdict;
+  const collabHeader = ['COLLAB', verdict?.replace('_', ' ').toUpperCase()]
+    .filter(Boolean)
+    .join(' · ');
+  const collabInfo = collabSession
+    ? [
+        collabSession.bugCount + ' bugs',
+        collabSession.planCount + ' plans',
+        collabSession.evalCount + ' reviews',
+        collabSession.sessionId && shortSessionId(collabSession.sessionId),
+      ].filter(Boolean)
+    : [];
+  while (collabInfo.length && displayWidth(collabHeader + ' · ' + collabInfo.join(' · ')) > width)
+    collabInfo.pop();
+
+  // Measure only this page. Optional columns must leave room for both identity and activity.
+  const workers = shown.map((e) => {
+    const age =
+      fmtElapsed(Math.max(0, nowTick - (e.status === 'running' ? e.startedAt : e.lastEventAt))) +
+      (e.status === 'running' ? '' : ' ago');
+    const metrics =
+      'L' +
+      e.iterations +
+      ' ' +
+      e.toolCalls +
+      't' +
+      (e.ctxPct !== undefined ? ' ' + fmtRatioPct(e.ctxPct) : '') +
+      (e.extensions ? ' +' + e.extensions : '');
+    const model = fmtModelLabel(e.provider, e.model);
+    const status = e.status === 'success' ? 'done' : e.status;
+    const action = e.status === 'running' && e.currentTool ? e.currentTool.name : status;
+    const activity =
+      e.budgetWarning && e.status === 'running'
+        ? e.budgetWarning.kind + ' ' + e.budgetWarning.used + '/' + e.budgetWarning.limit
+        : e.failureReason && (e.status === 'failed' || e.status === 'timeout')
+          ? e.failureReason.toLowerCase().includes(status)
+            ? e.failureReason
+            : status + ' · ' + e.failureReason
+          : action;
+
+    return { e, age, metrics, model, activity, price: e.cost ? fmtCost(e.cost) : '' };
+  });
+  const widest = (key: 'model' | 'age' | 'metrics' | 'price' | 'activity') =>
+    Math.max(0, ...workers.map((row) => displayWidth(row[key])));
+  const modelWidth = width >= 96 ? Math.min(17, widest('model')) : 0;
+  const metricsWidth = width >= 64 ? Math.min(19, widest('metrics')) : 0;
+  const ageWidth = width >= 52 ? widest('age') : 0;
+  const priceWidth = width >= 85 ? widest('price') : 0;
+  const reserved = [modelWidth, metricsWidth, ageWidth, priceWidth].reduce(
+    (n, w) => n + (w ? w + 2 : 0),
     0,
-    Math.min(5, size.contentRows - collabRows - shown.length * (wide ? 1 : 2) - 7),
   );
-  const timeline = events.slice(0, timelineLimit);
-
-  // Collab verdict chip color
-  const VERDICT_COLOR: Record<string, string> = {
-    approve: theme.success,
-    needs_revision: theme.warn,
-    reject: theme.error,
-  };
-
+  const available = Math.max(2, width - reserved - 2);
+  const actionWidth = Math.max(1, Math.min(widest('activity'), Math.floor(available * 0.52)));
+  const nameWidth = available - actionWidth;
   return (
     <MonitorShell
       accent={theme.monitor.fleet}
       icon={glyphs.fleet}
       title="FLEET CONTROL"
-      kicker={wide ? 'orchestration overview' : undefined}
       right={
-        <Text>
-          <Text color={theme.warn}>▶ {running.length}</Text>
-          <Text color={theme.textMuted}> ○ {idle}</Text>
-          <Text color={theme.success}> ✓ {done}</Text>
-          {failed > 0 ? <Text color={theme.error}> ✗ {failed}</Text> : null}
-        </Text>
-      }
-      footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="F2/Esc" label="close" color={theme.monitor.fleet} />
-          <Text color={theme.textMuted}>/fleet dispatch · /fleet status</Text>
-          {staleTerminal > 0 ? <Text color={theme.textMuted}>{staleTerminal} archived</Text> : null}
-        </Box>
-      }
-    >
-      <Box marginTop={size.rows < 8 ? 0 : 1} gap={1}>
-        <Text color={theme.textMuted}>CAPACITY</Text>
-        <Text color={theme.monitor.fleet}>
-          [{renderProgress(concurrencyRatio, wide ? 16 : 10)}]
-        </Text>
-        <Text color={theme.textSecondary}>
-          {running.length}/{maxConcurrent}
-        </Text>
-        {totalTokens ? (
-          <Text color={theme.textMuted}>
-            {'  '}
-            {fmtTokens(totalTokens.input)}↑ {fmtTokens(totalTokens.output)}↓
+        summary.length ? (
+          <Text color={failed ? theme.error : theme.textSecondary} wrap="truncate-end">
+            {summary.join(' · ')}
           </Text>
-        ) : null}
-        <Box flexGrow={1} />
-        <Text color={theme.success} bold>
-          {fmtCost(totalCost)}
+        ) : null
+      }
+      footer={<PanelHint width={width}>{footer}</PanelHint>}
+    >
+      {showCapacity ? (
+        <Text wrap="truncate-end">
+          <Text bold color={theme.monitor.fleet}>
+            {capacity}
+          </Text>
+          {showTokens ? <Text color={theme.textMuted}>{' · ' + tokens}</Text> : null}
+          {cost ? <Text color={theme.textSecondary}>{' · ' + cost}</Text> : null}
         </Text>
-      </Box>
-
-      {collabSession ? (
-        <Box flexDirection="column" marginTop={1} paddingX={1}>
-          <Box gap={1}>
-            <Text bold color={theme.monitor.agents}>
-              ⚡ COLLAB
+      ) : null}
+      {showCollab ? (
+        <Text
+          color={
+            verdict === 'reject'
+              ? theme.error
+              : verdict === 'needs_revision'
+                ? theme.warn
+                : theme.textSecondary
+          }
+          wrap="truncate-end"
+        >
+          {[collabHeader, ...collabInfo].join(' · ')}
+        </Text>
+      ) : null}
+      {!shown.length ? (
+        <Text color={theme.textMuted} wrap="truncate-end">
+          Fleet is ready · /fleet dispatch
+        </Text>
+      ) : null}
+      {workers.map(({ e, model, activity, metrics, age, price }) => (
+        <Text key={e.id} wrap="truncate-end">
+          <Text bold={e.status === 'running'} color={theme.textPrimary}>
+            {padDisplayEnd(fitPanelId(e.name || e.id, nameWidth), nameWidth)}
+          </Text>
+          {modelWidth ? (
+            <Text color={theme.textMuted}>
+              {'  ' + padDisplayEnd(fitPanelId(model, modelWidth), modelWidth)}
             </Text>
-            {collabSession.sessionId ? (
-              <Text color={theme.textMuted}>{shortSessionId(collabSession.sessionId)}</Text>
-            ) : null}
-            <Box flexGrow={1} />
-            <Text color={theme.error}>bugs {collabSession.bugCount}</Text>
-            <Text color={theme.warn}> plans {collabSession.planCount}</Text>
-            <Text color={theme.accent}> reviews {collabSession.evalCount}</Text>
-            {collabSession.overallVerdict ? (
-              <Text bold color={VERDICT_COLOR[collabSession.overallVerdict] ?? theme.textPrimary}>
-                {'  '}
-                {collabSession.overallVerdict.replace('_', ' ').toUpperCase()}
-              </Text>
-            ) : null}
-          </Box>
-          {collabSession.timeline.length > 0 ? (
-            <Box flexDirection="column">
-              {collabSession.timeline.slice(0, 3).map((ev, i) => (
-                <Box key={`${ev.at}-${i}`} gap={1}>
-                  <Text color={theme.textMuted}>
-                    {`${fmtElapsed(Math.max(0, nowTick - ev.at))} ago`.padEnd(9)}
-                  </Text>
-                  <Text {...(ev.color ? { color: ev.color } : {})}>{ev.icon}</Text>
-                  <Text color={theme.textMuted}>
-                    {truncatePanelText(ev.text, size.contentWidth - 16)}
-                  </Text>
-                </Box>
-              ))}
-            </Box>
           ) : null}
-        </Box>
-      ) : null}
-
-      {shown.length === 0 ? (
-        <EmptyPanelState
-          icon="◇"
-          title="Fleet is ready"
-          detail="Dispatch a task with /fleet dispatch or create a worker with /fleet spawn."
-          accent={theme.monitor.fleet}
-        />
-      ) : null}
-
-      {shown.length > 0 ? (
-        <Box flexDirection="column" marginTop={1}>
-          <SectionLabel>
-            WORKERS {shown.length}/{ordered.length}
-          </SectionLabel>
-          {shown.map((e) => {
-            const s = STATUS[e.status];
-            const elapsed =
-              e.status === 'running'
-                ? fmtElapsed(Math.max(0, nowTick - e.startedAt))
-                : fmtElapsed(Math.max(0, nowTick - e.lastEventAt)) + ' ago';
-            const model = fmtModelLabel(e.provider, e.model) || '—';
-            const ltCtx =
-              e.ctxPct !== undefined
-                ? `L${e.iterations} ${e.toolCalls}t ${fmtRatioPct(e.ctxPct)}`
-                : `L${e.iterations} ${e.toolCalls}t`;
+          <Text color={e.budgetWarning ? theme.warn : STATUS[e.status].color}>
+            {'  ' + padDisplayEnd(fitPanelPhrase(activity, actionWidth), actionWidth)}
+          </Text>
+          {metricsWidth ? (
+            <Text color={theme.textMuted}>
+              {'  ' + padDisplayEnd(fitPanelId(metrics, metricsWidth), metricsWidth)}
+            </Text>
+          ) : null}
+          {ageWidth ? <Text color={theme.textMuted}>{'  ' + age.padStart(ageWidth)}</Text> : null}
+          {priceWidth ? (
+            <Text color={theme.textMuted}>{'  ' + price.padStart(priceWidth)}</Text>
+          ) : null}
+        </Text>
+      ))}
+      {timeline.length || collabEvents.length ? (
+        <>
+          {timeline.length ? (
+            <Text color={theme.textMuted} bold>
+              RECENT SIGNALS
+            </Text>
+          ) : null}
+          {[...collabEvents, ...timeline].map((event, i) => {
+            const age = fmtElapsed(Math.max(0, nowTick - event.at)) + ' ago';
+            const space = Math.max(1, width - displayWidth(age) - 2);
             return (
-              <Box key={e.id} flexDirection="column">
-                <Box>
-                  <Text color={s.color} bold>
-                    {s.icon} {truncatePanelText(e.name, wide ? 16 : 20).padEnd(wide ? 16 : 20)}
-                  </Text>
-                  {wide ? (
-                    <Text color={theme.textMuted}>{truncatePanelText(model, 18).padEnd(18)}</Text>
-                  ) : null}
-                  <Text color={s.color}>{e.status.padEnd(9)}</Text>
-                  <Text color={theme.textMuted}>
-                    {ltCtx.padEnd(12).slice(0, 12)} {elapsed}
-                  </Text>
-                  <Box flexGrow={1} />
-                  <Text color={theme.warn}>{fmtCost(e.cost)}</Text>
-                  {e.extensions && e.extensions > 0 ? (
-                    <Text color={theme.warn}> ⚡×{e.extensions}</Text>
-                  ) : null}
-                </Box>
-                {!wide ? (
-                  <Text color={theme.textMuted}>
-                    {' '}
-                    {model} · {elapsed}
-                  </Text>
-                ) : null}
-              </Box>
+              <Text key={i} wrap="truncate-end">
+                <Text color={event.color || theme.textSecondary}>
+                  {padDisplayEnd(fitPanelPhrase(event.text, space), space)}
+                </Text>
+                <Text color={theme.textMuted}>{'  ' + age}</Text>
+              </Text>
             );
           })}
-          {overflow > 0 ? <Text color={theme.textMuted}> ↓ {overflow} more workers</Text> : null}
-        </Box>
-      ) : null}
-
-      {timeline.length > 0 ? (
-        <Box flexDirection="column" marginTop={1}>
-          <SectionLabel>RECENT SIGNALS</SectionLabel>
-          {timeline.map((ev, i) => (
-            <Box key={`${ev.at}-${i}`} gap={1}>
-              <Text color={theme.textMuted}>
-                {`${fmtElapsed(Math.max(0, nowTick - ev.at))} ago`.padEnd(9)}
-              </Text>
-              <Text color={ev.color}>{ev.icon}</Text>
-              <Text color={theme.textMuted}>
-                {truncatePanelText(ev.text, size.contentWidth - 16)}
-              </Text>
-            </Box>
-          ))}
-        </Box>
+        </>
       ) : null}
     </MonitorShell>
   );

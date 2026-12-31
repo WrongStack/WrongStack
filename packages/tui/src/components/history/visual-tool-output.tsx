@@ -1,4 +1,5 @@
-import { firstNonEmpty, numOf, stringOf, tryParseJson } from './basic-format.js';
+import { firstNonEmpty, numOf, stringOf, toolErrorMessage, tryParseJson } from './basic-format.js';
+import { visualVerifier, isVerifier } from './tool-visual-verifier.js';
 import { visualCommand } from './tool-visual-command.js';
 import {
   visualCodebase,
@@ -8,14 +9,7 @@ import {
   visualToolCatalog,
   visualWorkBoard,
 } from './tool-visual-domain.js';
-import {
-  appendOutputPreview,
-  bodyLines,
-  numberFromParsedField,
-  parseHeaderLine,
-  parseKeyValueLines,
-  parseNamedSections,
-} from './tool-visual-format.js';
+import { bodyLines, numberFromParsedField, parseHeaderLine } from './tool-visual-format.js';
 import { visualLsp } from './tool-visual-lsp.js';
 import {
   visualAudit,
@@ -25,7 +19,7 @@ import {
   visualScaffold,
 } from './tool-visual-misc.js';
 import { visualMode, visualWorkingDir } from './tool-visual-mode-workdir.js';
-import type { ToolVisualLine, ToolVisualLineKind } from './tool-visual-types.js';
+import type { ToolVisualLine } from './tool-visual-types.js';
 import { visualLogs, visualMemory } from './visual-memory-logs.js';
 
 // ============================================
@@ -51,7 +45,7 @@ export function formatToolVisualOutput(
 
   if (toolName === 'read' || toolName === 'view_file') return visualRead(text);
   if (toolName === 'grep' || toolName === 'search' || toolName === 'grep_search')
-    return visualSearch(toolName, text);
+    return visualSearch(toolName, text, ok);
   if (
     toolName === 'glob' ||
     toolName === 'find' ||
@@ -92,14 +86,7 @@ export function formatToolVisualOutput(
   ) {
     return visualCommand(toolName, text, ok);
   }
-  if (
-    toolName === 'test' ||
-    toolName === 'lint' ||
-    toolName === 'typecheck' ||
-    toolName === 'format'
-  ) {
-    return visualVerifier(toolName, text, ok);
-  }
+  if (isVerifier(toolName)) return visualVerifier(toolName, text, ok);
   if (
     toolName === 'fetch' ||
     toolName === 'webfetch' ||
@@ -127,7 +114,7 @@ export function formatToolVisualOutput(
   if (toolName === 'tool_help' || toolName === 'tool_search')
     return visualToolCatalog(toolName, text);
   if (toolName === 'tool_use' || toolName === 'batch_tool_use')
-    return visualMetaExecution(toolName, text, ok);
+    return visualMetaExecution(toolName, text, ok, input);
   if (
     toolName === 'codebase-index' ||
     toolName === 'codebase-search' ||
@@ -272,10 +259,13 @@ function visualRead(text: string): ToolVisualLine[] | undefined {
   return [{ kind: 'meta', text: parts.join(' · ') }];
 }
 
-function visualSearch(toolName: string, text: string): ToolVisualLine[] | undefined {
+function visualSearch(toolName: string, text: string, ok: boolean): ToolVisualLine[] | undefined {
   const json = tryParseJson(text);
   if (json && typeof json === 'object') {
     const obj = json as Record<string, unknown>;
+    if (!ok || obj['error']) {
+      return [{ kind: 'error', text: toolErrorMessage(obj) ?? 'Search failed' }];
+    }
     const matches = Array.isArray(obj['matches'])
       ? (obj['matches'] as unknown[])
       : Array.isArray(obj['results'])
@@ -285,7 +275,9 @@ function visualSearch(toolName: string, text: string): ToolVisualLine[] | undefi
   }
 
   const lines = bodyLines(text);
-  if (lines.length === 0 || lines[0] === '(no matches)') return undefined;
+  if (!ok) return [{ kind: 'error', text: firstNonEmpty(lines.join('\n')) ?? 'Search failed' }];
+  if (lines.length === 0) return undefined;
+  if (lines[0] === '(no matches)') return [{ kind: 'ok', text: 'no matches' }];
   const rows: ToolVisualLine[] = [];
   let consumed = 0;
   let omitted = 0;
@@ -303,10 +295,15 @@ function visualSearch(toolName: string, text: string): ToolVisualLine[] | undefi
       addRow({ kind: 'path', path: fileHeader[1], text: `${fileHeader[2] ?? '?'} match(es)` });
       continue;
     }
-    const direct = line.match(/^((?:[A-Za-z]:)?[^:]+):(\d+)[:-](.*)$/);
+    const direct = line.match(/^((?:[A-Za-z]:)?[^:]+):(\d+)([:-])(.*)$/);
     const grouped = line.match(/^(\d+)([:-])(.*)$/);
     if (direct?.[1] && direct[2]) {
-      addRow({ kind: 'match', path: direct[1], lineNo: direct[2], text: direct[3] ?? '' });
+      addRow({
+        kind: direct[3] === ':' ? 'match' : 'context',
+        path: direct[1],
+        lineNo: direct[2],
+        text: direct[4] ?? '',
+      });
     } else if (grouped?.[1]) {
       addRow({
         kind: grouped[2] === ':' ? 'match' : 'context',
@@ -450,68 +447,4 @@ function visualTree(text: string): ToolVisualLine[] | undefined {
   if (lines.length > rows.length)
     rows.push({ kind: 'meta', text: `${lines.length - rows.length} more tree line(s)` });
   return rows;
-}
-
-function visualVerifier(toolName: string, text: string, ok: boolean): ToolVisualLine[] | undefined {
-  const json = tryParseJson(text);
-  if (json && typeof json === 'object') {
-    const obj = json as Record<string, unknown>;
-    const errors = numOf(obj['errors']) ?? numOf(obj['failed']) ?? 0;
-    const warnings = numOf(obj['warnings']) ?? 0;
-    const changed = numOf(obj['files_changed']) ?? 0;
-    const statusKind: ToolVisualLineKind =
-      !ok || errors > 0 ? 'error' : changed > 0 ? 'warn' : 'ok';
-    const parts = [
-      toolName,
-      errors > 0 ? `${errors} error${errors === 1 ? '' : 's'}` : undefined,
-      warnings > 0 ? `${warnings} warning${warnings === 1 ? '' : 's'}` : undefined,
-      changed > 0 ? `${changed} changed` : undefined,
-      toolName === 'test'
-        ? obj['status'] === 'no_tests'
-          ? 'no tests'
-          : `${numOf(obj['passed']) ?? 0}/${numOf(obj['tests_run']) ?? 0} passed`
-        : undefined,
-    ].filter(Boolean);
-    return [
-      {
-        kind: statusKind,
-        marker: statusKind === 'ok' ? 'ok ' : statusKind === 'warn' ? '! ' : 'x ',
-        text: parts.join(' · ') || toolName,
-      },
-    ];
-  }
-
-  const header = parseHeaderLine(text);
-  const sections = parseNamedSections(text);
-  const report = sections.get('report') ?? '';
-  const errorContext = sections.get('error_context');
-  const fields = { ...header.fields, ...parseKeyValueLines(report) };
-  const status = fields['status'];
-  const errorCount =
-    numberFromParsedField(fields, 'errors') ?? numberFromParsedField(fields, 'failed') ?? 0;
-  const warningCount = numberFromParsedField(fields, 'warnings') ?? 0;
-  const changed = numberFromParsedField(fields, 'files_changed') ?? 0;
-  const statusKind: ToolVisualLineKind =
-    !ok || errorContext || errorCount > 0
-      ? 'error'
-      : status === 'changed' || changed > 0
-        ? 'warn'
-        : 'ok';
-  const rows: ToolVisualLine[] = [
-    {
-      kind: statusKind,
-      marker: statusKind === 'ok' ? 'ok ' : statusKind === 'warn' ? '! ' : 'x ',
-      text: [
-        toolName,
-        status ? `status=${status}` : undefined,
-        errorCount > 0 ? `${errorCount} error${errorCount === 1 ? '' : 's'}` : undefined,
-        warningCount > 0 ? `${warningCount} warning${warningCount === 1 ? '' : 's'}` : undefined,
-        changed > 0 ? `${changed} changed` : undefined,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    },
-  ];
-  appendOutputPreview(rows, errorContext, 'stderr');
-  return rows.slice(0, VISUAL_MAX_LINES);
 }

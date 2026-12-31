@@ -15,15 +15,17 @@ import { getToolVisual } from '../../tool-glyph.js';
 import type { ToolResultViewMode } from '../../tool-result-view-mode.js';
 import { glyphs } from '../../ui-glyphs.js';
 import { DIFF_MAX_LINES, MULTI_DIFF_MAX_ROWS } from './code-block.js';
+import { fitToolPath, toolErrorMessage } from './basic-format.js';
 import { compactReadResult } from './visual-tool-output.js';
-import { ToolHeader } from './tool-card.js';
+import { ToolHeader, toolGroupHeaderRoom } from './tool-card.js';
+import { hasBatchFailure } from './tool-visual-domain.js';
+import { isVerifier, visualVerifier } from './tool-visual-verifier.js';
 import type { HistoryEntry } from './types.js';
 import {
   formatToolArgs,
   formatToolVisualOutput,
   parseSageMemoryLine,
   resolveEntrySage,
-  stringOf,
   tryParseJson,
 } from './utils.js';
 
@@ -76,6 +78,18 @@ const STRUCTURED_DIFF_TOOLS = new Set([
   'diff',
   'patch',
 ]);
+
+// Entries are immutable. Reuse the decision while streaming appends to history.
+const foldableChecks = new WeakMap<HistoryEntry, boolean>();
+function canFoldCheck(entry: Extract<HistoryEntry, { kind: 'tool' }>) {
+  if (!isVerifier(entry.name) || !entry.output) return true;
+  const cached = foldableChecks.get(entry);
+  if (cached !== undefined) return cached;
+  const rows = visualVerifier(entry.name, entry.output, entry.ok);
+  const foldable = rows.length === 1 && rows[0]?.kind === 'ok';
+  foldableChecks.set(entry, foldable);
+  return foldable;
+}
 
 function hasInjectedMemory(entry: HistoryEntry & { kind: 'tool' }): boolean {
   return resolveEntrySage(entry.output, entry.sageLines).sageLines.length > 0;
@@ -170,6 +184,10 @@ export function estimateRenderGroupRows(
             const sep = index > 0 ? 1 : 0;
             return sum + 1 + bodyRows + kvRows + sep;
           }, 0);
+    if (entry.name === 'batch_tool_use' || isVerifier(entry.name)) {
+      const preview = formatToolVisualOutput(entry.name, cleanOutput, entry.ok, entry.input);
+      return 1 + (preview?.length ?? 0) + sagePanelRows;
+    }
     if (entry.resultRenderMode === 'simple') return 3 + sagePanelRows;
     if (STRUCTURED_DIFF_TOOLS.has(entry.name)) {
       const previewCap =
@@ -261,7 +279,10 @@ export function groupEntries(
       entry.kind === 'tool' &&
       !STRUCTURED_DIFF_TOOLS.has(entry.name) &&
       !containsInjectedMemory &&
-      (mode === 'minimal' || entry.name !== 'batch_tool_use') &&
+      // Keep diagnostics, changed files and empty test runs out of folded successes.
+      canFoldCheck(entry) &&
+      (entry.name !== 'batch_tool_use' ||
+        (mode === 'minimal' && entry.ok && !hasBatchFailure(entry.output))) &&
       !expanded;
     if (eligible) {
       // Mode boundaries split runs: a normal-mode entry between two minimal
@@ -309,23 +330,53 @@ function ToolGroupHeader({
   viewMode: ToolResultViewMode;
 }): React.ReactElement {
   const { glyph, color } = getToolVisual(name);
-  let detail = entries.length + ' calls';
+
+  const room = toolGroupHeaderRoom(termWidth, failCount === 0);
+  let title = toolDisplayName(name);
+  const calls = entries.length + ' calls';
+  let detail = calls;
+  let meta: string | undefined = totalDurationMs + 'ms';
+  let alert = failCount ? failCount + ' failed' : undefined;
+  let failedTools = '';
+  let mix = '';
   if (name === 'tools' && viewMode === 'minimal') {
     const counts = new Map<string, number>();
-    for (const entry of entries) {
-      if (entry.kind === 'tool') counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
+    const failures = new Set<string>();
+    for (const e of entries) {
+      if (e.kind !== 'tool') continue;
+      const label = toolDisplayName(e.name);
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+      if (!e.ok) failures.add(label);
     }
-    const names = Array.from(counts, ([tool, n]) => (n > 1 ? tool + ' ×' + n : tool));
-    detail += ' · ' + names.join(' · ');
+    mix = Array.from(counts, ([label, n]) => (n > 1 ? label + ' ×' + n : label)).join(' · ');
+    failedTools = Array.from(failures).join(' · ');
+    if (failedTools && alert) alert = failedTools + ' · ' + alert;
+  }
+  // Keep the count and failed tools ahead of timing. Never cut the inventory mid-name.
+  const tail = alert ? ' · ' + alert : '';
+  const titleWidth = displayWidth(title);
+  const needed = titleWidth + displayWidth('  ' + calls + '  ' + meta + tail);
+  if (needed > room && (alert || room < displayWidth('  ' + calls + '  ' + meta) + 12)) {
+    meta = undefined;
+    if (alert) {
+      alert = failCount + '/' + entries.length + ' failed';
+      detail = '';
+      title = failedTools || title;
+      if (displayWidth(alert) + 3 > room) alert = failCount + '/' + entries.length;
+    }
+    const reserved = 2 + displayWidth(alert ?? calls);
+    title = truncateDisplay(title, Math.max(1, room - reserved));
+  } else if (mix && needed + displayWidth(' · ' + mix) <= room) {
+    detail += ' · ' + mix;
   }
   return (
     <ToolHeader
       glyph={glyph}
       color={color}
-      title={toolDisplayName(name)}
+      title={title}
       detail={detail}
-      meta={`${totalDurationMs}ms`}
-      alert={failCount > 0 ? `${failCount} failed` : undefined}
+      meta={meta}
+      alert={alert}
       ok={failCount === 0}
       termWidth={termWidth}
       viewMode={viewMode}
@@ -397,6 +448,7 @@ const commands = new Set(['bash', 'shell', 'pwsh', 'run_command', 'exec', 'git',
 function groupResult(entry: Extract<HistoryEntry, { kind: 'tool' }>): string {
   const { name, output, ok } = entry;
   if (!output || entry.resultRenderMode === 'simple') return '';
+  if (isVerifier(name)) return visualVerifier(name, output, ok)[0]?.text ?? '';
   const command = commands.has(name);
   if (!ok && !command) return failureReason(output);
   if (!command && !['read', 'view_file', 'grep', 'grep_search', 'search'].includes(name)) return '';
@@ -411,18 +463,19 @@ function groupResult(entry: Extract<HistoryEntry, { kind: 'tool' }>): string {
     return compactReadResult(rows?.[0]?.text) ?? '';
   }
   const match = rows?.find((row) => row.kind === 'match');
-  if (match?.path) return match.path + (match.lineNo ? ':' + match.lineNo : '');
+  const path =
+    match?.path ??
+    (match?.lineNo
+      ? rows?.slice(0, rows.indexOf(match)).findLast((row) => row.kind === 'path')?.path
+      : undefined);
+  if (path) return path + (match?.lineNo ? ':' + match.lineNo : '');
   return match?.text || rows?.[0]?.text || '';
 }
 
 function failureReason(output: string): string {
   const json = tryParseJson(output);
   const fields = json && typeof json === 'object' ? (json as Record<string, unknown>) : undefined;
-  const message =
-    stringOf(fields?.['error']) ??
-    stringOf(fields?.['stderr']) ??
-    stringOf(fields?.['message']) ??
-    output;
+  const message = (fields ? toolErrorMessage(fields) : undefined) ?? output;
   return (
     sanitizeTerminalText(message.slice(0, 512)).trim().split(/\r?\n/u)[0]?.replace(/\s+/gu, ' ') ??
     ''
@@ -448,7 +501,15 @@ function ToolGroupItem({
     [entry],
   );
   const target = arg || (!result ? toolDisplayName(entry.name) : '');
-  const right = truncateDisplay(result, target ? Math.floor(room * 0.48) : room);
+  // A short argument leaves its unused cells to the result.
+  const resultBudget = target
+    ? Math.max(Math.floor(room * 0.48), room - displayWidth(target) - 2)
+    : room;
+  const location =
+    entry.ok && ['grep', 'grep_search', 'search'].includes(entry.name) && /:\d+$/u.test(result);
+  const right = location
+    ? fitToolPath(result, resultBudget)
+    : truncateDisplay(result, resultBudget);
   const budget = right ? room - displayWidth(right) - 2 : room;
   const preview =
     entry.name === 'read' || entry.name === 'view_file'

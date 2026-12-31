@@ -1,4 +1,4 @@
-import { panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
+import { fitPanelId, PanelHint, panelChrome, panelFocus, PanelTitle } from './panel-chrome.js';
 import type React from 'react';
 import wrapAnsi from 'wrap-ansi';
 import { useActiveTheme } from '../hooks/use-active-theme.js';
@@ -6,7 +6,7 @@ import { useTerminalSize } from '../hooks/use-terminal-size.js';
 import { Box, Text } from '../ink.js';
 import { displayWidth, sanitizeTerminalText, truncateDisplay } from '../terminal-width.js';
 import { theme } from '../theme.js';
-import { commandListWindow } from './command-list-window.js';
+import { commandArgsPreview, commandListWindow } from './command-list-window.js';
 import { CompactPicker } from './compact-picker.js';
 import { pickerViewport } from './picker-viewport.js';
 
@@ -43,28 +43,44 @@ function HelpDetail({
   scroll: number;
 }): React.ReactElement {
   if (!entry) return <Text color={theme.textSecondary}>Clear the filter to see all commands.</Text>;
-  const text = entry.help || `Type /${entry.name} to run this command.`;
+  const usage = 'Usage: /' + entry.name + (entry.argsHint ? ' ' + entry.argsHint : '');
+  // Keep short signatures pinned. Long ones scroll with the documentation
+  // so their final options are reachable without repeating a clipped copy.
+  const pinUsage = displayWidth(usage) <= width;
+  const pinDescription = pinUsage && displayWidth(entry.description) <= width;
+  const text = [!pinUsage && usage, !pinDescription && entry.description, entry.help]
+    .filter(Boolean)
+    .join('\n');
   // Scroll visual lines, not source lines: long paragraphs remain readable in a narrow pane.
   const lines = wrapAnsi(sanitizeTerminalText(text), Math.max(1, width), {
     hard: true,
     trim: false,
   }).split('\n');
-  const capacity = Math.max(1, height - 4);
+  const aliases = entry.aliases?.map((a) => '/' + a).join(', ');
+  const capacity = Math.max(
+    1,
+    height - 1 - Number(Boolean(aliases)) - Number(pinUsage) - Number(pinDescription),
+  );
   const maxScroll = Math.max(0, lines.length - capacity);
   const offset = Math.max(0, Math.min(scroll, maxScroll));
   return (
     <Box flexDirection="column" width={width} height={height} overflowY="hidden" flexShrink={0}>
-      <Text bold color={theme.accent} wrap="truncate-end">
-        /{entry.name} [{entry.category || 'App'}]
-        {entry.aliases?.length ? ` (${entry.aliases.map((a) => `/${a}`).join(', ')})` : ''}
-      </Text>
-      <Text wrap="truncate-end">
-        <Text color={theme.success}>Usage: </Text>/{entry.name}
-        {entry.argsHint ? ` ${entry.argsHint}` : ''}
-      </Text>
-      <Text bold wrap="truncate-end">
-        {entry.description}
-      </Text>
+      {aliases ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
+          Aliases ({aliases})
+        </Text>
+      ) : null}
+      {pinUsage ? (
+        <Text wrap="truncate-end">
+          <Text color={theme.success}>Usage: </Text>/{entry.name}
+          {entry.argsHint ? ` ${entry.argsHint}` : ''}
+        </Text>
+      ) : null}
+      {pinDescription ? (
+        <Text bold wrap="truncate-end">
+          {entry.description}
+        </Text>
+      ) : null}
       <Box flexDirection="column" height={capacity} flexShrink={0}>
         {lines.slice(offset, offset + capacity).map((line, index) => (
           <Text key={offset + index} wrap="truncate-end" color={theme.textSecondary}>
@@ -105,7 +121,11 @@ export function HelpPanel({
   const bodyHeight = Math.max(1, panelHeight - (minimal ? 3 : 5));
   const split = width >= 76 && bodyHeight >= 5;
   const showDetail = !minimal && (split || bodyHeight >= 9);
-  const listHeight = showDetail && !split ? Math.max(1, Math.floor(bodyHeight * 0.35)) : bodyHeight;
+  const preview = !showDetail && !minimal && bodyHeight >= 4;
+  const listHeight =
+    showDetail && !split
+      ? Math.max(1, Math.floor(bodyHeight * 0.35))
+      : bodyHeight - Number(preview);
   const detailHeight = split ? bodyHeight : bodyHeight - listHeight - 1;
   const listWidth = split ? Math.min(30, Math.floor(contentWidth * 0.34)) : contentWidth;
   const detailWidth = split ? contentWidth - listWidth - 3 : contentWidth;
@@ -171,7 +191,7 @@ export function HelpPanel({
       {!minimal ? (
         <Text color={theme.textSecondary} wrap="truncate-end">
           {query
-            ? `Filter: ${filter} (${filtered.length} match${filtered.length === 1 ? '' : 'es'})`
+            ? `Filter: ${filter}`
             : ([
                 'Type to filter · Esc, then ? shortcuts or /panels',
                 'Type to filter commands…',
@@ -210,12 +230,31 @@ export function HelpPanel({
                 wrap="truncate-end"
               >
                 {row.index === window.focus ? '› ' : '  '}
-                <Text bold>/{row.item.name}</Text>
-                {!split ? <Text> — {row.item.description}</Text> : null}
+                <Text bold>{fitPanelId('/' + row.item.name, Math.max(1, listWidth - 2))}</Text>
+                {!split && row.index !== window.focus ? (
+                  <Text color={theme.textSecondary}> — {row.item.description}</Text>
+                ) : null}
+                {!split && row.index === window.focus && preview && row.item.argsHint ? (
+                  <Text>
+                    {' '}
+                    {commandArgsPreview(
+                      row.item.argsHint,
+                      listWidth - 4 - displayWidth(row.item.name),
+                    )}
+                  </Text>
+                ) : null}
+                {!showDetail && !preview && row.index === window.focus ? (
+                  <Text> — {row.item.description}</Text>
+                ) : null}
               </Text>
             ),
           )}
         </Box>
+        {preview && entry ? (
+          <Text color={theme.textSecondary} wrap="truncate-end">
+            {entry.description}
+          </Text>
+        ) : null}
         {showDetail ? (
           <>
             {split ? (
@@ -240,11 +279,7 @@ export function HelpPanel({
           </>
         ) : null}
       </Box>
-      {!minimal ? (
-        <Text color={theme.textSecondary} wrap="truncate-end">
-          {footer}
-        </Text>
-      ) : null}
+      {!minimal ? <PanelHint width={contentWidth}>{footer}</PanelHint> : null}
     </Box>
   );
 }

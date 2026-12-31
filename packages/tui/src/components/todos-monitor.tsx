@@ -1,19 +1,19 @@
 import type { TodoItem } from '@wrongstack/core/agent';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Box, Text } from '../ink.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import {
   EmptyPanelState,
-  KeyCap,
   MonitorShell,
   panelWindow,
-  truncatePanelText,
   usePanelInput as useInput,
   useMonitorSize,
 } from './monitor-shell.js';
-import { renderProgress } from './status-bar.js';
+import { checklistLabels, ChecklistRow } from './checklist-row.js';
+import { PanelHint } from './panel-chrome.js';
+import { displayWidth } from '../terminal-width.js';
 
 /**
  * Full-screen Todos monitor overlay (F6 to open, F6 to close).
@@ -24,133 +24,112 @@ import { renderProgress } from './status-bar.js';
  */
 export function TodosMonitor({ todos }: { todos: TodoItem[] }): React.ReactElement {
   const size = useMonitorSize();
-  const [selected, setSelected] = useState(0);
 
-  const done = todos.filter((t) => t.status === 'completed').length;
-  const inProgress = todos.filter((t) => t.status === 'in_progress').length;
-  const pending = todos.filter((t) => t.status === 'pending').length;
-
-  const twoCols = size.columns >= 104;
-  const colWidth = twoCols ? Math.floor((size.contentWidth - 3) / 2) : size.contentWidth;
-  const ordered = [...todos].sort((a, b) => {
-    const rank = (status: TodoItem['status']) =>
-      status === 'in_progress' ? 0 : status === 'pending' ? 1 : 2;
-    return rank(a.status) - rank(b.status);
+  const [focusedId, setFocusedId] = useState<TodoItem['id']>();
+  const ordered = todos
+    .map((todo, index) => ({
+      todo,
+      number: index + 1,
+      rank: todo.status === 'in_progress' ? 0 : todo.status === 'pending' ? 1 : 2,
+    }))
+    .sort((a, b) => a.rank - b.rank);
+  const selected = Math.max(
+    0,
+    ordered.findIndex(({ todo }) => todo.id === focusedId),
+  );
+  useInput((_input, key) => {
+    if (key.ctrl || key.meta || (!key.upArrow && !key.downArrow)) return;
+    setFocusedId((id) => {
+      const current = Math.max(
+        0,
+        ordered.findIndex(({ todo }) => todo.id === id),
+      );
+      const next = Math.min(ordered.length - 1, Math.max(0, current + (key.upArrow ? -1 : 1)));
+      return ordered[next]?.todo.id;
+    });
   });
-  const rowsPerColumn = Math.max(2, size.contentRows - 3);
-  const capacity = rowsPerColumn * (twoCols ? 2 : 1);
+  const done = ordered.filter((row) => row.rank === 2).length;
+  const active = ordered.filter((row) => row.rank === 0).length;
+  const pending = todos.length - done - active;
+  const width = size.contentWidth;
+  const bodyRows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const expand = bodyRows >= 4;
+  const rows = bodyRows - Number(expand);
+  const twoCols = size.columns >= 104 && todos.length > rows;
+  const colWidth = twoCols ? Math.floor((width - 3) / 2) : width;
+  const capacity = rows * (twoCols ? 2 : 1);
   const window = panelWindow(ordered.length, selected, capacity);
   const visible = ordered.slice(window.start, window.end);
-  const overflow = window.above + window.below;
   const mid = twoCols ? Math.ceil(visible.length / 2) : visible.length;
-
-  useEffect(() => {
-    setSelected((value) => Math.min(value, Math.max(0, ordered.length - 1)));
-  }, [ordered.length]);
-  useInput((_input, key) => {
-    if (key.upArrow) setSelected((value) => Math.max(0, value - 1));
-    else if (key.downArrow) {
-      setSelected((value) => Math.min(Math.max(0, ordered.length - 1), value + 1));
-    }
-  });
-
-  /** Render a single todo row with marker + label. */
-  const renderRow = (t: TodoItem, idx: number): React.ReactElement => {
-    const isSelected = window.start + idx === selected;
-    const marker = isSelected ? '› ' : '  ';
-    const num = String(todos.indexOf(t) + 1).padStart(2);
-    const label = t.status === 'in_progress' && t.activeForm ? t.activeForm : t.content;
-    const display = truncatePanelText(label, Math.max(8, colWidth - 9));
-
-    if (t.status === 'completed') {
-      return (
-        <Text key={`${t.id}-${idx}`} color={theme.textMuted}>
-          <Text color={isSelected ? theme.warn : theme.textMuted}>{marker}</Text>
-          <Text color={theme.textMuted}>{num}.</Text> <Text color={theme.success}>[x]</Text>{' '}
-          {display}
-        </Text>
-      );
-    }
-    if (t.status === 'in_progress') {
-      return (
-        <Text key={t.id}>
-          <Text color={isSelected ? theme.warn : theme.textMuted}>{marker}</Text>
-          <Text color={theme.textMuted}>{num}.</Text>{' '}
-          <Text color={theme.warn} bold>
-            [~]
-          </Text>{' '}
-          <Text color={theme.warn}>{display}</Text>
-        </Text>
-      );
-    }
-    // pending
-    return (
-      <Text key={t.id}>
-        <Text color={isSelected ? theme.warn : theme.textMuted}>{marker}</Text>
-        <Text color={theme.textMuted}>{num}.</Text> <Text color={theme.textMuted}>[ ]</Text>{' '}
-        <Text color={theme.textSecondary}>{display}</Text>
-      </Text>
-    );
-  };
-
+  const digits = String(todos.length).length;
+  const labels = checklistLabels(
+    visible.map(({ todo }) =>
+      todo.status === 'in_progress' && todo.activeForm ? todo.activeForm : todo.content,
+    ),
+    colWidth,
+    selected - window.start,
+    digits,
+  );
+  const renderRow = ({ todo, number }: (typeof ordered)[number], index: number) => (
+    <ChecklistRow
+      key={todo.id}
+      number={String(number).padStart(digits)}
+      status={todo.status}
+      selected={window.start + index === selected}
+      width={colWidth}
+      expand={expand}
+      label={labels[index]!}
+    />
+  );
+  const progress = done + '/' + todos.length + ' done';
+  const running = active ? progress + ' · ' + active + ' active' : progress;
+  const summary = [running, pending && pending + ' pending'].filter(Boolean).join(' · ');
+  const overflow = [window.above && '↑' + window.above, window.below && '↓' + window.below]
+    .filter(Boolean)
+    .join(' ');
+  const controls = [overflow, todos.length > 1 && '↑↓ inspect', 'F6/Esc close']
+    .filter(Boolean)
+    .join(' · ');
   return (
     <MonitorShell
-      accent={theme.warn}
+      accent={theme.accent}
       icon={glyphs.task}
       title="TODOS"
-      kicker="execution board"
+      kicker={todos.length ? 'PROGRESS' : undefined}
       right={
-        <Text>
-          <Text color={theme.warn}>↻ {inProgress}</Text>
-          <Text color={theme.textMuted}> □ {pending}</Text>
-          <Text color={theme.success}> ✓ {done}</Text>
-        </Text>
+        todos.length ? (
+          <Text
+            color={done === todos.length ? theme.success : theme.textSecondary}
+            wrap="truncate-end"
+          >
+            {[summary, running].find((text) => displayWidth(text) <= width - 10) ?? progress}
+          </Text>
+        ) : null
       }
       footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="↑↓" label="inspect" color={theme.warn} />
-          <KeyCap keepTogether keyName="F6/Esc" label="close" color={theme.warn} />
-          {overflow > 0 ? (
-            <Text color={theme.textMuted}>
-              {window.above > 0 ? `↑${window.above} ` : ''}
-              {window.below > 0 ? `↓${window.below}` : ''}
-            </Text>
-          ) : null}
-        </Box>
+        <PanelHint width={width}>
+          {displayWidth(controls) <= width ? controls : overflow + ' · ↑↓ · Esc'}
+        </PanelHint>
       }
     >
-      <Box marginTop={1} gap={1}>
-        <Text color={theme.textMuted}>PROGRESS</Text>
-        <Text color={done === todos.length && todos.length > 0 ? theme.success : theme.warn}>
-          [
-          {renderProgress(todos.length > 0 ? done / todos.length : 0, size.columns >= 90 ? 18 : 10)}
-          ]
-        </Text>
-        <Text color={theme.textSecondary}>
-          {done}/{todos.length}
-        </Text>
-      </Box>
-
       {todos.length === 0 ? (
         <EmptyPanelState
           icon="◇"
           title="Board is clear"
           detail="Todos will appear as the agent plans work."
-          accent={theme.warn}
+          accent={theme.accent}
         />
       ) : twoCols ? (
-        <Box flexDirection="row" gap={3} marginTop={1}>
+        <Box gap={3}>
           <Box flexDirection="column" width={colWidth}>
-            {visible.slice(0, mid).map((t, i) => renderRow(t, i))}
+            {visible.slice(0, mid).map(renderRow)}
           </Box>
           <Box flexDirection="column" width={colWidth}>
-            {visible.slice(mid).map((t, i) => renderRow(t, mid + i))}
+            {visible.slice(mid).map((row, i) => renderRow(row, mid + i))}
           </Box>
         </Box>
       ) : (
-        <Box flexDirection="column" marginTop={1}>
-          {visible.map(renderRow)}
-        </Box>
+        <Box flexDirection="column">{visible.map(renderRow)}</Box>
       )}
     </MonitorShell>
   );

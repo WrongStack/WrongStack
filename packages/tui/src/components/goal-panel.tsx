@@ -1,12 +1,11 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import type { GoalSummary } from '../app-state.js';
-import { Box, Text } from '../ink.js';
+import { Text } from '../ink.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import {
   EmptyPanelState,
-  KeyCap,
   MonitorShell,
   panelWindow,
   truncatePanelText,
@@ -14,6 +13,9 @@ import {
   useMonitorSize,
   usePanelShortcutsEnabled,
 } from './monitor-shell.js';
+import { checklistLabels, ChecklistRow, deliverableState } from './checklist-row.js';
+import { PanelHint } from './panel-chrome.js';
+import { displayWidth } from '../terminal-width.js';
 import { fmtPct } from './status-bar-format.js';
 
 export interface GoalPanelProps {
@@ -37,7 +39,7 @@ export function GoalPanel({
   coordinatorRunning,
 }: GoalPanelProps): React.ReactElement {
   const size = useMonitorSize();
-  const compact = size.rows < 20;
+
   const [selectedDeliverable, setSelectedDeliverable] = useState(0);
   const deliverableCount = goal?.deliverables?.length ?? 0;
   useEffect(() => {
@@ -65,19 +67,31 @@ export function GoalPanel({
     }
   });
 
+  const width = size.contentWidth;
+  const bodyRows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const stop = shortcutsEnabled && coordinatorRunning && onCoordinatorStop;
+  const start =
+    shortcutsEnabled && !coordinatorRunning && onCoordinatorStart && goal?.goalState === 'active';
+  const action = stop ? 'S stop coordinator' : start ? 'C start coordinator' : '';
+  const keys = [deliverableCount > 1 && '↑↓ select', action, 'F9/Esc close']
+    .filter(Boolean)
+    .join(' · ');
+  const compactKeys = [deliverableCount > 1 && '↑↓', action, 'Esc'].filter(Boolean).join('  ');
+  const footer =
+    displayWidth(keys) <= width
+      ? keys
+      : displayWidth(compactKeys) <= width
+        ? compactKeys
+        : action
+          ? action + ' · Esc'
+          : '↑↓ · Esc';
   if (!goal) {
     return (
       <MonitorShell
         accent={theme.brand}
         icon={glyphs.goal}
-        title="GOAL · PROJECT MISSION"
-        kicker="mission control"
-        right={
-          <Text color={coordinatorRunning ? theme.success : theme.textMuted}>
-            ● coordinator {coordinatorRunning ? 'running' : 'idle'}
-          </Text>
-        }
-        footer={<KeyCap keepTogether keyName="F9/Esc" label="close" color={theme.brand} />}
+        title="GOAL"
+        footer={<PanelHint width={width}>{footer}</PanelHint>}
       >
         <EmptyPanelState
           icon="◇"
@@ -88,167 +102,115 @@ export function GoalPanel({
       </MonitorShell>
     );
   }
-
-  const displayGoal = goal.refinedGoal || goal.goal;
-  const stateIcon =
-    goal.goalState === 'active'
-      ? '🔄'
-      : goal.goalState === 'paused'
-        ? '⏸'
-        : goal.goalState === 'completed'
-          ? '✅'
-          : '⏹';
-
   const stateColor =
-    goal.goalState === 'active'
-      ? 'green'
-      : goal.goalState === 'paused'
-        ? 'yellow'
-        : goal.goalState === 'completed'
-          ? 'green'
-          : 'red';
-  const deliverables = goal.deliverables ?? [];
-  // Done markers are prefixes (canonical DONE_PREFIX in core
-  // goal-coordination.ts) — keep the alternation grouped under one '^' so
-  // ✅/(done) appearing mid-string stays pending.
-  const isDone = (text: string) => /^(?:\[[x✓]\]|✅|\(done\))/i.test(text);
-  const doneDeliverables = deliverables.filter(isDone).length;
-  const deliverableLimit = Math.max(1, size.contentRows - 7);
-  const deliverableWindow = panelWindow(deliverables.length, selectedDeliverable, deliverableLimit);
-  const visibleDeliverables = deliverables.slice(deliverableWindow.start, deliverableWindow.end);
-  const overflow = deliverableWindow.above + deliverableWindow.below;
-
+    goal.goalState === 'paused'
+      ? theme.warn
+      : goal.goalState === 'abandoned'
+        ? theme.error
+        : theme.success;
+  const progress =
+    typeof goal.progress === 'number' && Number.isFinite(goal.progress)
+      ? fmtPct(goal.progress)
+      : '';
+  const state = [goal.goalState.toUpperCase(), progress].filter(Boolean).join(' · ');
+  const coordinator = coordinatorRunning ? 'coordinator running' : '';
+  const full = [state, goal.progressTrend, coordinator].filter(Boolean).join(' · ');
+  const title = width >= 55 ? 'GOAL · MISSION' : 'GOAL';
+  const summary = displayWidth(full) <= width - displayWidth(title) - 5 ? full : state;
+  const deliverables = (goal.deliverables ?? []).map(deliverableState);
+  const completed = deliverables.filter((d) => d.done).length;
+  const showOriginal = Boolean(
+    bodyRows >= 12 && goal.refinedGoal && goal.refinedGoal !== goal.goal,
+  );
+  const showNote = Boolean(bodyRows >= 7 && goal.progressNote);
+  const showActivity = bodyRows >= 10;
+  const showHeading = bodyRows >= 3;
+  const available = Math.max(
+    1,
+    bodyRows -
+      1 -
+      Number(showHeading) -
+      Number(showOriginal) -
+      Number(showNote) -
+      Number(showActivity),
+  );
+  const expand = available >= 2;
+  const reserveOverflow = available >= 3 && deliverableCount > available - Number(expand);
+  const limit = Math.max(1, available - Number(expand) - Number(reserveOverflow));
+  const focus = Math.min(selectedDeliverable, Math.max(0, deliverableCount - 1));
+  const window = panelWindow(deliverableCount, focus, limit);
+  const visible = deliverables.slice(window.start, window.end);
+  const labels = checklistLabels(
+    visible.map((item) => item.label),
+    width,
+    focus - window.start,
+  );
+  const overflow = [
+    window.above && '↑ ' + window.above + ' earlier',
+    window.below && '↓ ' + window.below + ' later',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <MonitorShell
       accent={theme.brand}
       icon={glyphs.goal}
-      title="GOAL · PROJECT MISSION"
-      kicker="mission control"
+      title={title}
       right={
-        <Text>
-          <Text color={stateColor} bold>
-            {stateIcon} {goal.goalState.toUpperCase()}
-          </Text>
-          <Text color={coordinatorRunning ? theme.success : theme.textMuted}>
-            {' '}
-            ● coordinator {coordinatorRunning ? 'on' : 'off'}
-          </Text>
+        <Text color={stateColor} bold wrap="truncate-end">
+          {summary}
         </Text>
       }
-      footer={
-        <Box gap={1} flexWrap="wrap">
-          {deliverables.length > 0 ? (
-            <KeyCap keepTogether keyName="↑↓" label="deliverable" color={theme.brand} />
-          ) : null}
-          {coordinatorRunning && onCoordinatorStop ? (
-            <KeyCap keepTogether keyName="S" label="stop coordinator" color={theme.error} />
-          ) : !coordinatorRunning && goal.goalState === 'active' && onCoordinatorStart ? (
-            <KeyCap keepTogether keyName="C" label="start coordinator" color={theme.success} />
-          ) : null}
-          <KeyCap keepTogether keyName="F9/Esc" label="close" color={theme.brand} />
-        </Box>
-      }
+      footer={<PanelHint width={width}>{footer}</PanelHint>}
     >
-      <Box flexDirection="column" marginTop={compact ? 0 : 1} paddingX={1}>
-        {!compact ? <Text color={theme.textMuted}>MISSION</Text> : null}
-        <Text color={theme.textPrimary} bold>
-          {truncatePanelText(displayGoal, size.contentWidth - 2)}
+      <Text bold color={theme.textPrimary} wrap="truncate-end">
+        {truncatePanelText(goal.refinedGoal || goal.goal, width)}
+      </Text>
+      {showOriginal ? (
+        <Text color={theme.textMuted} wrap="truncate-end">
+          Original · {truncatePanelText(goal.goal, width - 11)}
         </Text>
-      </Box>
-
-      {goal.refinedGoal && goal.refinedGoal !== goal.goal && size.contentRows >= 12 ? (
-        <Box paddingX={1}>
-          <Text color={theme.textMuted}>
-            original {truncatePanelText(goal.goal, size.contentWidth - 12)}
-          </Text>
-        </Box>
       ) : null}
-
-      {!compact && typeof goal.progress === 'number' && (
-        <Box flexDirection="column" marginTop={compact ? 0 : 1}>
-          {renderProgressBar(goal.progress, goal.progressTrend, size.columns >= 90 ? 20 : 12)}
-          {goal.progressNote && (
-            <Text color={theme.textMuted}>
-              {' '}
-              {truncatePanelText(goal.progressNote, size.contentWidth - 4)}
-            </Text>
-          )}
-        </Box>
-      )}
-
-      {deliverables.length > 0 && (
-        <Box flexDirection="column" marginTop={compact ? 0 : 1}>
-          <Text color={theme.textMuted} bold>
-            DELIVERABLES {doneDeliverables}/{deliverables.length}
-          </Text>
-          {visibleDeliverables.map((d, i) => {
-            const done = isDone(d);
-            const absoluteIndex = deliverableWindow.start + i;
-            const isSelected = absoluteIndex === selectedDeliverable;
-            return (
-              <Box key={absoluteIndex}>
-                <Text color={isSelected ? theme.brand : theme.textMuted}>
-                  {isSelected ? '› ' : '  '}
-                </Text>
-                <Text color={done ? theme.success : theme.textSecondary}>
-                  {done ? '✓' : '○'} {truncatePanelText(d, size.contentWidth - 6)}
-                </Text>
-              </Box>
-            );
-          })}
-          {overflow > 0 ? (
-            <Text color={theme.textMuted}>
-              {' '}
-              {deliverableWindow.above > 0 ? `↑ ${deliverableWindow.above} earlier` : ''}
-              {deliverableWindow.above > 0 && deliverableWindow.below > 0 ? ' · ' : ''}
-              {deliverableWindow.below > 0 ? `↓ ${deliverableWindow.below} later` : ''}
+      {showNote ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
+          {truncatePanelText(goal.progressNote ?? '', width)}
+        </Text>
+      ) : null}
+      {deliverableCount > 0 && bodyRows >= 2 ? (
+        <>
+          {showHeading ? (
+            <Text color={theme.textMuted} wrap="truncate-end">
+              DELIVERABLES {completed}/{deliverableCount}
+              {!reserveOverflow && overflow
+                ? ' · ' +
+                  (window.above ? '↑' + window.above : '') +
+                  (window.below ? ' ↓' + window.below : '')
+                : ''}
             </Text>
           ) : null}
-        </Box>
-      )}
-
-      {!compact ? (
-        <Box marginTop={1} gap={1}>
-          <Text color={theme.textMuted}>
-            ITERATIONS <Text color={theme.textSecondary}>{goal.iterations}</Text>
-          </Text>
-          {goal.lastTask ? (
-            <Text color={theme.textMuted}>
-              {' '}
-              LAST{' '}
-              <Text color={theme.textSecondary}>
-                {truncatePanelText(goal.lastTask, Math.max(12, size.contentWidth - 32))}
-              </Text>
+          {visible.map((item, i) => (
+            <ChecklistRow
+              key={window.start + i}
+              label={labels[i]!}
+              status={item.done ? 'completed' : 'pending'}
+              width={width}
+              selected={window.start + i === focus}
+              expand={expand}
+            />
+          ))}
+          {reserveOverflow && overflow ? (
+            <Text color={theme.textMuted} wrap="truncate-end">
+              {overflow}
             </Text>
           ) : null}
-        </Box>
+        </>
+      ) : null}
+      {showActivity ? (
+        <Text color={theme.textMuted} wrap="truncate-end">
+          {goal.iterations} {goal.iterations === 1 ? 'iteration' : 'iterations'}
+          {goal.lastTask ? ' · Last: ' + truncatePanelText(goal.lastTask, width) : ''}
+        </Text>
       ) : null}
     </MonitorShell>
-  );
-}
-
-function renderProgressBar(progress: number, trend?: string, width = 20): React.ReactElement {
-  const pct = Math.min(100, Math.max(0, progress));
-  const filled = Math.round((pct / 100) * width);
-  const empty = width - filled;
-
-  const trendIcon =
-    trend === 'accelerating' ? ' 🚀' : trend === 'stalling' ? ' ⚠️' : trend === 'steady' ? ' ➡️' : '';
-
-  return (
-    <Box>
-      <Text color={theme.textMuted}>PROGRESS </Text>
-      <Text color={theme.success}>[{'█'.repeat(filled)}</Text>
-      <Text color={theme.textMuted}>{'░'.repeat(empty)}]</Text>
-      <Text color={theme.textPrimary} bold>
-        {' '}
-        {fmtPct(pct)}
-      </Text>
-      {trend && (
-        <Text color={trend === 'stalling' ? theme.warn : theme.textMuted}>
-          {trendIcon} {trend}
-        </Text>
-      )}
-    </Box>
   );
 }

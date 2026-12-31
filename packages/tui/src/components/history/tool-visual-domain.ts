@@ -1,4 +1,11 @@
-import { fmtBytes, fmtDuration, numOf, stringOf, tryParseJson } from './basic-format.js';
+import {
+  fmtBytes,
+  fmtDuration,
+  numOf,
+  stringOf,
+  toolErrorMessage,
+  tryParseJson,
+} from './basic-format.js';
 import {
   bodyLines,
   numberFromParsedField,
@@ -201,10 +208,49 @@ export function visualToolCatalog(toolName: string, text: string): ToolVisualLin
   return [{ kind: 'meta', text: header.label || toolName }];
 }
 
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function childFailed(r: Record<string, unknown>) {
+  return r['success'] === false || r['ok'] === false || Boolean(r['error']);
+}
+
+/** Minimal grouping must not hide a failed child behind a successful wrapper. */
+export function hasBatchFailure(output: string | undefined) {
+  const obj = output ? record(tryParseJson(output)) : undefined;
+  if (!obj) return false;
+  return (
+    obj['success'] === false ||
+    Boolean(obj['error']) ||
+    (numOf(obj['failed']) ?? 0) > 0 ||
+    (Array.isArray(obj['results']) &&
+      obj['results'].some((value) => {
+        const child = record(value);
+        return child && childFailed(child);
+      }))
+  );
+}
+
+function childPath(result: Record<string, unknown>, call: unknown) {
+  const request = record(call);
+  const matching = request && request['tool'] === result['tool'] ? request : undefined;
+  const args = record(result['input']) ?? record(matching?.['input']) ?? record(matching?.['args']);
+  return (
+    stringOf(result['path']) ??
+    stringOf(args?.['path']) ??
+    stringOf(args?.['TargetFile']) ??
+    stringOf(args?.['AbsolutePath'])
+  );
+}
+
 export function visualMetaExecution(
   toolName: string,
   text: string,
   ok: boolean,
+  input?: unknown,
 ): ToolVisualLine[] | undefined {
   const json = tryParseJson(text);
   if (!json || typeof json !== 'object' || Array.isArray(json)) {
@@ -225,38 +271,68 @@ export function visualMetaExecution(
       },
     ];
   }
-  const total = numOf(obj['total']) ?? 0;
-  const succeeded = numOf(obj['succeeded']) ?? 0;
-  const failed = numOf(obj['failed']) ?? 0;
-  const rows: ToolVisualLine[] = [
-    {
-      kind: failed > 0 || !ok ? 'error' : 'ok',
-      marker: failed > 0 || !ok ? 'x ' : 'ok ',
-      text: `${succeeded}/${total} succeeded${failed > 0 ? ` · ${failed} failed` : ''}`,
-    },
-  ];
+
   const results = Array.isArray(obj['results']) ? obj['results'] : [];
+  const calls = record(input)?.['calls'];
   const successes = new Map<string, number>();
+  const errors: ToolVisualLine[] = [];
+  let successCount = 0;
+  let failureCount = 0;
   for (const [index, result] of results.entries()) {
-    if (!result || typeof result !== 'object') continue;
-    const r = result as Record<string, unknown>;
-    const name = stringOf(r['tool']) ?? 'tool';
-    if (r['success'] !== false) {
+    const child = record(result);
+    if (!child) continue;
+    const name = stringOf(child['tool']) ?? 'tool';
+    if (childFailed(child)) {
+      failureCount++;
+      if (errors.length < VISUAL_MAX_LINES - 1) {
+        errors.push({
+          kind: 'error',
+          marker: '#' + (index + 1) + ' ',
+          path: childPath(child, Array.isArray(calls) ? calls[index] : undefined),
+          text: name + ' · ' + (toolErrorMessage(child) ?? 'failed'),
+        });
+      }
+    } else if (child['success'] === true || child['ok'] === true) {
+      successCount++;
       successes.set(name, (successes.get(name) ?? 0) + 1);
-    } else if (rows.length < VISUAL_MAX_LINES) {
-      rows.push({
-        kind: 'error',
-        marker: '#' + (index + 1) + ' ',
-        text: name + ' · ' + (stringOf(r['error']) ?? 'failed'),
-      });
     }
   }
-  if (failed > rows.length - 1 && rows.length === VISUAL_MAX_LINES) {
-    rows[VISUAL_MAX_LINES - 1] = {
-      kind: 'meta',
-      text: '+' + (failed - VISUAL_MAX_LINES + 2) + ' more failed',
-    };
-  } else if (successes.size && rows.length < VISUAL_MAX_LINES) {
+  const failed = Math.max(failureCount, numOf(obj['failed']) ?? 0);
+  const reported = numOf(obj['total']);
+  const succeeded = Math.max(successCount, numOf(obj['succeeded']) ?? 0);
+  const total = Math.max(reported ?? 0, results.length, succeeded + failed);
+  const message = toolErrorMessage(obj);
+  const bad = !ok || failed > 0 || Boolean(obj['error']) || obj['success'] === false;
+  if (!total || (bad && !failed)) {
+    return [
+      {
+        kind: bad ? 'error' : 'meta',
+        text: message ?? (bad ? 'Batch failed' : 'No results'),
+        compactText: bad ? 'failed' : 'No results',
+      },
+    ];
+  }
+  const unknown = total - succeeded - failed;
+  const compactText = failed
+    ? failed + '/' + total + ' failed'
+    : unknown
+      ? total + ' calls'
+      : total + ' succeeded';
+  const rows: ToolVisualLine[] = [
+    {
+      kind: bad ? 'error' : 'ok',
+      marker: bad ? 'x ' : 'ok ',
+      text: unknown
+        ? compactText + ' · ' + unknown + ' unknown'
+        : succeeded + '/' + total + ' succeeded' + (failed ? ' · ' + failed + ' failed' : ''),
+      compactText,
+    },
+  ];
+  const shown =
+    failed > errors.length ? Math.min(errors.length, VISUAL_MAX_LINES - 2) : errors.length;
+  rows.push(...errors.slice(0, shown));
+  if (failed > shown) rows.push({ kind: 'meta', text: '+' + (failed - shown) + ' more failed' });
+  if (successes.size && rows.length < VISUAL_MAX_LINES) {
     const labels = Array.from(successes, ([name, count]) =>
       count > 1 ? name + ' ×' + count : name,
     );

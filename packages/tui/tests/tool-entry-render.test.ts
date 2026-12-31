@@ -2,15 +2,17 @@ import { render } from 'ink-testing-library';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { Entry, type HistoryEntry } from '../src/components/history.js';
+import { displayWidth } from '../src/terminal-width.js';
 
 function renderEntry(
   entry: HistoryEntry,
   toolResultViewMode?: 'minimal' | 'normal' | 'full',
+  termWidth = 100,
 ): string {
   const { lastFrame, unmount } = render(
     React.createElement(Entry, {
       entry,
-      termWidth: 100,
+      termWidth,
       ...(toolResultViewMode ? { toolResultViewMode } : {}),
     }),
   );
@@ -320,4 +322,75 @@ describe('<Entry /> tool rendering', () => {
     );
     expect(frame.includes('newbody')).toBe(shown);
   });
+});
+
+describe('narrow file tool cards', () => {
+  it.each([32, 40, 52, 80])('retains the filename and read range at %i columns', (width) => {
+    const path = 'packages/tui/src/components/history/tool-card.tsx';
+    const rows = renderEntry(
+      {
+        id: 1,
+        kind: 'tool',
+        name: 'read',
+        input: { path },
+        durationMs: 310,
+        ok: true,
+        output: 'read: ' + path + ' (total_lines=231)\n4→foo\n5→bar',
+      },
+      'normal',
+      width,
+    ).split('\n');
+    expect(rows[0]).toContain('tool-card.tsx');
+    expect(rows.at(-1)).toContain('L4–5 of 231');
+    expect(rows).toHaveLength(width >= 52 ? 1 : 2);
+    for (const row of rows) expect(displayWidth(row)).toBeLessThanOrEqual(width);
+  });
+  it.each([32, 40, 52])('keeps the edit target and line totals intact at %i columns', (width) => {
+    const path = ['C:', 'projects', 'long-directory', '資料', '文.ts'].join('\\');
+    const rows = renderEntry(
+      {
+        id: 2,
+        kind: 'tool',
+        name: 'edit',
+        input: { path },
+        durationMs: 310,
+        ok: true,
+        output: JSON.stringify({
+          path,
+          replacements: 1,
+          diff: '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b',
+        }),
+      },
+      'normal',
+      width,
+    ).split('\n');
+    expect(rows[0]).toContain('Update(');
+    expect(rows[0]).toContain('文.ts)');
+    expect(rows[1]).toContain(width === 32 ? '+1 -1' : 'Added 1 line, removed 1 line');
+    for (const row of rows) expect(displayWidth(row)).toBeLessThanOrEqual(width);
+  });
+});
+
+it('shortens the edit verb when it saves the whole filename at 32 columns', () => {
+  const path = 'packages/tui/src/components/history/tool-card.tsx';
+  const frame = renderEntry(
+    {
+      id: 3,
+      kind: 'tool',
+      name: 'edit',
+      input: { path },
+      durationMs: 310,
+      ok: true,
+      output: JSON.stringify({
+        path,
+        replacements: 1,
+        diff: '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b',
+      }),
+    },
+    'minimal',
+    32,
+  );
+  expect(frame).toContain('Edit(tool-card.tsx)');
+  expect(frame.split('\n')).toHaveLength(1);
+  expect(displayWidth(frame)).toBeLessThanOrEqual(32);
 });

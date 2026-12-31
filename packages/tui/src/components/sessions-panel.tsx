@@ -1,15 +1,10 @@
 import type React from 'react';
+import { displayWidth, padDisplayEnd, truncateDisplayStart } from '../terminal-width.js';
+import { fitPanelId, panelFocus, panelIcons, PanelHint } from './panel-chrome.js';
 import { Box, Text } from '../ink.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
-import {
-  EmptyPanelState,
-  KeyCap,
-  MonitorShell,
-  panelWindow,
-  truncatePanelText,
-  useMonitorSize,
-} from './monitor-shell.js';
+import { EmptyPanelState, MonitorShell, panelWindow, useMonitorSize } from './monitor-shell.js';
 
 /** A single session row from the SessionRegistry, exposed via WebSocket. */
 export interface LiveSessionEntry {
@@ -37,6 +32,7 @@ export interface LiveAgentEntry {
 }
 
 interface SessionsPanelProps {
+  projectRoot?: string | undefined;
   sessions: LiveSessionEntry[];
   /** True while the data is being fetched. */
   busy: boolean;
@@ -85,6 +81,7 @@ function agentIcon(status: string): string {
 
 function fmtDuration(startedAt: string): string {
   const diff = Date.now() - new Date(startedAt).getTime();
+  if (!Number.isFinite(diff)) return '';
   const min = Math.floor(diff / 60000);
   if (min < 1) return '<1m';
   if (min < 60) return `${min}m`;
@@ -95,7 +92,7 @@ function fmtDuration(startedAt: string): string {
 
 function shortSessionId(sessionId: string): string {
   const leaf = sessionId.split('/').pop() ?? sessionId;
-  return leaf.length > 18 ? leaf.slice(0, 18) : leaf;
+  return fitPanelId(leaf, 18);
 }
 
 function statusColor(status: string): string {
@@ -116,60 +113,89 @@ export function SessionsPanel({
   selected,
   resumeConfirm,
   currentSessionId,
+  projectRoot,
 }: SessionsPanelProps): React.ReactElement {
   const size = useMonitorSize();
   const safeSelected = Math.min(Math.max(0, selected), Math.max(0, sessions.length - 1));
-  const agentLimit = Math.max(1, Math.min(4, size.contentRows - 8));
-  const sessionLimit = Math.max(1, size.contentRows - agentLimit - (resumeConfirm ? 6 : 4));
+  const width = size.contentWidth;
+  const focused = sessions[safeSelected];
+  const tight = size.rows < 10;
+  const narrow = width < 60;
+  const bodyRows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const agentLimit = Math.min(
+    focused?.agents.length ?? 0,
+    Math.max(0, Math.min(4, bodyRows - (tight ? 3 : 5))),
+  );
+  const agentOverflow = agentLimit > 0 && (focused?.agents.length ?? 0) > agentLimit;
+  const details = Number(bodyRows >= 3) + agentLimit + Number(agentOverflow);
+  const sessionLimit = Math.max(1, bodyRows - details - (tight ? 0 : 2));
   const window = panelWindow(sessions.length, safeSelected, sessionLimit);
   const visible = sessions.slice(window.start, window.end);
   const active = sessions.filter((session) => session.status === 'active').length;
   const agentTotal = sessions.reduce((sum, session) => sum + session.agentCount, 0);
+  const summary =
+    busy && narrow
+      ? 'syncing'
+      : narrow
+        ? active + '/' + sessions.length + ' active'
+        : (panelIcons ? '● ' : '') +
+          active +
+          ' active · ' +
+          sessions.length +
+          (sessions.length === 1 ? ' session · ' : ' sessions · ') +
+          agentTotal +
+          (agentTotal === 1 ? ' agent' : ' agents') +
+          (busy ? ' · syncing' : '');
+  const local = projectRoot != null && focused?.projectRoot === projectRoot;
+  const here =
+    focused && (focused.sessionId === currentSessionId || (local && focused.pid === process.pid));
+  const openElsewhere = local && focused?.pid != null && !here;
+  const action = here ? 'Enter return' : local ? 'Enter resume' : 'Enter open';
+  const actions = !focused
+    ? 'F10/Esc close'
+    : openElsewhere
+      ? 'Open elsewhere · Esc close'
+      : width < 42
+        ? '↑↓ · ' + action + ' · Esc'
+        : '↑↓ select · ' + action + ' · F10/Esc close';
 
   return (
     <MonitorShell
+      keepFooter={Boolean(resumeConfirm)}
       wheelScroll={false}
       accent={theme.accent}
       icon={glyphs.sessions}
       title="SESSIONS"
-      kicker="cross-surface presence"
       right={
-        <Text>
-          <Text color={theme.success}>● {active} active</Text>
-          <Text color={theme.textMuted}>
-            {' '}
-            {sessions.length} sessions · {agentTotal} agents
-          </Text>
-          {busy ? <Text color={theme.warn}> ↻ syncing</Text> : null}
+        <Text color={busy ? theme.warn : theme.textSecondary} wrap="truncate-end">
+          {summary}
         </Text>
       }
       footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="↑↓" label="select" color={theme.accent} />
-          <KeyCap keepTogether keyName="Enter" label="resume" color={theme.warn} />
-          <KeyCap keepTogether keyName="F10/Esc" label="close" color={theme.accent} />
-          <Text color={theme.textMuted}>/sessions kill &lt;id&gt;</Text>
-        </Box>
+        resumeConfirm ? (
+          <Text color={theme.warn} bold wrap="truncate-end">
+            {width >= 29 ? 'Enter confirms · Esc cancels' : 'Enter yes · Esc cancel'}
+          </Text>
+        ) : (
+          <PanelHint width={width}>{actions}</PanelHint>
+        )
       }
     >
       {resumeConfirm ? (
-        <Box
-          marginTop={1}
-          borderStyle="single"
-          borderColor={theme.warn}
-          paddingX={1}
-          flexDirection="column"
-        >
-          <Text color={theme.warn} bold>
-            ⚠ Replace this conversation with “{resumeConfirm.sessionName}”?
+        <Box flexDirection="column">
+          <Text bold color={theme.warn} wrap="truncate-end">
+            Replace this conversation?
           </Text>
-          <Text color={theme.textMuted}>
-            Enter confirms · Esc cancels · the current session remains stored.
+          <Text bold wrap="truncate-end">
+            {fitPanelId(resumeConfirm.sessionName, width)}
           </Text>
+          {bodyRows >= 3 ? (
+            <Text color={theme.textSecondary} wrap="truncate-end">
+              Current session stays saved.
+            </Text>
+          ) : null}
         </Box>
-      ) : null}
-
-      {sessions.length === 0 ? (
+      ) : sessions.length === 0 ? (
         busy ? (
           <Text color={theme.textMuted}>Loading sessions…</Text>
         ) : (
@@ -181,83 +207,101 @@ export function SessionsPanel({
           />
         )
       ) : (
-        <Box flexDirection="column" marginTop={1}>
-          {window.above > 0 ? (
-            <Text color={theme.textMuted}> ↑ {window.above} earlier sessions</Text>
+        <Box flexDirection="column">
+          {window.above > 0 && !tight ? (
+            <Text color={theme.textMuted}> ↑ {window.above} earlier</Text>
           ) : null}
-          {visible.map((s, localIndex) => {
-            const idx = window.start + localIndex;
-            const isSelected = idx === safeSelected;
+          {visible.map((session, localIndex) => {
+            const selectedRow = window.start + localIndex === safeSelected;
+            const current =
+              session.sessionId === currentSessionId ||
+              (projectRoot != null &&
+                session.projectRoot === projectRoot &&
+                session.pid === process.pid);
+            const prefix =
+              (selectedRow ? '› ' : '  ') +
+              (panelIcons && !narrow ? (current ? '●' : statusIcon(session.status)) + ' ' : '');
+            const state = current
+              ? session.status === 'active'
+                ? 'current'
+                : 'here · ' + session.status
+              : session.status;
+            const count = session.agentCount + (session.agentCount === 1 ? ' agent' : ' agents');
+            const tail = [state, !narrow && fmtDuration(session.startedAt), !narrow && count]
+              .filter(Boolean)
+              .join(' · ');
+            const room = Math.max(1, width - displayWidth(prefix + tail) - 2);
+            const id = shortSessionId(session.sessionId);
+            const branch =
+              session.gitBranch && room >= 48
+                ? '  ' + fitPanelId(session.gitBranch, Math.min(22, room - 38))
+                : '';
+            const idWidth = Math.min(
+              displayWidth(id),
+              narrow
+                ? Math.max(5, Math.min(10, room - 2 - displayWidth(session.projectName)))
+                : Math.max(0, Math.floor((room - displayWidth(branch)) * 0.4)),
+            );
+            const extra =
+              (idWidth >= 5
+                ? '  ' + (narrow ? truncateDisplayStart(id, idWidth) : fitPanelId(id, idWidth))
+                : '') + branch;
+            const projectWidth = Math.max(1, room - displayWidth(extra));
+            const project = fitPanelId(session.projectName, projectWidth);
+            const pid = session.pid != null ? 'PID ' + session.pid : '';
+            const location = truncateDisplayStart(
+              session.workingDir,
+              Math.max(1, width - 5 - displayWidth(pid)),
+            );
             return (
-              <Box
-                key={s.sessionId}
-                flexDirection="column"
-                marginTop={isSelected ? 1 : 0}
-                paddingX={isSelected ? 1 : 0}
-              >
-                <Box>
-                  <Text color={isSelected ? theme.accent : theme.textMuted}>
-                    {isSelected ? '› ' : '  '}
+              <Box key={session.sessionId} flexDirection="column">
+                <Text wrap="truncate-end" {...panelFocus(selectedRow)}>
+                  <Text color={selectedRow ? theme.accent : theme.textSecondary} bold={selectedRow}>
+                    {prefix}
+                    {padDisplayEnd(project, projectWidth)}
                   </Text>
-                  <Text color={statusColor(s.status)} bold={isSelected}>
-                    {s.sessionId === currentSessionId ? '●' : statusIcon(s.status)}{' '}
-                  </Text>
-                  <Text
-                    color={isSelected ? theme.textPrimary : theme.textSecondary}
-                    bold={isSelected}
-                  >
-                    {truncatePanelText(s.projectName, size.columns >= 90 ? 24 : 16)}
-                  </Text>
-                  <Text color={theme.textMuted}> {shortSessionId(s.sessionId)}</Text>
-                  {s.gitBranch ? (
-                    <Text color={theme.brand}> ⎇ {truncatePanelText(s.gitBranch, 20)}</Text>
-                  ) : null}
-                  <Box flexGrow={1} />
-                  <Text color={statusColor(s.status)}>{s.status}</Text>
-                  <Text color={theme.textMuted}>
-                    {' '}
-                    {fmtDuration(s.startedAt)} · {s.agentCount} agents
-                  </Text>
-                </Box>
-
-                {isSelected ? (
+                  <Text color={theme.textMuted}>{extra}</Text>
+                  <Text color={statusColor(session.status)}>{'  ' + tail}</Text>
+                </Text>
+                {selectedRow && bodyRows >= 3 ? (
                   <>
-                    <Text color={theme.textMuted}>
-                      {' '}
-                      {truncatePanelText(s.workingDir, size.contentWidth - 4)} · PID {s.pid}
+                    <Text color={theme.textMuted} wrap="truncate-end">
+                      {'  ' + location + (pid ? ' · ' + pid : '')}
                     </Text>
-
-                    <Box marginLeft={2} flexDirection="column">
-                      {s.agents.slice(0, agentLimit).map((a) => (
-                        <Box key={a.id}>
-                          <Text color={statusColor(a.status)}>{agentIcon(a.status)} </Text>
-                          <Text color={theme.textSecondary}>{truncatePanelText(a.name, 20)}</Text>
-                          {a.currentTool ? (
-                            <Text color={theme.accent}>
-                              {' '}
-                              {truncatePanelText(a.currentTool, 24)}
-                            </Text>
-                          ) : null}
-                          <Box flexGrow={1} />
-                          <Text color={theme.textMuted}>
-                            {a.iterations} iter · {a.toolCalls} tools
+                    {session.agents.slice(0, agentLimit).map((agent) => {
+                      const counts = agent.iterations + ' iter · ' + agent.toolCalls + ' tools';
+                      const suffix = narrow ? '' : '  ' + counts;
+                      const mark = panelIcons
+                        ? agentIcon(agent.status) + ' '
+                        : agent.status.replace(/_/gu, ' ') + ' ';
+                      const available = Math.max(1, width - 2 - displayWidth(mark + suffix));
+                      const tool = agent.currentTool
+                        ? '  ' + fitPanelId(agent.currentTool, Math.floor(available * 0.52))
+                        : '';
+                      const nameWidth = Math.max(1, available - displayWidth(tool));
+                      return (
+                        <Text key={agent.id} wrap="truncate-end">
+                          <Text color={statusColor(agent.status)}>
+                            {'  ' + mark}
+                            {padDisplayEnd(fitPanelId(agent.name, nameWidth), nameWidth)}
                           </Text>
-                        </Box>
-                      ))}
-                      {s.agents.length > agentLimit ? (
-                        <Text color={theme.textMuted}>
-                          {' '}
-                          +{s.agents.length - agentLimit} more agents
+                          <Text color={theme.accent}>{tool}</Text>
+                          <Text color={theme.textMuted}>{suffix}</Text>
                         </Text>
-                      ) : null}
-                    </Box>
+                      );
+                    })}
+                    {agentOverflow ? (
+                      <Text color={theme.textMuted}>
+                        {'  +' + (session.agents.length - agentLimit) + ' more agents'}
+                      </Text>
+                    ) : null}
                   </>
                 ) : null}
               </Box>
             );
           })}
-          {window.below > 0 ? (
-            <Text color={theme.textMuted}> ↓ {window.below} more sessions</Text>
+          {window.below > 0 && !tight ? (
+            <Text color={theme.textMuted}> ↓ {window.below} more</Text>
           ) : null}
         </Box>
       )}

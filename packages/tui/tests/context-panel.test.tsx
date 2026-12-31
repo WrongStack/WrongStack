@@ -3,6 +3,7 @@ import { render } from 'ink-testing-library';
 import React from 'react';
 import { describe, expect, it } from 'vitest';
 import { ContextPanel, type ContextPanelData } from '../src/components/context-panel.js';
+import { MonitorViewportProvider } from '../src/components/monitor-shell.js';
 import { emptyMemoryContextMonitor } from '../src/memory-context-monitor.js';
 import { displayWidth } from '../src/terminal-width.js';
 import { waitForFrame } from './helpers/frame-wait.js';
@@ -241,6 +242,85 @@ describe('ContextPanel tabs', () => {
     unmount();
   });
 
+  it.each([
+    [32, 8],
+    [40, 12],
+  ])('shows live counts before scrolling at %ix%i', async (columns, rows) => {
+    const view = render(
+      <MonitorViewportProvider value={{ columns, rows }}>
+        <ContextPanel
+          data={baseData({
+            model: 'model-'.repeat(20),
+            cacheStats: { readTokens: 1100, writeTokens: 100, hitRatio: 0.6875, savedUsd: 0.42 },
+          })}
+          onClose={() => {}}
+        />
+      </MonitorViewportProvider>,
+    );
+    try {
+      await settle();
+      const frame = view.lastFrame() ?? '';
+      expect(frame).toContain('83,400 / 200,000');
+      expect(frame).toContain('116,600 free');
+      expect(frame).toContain('Esc close');
+      expect(frame.split('\n').length).toBeLessThanOrEqual(rows);
+      if (columns === 40) {
+        expect(frame).toContain('Largest · History 41.0k (49%)');
+        expect(frame).toContain('saved ~$0.42');
+        expect(frame).not.toContain('scroll');
+        view.stdin.write('2');
+        const composition = await waitForFrame(view, (f) => f.includes('Volatile'));
+        expect(composition.indexOf('History')).toBeLessThan(composition.indexOf('System'));
+        expect(composition).toContain('Tools');
+      }
+    } finally {
+      view.unmount();
+    }
+  });
+  it('keeps cache-only telemetry accessible without claiming healthy usage', () => {
+    const view = render(
+      <ContextPanel
+        data={baseData({
+          ctxPct: undefined,
+          ctxTokens: undefined,
+          breakdown: undefined,
+          cacheCoverageTokens: 1234,
+        })}
+        onClose={() => {}}
+      />,
+    );
+    try {
+      const frame = view.lastFrame();
+      expect(frame).toContain('Cached prefix 1,234 tokens');
+      expect(frame).toContain('Usage unavailable');
+      expect(frame).not.toContain('HEALTHY');
+    } finally {
+      view.unmount();
+    }
+  });
+  it.each([
+    [60, 'WARNING'],
+    [85, 'CRITICAL'],
+    [95, 'DANGER'],
+  ] as const)(
+    'uses the same threshold at %i percent in the header and map',
+    async (percent, label) => {
+      const view = render(
+        <ContextPanel
+          data={baseData({ ctxPct: undefined, ctxTokens: percent * 2000 })}
+          onClose={() => {}}
+        />,
+      );
+      try {
+        view.stdin.write('3');
+        const frame = await waitForFrame(view, (f) => f.includes('THRESHOLD MAP'));
+        expect(frame).toContain(percent + '% ' + label);
+        expect(frame).toContain('> from ' + percent + '%  ' + label);
+      } finally {
+        view.unmount();
+      }
+    },
+  );
   it('keeps all six tab labels and the close affordance inside a 40x12 terminal', async () => {
     const view = renderRealTty(
       React.createElement(ContextPanel, { data: baseData(), onClose: () => {} }),

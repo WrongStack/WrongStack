@@ -18,6 +18,8 @@ import {
   summarizeMultiFileDiffs,
 } from './code-block.js';
 import { SageMemoryBlock } from './sage-memory-block.js';
+import { pathTools, searchPattern } from './tool-arg-format.js';
+import { isVerifier } from './tool-visual-verifier.js';
 import { ToolCard } from './tool-card.js';
 import { compactReadResult } from './visual-tool-output.js';
 import { ToolImagePreview } from './tool-image-preview.js';
@@ -28,7 +30,6 @@ import {
   formatToolArgs,
   formatToolOutputSage,
   formatToolVisualOutput,
-  shortenPath,
   stringOf,
   ToolOutputLines,
   tryParseJson,
@@ -224,14 +225,21 @@ export function ToolEntry({
 
   if (mutation) {
     const statsText = formatDiffStats(mutation.added, mutation.removed) ?? 'No line changes';
-    const targetBudget = Math.max(24, termWidth - mutation.verb.length - 16);
+    const compactStats = [
+      mutation.added ? '+' + mutation.added : '',
+      mutation.removed ? '-' + mutation.removed : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
     const toolContentWidth = Math.max(1, termWidth - 2);
     return (
       <Box flexDirection="column">
         <ToolCard
           glyph={glyph}
           color={color}
-          title={`${mutation.verb}(${shortenPath(mutation.target, targetBudget)})`}
+          title={mutation.verb}
+          detail={mutation.target}
+          pathStyle="mutation"
           meta={`${entry.durationMs}ms`}
           ok={entry.ok}
           termWidth={termWidth}
@@ -241,7 +249,11 @@ export function ToolEntry({
           {!minimal ? (
             <Text>
               <Text dimColor>{'⎿  '}</Text>
-              <Text dimColor>{statsText}</Text>
+              <Text dimColor>
+                {compactStats && displayWidth(statsText) + 3 > toolContentWidth
+                  ? compactStats
+                  : statsText}
+              </Text>
             </Text>
           ) : null}
           {expandedBody && entry.ok ? (
@@ -299,6 +311,23 @@ export function ToolEntry({
       entry.ok &&
       extractToolImageArtifactPath(entry.name, outputForFormatting, entry.input),
   );
+  const verifier = isVerifier(entry.name) ? visualLines?.[0] : undefined;
+  const batch = entry.name === 'batch_tool_use' ? visualLines?.[0] : undefined;
+  const batchTitle = batch && termWidth < 52 ? 'batch' : toolDisplayName(entry.name, entry.input);
+  const batchMode =
+    entry.input && typeof entry.input === 'object' && 'parallel' in entry.input
+      ? entry.input.parallel === false
+        ? 'sequential'
+        : 'parallel'
+      : undefined;
+  const batchDetail =
+    batch && minimal
+      ? batch.compactText
+      : batch && !full
+        ? termWidth < 40
+          ? ''
+          : batchMode
+        : argSummary;
   const readSummary =
     effectiveViewMode === 'normal' &&
     entry.ok &&
@@ -325,10 +354,17 @@ export function ToolEntry({
       <ToolCard
         glyph={glyph}
         color={color}
-        title={toolDisplayName(entry.name, entry.input)}
-        detail={argSummary || undefined}
-        meta={inlineRead ?? [`${entry.durationMs}ms`, full && sizeChip].filter(Boolean).join(' · ')}
-        ok={entry.ok}
+        title={batchTitle}
+        detail={minimal && verifier ? verifier.compactText : batchDetail || undefined}
+        pathStyle={pathTools.has(entry.name) ? 'argument' : undefined}
+        meta={
+          (batch || verifier) && minimal
+            ? undefined
+            : (inlineRead ??
+              [`${entry.durationMs}ms`, full && sizeChip].filter(Boolean).join(' · '))
+        }
+        ok={entry.ok && batch?.kind !== 'error' && verifier?.kind !== 'error'}
+        warning={verifier?.kind === 'warn'}
         termWidth={termWidth}
         hasBody={hasToolBody}
         viewMode={viewMode}
@@ -347,8 +383,12 @@ export function ToolEntry({
               <Text color={theme.warn}> … full view limited to 40 lines / 16 KiB</Text>
             ) : null}
           </>
-        ) : minimal ? null : (
+        ) : minimal ? null : readSummary && !inlineRead ? (
+          <Text dimColor>{readSummary}</Text>
+        ) : (
           <ToolOutputLines
+            headerShowsStatus={Boolean(verifier)}
+            searchTerm={searchPattern(entry.input)}
             contentWidth={toolContentWidth}
             lines={
               visualLines ??

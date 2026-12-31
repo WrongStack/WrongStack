@@ -52,9 +52,8 @@ describe('GoalPanel deliverable done-marker', () => {
     );
     const frame = await waitForFrame(view, (f) => f.includes('DELIVERABLES'));
     expect(frame).toContain('DELIVERABLES 1/2');
-    // GoalPanel renders the raw deliverable text (prefix marker included)
-    // next to its own state marker.
-    expect(frame).toContain('✓ ✅ Ship v1');
+    expect(frame).toContain('✓ Ship v1');
+    expect(frame).not.toContain('✓ ✅');
     expect(frame).toContain('○ Write tests');
     view.unmount();
   });

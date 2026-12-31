@@ -1,7 +1,12 @@
 import { glyphs, glyphSet } from '../ui-glyphs.js';
 import { Children, type ReactNode } from 'react';
 import { Box, Text } from '../ink.js';
-import { displayWidth, truncateDisplay, truncateDisplayStart } from '../terminal-width.js';
+import {
+  displayWidth,
+  sanitizeTerminalText,
+  truncateDisplay,
+  truncateDisplayStart,
+} from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { mixHexColors } from '../theme-utils.js';
 
@@ -19,6 +24,36 @@ export function fitPanelId(id: string, width: number): string {
   );
   const head = truncateDisplay(id, headRoom, '');
   return head + truncateDisplayStart(id, width - displayWidth(head));
+}
+
+/** Keep the action and the distinguishing end of a long title together. */
+export function fitPanelPhrase(value: string, width: number): string {
+  const text = sanitizeTerminalText(value).replace(/\s+/gu, ' ').trim();
+  if (displayWidth(text) <= width) return text;
+  const words = text.split(' ');
+  let head = words[0] ?? '';
+  let tail = words.at(-1) ?? '';
+  let room = width - displayWidth(head + ' … ' + tail);
+  if (words.length < 3 || room < 0) return fitPanelId(text, width);
+  let left = 1;
+  let right = words.length - 2;
+  while (left <= right) {
+    const first = words[left]!;
+    const last = words[right]!;
+    const a = displayWidth(first) + 1;
+    const b = displayWidth(last) + 1;
+    if (a > room && b > room) break;
+    if (a <= room && (b > room || displayWidth(head) <= displayWidth(tail))) {
+      head += ' ' + first;
+      room -= a;
+      left++;
+    } else {
+      tail = last + ' ' + tail;
+      room -= b;
+      right--;
+    }
+  }
+  return head + ' … ' + tail;
 }
 
 export const panelIcons = glyphs === glyphSet('nerd') || glyphs === glyphSet('unicode');

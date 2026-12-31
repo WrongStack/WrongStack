@@ -5,23 +5,16 @@ import { displayWidth } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import { ResidencySection } from './context-panel-residency.js';
-// The bracket-style `[000o····]` meter is the statusline's context bar; reuse
-// it here so the panel's fill bars mirror the statusline instead of using a
-// second (block `█░`) visual language.
+import { fitPanelId, PanelHint } from './panel-chrome.js';
 import {
   AgentFootprintSection,
   CacheSection,
-  CompactionSection,
   CompositionSection,
   MemoryContextSection,
-  MetricsSection,
-  PressureSection,
-  StatusSection,
+  OverviewSection,
   ThresholdSection,
-  zoneColor,
-  zoneEmoji,
-  zoneFor,
-  zoneLabel,
+  contextUsage,
+  hasCacheData,
 } from './context-panel-sections.js';
 import type { ContextPanelData } from './context-panel-types.js';
 import {
@@ -51,82 +44,33 @@ const TABS: Array<{ id: TabId; label: string }> = [
 
 // ── Tab bar ───────────────────────────────────────────────────────────────────
 
-/** Group tab labels into rows that fit the panel without shrinking any label. */
-function tabRows(width: number): number[][] {
-  const numbered = TABS.map((tab, i) => `${i + 1} ${tab.label}`);
-  const plain = TABS.map((tab) => tab.label);
-  const withNumbers = displayWidth(`‹ ${numbered.join(' ')} ›`) <= width;
-  const entries = withNumbers ? numbered : plain;
-
-  const rows: number[][] = [];
-  let current: number[] = [];
-  for (let i = 0; i < entries.length; i += 1) {
-    const candidate = [...current, i];
-    const prefix = withNumbers && rows.length === 0 && current.length === 0 ? '‹ ' : '';
-    const candidateWidth = displayWidth(
-      `${prefix}${candidate.map((index) => entries[index]).join(' ')}`,
+function TabBar({ active, width, short }: { active: TabId; width: number; short: boolean }) {
+  const numbered = TABS.map((tab, i) => i + 1 + ' ' + tab.label);
+  const labels =
+    displayWidth(numbered.join(' ')) <= width ? numbered : TABS.map((tab) => tab.label);
+  if (displayWidth(labels.join(' ')) > width && (short || width < 31)) {
+    const i = TABS.findIndex((t) => t.id === active);
+    return (
+      <Text bold color={theme.accent} wrap="truncate-end">
+        {i + 1}/{TABS.length} {labels[i]}
+      </Text>
     );
-    if (candidateWidth <= width) {
-      current = candidate;
-    } else {
-      rows.push(current);
-      current = [i];
-    }
   }
-  if (current.length > 0) rows.push(current);
-
-  // The trailing chevron belongs to the last row; reserve its two columns.
-  const last = rows[rows.length - 1];
-  if (
-    last &&
-    displayWidth(`${rows.length === 1 ? '‹ ' : ''}${last.map((i) => entries[i]).join(' ')} ›`) >
-      width &&
-    last.length > 1
-  ) {
-    rows.push([last.pop()!]);
-  }
-  return rows;
-}
-
-function TabBar({ active, width }: { active: TabId; width: number }): React.ReactElement {
-  const entries = TABS.map((tab, i) => `${i + 1} ${tab.label}`);
-  const compact = displayWidth(`‹ ${entries.join(' ')} ›`) > width;
-  const rows = tabRows(width);
   return (
-    <Box flexDirection="column" marginTop={1} width={width} flexShrink={0}>
-      {rows.map((row, rowIndex) => (
-        <Box
-          key={rowIndex}
-          flexDirection="row"
-          height={1}
-          width={width}
-          flexShrink={0}
-          overflow="hidden"
+    <Box flexWrap="wrap" width={width} flexShrink={0} columnGap={1}>
+      {TABS.map((tab, i) => (
+        <Text
+          key={tab.id}
+          bold={tab.id === active}
+          underline={tab.id === active}
+          color={tab.id === active ? theme.accent : theme.textMuted}
         >
-          {rowIndex === 0 ? <Text color={theme.textMuted}>‹ </Text> : null}
-          {row.map((index, columnIndex) => {
-            const tab = TABS[index]!;
-            const isActive = tab.id === active;
-            return (
-              <Text key={tab.id}>
-                {columnIndex > 0 ? <Text color={theme.textMuted}> </Text> : null}
-                <Text
-                  color={isActive ? theme.accent : theme.textMuted}
-                  bold={isActive}
-                  underline={isActive}
-                >
-                  {compact ? tab.label : entries[index]}
-                </Text>
-              </Text>
-            );
-          })}
-          {rowIndex === rows.length - 1 ? <Text color={theme.textMuted}> ›</Text> : null}
-        </Box>
+          {labels[i]}
+        </Text>
       ))}
     </Box>
   );
 }
-
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function ContextPanel({ data, onClose }: ContextPanelProps): React.ReactElement {
@@ -166,7 +110,13 @@ export function ContextPanel({ data, onClose }: ContextPanelProps): React.ReactE
     }
   });
 
+  const usage = contextUsage(data);
   const isEmpty =
+    !data.breakdown &&
+    !data.residency &&
+    !data.retention &&
+    !data.fleetEntries.length &&
+    !hasCacheData(data) &&
     data.ctxPct == null &&
     data.ctxTokens == null &&
     Object.keys(data.memoryContext.memories).length === 0 &&
@@ -198,61 +148,41 @@ export function ContextPanel({ data, onClose }: ContextPanelProps): React.ReactE
     );
   }
 
-  const pct = data.ctxPct ?? 0;
-  const z = zoneFor(pct);
-  const emoji = zoneEmoji(pct);
-  const zoneClr = zoneColor(z);
-
+  const { pct, zone } = usage;
+  const accent = zone?.color ?? theme.monitor.fleet;
+  const short = size.rows < 11;
+  const title = contentWidth < 34 ? 'CONTEXT' : 'CONTEXT WINDOW';
+  const identity = [data.model, data.provider].filter(Boolean).join(' · ');
   return (
     <MonitorShell
-      accent={zoneClr}
+      key={tab}
+      accent={accent}
       icon={glyphs.context}
-      title="CONTEXT WINDOW"
-      kicker={`${data.model} · ${data.provider}`}
+      title={title}
+      kicker={fitPanelId(identity, Math.max(10, contentWidth - 37))}
       maxHeight={Math.max(8, size.rows - 1)}
       right={
-        <Text>
-          <Text color={zoneClr}>{emoji}</Text>
-          <Text color={theme.textMuted}> {zoneLabel(pct)}</Text>
-          <Text> </Text>
-          <Text color={theme.textMuted}>
-            {glyphs.clock} {data.uptime}
+        zone && pct !== undefined ? (
+          <Text bold color={accent} wrap="truncate-end">
+            {Math.round(pct * 100)}% {zone.label}
           </Text>
-        </Text>
+        ) : null
       }
       footer={
-        <Box gap={2}>
-          <KeyCap keyName="Esc" label="close" color={zoneClr} />
-          <Text color={theme.textMuted}>
-            ←/→ or Ctrl+1-{TABS.length} switch tab · `/context` for full dashboard
-          </Text>
-        </Box>
+        <PanelHint width={contentWidth}>
+          {shortcutsEnabled
+            ? contentWidth >= 32
+              ? 'Tab next · 1-6 tabs · Esc close'
+              : '1-6 tabs · Esc close'
+            : 'Esc close'}
+        </PanelHint>
       }
     >
-      <Box flexDirection="column" paddingX={1}>
-        {/* Identity line */}
-        <Box>
-          <Text color={theme.textSecondary}>{emoji} </Text>
-          <Text color={theme.textPrimary}>{data.model}</Text>
-          <Text color={theme.textMuted}> · </Text>
-          <Text color={theme.textPrimary}>{data.provider}</Text>
-          <Text color={theme.textMuted}> · </Text>
-          <Text color={theme.textSecondary}>{data.mode}</Text>
-          <Box flexGrow={1} />
-          <Text color={theme.textMuted}>
-            L{data.leaderIterations} · T{data.leaderToolCalls}
-            {data.leaderStatus !== 'idle' ? ` · ${data.leaderStatus}` : ''}
-          </Text>
-        </Box>
-
-        <TabBar active={tab} width={Math.max(1, contentWidth - 2)} />
-
-        {/* Active tab body — only one tab renders, so the panel never overflows. */}
+      <Box flexDirection="column">
+        <TabBar active={tab} width={contentWidth} short={short} />
         {tab === 'overview' ? (
           <>
-            <PressureSection data={data} contentWidth={contentWidth} />
-            <StatusSection data={data} />
-            <MetricsSection data={data} />
+            <OverviewSection data={data} usage={usage} width={contentWidth} rows={size.rows} />
             <CacheSection data={data} />
           </>
         ) : null}
@@ -264,10 +194,7 @@ export function ContextPanel({ data, onClose }: ContextPanelProps): React.ReactE
           />
         ) : null}
         {tab === 'thresholds' ? (
-          <>
-            <ThresholdSection data={data} contentWidth={contentWidth} />
-            <CompactionSection data={data} />
-          </>
+          <ThresholdSection usage={usage} contentWidth={contentWidth} />
         ) : null}
         {tab === 'agents' ? (
           <AgentFootprintSection data={data} contentWidth={contentWidth} />
@@ -280,9 +207,6 @@ export function ContextPanel({ data, onClose }: ContextPanelProps): React.ReactE
             contentWidth={contentWidth}
           />
         ) : null}
-
-        {/* Bottom spacer */}
-        <Box height={1} />
       </Box>
     </MonitorShell>
   );

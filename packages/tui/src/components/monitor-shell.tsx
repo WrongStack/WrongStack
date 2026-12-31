@@ -97,6 +97,8 @@ interface MonitorShellProps {
   maxHeight?: number | undefined;
   /** Pickers already own wheel navigation; disable shell wheel scrolling there. */
   wheelScroll?: boolean | undefined;
+  /** Keep action-specific confirmation keys in short viewports. */
+  keepFooter?: boolean;
 }
 
 /** Shared chrome for F-key monitors: one visual hierarchy and one geometry contract. */
@@ -111,6 +113,7 @@ export function MonitorShell({
   grow = false,
   maxHeight,
   wheelScroll = true,
+  keepFooter = false,
 }: MonitorShellProps) {
   const size = useMonitorSize();
   const viewport = useContext(MonitorViewportContext);
@@ -126,7 +129,7 @@ export function MonitorShell({
     icon === '⚠' || (panelIcons && icon && size.columns >= 52) ? icon.trim() + ' ' : '';
   const titleWidth = displayWidth(prefix + title);
   const showRight = right != null && size.contentWidth >= titleWidth + 14;
-  const compactClose = size.rows < 8 ? viewport?.functionKey : null;
+  const compactClose = !keepFooter && size.rows < 8 ? viewport?.functionKey : null;
   const panelFooter = compactClose ? (
     <Text color={theme.textMuted} wrap="truncate-end">{`F${compactClose}/Esc close`}</Text>
   ) : (

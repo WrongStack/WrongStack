@@ -290,8 +290,9 @@ describe('F1–F10 monitor presentation', () => {
     const frame = view.lastFrame() ?? '';
     expect(frame).toContain('PROCESSES');
     expect(frame).toContain('CIRCUIT BREAKER');
-    expect(frame).toContain('Enter');
-    expect(frame).toContain('stop');
+    expect(frame).toContain('No tracked processes');
+    expect(frame).not.toContain('Enter stop');
+    expect(frame).toContain('Esc');
     view.unmount();
   });
 

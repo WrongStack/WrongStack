@@ -1,3 +1,5 @@
+import { displayWidth, padDisplayEnd, sanitizeTerminalText } from '../terminal-width.js';
+import { fitPanelId, panelFocus, panelIcons } from './panel-chrome.js';
 /**
  * The pieces of the F3 agents panel (`agents-monitor.tsx`): dashboard strip,
  * roster rows, the detail column with its transcript, and the narrow-terminal
@@ -178,7 +180,7 @@ export function alertLine(
     const w = entry.budgetWarning;
     return {
       color: theme.warn,
-      text: `⚡ ${w.kind} ${w.used}/${w.limit}${entry.extensions ? ` ×${entry.extensions}` : ''}`,
+      text: `${panelIcons ? '⚡' : 'Limit'} ${w.kind} ${w.used}/${w.limit}${entry.extensions ? ` ×${entry.extensions}` : ''}`,
     };
   }
   // Only the leader streams here: subagent deltas made the panel flicker.
@@ -378,36 +380,53 @@ function TranscriptPane({
 
 /** Narrow terminals: one line per agent with its state, time and current action. */
 export function CompactRoster({
+  outcome,
+  showTask,
+  width,
   agents,
   selected,
   now,
 }: {
+  outcome: ReturnType<typeof alertLine>;
+  showTask: boolean;
+  width: number;
   agents: readonly FleetEntry[];
   selected: FleetEntry | undefined;
   now: number;
 }): React.ReactElement {
-  const outcome = selected && isFinishedEntry(selected) ? alertLine(selected, now) : undefined;
   return (
     <Box flexDirection="column">
       {agents.map((entry) => {
         const glyph = rosterGlyph(entry);
         const isSelected = entry.id === selected?.id;
-        const action = entry.status === 'running' ? currentAction(entry, now) : entry.status;
+        const running = entry.status === 'running';
+        const elapsed = agentElapsed(entry, now);
+        const showTime = width >= 45;
+        const time = showTime ? '  ' + elapsed : '';
+        const prefix = (isSelected ? '› ' : '  ') + (panelIcons ? glyph.icon + ' ' : '');
+        // Narrow panes show the tool before the timer. Never preview streaming text.
+        const action = running
+          ? entry.currentTool?.name || currentAction(entry, now) || 'running'
+          : entry.status;
+        const room = Math.max(2, width - displayWidth(prefix + time) - 2);
+        const activity = fitPanelId(
+          sanitizeTerminalText(action).replace(/\s+/gu, ' ').trim(),
+          Math.max(1, Math.floor(room * 0.52)),
+        );
+        const nameWidth = Math.max(1, room - displayWidth(activity));
+        const name = fitPanelId(entry.name || entry.id, nameWidth);
         return (
-          <Text key={entry.id} wrap="truncate-end">
-            <Text bold color={theme.monitor.agents}>
-              {isSelected ? '› ' : '  '}
-            </Text>
-            <Text color={glyph.color}>{glyph.icon} </Text>
+          <Text key={entry.id} wrap="truncate-end" {...panelFocus(isSelected)}>
             <Text bold={isSelected} color={isSelected ? theme.monitor.agents : theme.textPrimary}>
-              {entry.name || entry.id}
+              {prefix}
+              {padDisplayEnd(name, nameWidth)}
             </Text>
-            <Text dimColor> {agentElapsed(entry, now)}</Text>
-            {action ? <Text dimColor> · {action}</Text> : null}
+            <Text color={running ? theme.textSecondary : glyph.color}>{'  ' + activity}</Text>
+            {showTime ? <Text color={theme.textMuted}>{time}</Text> : null}
           </Text>
         );
       })}
-      {selected?.task ? (
+      {showTask && selected?.task ? (
         <Text wrap="truncate-end">
           <Text dimColor>task </Text>
           {snippet(selected.task, 400)}

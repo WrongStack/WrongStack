@@ -1,3 +1,19 @@
+import { displayWidth, sanitizeTerminalText } from '../terminal-width.js';
+
+/** Stop at a complete argument group instead of displaying half a flag. */
+export function commandArgsPreview(value: string, width: number): string {
+  const hint = sanitizeTerminalText(value).replace(/\s+/gu, ' ').trim();
+  if (width <= 0) return '';
+  if (displayWidth(hint) <= width) return hint;
+  let prefix = '';
+  for (const match of hint.matchAll(/\[[^\]]*\]|<[^>]*>|\S+/gu)) {
+    const next = prefix ? prefix + ' ' + match[0] : match[0];
+    if (displayWidth(next) + 2 > width) break;
+    prefix = next;
+  }
+  return prefix ? prefix + ' …' : '…';
+}
+
 export type CommandRow<T> =
   | { type: 'header'; category: string }
   | { type: 'item'; item: T; index: number };
@@ -35,6 +51,8 @@ export function commandListWindow<T extends { category: string }>(
       visible.unshift({ type: 'header', category: first.item.category || 'App' });
     }
   }
+  // A trailing section label belongs to the next page, not this one.
+  if (visible.at(-1)?.type === 'header') visible.pop();
   const indices = visible.flatMap((row) => (row.type === 'item' ? [row.index] : []));
   return {
     rows: visible,

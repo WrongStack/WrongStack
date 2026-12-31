@@ -2,6 +2,25 @@ import { summarizeToolInput, toolFlowInput } from '@wrongstack/tools/tool-summar
 import { numOf, shortenPath, stringOf, truncMid } from './basic-format.js';
 
 const ARG_BUDGET = 60;
+export const pathTools = new Set([
+  'read',
+  'view_file',
+  'write',
+  'write_to_file',
+  'edit',
+  'replace_file_content',
+  'patch',
+  'list_dir',
+  'list_directory',
+  'ls',
+  'tree',
+]);
+
+export function searchPattern(input: unknown): string | undefined {
+  if (!input || typeof input !== 'object') return undefined;
+  const obj = input as Record<string, unknown>;
+  return stringOf(obj['pattern']) ?? stringOf(obj['query']) ?? stringOf(obj['Query']);
+}
 
 function stringArrayOf(v: unknown): string[] | undefined {
   return Array.isArray(v)
@@ -28,26 +47,16 @@ export function formatToolArgs(toolName: string, input: unknown): string {
   if (!input || typeof input !== 'object') return '';
   const obj = input as Record<string, unknown>;
 
+  if (pathTools.has(toolName)) {
+    const p =
+      stringOf(obj['path']) ??
+      stringOf(obj['file']) ??
+      stringOf(obj['AbsolutePath']) ??
+      stringOf(obj['TargetFile']) ??
+      stringOf(obj['DirectoryPath']);
+    return p ? shortenPath(p, ARG_BUDGET) : '';
+  }
   switch (toolName) {
-    case 'read':
-    case 'view_file':
-    case 'write':
-    case 'write_to_file':
-    case 'edit':
-    case 'replace_file_content':
-    case 'patch':
-    case 'list_dir':
-    case 'list_directory':
-    case 'ls':
-    case 'tree': {
-      const p =
-        stringOf(obj['path']) ??
-        stringOf(obj['file']) ??
-        stringOf(obj['AbsolutePath']) ??
-        stringOf(obj['TargetFile']) ??
-        stringOf(obj['DirectoryPath']);
-      return p ? shortenPath(p, ARG_BUDGET) : '';
-    }
     case 'document': {
       const target = stringOf(obj['target']) ?? 'all';
       const scope = fileScopeSummary(obj['files'], stringOf(obj['path']));
@@ -58,7 +67,7 @@ export function formatToolArgs(toolName: string, input: unknown): string {
     case 'grep_search':
     case 'search':
     case 'replace': {
-      const pat = stringOf(obj['pattern']) ?? stringOf(obj['query']) ?? stringOf(obj['Query']);
+      const pat = searchPattern(obj);
       const scope =
         stringOf(obj['path']) ??
         stringOf(obj['glob']) ??

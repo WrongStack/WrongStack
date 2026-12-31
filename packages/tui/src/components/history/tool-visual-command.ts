@@ -1,4 +1,4 @@
-import { numOf, stringOf, tryParseJson } from './basic-format.js';
+import { numOf, stringOf, toolErrorMessage, tryParseJson } from './basic-format.js';
 import {
   appendOutputPreview,
   numberFromParsedField,
@@ -18,15 +18,31 @@ export function visualCommand(
   if (json && typeof json === 'object') {
     const obj = json as Record<string, unknown>;
     if (
+      ok &&
       toolName === 'pwsh' &&
-      !['exit_code', 'exitCode', 'stdout', 'stderr', 'output', 'error'].some((key) => key in obj)
+      ![
+        'exit_code',
+        'exitCode',
+        'timed_out',
+        'timedOut',
+        'stdout',
+        'stderr',
+        'output',
+        'error',
+      ].some((key) => key in obj)
     )
       return undefined;
     return commandRows({
       exit: numOf(obj['exit_code']) ?? numOf(obj['exitCode']),
       timedOut: obj['timed_out'] === true || obj['timedOut'] === true,
-      stdout: stringOf(obj['stdout']) ?? stringOf(obj['output']),
-      stderr: stringOf(obj['stderr']) ?? stringOf(obj['error']),
+      stdout:
+        stringOf(obj['stdout']) ??
+        stringOf(obj['output']) ??
+        (ok ? stringOf(obj['message']) : undefined),
+      stderr:
+        stringOf(obj['stderr']) ??
+        stringOf(obj['error']) ??
+        (!ok ? toolErrorMessage(obj) : undefined),
       ok,
     });
   }
@@ -80,9 +96,18 @@ function commandRows(opts: {
     marker: statusKind === 'ok' ? 'ok ' : statusKind === 'warn' ? '! ' : 'x ',
     text: opts.label ? `${opts.label} ${status}` : status,
   });
-  appendOutputPreview(rows, opts.stdout, 'stdout');
-  appendOutputPreview(rows, opts.stderr, 'stderr');
-  // The card header already marks success. Keep status for silent commands and failures.
-  if (statusKind === 'ok' && rows[1]?.kind === 'stdout') rows.shift();
-  return rows.slice(0, VISUAL_MAX_LINES);
+
+  // Reserve space for both streams' omission counts. Failures lead with diagnostics.
+  const same = opts.stdout?.trim() === opts.stderr?.trim();
+  if (statusKind === 'ok') {
+    appendOutputPreview(rows, opts.stdout, 'stdout');
+    if (rows[1]?.kind === 'stdout') rows.shift();
+    if (!same) appendOutputPreview(rows, opts.stderr, 'stderr', VISUAL_MAX_LINES - rows.length);
+  } else {
+    appendOutputPreview(rows, opts.stderr, 'stderr');
+    if (statusKind === 'error' && opts.exit === undefined && rows[1]?.kind === 'stderr')
+      rows.shift();
+    if (!same) appendOutputPreview(rows, opts.stdout, 'stdout', VISUAL_MAX_LINES - rows.length);
+  }
+  return rows;
 }

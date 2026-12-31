@@ -13,6 +13,7 @@ export type ToolVisualLineKind =
 export interface ToolVisualLine {
   kind: ToolVisualLineKind;
   text: string;
+  compactText?: string | undefined;
   marker?: string | undefined;
   lineNo?: string | undefined;
   path?: string | undefined;

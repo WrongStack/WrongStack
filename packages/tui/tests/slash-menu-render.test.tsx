@@ -31,9 +31,10 @@ describe('SlashMenu rendering', () => {
     expect(frame).toContain('Commands');
     expect(frame).toContain('/he');
     expect(frame).toContain('(2/2)');
-    expect(frame).toContain('Type to find a command.');
+    expect(frame).not.toContain('Type to find a command.');
     expect(frame.split('\n').find((line) => line.includes('› /history'))).not.toContain('alias /h');
-    expect(frame).toContain('/history · alias /h — Show history.');
+    expect(frame).toContain('alias /h · Show history.');
+    expect(frame.match(/\/history/gu)).toHaveLength(1);
     expect(frame).toContain('↑↓ · Enter run · Tab fill · Esc close');
     unmount();
   });

@@ -322,7 +322,7 @@ describe('KanbanPanel — Ink-mount regressions', () => {
     const wideBoard: KanbanBoard = {
       ...populatedBoard(),
       columns: Array.from({ length: 7 }, (_, i) => ({
-        id: `col-${i}`,
+        id: i === 0 ? 'todo' : `col-${i}`,
         title: `Column ${i}`,
         order: i,
       })),
@@ -445,6 +445,69 @@ describe('KanbanPanel — Ink-mount regressions', () => {
 });
 
 describe('Kanban selection windows', () => {
+  it('keeps compact rows in Tab order across columns and explains a blocked task', async () => {
+    const board = populatedBoard();
+    board.tasks = [
+      task('release', 'review', 'Release app', {
+        order: 0,
+        status: 'blocked',
+        dependsOn: ['build', 'other'],
+        assignedAgent: 'tester',
+      }),
+      task('build', 'todo', 'Build app', { order: 4, status: 'in_progress' }),
+    ];
+    const view = renderPanel({ board, terminalWidth: 40 });
+    try {
+      await settle();
+      const first = view.lastFrame() ?? '';
+      expect(first).toContain('› Build app');
+      expect(first.indexOf('Build app')).toBeLessThan(first.indexOf('Release app'));
+      await act(async () => {
+        view.stdin.write('\t');
+      });
+      await settle();
+      const next = view.lastFrame() ?? '';
+      expect(next).toMatch(/› Release app +blocked/);
+      expect(next).toContain('Waiting for Build app +1');
+      expect(next).toContain('@tester');
+      expect(next).toContain('Esc');
+    } finally {
+      act(() => view.unmount());
+    }
+  });
+
+  it('identifies cards with missing columns without advertising a nonexistent selection', async () => {
+    const board = populatedBoard();
+    board.columns = [];
+    const view = renderPanel({ board, terminalWidth: 40 });
+    try {
+      await settle();
+      expect(view.lastFrame()).toContain('1 unplaced');
+      expect(view.lastFrame()).toContain('Wire kanban-slash');
+      expect(view.lastFrame()).not.toContain('Tab task');
+    } finally {
+      act(() => view.unmount());
+    }
+  });
+
+  it('keeps the end of long edits and the cancellation key visible', async () => {
+    const view = renderPanel({ board: populatedBoard(), terminalWidth: 32 });
+    try {
+      await settle();
+      await act(async () => {
+        view.stdin.write('a');
+      });
+      await act(async () => {
+        view.stdin.write('資料'.repeat(22) + '-final');
+      });
+      await settle();
+      expect(view.lastFrame()).toContain('-final▌');
+      expect(view.lastFrame()).toContain('Esc cancel');
+    } finally {
+      act(() => view.unmount());
+    }
+  });
+
   it('keeps later tasks visible in a wide board column', async () => {
     const board = populatedBoard();
     board.tasks = Array.from({ length: 12 }, (_, index) =>

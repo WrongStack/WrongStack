@@ -2,6 +2,7 @@ import type { AgentTimelineEntry } from '@wrongstack/coordination';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { FleetEntry } from '../app-state.js';
+import { panelIcons } from './panel-chrome.js';
 import { Box, Text } from '../ink.js';
 import { theme } from '../theme.js';
 import type { AgentTranscriptReader } from '../ui-contracts.js';
@@ -151,7 +152,7 @@ export function AgentsMonitor({
 
   const { columns: terminalColumns, rows: terminalRows } = useMonitorSize();
   const compact = terminalColumns < 80 || terminalRows < 20;
-  const contentWidth = Math.max(24, terminalColumns - 4);
+  const contentWidth = Math.max(1, terminalColumns - 4);
 
   // ── Height budget ───────────────────────────────────────────────────
   // Inline the panel sits under the history, status bar and input, so it is
@@ -171,8 +172,16 @@ export function AgentsMonitor({
 
   // ── Roster window ───────────────────────────────────────────────────
   const firstFinished = live.findIndex((entry) => isFinishedEntry(entry));
+  const outcome =
+    compact &&
+    selected &&
+    bodyRows >= 2 &&
+    (selected.budgetWarning || selected.failureReason || isFinishedEntry(selected))
+      ? alertLine(selected, nowTick)
+      : undefined;
+  const showTask = Boolean(selected?.task && bodyRows > 1 + Number(Boolean(outcome)));
   const rosterLimit = compact
-    ? Math.max(1, splitRows - 2)
+    ? Math.max(1, bodyRows - Number(showTask) - Number(Boolean(outcome)))
     : Math.max(1, splitRows - 1 - (firstFinished >= 0 ? 1 : 0));
   const rosterWindow = panelWindow(live.length, Math.max(0, selectedIndex), rosterLimit);
   const visibleLive = live.slice(rosterWindow.start, rosterWindow.end);
@@ -226,35 +235,56 @@ export function AgentsMonitor({
       grow
       maxHeight={maxPanelRows + 2}
       right={
-        <Text>
-          <Text color={theme.warn}>
-            {glyphs.running} {running}
+        compact || !panelIcons ? (
+          <Text wrap="truncate-end" color={theme.textSecondary}>
+            {[
+              visibleLive.length < live.length
+                ? selectedIndex + 1 + '/' + live.length
+                : running + ' running',
+              totalFailed && totalFailed + ' failed',
+              totalDone && totalDone + ' done',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
-          <Text color={theme.success}>
-            {' '}
-            {glyphs.success} {totalDone}
-          </Text>
-          {totalFailed > 0 ? (
-            <Text color={theme.error}>
-              {' '}
-              {glyphs.failure} {totalFailed}
+        ) : (
+          <Text>
+            <Text color={theme.warn}>
+              {glyphs.running} {running}
             </Text>
-          ) : null}
-        </Text>
+            <Text color={theme.success}>
+              {' '}
+              {glyphs.success} {totalDone}
+            </Text>
+            {totalFailed > 0 ? (
+              <Text color={theme.error}>
+                {' '}
+                {glyphs.failure} {totalFailed}
+              </Text>
+            ) : null}
+          </Text>
+        )
       }
       footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="↑↓" label="agent" color={theme.monitor.agents} />
-          {!compact && selected && transcript ? (
-            <KeyCap
-              keepTogether
-              keyName="PgUp/Dn"
-              label="transcript"
-              color={theme.monitor.agents}
-            />
-          ) : null}
-          <KeyCap keepTogether keyName="F3/Esc" label="close" color={theme.monitor.agents} />
-        </Box>
+        // The roster budgets one footer row. Wrapping the key caps would clip the selection.
+        contentWidth < '↑↓ agent F3/Esc close'.length ? (
+          <Text color={theme.monitor.agents} wrap="truncate-end">
+            {contentWidth >= 15 ? '↑↓ F3/Esc close' : '↑↓ Esc'}
+          </Text>
+        ) : (
+          <Box gap={1}>
+            <KeyCap keepTogether keyName="↑↓" label="agent" color={theme.monitor.agents} />
+            {!compact && selected && transcript ? (
+              <KeyCap
+                keepTogether
+                keyName="PgUp/Dn"
+                label="transcript"
+                color={theme.monitor.agents}
+              />
+            ) : null}
+            <KeyCap keepTogether keyName="F3/Esc" label="close" color={theme.monitor.agents} />
+          </Box>
+        )
       }
     >
       {!compact ? (
@@ -277,7 +307,14 @@ export function AgentsMonitor({
           accent={theme.monitor.agents}
         />
       ) : compact ? (
-        <CompactRoster agents={visibleLive} selected={selected} now={nowTick} />
+        <CompactRoster
+          outcome={outcome}
+          showTask={showTask}
+          width={contentWidth}
+          agents={visibleLive}
+          selected={selected}
+          now={nowTick}
+        />
       ) : (
         <Box flexDirection="row" gap={1} marginTop={1} height={splitRows} flexShrink={0}>
           <Box flexDirection="column" width={leftColWidth} flexShrink={0}>

@@ -1,3 +1,5 @@
+import { displayWidth, padDisplayEnd, sanitizeTerminalText } from '../terminal-width.js';
+import { fitPanelId, panelFocus, PanelHint } from './panel-chrome.js';
 import { getProcessRegistry } from '@wrongstack/tools';
 import type React from 'react';
 import { useEffect, useState } from 'react';
@@ -6,19 +8,31 @@ import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import {
   EmptyPanelState,
-  KeyCap,
   MonitorShell,
   panelWindow,
-  truncatePanelText,
   usePanelInput as useInput,
   useMonitorSize,
 } from './monitor-shell.js';
 
-type PendingProcessAction =
-  | { kind: 'kill'; pid: number; label: string }
-  | { kind: 'force'; pid: number; label: string }
-  | { kind: 'all'; label: string }
-  | { kind: 'all-force'; label: string };
+type Tracked = ReturnType<ReturnType<typeof getProcessRegistry>['list']>[number];
+type PendingProcessAction = {
+  force: boolean;
+  bulk: boolean;
+  targets: Pick<Tracked, 'pid' | 'startedAt' | 'command'>[];
+};
+
+function eligible(process: Tracked, force: boolean) {
+  return !process.protected && (!process.killed || force);
+}
+
+function ageLabel(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return seconds < 60
+    ? seconds + 's'
+    : seconds < 3600
+      ? Math.floor(seconds / 60) + 'm'
+      : Math.floor(seconds / 3600) + 'h';
+}
 
 /**
  * F8 — Process List Monitor.
@@ -34,7 +48,8 @@ type PendingProcessAction =
 export function ProcessListMonitor(): React.ReactElement {
   const size = useMonitorSize();
   const [, setTick] = useState(0);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [cursor, setCursor] = useState<{ pid?: number | undefined; index: number }>({ index: 0 });
+  const [notice, setNotice] = useState('');
   const [pendingAction, setPendingAction] = useState<PendingProcessAction | null>(null);
 
   // Force a re-render every second so elapsed times stay live.
@@ -48,37 +63,76 @@ export function ProcessListMonitor(): React.ReactElement {
   const all = registry.list();
   const stats = registry.stats();
 
-  // Clamp selection when the list shrinks (process exited / killed / removed).
-  // Without this, safeIndex fixes the render but selectedIndex stays stale,
-  // causing a jump when a new process appears later.
-  const safeIndex = Math.min(selectedIndex, Math.max(0, all.length - 1));
-  useEffect(
-    () => setSelectedIndex((value) => Math.min(value, Math.max(0, all.length - 1))),
-    [all.length],
-  );
+  const position = all.findIndex((p) => p.pid === cursor.pid);
+  const safeIndex = position >= 0 ? position : Math.min(cursor.index, Math.max(0, all.length - 1));
   const selected = all[safeIndex];
-
+  useEffect(() => {
+    // Re-anchor when a job exits so the next navigation starts at the painted row.
+    const pid = selected?.pid;
+    if (cursor.index !== safeIndex || cursor.pid !== pid) setCursor({ index: safeIndex, pid });
+  }, [safeIndex, selected?.pid, cursor.index, cursor.pid]);
   const now = Date.now();
   const running = all.filter((p) => !p.killed).length;
-
-  // Circuit breaker state label
   const b = stats.breaker;
   const breakerColor =
-    b.state === 'closed' ? theme.success : b.state === 'half-open' ? theme.warn : theme.error;
-
-  const visibleLimit = Math.max(2, size.contentRows - (pendingAction ? 5 : 4));
-  const window = panelWindow(all.length, safeIndex, visibleLimit);
+    b.state === 'closed' ? theme.textMuted : b.state === 'half-open' ? theme.warn : theme.error;
+  const width = size.contentWidth;
+  const narrow = width < 58;
+  const bodyRows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const showCommand = bodyRows >= 4 && !!selected;
+  const showBulk = bodyRows >= 6 && all.some((p) => !p.protected);
+  const canStopAll = all.some((p) => eligible(p, false));
+  const listSpace = Math.max(
+    1,
+    bodyRows - Number(bodyRows >= 2) - Number(showBulk) - Number(showCommand) - Number(!!notice),
+  );
+  const showOverflow = all.length > listSpace && listSpace > 1;
+  const pageSize = listSpace - Number(showOverflow);
+  const window = panelWindow(all.length, safeIndex, pageSize);
   const visible = all.slice(window.start, window.end);
-  const pageSize = visibleLimit;
-
+  const pidWidth = visible.reduce((max, p) => Math.max(max, String(p.pid).length), 3);
+  const move = (delta: number) => {
+    setCursor((prev) => {
+      const current = all.findIndex((p) => p.pid === prev.pid);
+      const index = Math.max(
+        0,
+        Math.min(
+          all.length - 1,
+          (current < 0 ? Math.min(prev.index, Math.max(0, all.length - 1)) : current) + delta,
+        ),
+      );
+      return { index, pid: all[index]?.pid };
+    });
+  };
+  const requestStop = (bulk: boolean, force: boolean) => {
+    const targets = (bulk ? all : selected ? [selected] : []).filter((p) => eligible(p, force));
+    if (targets.length)
+      setPendingAction({
+        bulk,
+        force,
+        targets: targets.map(({ pid, startedAt, command }) => ({ pid, startedAt, command })),
+      });
+  };
   const runPendingAction = () => {
     if (!pendingAction) return;
-    const liveRegistry = getProcessRegistry();
-    if (pendingAction.kind === 'kill') liveRegistry.kill(pendingAction.pid);
-    else if (pendingAction.kind === 'force') liveRegistry.kill(pendingAction.pid, { force: true });
-    else if (pendingAction.kind === 'all') liveRegistry.killAll();
-    else liveRegistry.killAll({ force: true });
+    const { targets, force, bulk } = pendingAction;
+    const live = getProcessRegistry();
+    const current = live
+      .list()
+      .filter((p) => eligible(p, force) && (bulk || p.pid === targets[0]?.pid));
     setPendingAction(null);
+    // Do not apply a confirmation to a different process or a changed group.
+    const expected = new Map(targets.map((p) => [p.pid, p.startedAt]));
+    if (
+      current.length !== targets.length ||
+      current.some((p) => expected.get(p.pid) !== p.startedAt)
+    ) {
+      setNotice('Process list changed · canceled');
+      return;
+    }
+    if (bulk) live.killAll(force ? { force: true } : undefined);
+    else if (!live.kill(targets[0]!.pid, force ? { force: true } : undefined))
+      setNotice('Stop request failed');
   };
 
   useInput((input, key) => {
@@ -88,146 +142,159 @@ export function ProcessListMonitor(): React.ReactElement {
       else if (input.toLowerCase() === 'n' || key.escape) setPendingAction(null);
       return;
     }
+    setNotice('');
     // Navigation — these NEVER touch the chat input buffer
     if (key.upArrow) {
-      setSelectedIndex((prev) => Math.max(0, prev - 1));
+      move(-1);
     } else if (key.downArrow) {
-      setSelectedIndex((prev) => Math.min(all.length - 1, prev + 1));
+      move(1);
     } else if (key.pageUp) {
-      setSelectedIndex((prev) => Math.max(0, prev - pageSize));
+      move(-pageSize);
     } else if (key.pageDown) {
-      setSelectedIndex((prev) => Math.min(all.length - 1, prev + pageSize));
+      move(pageSize);
     } else if (key.home || (key.ctrl && input === 'a') || input === 'g') {
-      setSelectedIndex(0);
+      move(-all.length);
     } else if (key.end || (key.ctrl && input === 'e') || input === 'G') {
-      setSelectedIndex(Math.max(0, all.length - 1));
+      move(all.length);
     }
     // Actions — also NEVER touch the chat input buffer
-    else if (key.return && selected) {
-      setPendingAction({
-        kind: 'kill',
-        pid: selected.pid,
-        label: `stop PID ${selected.pid} (${selected.name})`,
-      });
-    } else if (key.delete && selected) {
-      setPendingAction({
-        kind: 'force',
-        pid: selected.pid,
-        label: `force-stop PID ${selected.pid} (${selected.name})`,
-      });
-    } else if (input === 'a' && !key.ctrl) {
-      setPendingAction({ kind: 'all', label: `stop all ${running} running processes` });
-    } else if (input === 'A') {
-      setPendingAction({ kind: 'all-force', label: `force-stop all ${running} running processes` });
-    } else if (input === 'r' || input === 'R') {
-      getProcessRegistry().forceBreakerReset();
-    }
-    // Every other key is deliberately ignored — it will fall through
-    // to handleKey in app.tsx, which returns early when processListOpen
-    // is true, so nothing ever reaches the input buffer.
+    else if (key.return || key.delete) requestStop(false, key.delete);
+    else if (input === 'a' && !key.ctrl) requestStop(true, false);
+    else if (input === 'A') requestStop(true, true);
+    else if (input === 'r' || input === 'R') getProcessRegistry().forceBreakerReset();
   });
 
+  const controls =
+    !selected || selected.protected
+      ? 'F8/Esc close'
+      : selected.killed
+        ? 'Del force · Esc close'
+        : narrow
+          ? 'Enter stop · Del force · Esc'
+          : '↑↓ select · Enter stop · Del force · F8/Esc close';
+  const breaker = (narrow ? 'Breaker ' : 'CIRCUIT BREAKER ') + b.state.toUpperCase();
+  const failures =
+    ' · failures ' + b.consecutiveFailures + '/5 · slow ' + b.slowCallsInWindow + '/3';
+  const pending = pendingAction?.targets[0];
   return (
     <MonitorShell
-      accent={theme.error}
+      accent={theme.accent}
       icon={glyphs.process}
       title="PROCESSES"
-      kicker="background execution"
+      kicker="input paused"
+      keepFooter={!!pendingAction}
       right={
-        <Text>
-          <Text color={running > 0 ? theme.warn : theme.success} bold>
-            ● {running}
-          </Text>
-          <Text color={theme.textMuted}> / {all.length} tracked</Text>
+        <Text color={theme.textSecondary}>
+          {running}/{all.length} running
         </Text>
       }
       footer={
-        <Box gap={1} flexWrap="wrap">
-          <Text color={theme.warn} bold>
-            {'⏸ INPUT PAUSED'}
+        pendingAction ? (
+          <Text color={theme.warn} bold wrap="truncate-end">
+            {width >= 29 ? 'Y/Enter confirm · N cancel' : 'Y confirm · N cancel'}
           </Text>
-          <KeyCap keepTogether keyName="↑↓" label="select" color={theme.error} />
-          <KeyCap keepTogether keyName="Enter" label="stop" color={theme.warn} />
-          <KeyCap keepTogether keyName="Del" label="force" color={theme.error} />
-          <KeyCap keepTogether keyName="F8/Esc" label="close" color={theme.error} />
-        </Box>
+        ) : (
+          <PanelHint width={width}>{controls}</PanelHint>
+        )
       }
     >
-      <Box marginTop={1}>
-        <Text color={theme.textMuted}>CIRCUIT BREAKER </Text>
-        <Text color={breakerColor} bold>
-          ● {b.state.toUpperCase()}
-        </Text>
-        {b.state !== 'closed' ? (
-          <Text color={theme.textMuted}>
-            {' '}
-            failures {b.consecutiveFailures}/5 · slow {b.slowCallsInWindow}/3
+      {pendingAction && pending ? (
+        <Box flexDirection="column">
+          <Text bold color={theme.warn} wrap="truncate-end">
+            {pendingAction.force ? 'Force-stop ' : 'Stop '}
+            {pendingAction.bulk
+              ? 'all ' + pendingAction.targets.length + ' eligible?'
+              : 'PID ' + pending.pid + '?'}
           </Text>
-        ) : null}
-        <Box flexGrow={1} />
-        <KeyCap keepTogether keyName="R" label="reset" color={breakerColor} />
-      </Box>
-
-      {pendingAction ? (
-        <Box borderStyle="single" borderColor={theme.warn} paddingX={1} marginTop={1}>
-          <Text color={theme.warn} bold>
-            ⚠ {pendingAction.label}?
+          <Text wrap="truncate-end">
+            {pendingAction.bulk
+              ? 'Excludes protected processes'
+              : fitPanelId(sanitizeTerminalText(pending.command).replace(/\s+/gu, ' '), width)}
           </Text>
-          <Box flexGrow={1} />
-          <KeyCap keepTogether keyName="Y/Enter" label="confirm" color={theme.error} />
-          <Text> </Text>
-          <KeyCap keepTogether keyName="N" label="cancel" color={theme.success} />
         </Box>
-      ) : null}
-
-      {all.length === 0 ? (
-        <EmptyPanelState
-          icon="◇"
-          title="No tracked processes"
-          detail="Background bash and exec jobs will appear here."
-          accent={theme.error}
-        />
-      ) : null}
-
-      {window.above > 0 ? (
-        <Text color={theme.textMuted}> ↑ {window.above} earlier processes</Text>
-      ) : null}
-      {visible.map((p, i) => {
-        const age = ((now - p.startedAt) / 1000).toFixed(1);
-        const isSelected = window.start + i === safeIndex;
-        const cmd = truncatePanelText(p.command, Math.max(12, size.contentWidth - 31));
-
-        return (
-          <Box key={p.pid} flexDirection="row">
-            <Text color={isSelected ? theme.error : theme.textMuted}>
-              {isSelected ? '› ' : '  '}
+      ) : (
+        <>
+          {bodyRows >= 2 ? (
+            <Text color={breakerColor} wrap="truncate-end">
+              {breaker}
+              {b.state !== 'closed' && displayWidth(breaker + failures) + 10 <= width
+                ? failures
+                : ''}{' '}
+              · R reset
             </Text>
-            <Text color={theme.textMuted}>{String(p.pid).padEnd(7)}</Text>
-            <Text color={theme.textMuted}>{truncatePanelText(p.name, 8).padEnd(9)}</Text>
-            <Text color={theme.textMuted}>{`${age}s`.padEnd(8)}</Text>
-            <Text color={isSelected ? theme.textPrimary : theme.textSecondary} bold={isSelected}>
-              {cmd}
+          ) : null}
+          {notice ? (
+            <Text color={theme.warn} wrap="truncate-end">
+              {notice}
             </Text>
-            <Box flexGrow={1} />
-            {p.killed ? (
-              <Text color={theme.error}>STOPPED</Text>
-            ) : p.background ? (
-              <Text color={theme.success}>BACKGROUND</Text>
-            ) : (
-              <Text color={theme.success}>RUNNING</Text>
-            )}
-          </Box>
-        );
-      })}
-      {window.below > 0 ? (
-        <Text color={theme.textMuted}> ↓ {window.below} more processes</Text>
-      ) : null}
-      {all.length > 0 && !pendingAction ? (
-        <Text color={theme.textMuted}>
-          {' '}
-          A stop all · Shift+A force all · PgUp/PgDn page · Home/End jump
-        </Text>
-      ) : null}
+          ) : null}
+          {!all.length ? (
+            <EmptyPanelState
+              icon="◇"
+              title="No tracked processes"
+              detail="Background jobs appear here."
+              accent={theme.accent}
+            />
+          ) : null}
+          {visible.map((p, i) => {
+            const focused = window.start + i === safeIndex;
+            const state = p.protected
+              ? 'protected'
+              : p.killed
+                ? 'stopping'
+                : p.background
+                  ? 'background'
+                  : 'running';
+            const age = ageLabel(now - p.startedAt);
+            const prefix = (focused ? '› ' : '  ') + String(p.pid).padStart(pidWidth) + '  ';
+            const tail =
+              (width - displayWidth(prefix) >= 24 ? '  ' + age.padStart(4) : '') +
+              '  ' +
+              state.padEnd(10);
+            const room = Math.max(1, width - displayWidth(prefix + tail));
+            const name = sanitizeTerminalText(p.name).replace(/\s+/gu, ' ');
+            const cmd = sanitizeTerminalText(p.command).replace(/\s+/gu, ' ').trim();
+            const detail =
+              focused && showCommand && cmd && cmd !== name && (narrow || displayWidth(cmd) > room);
+            const label = narrow || detail ? name : cmd || name;
+            return (
+              <Box key={p.pid} flexDirection="column">
+                <Text wrap="truncate-end" {...panelFocus(focused)}>
+                  <Text color={focused ? theme.accent : theme.textMuted}>{prefix}</Text>
+                  <Text bold={focused}>{padDisplayEnd(fitPanelId(label, room), room)}</Text>
+                  <Text color={p.protected || p.killed ? theme.warn : theme.textSecondary}>
+                    {tail}
+                  </Text>
+                </Text>
+                {detail ? (
+                  <Text color={theme.textSecondary} wrap="truncate-end">
+                    {'  ' + fitPanelId(cmd, width - 2)}
+                  </Text>
+                ) : null}
+              </Box>
+            );
+          })}
+          {showOverflow ? (
+            <Text color={theme.textMuted} wrap="truncate-end">
+              {[
+                window.above && '↑ ' + window.above + ' earlier',
+                window.below && '↓ ' + window.below + ' more',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          ) : null}
+          {showBulk ? (
+            <Text color={theme.textMuted} wrap="truncate-end">
+              {!canStopAll
+                ? 'Shift+A force all'
+                : width < 62
+                  ? 'a stop all · A force all'
+                  : 'a stop all · Shift+A force all · PgUp/Dn page · Home/End jump'}
+            </Text>
+          ) : null}
+        </>
+      )}
     </MonitorShell>
   );
 }

@@ -1,3 +1,4 @@
+import { deliverableState } from './checklist-row.js';
 import type { TodoItem } from '@wrongstack/core/agent';
 import type React from 'react';
 import type { GoalSummary } from '../app-state.js';
@@ -415,7 +416,7 @@ export function GoalPanelSidebar({
   // Done markers are prefixes (canonical DONE_PREFIX in core
   // goal-coordination.ts) — keep the alternation grouped under one '^' so
   // ✅/(done) appearing mid-string stays pending (badge count + row state).
-  const doneCount = deliverables.filter((d) => /^(?:\[[x✓]\]|✅|\(done\))/i.test(d)).length;
+  const doneCount = deliverables.filter((d) => deliverableState(d).done).length;
   return (
     <SidebarPanelFrame
       accent={theme.brand}
@@ -483,13 +484,13 @@ export function GoalPanelSidebar({
             <EmptyState message="no deliverables" innerWidth={bodyWidth} />
           ) : (
             deliverables.slice(0, 6).map((d, i) => {
-              const done = /^(?:\[[x✓]\]|✅|\(done\))/i.test(d);
+              const { done, label } = deliverableState(d);
               return (
                 <SidebarWorklistRow
                   key={i}
                   icon={done ? glyphs.success : glyphs.pending}
                   iconColor={done ? theme.success : theme.textMuted}
-                  label={d.replace(/^\[[ x✓]\]\s*/, '')}
+                  label={label}
                   labelColor={done ? theme.textMuted : theme.textSecondary}
                   innerWidth={bodyWidth}
                   dim={done}

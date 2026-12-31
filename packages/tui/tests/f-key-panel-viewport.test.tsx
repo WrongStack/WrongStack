@@ -27,6 +27,250 @@ vi.mock('@wrongstack/kanban', async (original) => ({
   listBoards: vi.fn(async () => []),
 }));
 const noop = () => {};
+
+it.each([
+  [32, 8],
+  [40, 12],
+  [80, 18],
+])('prioritizes failed and live work on F11 at %ix%i', async (columns, rows) => {
+  const coordinator = createTestState().coordinator;
+  coordinator.healthy = true;
+  coordinator.goals = [
+    {
+      id: 'one',
+      title: 'Review all the narrow panels',
+      status: 'active',
+      participants: [],
+      tasks: [
+        ...Array.from({ length: 6 }, (_, i) => ({
+          id: String(i),
+          title: 'Done ' + i,
+          status: 'done' as const,
+        })),
+        { id: 'verify', title: 'Verify', status: 'running', assignedTo: 'worker' },
+        { id: 'compile', title: 'Build', status: 'failed', assignedTo: 'agent' },
+      ],
+    },
+  ];
+  coordinator.timeline = [
+    { kind: 'deadlock', icon: '!', at: 9000, text: 'Worker waiting for build' },
+  ];
+  const view = renderRealTty(
+    <MonitorViewportProvider value={{ columns, rows, functionKey: 11 }}>
+      <CoordinatorPanel coordinator={coordinator} nowTick={10000} onClose={noop} />
+    </MonitorViewportProvider>,
+    { columns, rows },
+  );
+  try {
+    await settle();
+    const frame = view.lastFrame();
+    expect(frame).toMatch(/failed +Build +agent/);
+    expect(frame).toMatch(/running +Verify +worker/);
+    expect(frame).toContain('PgUp/Dn');
+    expect(frame).toContain('Esc');
+    expect(frame).not.toContain('Alt+PgUp');
+    expect(frame.split('\n').length).toBeLessThanOrEqual(rows);
+    if (rows >= 12) expect(frame).toContain('Deadlock');
+    view.stdin.write('\x1b[6~');
+    await settle();
+    expect(view.lastFrame()).toContain('Done');
+    expect(view.lastFrame()).not.toContain('Verify');
+    view.stdin.write('\x1b[5~');
+    await settle();
+    expect(view.lastFrame()).toContain('Verify');
+  } finally {
+    view.unmount();
+  }
+});
+
+describe('F6 and F9 checklists', () => {
+  const tasks = ['Desktop', 'Terminal', 'Mobile', 'Web'].map((name, i) => ({
+    id: String(i),
+    content: 'Review the selected project layout for ' + name,
+    status: 'pending' as const,
+  }));
+  it('keeps focus on a task as its status moves it to the front', async () => {
+    const panel = (running: boolean) => (
+      <MonitorViewportProvider value={{ columns: 40, rows: 12, functionKey: 6 }}>
+        <TodosMonitor
+          todos={tasks.map((task, i) =>
+            running && i === 1
+              ? { ...task, status: 'in_progress' as const, activeForm: 'Testing the terminal' }
+              : task,
+          )}
+        />
+      </MonitorViewportProvider>
+    );
+    const view = renderRealTty(panel(false), { columns: 40, rows: 12 });
+    try {
+      await settle();
+      expect(view.lastFrame()).toContain('Mobile');
+      expect(view.lastFrame()).toContain('Web');
+      view.stdin.write('\x1b[B');
+      await settle();
+      expect(view.lastFrame()).toMatch(/› +2\./u);
+      view.rerender(panel(true));
+      await settle();
+      const frame = view.lastFrame();
+      expect(frame).toMatch(/› +2\..*Testing the terminal/u);
+      expect(frame).not.toContain('Alt+PgUp');
+      expect(frame.split('\n').length).toBeLessThanOrEqual(12);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it.each([
+    [32, 8],
+    [40, 12],
+    [80, 20],
+  ])('keeps progress and goal controls at %ix%i', async (columns, rows) => {
+    const view = renderRealTty(
+      <MonitorViewportProvider value={{ columns, rows, functionKey: 9 }}>
+        <GoalPanel
+          goal={{
+            goal: 'Make navigation clear',
+            goalState: 'active',
+            iterations: 5,
+            progress: 45,
+            progressTrend: 'steady',
+            deliverables: ['[x] Initial review', '(done) Design', 'Testing', 'Rollout'],
+          }}
+          onCoordinatorStart={noop}
+        />
+      </MonitorViewportProvider>,
+      { columns, rows },
+    );
+    try {
+      await settle();
+      const frame = view.lastFrame();
+      expect(frame).toContain('45%');
+      expect(frame).toContain('DELIVERABLES 2/4');
+      expect(frame).toContain('Initial review');
+      expect(frame).not.toMatch(/✓ (?:\[x\]|\(done\))/u);
+      expect(frame).toContain('C start coordinator');
+      expect(frame).toContain('Esc');
+      expect(frame).not.toContain('Alt+PgUp');
+      expect(frame.split('\n').length).toBeLessThanOrEqual(rows);
+      for (const line of frame.split('\n')) expect(displayWidth(line)).toBeLessThanOrEqual(columns);
+    } finally {
+      view.unmount();
+    }
+  });
+});
+
+describe('F7 and F10 with constrained space', () => {
+  it.each([
+    [32, 8],
+    [40, 12],
+    [80, 18],
+  ])('keeps session rows together at %ix%i', async (columns, rows) => {
+    const sessions = Array.from({ length: 16 }, (_, i) => ({
+      sessionId: 'session-long-name-' + i,
+      projectName: 'Project 資料 ' + i,
+      projectSlug: 'project',
+      projectRoot: 'D:/project',
+      workingDir: 'D:/project/packages/tui',
+      gitBranch: 'feat/compact-terminal-layout',
+      pid: 4242,
+      status: 'active',
+      startedAt: new Date().toISOString(),
+      agentCount: 1,
+      agents: [
+        {
+          id: 'one',
+          name: 'Review',
+          status: 'running',
+          currentTool: 'grep',
+          iterations: 18,
+          toolCalls: 26,
+          lastActivityAt: '',
+        },
+      ],
+    }));
+    const view = renderRealTty(
+      <MonitorViewportProvider value={{ columns, rows, functionKey: 10 }}>
+        <SessionsPanel sessions={sessions} selected={8} busy={false} projectRoot="D:/project" />
+      </MonitorViewportProvider>,
+      { columns, rows },
+    );
+    try {
+      await settle();
+      const frame = view.lastFrame();
+      expect(frame).toMatch(/› .*8.*active/);
+      expect(frame).toContain('PID 4242');
+      expect(frame).toContain('grep');
+      expect(frame).toContain('Open elsewhere');
+      expect(frame).not.toContain('Alt+PgUp');
+      expect(frame.split('\n').length).toBeLessThanOrEqual(rows);
+      for (const row of frame.split('\n')) expect(displayWidth(row)).toBeLessThanOrEqual(columns);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('keeps confirmation controls visible even in a short session panel', async () => {
+    const view = renderRealTty(
+      <MonitorViewportProvider value={{ columns: 40, rows: 7, functionKey: 10 }}>
+        <SessionsPanel
+          sessions={[]}
+          selected={0}
+          busy={false}
+          resumeConfirm={{ sessionName: 'Project 資料 '.repeat(6) + 'target' }}
+        />
+      </MonitorViewportProvider>,
+      { columns: 40, rows: 7 },
+    );
+    try {
+      await settle();
+      expect(view.lastFrame()).toContain('target');
+      expect(view.lastFrame()).toContain('Enter confirms · Esc cancels');
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('shows the end of a long message and cancels clear confirmation on navigation', async () => {
+    const clear = vi.fn();
+    const items = Array.from({ length: 10 }, (_, i) => ({
+      id: i,
+      displayText: 'Review the settings screen and update the status line ' + i,
+      blocks: [],
+      shouldRefine: true,
+    }));
+    const view = renderRealTty(
+      <MonitorViewportProvider value={{ columns: 40, rows: 12, functionKey: 7 }}>
+        <QueuePanel
+          items={items}
+          onClear={clear}
+          onEdit={noop}
+          onDelete={noop}
+          onToggleRefine={noop}
+        />
+      </MonitorViewportProvider>,
+      { columns: 40, rows: 12 },
+    );
+    try {
+      await settle();
+      expect(view.lastFrame()).toContain('line 0 · refine');
+      expect(view.lastFrame()).not.toContain('WAIT');
+      view.stdin.write('c');
+      await settle();
+      expect(view.lastFrame()).toContain('x cancel');
+      view.stdin.write('\x1b[B');
+      await settle();
+      expect(view.lastFrame()).toContain('line 1 · refine');
+      view.stdin.write('c');
+      await settle();
+      expect(clear).not.toHaveBeenCalled();
+      view.stdin.write('c');
+      await settle();
+      expect(clear).toHaveBeenCalledOnce();
+    } finally {
+      view.unmount();
+    }
+  });
+});
 const panels = [
   [
     'F1',

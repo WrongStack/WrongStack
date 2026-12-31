@@ -22,6 +22,8 @@ import { Box, Text } from '../ink.js';
 import { auditKanbanBoard, type KanbanAuditSummary } from '../kanban-audit.js';
 import { isLeakedMouseInput } from '../mouse.js';
 import { pickerBackspace, pickerPasteText } from '../picker-text-input.js';
+import { PanelHint } from './panel-chrome.js';
+import { displayWidth } from '../terminal-width.js';
 import { theme } from '../theme.js';
 import type { PromptMode } from './kanban-panel-presentation.js';
 import {
@@ -41,7 +43,6 @@ import {
   TaskDetail,
 } from './kanban-panel-presentation.js';
 import {
-  KeyCap,
   MonitorShell,
   usePanelInput as useInput,
   useMonitorSize,
@@ -320,6 +321,7 @@ export function KanbanPanel({
         onClose();
         return;
       }
+      if (showKeys) return;
       if (shortcutsEnabled && (input === 'r' || input === 'R')) {
         void load(selectedBoard, selectedTask);
         return;
@@ -492,42 +494,85 @@ export function KanbanPanel({
     { paste: true },
   );
 
+  const width = Math.min(size.contentWidth, Math.max(1, terminalWidth - 4));
+  const compact = terminalWidth < 110 || size.rows < 18;
+  const rows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const shortcuts = [
+    boards.length > 1 && '↑↓ board',
+    visibleTasks.length > 0 && 'Tab task',
+    shortcutsEnabled && '? keys',
+    width < 45 ? 'Esc' : 'F12/Esc close',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const shortKeys = [
+    boards.length > 1 && '↑↓',
+    visibleTasks.length > 0 && 'Tab',
+    shortcutsEnabled && '? keys',
+    'Esc',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const controls = prompt
+    ? prompt.kind === 'confirmDeleteTask'
+      ? 'Y delete · N/Esc cancel'
+      : prompt.kind === 'transitionTask' && !prompt.buffer.trim()
+        ? width < 30
+          ? 'Comment needed · Esc'
+          : 'Comment required · Esc cancel'
+        : 'Enter confirm · Esc cancel'
+    : showKeys
+      ? width >= 36
+        ? '? back · Ctrl+Y toggle · Esc close'
+        : '? back · Ctrl+Y toggle · Esc'
+      : displayWidth(shortcuts) <= width
+        ? shortcuts
+        : shortKeys;
+  const boardLabel = boards.length + (boards.length === 1 ? ' board' : ' boards');
+  const unplaced = (board?.tasks.length ?? 0) - visibleTasks.length;
+  const position = activeTask ? selectedTask + 1 + '/' + visibleTasks.length : '';
   return (
     <MonitorShell
       accent={theme.accent}
       icon="▦"
       title="KANBAN"
-      right={<Text dimColor>{boards.length} boards</Text>}
-      footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="n/p" label="board" />
-          <KeyCap keepTogether keyName="Tab" label="task" />
-          <KeyCap keepTogether keyName="?" label="keys" />
-          <KeyCap keepTogether keyName="F12/Esc" label="close" />
-        </Box>
+      keepFooter={!!prompt}
+      right={
+        <Text dimColor wrap="truncate-end">
+          {compact && unplaced > 0
+            ? unplaced + ' unplaced'
+            : compact && position
+              ? position + ' tasks'
+              : boardLabel}
+        </Text>
       }
+      footer={<PanelHint width={width}>{controls}</PanelHint>}
     >
-      {board ? <Text wrap="truncate-end">{board.title}</Text> : null}
-
-      {prompt ? <PromptLine prompt={prompt} /> : null}
-      {notice && !prompt ? (
-        <Text color="green" wrap="truncate">
+      {board && !showKeys ? (
+        <Text bold wrap="truncate-end">
+          {board.title}
+        </Text>
+      ) : null}
+      {prompt ? <PromptLine prompt={prompt} width={width} /> : null}
+      {notice && !prompt && !showKeys ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
           {notice}
         </Text>
       ) : null}
-      {showKeys ? (
+      {showKeys && !prompt ? (
         <Box flexDirection="column">
-          <Text>n/p board · Tab/Shift+Tab task</Text>
+          <Text wrap="truncate-end">n/p board · Tab/Shift+Tab</Text>
           <Text>←→ move · Space/D complete</Text>
           <Text>c create board · a add task</Text>
-          <Text>d duplicate board · x delete task</Text>
-          <Text>C copy · T transfer · r refresh</Text>
-          <Text>? back · Ctrl+Y toggle · F12/Esc close</Text>
+          <Text wrap="truncate-end">d duplicate · x delete task</Text>
+          <Text wrap="truncate-end">C copy · T transfer · r sync</Text>
         </Box>
       ) : loading ? (
         <Text dimColor>Loading kanban...</Text>
       ) : error ? (
-        <Text color="red">Error: {error}</Text>
+        <Text color={theme.error} wrap="truncate-end">
+          Error: {error}
+        </Text>
       ) : !board ? (
         <Box flexDirection="column">
           <Text dimColor>No kanban boards yet.</Text>
@@ -536,12 +581,13 @@ export function KanbanPanel({
             <Text color={theme.accent}>/kanban create &lt;title&gt;</Text> in the composer.
           </Text>
         </Box>
-      ) : terminalWidth < 110 ? (
+      ) : compact ? (
         <CompactBoard
           board={board}
           activeTaskId={activeTask?.id}
-          rows={Math.max(1, size.rows - 8)}
-          width={size.contentWidth}
+          orderedTasks={visibleTasks}
+          rows={Math.max(1, rows - 1 - Number(!!(prompt || notice)))}
+          width={width}
         />
       ) : (
         <Box flexDirection="column">

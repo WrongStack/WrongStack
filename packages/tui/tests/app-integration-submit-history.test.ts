@@ -108,7 +108,8 @@ describe('Issue 005 — stable interaction coverage additions', () => {
     const frame = lastFrame() ?? '';
     expect(frame).toContain('/zzz');
     expect(frame).toContain('No matching commands');
-    expect(frame).toContain('↑↓ · Enter run · Tab fill · Esc close');
+    expect(frame).toContain('Esc close');
+    expect(frame).not.toContain('Enter run');
     unmount();
   });
 

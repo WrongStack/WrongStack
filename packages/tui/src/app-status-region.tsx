@@ -492,6 +492,7 @@ export function AppStatusRegion({
             />
           ) : state.sessionsPanelOpen && routedToBottom('sessions') ? (
             <SessionsPanel
+              projectRoot={agent.ctx.projectRoot}
               sessions={state.sessionsPanel.sessions}
               busy={state.sessionsPanel.busy}
               selected={state.sessionsPanel.selected}

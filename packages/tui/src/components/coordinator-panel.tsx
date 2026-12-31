@@ -1,22 +1,21 @@
 /** F11 — project-level AutonomousCoordinator monitor. */
 
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { State } from '../app-state.js';
-import { Box, Text } from '../ink.js';
+import { Text } from '../ink.js';
 import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import {
   EmptyPanelState,
-  KeyCap,
   MonitorShell,
   panelWindow,
-  truncatePanelText,
   usePanelInput as useInput,
   useMonitorSize,
   usePanelShortcutsEnabled,
 } from './monitor-shell.js';
-import { renderProgress } from './status-bar.js';
+import { displayWidth, padDisplayEnd } from '../terminal-width.js';
+import { fitPanelPhrase, fitPanelId, panelFocus, PanelHint } from './panel-chrome.js';
 
 interface CoordinatorPanelProps {
   coordinator: State['coordinator'];
@@ -26,27 +25,27 @@ interface CoordinatorPanelProps {
   onClose: () => void;
 }
 
-const KIND_COLOR: Record<string, string> = {
-  goal: theme.accent,
-  task: theme.warn,
-  knowledge: theme.success,
-  consensus: theme.brand,
-  deadlock: theme.error,
-};
+const taskRank = { failed: 0, running: 1, pending: 2, done: 3 };
 
-const GOAL_VISUAL: Record<string, { icon: string; color: string }> = {
-  active: { icon: '▶', color: theme.success },
-  paused: { icon: 'Ⅱ', color: theme.warn },
-  completed: { icon: '✓', color: theme.success },
-  failed: { icon: '✗', color: theme.error },
-};
-
-const TASK_VISUAL: Record<string, { icon: string; color: string }> = {
-  pending: { icon: '○', color: theme.textMuted },
-  running: { icon: '▶', color: theme.warn },
-  done: { icon: '✓', color: theme.success },
-  failed: { icon: '✗', color: theme.error },
-};
+function statusColor(status: string) {
+  switch (status) {
+    case 'deadlock':
+    case 'failed':
+      return theme.error;
+    case 'running':
+    case 'paused':
+      return theme.warn;
+    case 'completed':
+    case 'done':
+    case 'knowledge':
+      return theme.success;
+    case 'active':
+    case 'task':
+      return theme.accent;
+    default:
+      return theme.textMuted;
+  }
+}
 
 function fmtElapsed(at: number, nowTick: number): string {
   const seconds = Math.max(0, Math.floor((nowTick - at) / 1000));
@@ -62,171 +61,152 @@ export function CoordinatorPanel({
   onClose,
 }: CoordinatorPanelProps): React.ReactElement {
   const size = useMonitorSize();
-  const [selectedGoal, setSelectedGoal] = useState(0);
+  const [goalId, setGoalId] = useState<string>();
+  const [page, setPage] = useState(0);
   const { goals, timeline, knowledgeCount, healthy } = coordinator;
-
-  useEffect(() => {
-    setSelectedGoal((value) => Math.min(value, Math.max(0, goals.length - 1)));
-  }, [goals.length]);
-
+  const width = size.contentWidth;
+  const rows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const indexOf = (id?: string) =>
+    Math.max(
+      0,
+      goals.findIndex((goal) => goal.id === id),
+    );
+  const selectedGoal = indexOf(goalId);
+  const selected = goals[selectedGoal];
+  const tasks = [...(selected?.tasks ?? [])].sort(
+    (a, b) => taskRank[a.status] - taskRank[b.status],
+  );
+  const goalLimit = Math.max(1, Math.min(5, tasks.length ? Math.floor(rows / 3) : rows));
+  const goalWindow = panelWindow(goals.length, selectedGoal, goalLimit);
+  const visibleGoals = goals.slice(goalWindow.start, goalWindow.end);
+  const remaining = rows - visibleGoals.length;
+  const taskHeading = tasks.length > 0 && remaining >= 3;
+  const available = Math.max(1, remaining - Number(taskHeading));
+  const taskLimit = Math.max(
+    1,
+    Math.min(6, available - Number(timeline.length > 0 && available >= 4)),
+  );
+  const lastPage = Math.max(0, Math.ceil(tasks.length / taskLimit) - 1);
+  const start = Math.min(page, lastPage) * taskLimit;
+  const visibleTasks = remaining ? tasks.slice(start, start + taskLimit) : [];
+  const activityRows = Math.max(0, remaining - visibleTasks.length - Number(taskHeading));
+  const activityTitle = activityRows >= 3;
+  const activity = timeline.slice(0, Math.min(5, activityRows - Number(activityTitle)));
   const shortcutsEnabled = usePanelShortcutsEnabled();
   useInput((input, key) => {
     if (key.ctrl || key.meta) return;
-    // Esc is owned by the central ESC_CLOSE_PANELS table (esc-close-panels.ts);
-    // handling it here too would double-fire the toggle and re-open the panel.
-    if (shortcutsEnabled && (input === 'q' || input === 'Q')) onClose();
-    else if (key.upArrow) setSelectedGoal((value) => Math.max(0, value - 1));
-    else if (key.downArrow) {
-      setSelectedGoal((value) => Math.min(Math.max(0, goals.length - 1), value + 1));
+    if (shortcutsEnabled && input.toLowerCase() === 'q') onClose();
+    else if (key.upArrow || key.downArrow) {
+      setGoalId(
+        (id) =>
+          goals[Math.max(0, Math.min(goals.length - 1, indexOf(id) + (key.upArrow ? -1 : 1)))]?.id,
+      );
+      setPage(0);
+    } else if (key.pageUp || key.pageDown) {
+      setPage((value) =>
+        Math.max(0, Math.min(lastPage, Math.min(value, lastPage) + (key.pageUp ? -1 : 1))),
+      );
     }
   });
 
-  const selected = goals[selectedGoal];
-  const taskLimit = Math.max(1, Math.min(5, Math.floor(size.contentRows * 0.35)));
-  const visibleTasks = selected?.tasks.slice(0, taskLimit) ?? [];
-  const goalLimit = Math.max(1, Math.min(5, size.contentRows - taskLimit - 7));
-  const goalWindow = panelWindow(goals.length, selectedGoal, goalLimit);
-  const visibleGoals = goals.slice(goalWindow.start, goalWindow.end);
-  const timelineLimit = Math.max(
-    0,
-    Math.min(5, size.contentRows - visibleGoals.length - visibleTasks.length - 7),
-  );
-  const visibleTimeline = timeline.slice(0, timelineLimit);
-  const activeGoals = goals.filter((goal) => goal.status === 'active').length;
-  const runningTasks = goals.reduce(
-    (sum, goal) => sum + goal.tasks.filter((task) => task.status === 'running').length,
-    0,
-  );
-
+  const state = healthy ? 'CONNECTED' : 'OFFLINE';
+  const position = goals.length > 1 ? selectedGoal + 1 + '/' + goals.length + ' goals' : '';
+  const summary = [state, position, knowledgeCount && knowledgeCount + ' shared facts']
+    .filter(Boolean)
+    .join(' · ');
+  const keys = [goals.length > 1 && '↑↓ goal', lastPage > 0 && 'PgUp/Dn tasks', 'F11/Esc close']
+    .filter(Boolean)
+    .join(' · ');
+  const shortKeys = [goals.length > 1 && '↑↓', lastPage > 0 && 'PgUp/Dn tasks', 'Esc']
+    .filter(Boolean)
+    .join(' · ');
   return (
     <MonitorShell
       accent={theme.accent}
       icon={glyphs.auto}
       title="COORDINATOR"
-      kicker="cross-session control"
       right={
-        <Text>
-          <Text color={healthy ? theme.success : theme.error} bold>
-            ● {healthy ? 'CONNECTED' : 'OFFLINE'}
-          </Text>
-          <Text color={theme.textMuted}>
-            {' '}
-            {activeGoals} goals · {runningTasks} running
-          </Text>
+        <Text color={healthy ? theme.success : theme.error} wrap="truncate-end">
+          {[summary, [state, position].filter(Boolean).join(' · '), state].find(
+            (value) => displayWidth(value) <= width - 16,
+          )}
         </Text>
       }
-      footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="↑↓" label="inspect goal" color={theme.accent} />
-          <KeyCap keepTogether keyName="F11/Esc" label="close" color={theme.error} />
-          <Text color={theme.textMuted}>{knowledgeCount} shared facts</Text>
-        </Box>
-      }
+      footer={<PanelHint width={width}>{displayWidth(keys) <= width ? keys : shortKeys}</PanelHint>}
     >
-      {goals.length === 0 ? (
+      {!goals.length && !timeline.length ? (
         <EmptyPanelState
           icon="◇"
           title="No coordinated goals"
-          detail="Cross-session goals and their dependency work will appear here."
+          detail="Shared goals and tasks will appear here."
           accent={theme.accent}
         />
-      ) : (
-        <Box flexDirection="column" marginTop={1}>
-          <Text color={theme.textMuted} bold>
-            GOALS {goals.length}
-          </Text>
-          {goalWindow.above > 0 ? (
-            <Text color={theme.textMuted}> ↑ {goalWindow.above} goals</Text>
-          ) : null}
-          {visibleGoals.map((goal, localIndex) => {
-            const absoluteIndex = goalWindow.start + localIndex;
-            const isSelected = absoluteIndex === selectedGoal;
-            const visual = GOAL_VISUAL[goal.status] ?? { icon: '?', color: theme.textMuted };
-            const done = goal.tasks.filter((task) => task.status === 'done').length;
-            const ratio =
-              typeof goal.progress === 'number'
-                ? Math.max(0, Math.min(1, goal.progress > 1 ? goal.progress / 100 : goal.progress))
-                : goal.tasks.length > 0
-                  ? done / goal.tasks.length
-                  : 0;
-            return (
-              <Box key={goal.id}>
-                <Text color={isSelected ? theme.accent : theme.textMuted}>
-                  {isSelected ? '› ' : '  '}
-                </Text>
-                <Text color={visual.color} bold>
-                  {visual.icon}{' '}
-                </Text>
-                <Text
-                  color={isSelected ? theme.textPrimary : theme.textSecondary}
-                  bold={isSelected}
-                >
-                  {truncatePanelText(
-                    goal.title || '(unnamed goal)',
-                    Math.max(14, size.contentWidth - 38),
-                  )}
-                </Text>
-                <Box flexGrow={1} />
-                <Text color={visual.color}>[{renderProgress(ratio, 8)}]</Text>
-                <Text color={theme.textMuted}>
-                  {' '}
-                  {done}/{goal.tasks.length}
-                </Text>
-              </Box>
-            );
-          })}
-          {goalWindow.below > 0 ? (
-            <Text color={theme.textMuted}> ↓ {goalWindow.below} goals</Text>
-          ) : null}
-        </Box>
-      )}
-
-      {selected && selected.tasks.length > 0 ? (
-        <Box flexDirection="column" marginTop={1} paddingX={1}>
-          <Text color={theme.textMuted} bold>
-            TASKS {visibleTasks.length}/{selected.tasks.length}
-          </Text>
-          {visibleTasks.map((task) => {
-            const visual = TASK_VISUAL[task.status] ?? { icon: '?', color: theme.textMuted };
-            return (
-              <Box key={task.id}>
-                <Text color={visual.color}>{visual.icon} </Text>
-                <Text color={task.status === 'done' ? theme.textMuted : theme.textSecondary}>
-                  {truncatePanelText(task.title, Math.max(14, size.contentWidth - 28))}
-                </Text>
-                <Box flexGrow={1} />
-                {task.assignedTo ? (
-                  <Text color={theme.accent}>{truncatePanelText(task.assignedTo, 18)}</Text>
-                ) : null}
-              </Box>
-            );
-          })}
-          {selected.tasks.length > visibleTasks.length ? (
-            <Text color={theme.textMuted}>
-              {' '}
-              +{selected.tasks.length - visibleTasks.length} more tasks
+      ) : null}
+      {visibleGoals.map((goal, index) => {
+        const focused = goalWindow.start + index === selectedGoal;
+        const done = goal.tasks.filter((task) => task.status === 'done').length;
+        const value = goal.progress;
+        const pct =
+          typeof value === 'number' && Number.isFinite(value)
+            ? Math.round(Math.max(0, Math.min(100, value > 1 ? value : value * 100))) + '%'
+            : '';
+        const progress = pct || (goal.tasks.length ? done + '/' + goal.tasks.length : '');
+        const tail = [goal.status, progress].filter(Boolean).join(' ');
+        const room = Math.max(1, width - 4 - displayWidth(tail));
+        return (
+          <Text key={goal.id} wrap="truncate-end" {...panelFocus(focused)}>
+            <Text bold={focused} color={focused ? theme.accent : theme.textSecondary}>
+              {focused ? '› ' : '  '}
+              {padDisplayEnd(fitPanelPhrase(goal.title || '(unnamed goal)', room), room)}
             </Text>
-          ) : null}
-        </Box>
-      ) : null}
-
-      {visibleTimeline.length > 0 ? (
-        <Box flexDirection="column" marginTop={1}>
-          <Text color={theme.textMuted} bold>
-            RECENT ACTIVITY
+            <Text color={statusColor(goal.status)}>{'  ' + tail}</Text>
           </Text>
-          {visibleTimeline.map((entry, index) => (
-            <Box key={`${entry.at}-${index}`}>
-              <Text color={KIND_COLOR[entry.kind] ?? theme.textMuted}>{entry.icon} </Text>
-              <Text color={theme.textMuted}>
-                {truncatePanelText(entry.text, Math.max(12, size.contentWidth - 12))}
-              </Text>
-              <Box flexGrow={1} />
-              <Text color={theme.textMuted}>{fmtElapsed(entry.at, nowTick)}</Text>
-            </Box>
-          ))}
-        </Box>
+        );
+      })}
+      {taskHeading ? (
+        <Text color={theme.textMuted} bold wrap="truncate-end">
+          TASKS{' '}
+          {lastPage
+            ? start + 1 + '–' + (start + visibleTasks.length) + '/' + tasks.length
+            : tasks.length}
+        </Text>
       ) : null}
+      {visibleTasks.map((task) => {
+        const who = task.assignedTo
+          ? fitPanelId(task.assignedTo, Math.min(18, Math.floor(width * 0.26)))
+          : '';
+        const room = Math.max(1, width - 9 - (who ? displayWidth(who) + 2 : 0));
+        return (
+          <Text key={task.id} wrap="truncate-end">
+            <Text color={statusColor(task.status)}>{task.status.padEnd(9)}</Text>
+            <Text color={task.status === 'done' ? theme.textMuted : theme.textPrimary}>
+              {padDisplayEnd(fitPanelPhrase(task.title, room), room)}
+            </Text>
+            {who ? <Text color={theme.textSecondary}>{'  ' + who}</Text> : null}
+          </Text>
+        );
+      })}
+      {activityTitle && activity.length ? (
+        <Text color={theme.textMuted} bold>
+          RECENT ACTIVITY
+        </Text>
+      ) : null}
+      {activity.map((entry, i) => {
+        const age = fmtElapsed(entry.at, nowTick);
+        const text =
+          entry.kind === 'deadlock' && !/deadlock/i.test(entry.text)
+            ? 'Deadlock · ' + entry.text
+            : entry.text;
+        const room = Math.max(1, width - displayWidth(age) - 2);
+        return (
+          <Text key={entry.at + '-' + i} wrap="truncate-end">
+            <Text color={statusColor(entry.kind)}>
+              {padDisplayEnd(fitPanelPhrase(text, room), room)}
+            </Text>
+            <Text color={theme.textMuted}>{'  ' + age}</Text>
+          </Text>
+        );
+      })}
     </MonitorShell>
   );
 }

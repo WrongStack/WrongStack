@@ -87,6 +87,33 @@ function show(columns: number, rows: number, fullscreen = false) {
 
 describe('F3 layout at real terminal sizes', () => {
   it.each([
+    [32, 8],
+    [40, 12],
+    [72, 16],
+  ])('keeps current tool visible beside a long agent name at %ix%i', async (columns, rows) => {
+    const worker = agent({
+      id: 'worker',
+      name: 'Windows-資料-reviewer-17',
+      status: 'running',
+      currentTool: { name: 'bun test', startedAt: NOW - 2000 },
+    });
+    const view = renderRealTty(
+      <MonitorViewportProvider value={{ columns, rows, functionKey: 3 }}>
+        <AgentsMonitor entries={{ worker }} totalCost={0} nowTick={NOW} />
+      </MonitorViewportProvider>,
+      { columns, rows },
+    );
+    try {
+      await settle();
+      expect(view.lastFrame()).toMatch(/› .*17 +bun test/);
+      expect(view.lastFrame()).toContain('Esc');
+      expect(view.lastFrame()).not.toContain('Alt+PgUp');
+      expect(view.lines().length).toBeLessThanOrEqual(rows);
+    } finally {
+      view.unmount();
+    }
+  });
+  it.each([
     [160, 50, false],
     [120, 40, false],
     [100, 30, false],
@@ -108,6 +135,21 @@ describe('F3 layout at real terminal sizes', () => {
       // A finished agent stays listed, under its own heading.
       expect(frame).toContain('finished');
       expect(lines.some((l) => l.includes('✗') && l.includes('reviewer'))).toBe(true);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it('keeps budget warnings visible in the compact roster', async () => {
+    const view = show(40, 12);
+    try {
+      await settle();
+      for (let i = 0; i < 2; i++) {
+        view.stdin.write('\x1b[B');
+        await settle();
+      }
+      expect(view.lastFrame()).toContain('tool_calls 540/600');
+      expect(view.lastFrame()).not.toContain('Alt+PgUp/Dn');
     } finally {
       view.unmount();
     }

@@ -3,68 +3,47 @@ import { Box, Text } from '../ink.js';
 import { theme } from '../theme.js';
 import type { ContextPanelData } from './context-panel-types.js';
 import { SectionLabel } from './monitor-shell.js';
-import { fmtPct, fmtRatioPct } from './status-bar-format.js';
+import { fmtRatioPct } from './status-bar-format.js';
 
-/**
- * Cache coverage section — answers "exactly how far does the prompt cache
- * extend into the live request?" Renders the last request's hit ratio (the
- * session-cumulative one next to it lags: it carries the cold first request
- * forever) plus a per-request coverage meter that visibly marks where the cached
- * prefix ends. Hidden when nothing has been cached yet so the panel does
- * not advertise a 0% figure as if it were meaningful.
- */
-export function CacheSection({ data }: { data: ContextPanelData }): React.ReactElement {
-  const cs = data.cacheStats ?? { readTokens: 0, writeTokens: 0, hitRatio: 0, savedUsd: 0 };
-  const hasCache = cs.readTokens > 0 || cs.writeTokens > 0;
-  // Anthropic-family providers (incl. MiniMax on the Anthropic surface) expose
-  // the 5-min / 1-hour cache-write split. OpenAI-family gateways emit only
-  // the aggregate and leave both undefined, in which case the panel skips
-  // the TTL sub-row entirely instead of advertising two fabricated zeros.
-  const hasTtlSplit = cs.cacheWrite5m !== undefined && cs.cacheWrite1h !== undefined;
-  const coverage = Math.max(0, data.cacheCoverageTokens ?? 0);
-  const max = data.ctxMaxTokens ?? 0;
-  const covBarLen = 30;
-  const covPct = max > 0 ? Math.min(100, (coverage / max) * 100) : 0;
-  const covFilled = Math.round((covPct / 100) * covBarLen);
-
+export function hasCacheData(data: ContextPanelData) {
+  const cs = data.cacheStats;
+  return Boolean(
+    cs?.last ||
+      cs?.readTokens ||
+      cs?.writeTokens ||
+      cs?.hitRatio ||
+      data.providerCacheStats?.length ||
+      data.cacheCoverageTokens,
+  );
+}
+export function CacheSection({ data }: { data: ContextPanelData }) {
+  if (!hasCacheData(data)) return null;
+  const cs = data.cacheStats;
+  const coverage = data.cacheCoverageTokens;
   return (
-    <Box flexDirection="column" marginTop={1}>
-      <SectionLabel>PROMPT CACHE</SectionLabel>
-
-      <Box>
-        <Text color={theme.textMuted}>{cs.last ? 'Last request ' : 'Hit ratio '}</Text>
-        <Text color={hasCache ? theme.success : theme.textMuted} bold>
-          {fmtRatioPct(cs.last?.hitRatio ?? cs.hitRatio)}
-        </Text>
-        {cs.last ? (
-          <>
-            <Text color={theme.textMuted}> · session </Text>
-            <Text color={theme.textSecondary}>{fmtRatioPct(cs.hitRatio)}</Text>
-          </>
-        ) : null}
-        <Text color={theme.textMuted}> · read </Text>
-        <Text color={theme.textPrimary}>{cs.readTokens.toLocaleString('en-US')}</Text>
-        <Text color={theme.textMuted}> · write </Text>
-        <Text color={theme.textSecondary}>{cs.writeTokens.toLocaleString('en-US')}</Text>
-        {cs.savedUsd > 0 ? (
-          <>
-            <Text color={theme.textMuted}> · saved </Text>
-            <Text color={theme.success}>~${cs.savedUsd.toFixed(2)}</Text>
-          </>
-        ) : null}
-      </Box>
-
-      {hasTtlSplit ? (
-        <Box>
-          <Text color={theme.textMuted}>Write TTL </Text>
-          <Text color={theme.textPrimary}>5m {(cs.cacheWrite5m ?? 0).toLocaleString('en-US')}</Text>
-          <Text color={theme.textMuted}> · </Text>
+    <Box flexDirection="column">
+      {cs && (cs.last || cs.readTokens || cs.writeTokens || cs.hitRatio) ? (
+        <>
           <Text color={theme.textSecondary}>
-            1h {(cs.cacheWrite1h ?? 0).toLocaleString('en-US')}
+            Cache <Text bold>{fmtRatioPct(cs.hitRatio)}</Text>
+            {cs.last ? ' · last ' + fmtRatioPct(cs.last.hitRatio) : ''}
+            {cs.savedUsd > 0 ? ' · saved ~$' + cs.savedUsd.toFixed(2) : ''}
           </Text>
-        </Box>
+          <Text color={theme.textMuted}>
+            read {cs.readTokens.toLocaleString('en-US')} · write{' '}
+            {cs.writeTokens.toLocaleString('en-US')}
+          </Text>
+          {cs.cacheWrite5m !== undefined && cs.cacheWrite1h !== undefined ? (
+            <Text color={theme.textMuted}>
+              Write TTL · 5m {cs.cacheWrite5m.toLocaleString('en-US')} · 1h{' '}
+              {cs.cacheWrite1h.toLocaleString('en-US')}
+            </Text>
+          ) : null}
+        </>
       ) : null}
-
+      {coverage !== undefined && coverage > 0 ? (
+        <Text color={theme.textMuted}>Cached prefix {coverage.toLocaleString('en-US')} tokens</Text>
+      ) : null}
       {(data.providerCacheStats?.length ?? 0) > 0 ? (
         <Box flexDirection="column">
           <Text color={theme.textMuted}>Providers</Text>
@@ -96,36 +75,9 @@ export function CacheSection({ data }: { data: ContextPanelData }): React.ReactE
           ))}
         </Box>
       ) : null}
-
-      {coverage > 0 && max > 0 ? (
-        <>
-          {/* Coverage meter — `■` cells mark the cached span, `┊` line
-              pins the exact endpoint. `□` shows the rest of the window
-              that was billed at full input rate. */}
-          <Box marginTop={1}>
-            <Text color={theme.textMuted}>Coverage </Text>
-            <Text color={theme.success}>{'■'.repeat(Math.max(0, covFilled))}</Text>
-            <Text color={theme.textSecondary}>{'┊'}</Text>
-            <Text color={theme.borderSubtle}>{'□'.repeat(Math.max(0, covBarLen - covFilled))}</Text>
-            <Text color={theme.textMuted}> </Text>
-            <Text color={theme.success}>
-              {coverage.toLocaleString('en-US')} / {max.toLocaleString('en-US')} ({fmtPct(covPct)})
-            </Text>
-          </Box>
-          <Text color={theme.textMuted}>
-            The first {coverage.toLocaleString('en-US')} tokens of this prompt are served from the
-            provider cache; everything after the marked boundary is fresh.
-          </Text>
-        </>
-      ) : (
-        <Text color={theme.textMuted}>
-          No cached prefix on the current request — the next assistant turn will start building one.
-        </Text>
-      )}
     </Box>
   );
 }
-
 export function MemoryContextSection({ data }: { data: ContextPanelData }): React.ReactElement {
   const ctx = data.memoryContext;
   if (!ctx || (Object.keys(ctx.memories).length === 0 && ctx.transitions.length === 0)) {

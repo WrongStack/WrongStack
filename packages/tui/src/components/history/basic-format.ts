@@ -127,3 +127,23 @@ export function formatMatchHit(hit: unknown): string | undefined {
   }
   return undefined;
 }
+
+/** Tool failures arrive as plain errors, nested messages or process diagnostics. */
+export function toolErrorMessage(obj: Record<string, unknown>): string | undefined {
+  const error = obj['error'];
+  const nested =
+    error && typeof error === 'object'
+      ? stringOf((error as Record<string, unknown>)['message'])
+      : undefined;
+  return stringOf(error) ?? nested ?? stringOf(obj['stderr']) ?? stringOf(obj['message']);
+}
+
+/** Prefer whole trailing path segments over a fragment of the parent directory. */
+export function fitToolPath(path: string, width: number): string {
+  if (displayWidth(path) <= width) return path;
+  const base = path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+  if (displayWidth(base) === width) return base;
+  const clipped = truncateDisplayStart(path, width);
+  const boundary = clipped.search(/[\\/]/u);
+  return boundary > 0 && boundary < clipped.length - 1 ? '…' + clipped.slice(boundary) : clipped;
+}

@@ -1,4 +1,10 @@
-import { panelChrome } from './panel-chrome.js';
+import {
+  displayWidth,
+  padDisplayEnd,
+  sanitizeTerminalText,
+  truncateDisplayStart,
+} from '../terminal-width.js';
+import { fitPanelPhrase, panelFocus, panelChrome } from './panel-chrome.js';
 import {
   describeKanbanBoundary,
   type KanbanBoard,
@@ -18,65 +24,127 @@ import {
 import { theme } from '../theme.js';
 import { panelWindow, truncatePanelText } from './monitor-shell.js';
 
+/** The compact board must follow the same column order as Tab navigation. */
 export function CompactBoard({
   board,
+  orderedTasks,
   activeTaskId,
   rows,
   width,
 }: {
   board: KanbanBoard;
+  orderedTasks: readonly KanbanTask[];
   activeTaskId: string | undefined;
   rows: number;
   width: number;
 }): React.ReactElement {
-  const tasks = [...board.tasks].sort((a, b) => a.order - b.order);
+  // An imported board can still contain cards in missing columns. Show them
+  // as read-only context if no navigable cards are available.
+  const tasks = orderedTasks.length ? orderedTasks : board.tasks;
   const selected = Math.max(
     0,
     tasks.findIndex((task) => task.id === activeTaskId),
   );
-  const window = panelWindow(tasks.length, selected, rows);
+  const active = tasks.find((task) => task.id === activeTaskId);
+  const owner = active?.assignment?.agentId ?? active?.assignedAgent ?? active?.assignee;
+  const column = active ? columnTitle(board, active.columnId) : '';
+  const byId = new Map(board.tasks.map((task) => [task.id, task]));
+  const dependencies =
+    active?.dependsOn?.filter((id) => byId.get(id)?.status !== 'completed') ?? [];
+  const columnText = fitPanelPhrase(column, Math.max(8, Math.floor(width * 0.46)));
+  let info = active?.priority.toUpperCase() ?? '';
+  for (const field of [
+    owner && '@' + owner,
+    active?.dueDate && 'Due ' + active.dueDate.slice(0, 10),
+  ]) {
+    if (field && displayWidth(columnText + ' · ' + info + ' · ' + field) <= width)
+      info += ' · ' + field;
+  }
+  const firstDependency = dependencies[0];
+  const rest = dependencies.length > 1 ? ' +' + (dependencies.length - 1) : '';
+  const note = firstDependency
+    ? 'Waiting for ' +
+      fitPanelPhrase(
+        byId.get(firstDependency)?.title ?? firstDependency,
+        Math.max(1, width - 12 - rest.length),
+      ) +
+      rest
+    : active && (summarizeSuccessCriteria(active) || active.description);
+  const showNote = Boolean(note && (rows >= 5 || (dependencies.length && rows >= 2)));
+  const showInfo = Boolean(active && rows - Number(showNote) >= 2);
+  const window = panelWindow(
+    tasks.length,
+    selected,
+    Math.max(1, rows - Number(showInfo) - Number(showNote)),
+  );
   return (
     <Box flexDirection="column">
-      {tasks.length === 0 ? <Text dimColor>No tasks. Press a to add.</Text> : null}
-      {tasks.slice(window.start, window.end).map((task) => (
-        <Text
-          key={task.id}
-          color={task.id === activeTaskId ? theme.accent : theme.textSecondary}
-          wrap="truncate-end"
-        >
-          {truncatePanelText(
-            `${task.id === activeTaskId ? '›' : ' '} ${board.columns.find((column) => column.id === task.columnId)?.title ?? ''}: ${task.title}`,
-            width,
-          )}
+      {!tasks.length ? <Text dimColor>No tasks. Press a to add.</Text> : null}
+      {tasks.slice(window.start, window.end).map((task) => {
+        const focused = task.id === activeTaskId;
+        const state =
+          task.status === 'in_progress' && width < 44 ? 'active' : task.status.replace('_', ' ');
+        const space = Math.max(1, width - displayWidth(state) - 4);
+        const label = fitPanelPhrase(task.title, space);
+        const tone =
+          task.status === 'failed'
+            ? theme.error
+            : task.status === 'blocked'
+              ? theme.warn
+              : task.status === 'completed'
+                ? theme.success
+                : theme.textSecondary;
+        return (
+          <Text key={task.id} wrap="truncate-end" {...panelFocus(focused)}>
+            <Text bold={focused} color={focused ? theme.accent : theme.textPrimary}>
+              {focused ? '› ' : '  '}
+              {padDisplayEnd(label, space)}
+            </Text>
+            <Text color={tone}>{'  ' + state}</Text>
+          </Text>
+        );
+      })}
+      {showInfo ? (
+        <Text color={theme.textSecondary} wrap="truncate-end">
+          <Text color={theme.accent}>{columnText}</Text>
+          {' · ' + info}
         </Text>
-      ))}
+      ) : null}
+      {showNote && note ? (
+        <Text color={dependencies.length ? theme.warn : theme.textMuted} wrap="truncate-end">
+          {truncatePanelText(note, width)}
+        </Text>
+      ) : null}
     </Box>
   );
 }
 
-export function PromptLine({ prompt }: { prompt: PromptMode }): React.ReactElement {
-  if (prompt.kind === 'confirmDeleteTask') {
-    return <Text color="yellow">Delete "{prompt.task.title}"? y/n</Text>;
-  }
-  if (prompt.kind === 'transitionTask') {
+export function PromptLine({
+  prompt,
+  width,
+}: {
+  prompt: PromptMode;
+  width: number;
+}): React.ReactElement {
+  if (prompt.kind === 'confirmDeleteTask')
     return (
-      <Text>
-        <Text color="magenta">
-          {prompt.to.toUpperCase()} "{prompt.task.title}":{' '}
-        </Text>
-        {prompt.buffer}
-        <Text dimColor>
-          _ <Text dimColor>(Esc cancel · Enter confirm — comment required)</Text>
-        </Text>
+      <Text color={theme.warn} bold wrap="truncate-end">
+        Delete “{fitPanelPhrase(prompt.task.title, Math.max(1, width - 10))}”?
       </Text>
     );
-  }
-  const label = prompt.kind === 'createBoard' ? 'New board title' : 'New task title';
+  const label =
+    prompt.kind === 'transitionTask'
+      ? prompt.to.toUpperCase() + ' comment'
+      : prompt.kind === 'createBoard'
+        ? 'New board'
+        : 'New task';
+  const text = sanitizeTerminalText(prompt.buffer).replace(/[\r\n\t]/gu, ' ');
   return (
-    <Text>
-      <Text color="cyan">{label}: </Text>
-      {prompt.buffer}
-      <Text dimColor>_</Text>
+    <Text wrap="truncate-end">
+      <Text bold color={theme.accent}>
+        {label}:{' '}
+      </Text>
+      {truncateDisplayStart(text, Math.max(1, width - displayWidth(label) - 3))}▌
     </Text>
   );
 }
@@ -193,7 +261,7 @@ export function BoardColumns({
         return (
           <Box key={column.id} flexDirection="column" width={columnWidth}>
             <Box flexDirection="row" gap={1}>
-              <Text bold color="cyan" wrap="truncate">
+              <Text bold color={theme.accent} wrap="truncate">
                 {column.title} ({allTasks.length})
               </Text>
               {indicator ? (
@@ -208,7 +276,8 @@ export function BoardColumns({
               allTasks.slice(taskWindow.start, taskWindow.end).map((task) => (
                 <Text
                   key={task.id}
-                  color={task.id === activeTaskId ? 'cyan' : undefined}
+                  {...panelFocus(task.id === activeTaskId)}
+                  color={task.id === activeTaskId ? theme.accent : undefined}
                   wrap="truncate"
                 >
                   {task.id === activeTaskId ? '>' : ' '} {statusIcon(task.status)} {task.title}

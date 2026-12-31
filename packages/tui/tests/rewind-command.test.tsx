@@ -49,6 +49,8 @@ describe('TUI /rewind shortcuts', () => {
         '2 --files',
         '2.5',
         '2x',
+        '2oops',
+        'redo extra',
         '-1',
         '0x10',
         '9007199254740993',
@@ -71,10 +73,13 @@ describe('TUI /rewind shortcuts', () => {
       expect(dispatch).toHaveBeenCalledWith({ type: 'rewindOverlayOpen' });
       expect(handleRewindTo).not.toHaveBeenCalled();
       await rewind.run(' 0 ');
-      expect(handleRewindTo).toHaveBeenCalledWith(0);
+      expect(handleRewindTo).toHaveBeenCalledExactlyOnceWith(0);
+      await rewind.run('2');
+      expect(handleRewindTo).toHaveBeenNthCalledWith(2, 2);
+      expect(handleRewindRedo).not.toHaveBeenCalled();
       await rewind.run(' REDO ');
       expect(handleRewindRedo).toHaveBeenCalledOnce();
-      expect(handleRewindTo).toHaveBeenCalledOnce();
+      expect(handleRewindTo).toHaveBeenCalledTimes(2);
     } finally {
       unmount();
     }

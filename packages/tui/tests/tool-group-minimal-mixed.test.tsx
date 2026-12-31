@@ -6,6 +6,7 @@ import {
   ToolGroup,
   type ToolGroupData,
 } from '../src/components/history/tool-group.js';
+import { displayWidth } from '../src/terminal-width.js';
 import type { ToolResultViewMode } from '../src/tool-result-view-mode.js';
 
 const sageInjected = [
@@ -108,7 +109,7 @@ describe('minimal-mode mixed tool grouping', () => {
     const lines = frame.split('\n').filter((line) => line.trim().length > 0);
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/tools +3 calls/u);
-    expect(lines[0]).toContain('1 failed');
+    expect(lines[0]).toContain('bash · 1 failed');
     expect(lines[0]).toContain('read · bash · grep');
     // Shared three-space card lead: triangles sit at the hit-test columns.
     expect(lines[0]?.startsWith(' ⌕ ▲  ▼')).toBe(true);
@@ -116,3 +117,21 @@ describe('minimal-mode mixed tool grouping', () => {
     expect(frame).not.toContain('╰');
   });
 });
+
+it.each([32, 40, 52, 80])(
+  'identifies a failed tool without adding a row at %i cells',
+  (termWidth) => {
+    const entries = [tool(1, 'read'), tool(2, 'bash', false), tool(3, 'grep')];
+    const group = groupEntries(entries, () => 'minimal')[0];
+    if (group?.type !== 'tool-group') throw new Error('expected group');
+    const view = render(<ToolGroup data={group.data} termWidth={termWidth} viewMode="minimal" />);
+    const line = view.lastFrame() ?? '';
+    view.unmount();
+    expect(line).not.toContain('\n');
+    expect(displayWidth(line)).toBeLessThanOrEqual(termWidth - 2);
+    expect(line).toContain('bash');
+    expect(line).toContain('failed');
+    expect(line).toMatch(/1\/3 failed|3 calls/u);
+    expect(line).not.toContain('…');
+  },
+);

@@ -1,3 +1,4 @@
+import { fitToolPath } from './basic-format.js';
 import type React from 'react';
 import { Box, Text } from '../../ink.js';
 import { displayWidth, sanitizeTerminalText, truncateDisplay } from '../../terminal-width.js';
@@ -20,6 +21,18 @@ import {
  * still not wrap the header onto a second row (every row estimate assumes one).
  */
 const HEADER_EDGE_SLACK = 2;
+/** Text cells left after the interactive controls and status mark. */
+export function toolGroupHeaderRoom(width: number, ok: boolean): number {
+  return Math.max(
+    1,
+    width -
+      HEADER_EDGE_SLACK -
+      displayWidth(
+        INSPECT_PREFIX + VIEW_CONTROL_PREFIX + (ok ? glyphs.success : glyphs.failure) + ' ',
+      ),
+  );
+}
+
 /** Minimum blank cells between the left run (title/detail) and the meta. */
 const META_GAP = 2;
 /** Title cells always allowed, however narrow the row. */
@@ -52,11 +65,14 @@ export interface ToolHeaderProps {
   title: string;
   /** Secondary text after the title chip (arguments, call count). */
   detail?: string | undefined;
+  /** A file argument keeps its tail. Mutations fold it into Verb(path). */
+  pathStyle?: 'argument' | 'mutation' | undefined;
   /** Right-aligned, muted facts (duration, size). */
   meta?: string | undefined;
   /** Right-aligned fact painted in the error colour after `meta`. */
   alert?: string | undefined;
   ok: boolean;
+  warning?: boolean | undefined;
   termWidth: number;
   viewMode?: ToolResultViewMode | undefined;
 }
@@ -78,18 +94,20 @@ export function ToolHeader({
   color,
   title,
   detail,
+  pathStyle,
   meta,
   alert,
   ok,
+  warning,
   termWidth,
   viewMode,
 }: ToolHeaderProps): React.ReactElement {
-  const safeTitle = sanitizeTerminalText(title);
-  const safeDetail = detail ? sanitizeTerminalText(detail).replace(/[\r\n\t]+/gu, ' ') : undefined;
-  const safeMeta = meta ? sanitizeTerminalText(meta) : undefined;
+  let safeTitle = sanitizeTerminalText(title);
+  let safeDetail = detail ? sanitizeTerminalText(detail).replace(/[\r\n\t]+/gu, ' ') : undefined;
+  let safeMeta = meta ? sanitizeTerminalText(meta) : undefined;
   const safeAlert = alert ? sanitizeTerminalText(alert) : undefined;
-  const status = ok ? glyphs.success : glyphs.failure;
-  const statusColor = ok ? theme.success : theme.error;
+  const status = !ok ? glyphs.failure : warning ? '!' : glyphs.success;
+  const statusColor = !ok ? theme.error : warning ? theme.warn : theme.success;
   const cardLead = viewMode ? INSPECT_PREFIX : TOOL_CARD_INDENT;
   const controlPrefix = viewMode ? VIEW_CONTROL_PREFIX : '';
   // Interactive headers already have the inspect, view and status marks.
@@ -110,6 +128,38 @@ export function ToolHeader({
   // it leaves room for the first meta part, the alert and the head of the
   // detail. With nothing to share the row, it keeps the whole width.
   const titleRoom = Math.max(1, avail - prefixWidth - chipFixedWidth);
+  if (pathStyle && safeDetail) {
+    let pathRoom = titleRoom - displayWidth(safeTitle) - 2;
+    const base = safeDetail.split(/[\\/]/u).pop() || safeDetail;
+    const minimum = displayWidth(base);
+    if (pathStyle === 'mutation' && safeTitle === 'Update' && minimum > pathRoom) {
+      safeTitle = 'Edit';
+      pathRoom = titleRoom - displayWidth(safeTitle) - 2;
+    }
+    // Keep an inline read range. Timing and byte counts can yield to the filename.
+    if (
+      safeMeta &&
+      /^\d+ms\b/u.test(safeMeta) &&
+      displayWidth(safeMeta) + META_GAP + minimum > pathRoom
+    ) {
+      safeMeta = undefined;
+    }
+    if (pathStyle === 'mutation') {
+      const budget = pathRoom - (safeMeta ? displayWidth(safeMeta) + META_GAP : 0);
+      if (budget > 0) safeTitle += '(' + fitToolPath(safeDetail, budget) + ')';
+      safeDetail = undefined;
+    }
+  }
+  // A duration alone is optional when it would leave only a fragment of the argument.
+  if (!pathStyle && safeDetail && !safeAlert && safeMeta && /^\d+ms$/u.test(safeMeta)) {
+    const argumentRoom =
+      titleRoom -
+      Math.min(MIN_TITLE_CAP, displayWidth(safeTitle)) -
+      2 -
+      displayWidth(safeMeta) -
+      META_GAP;
+    if (argumentRoom < Math.min(MIN_DETAIL_RESERVE, displayWidth(safeDetail))) safeMeta = undefined;
+  }
   const firstMeta = safeMeta?.split(META_SEPARATOR)[0];
   const reservedTail =
     firstMeta || safeAlert
@@ -151,7 +201,9 @@ export function ToolHeader({
 
   const detailBudget = room - 2;
   const visibleDetail =
-    safeDetail && detailBudget >= 4 ? truncateDisplay(safeDetail, detailBudget) : undefined;
+    safeDetail && detailBudget >= 4
+      ? (pathStyle ? fitToolPath : truncateDisplay)(safeDetail, detailBudget)
+      : undefined;
   if (visibleDetail) room -= 2 + displayWidth(visibleDetail);
   // Pad only in front of a tail: a header without meta never ends in blanks.
   const pad = tailWidth > 0 ? ' '.repeat(Math.max(0, room) + META_GAP) : '';

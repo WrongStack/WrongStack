@@ -21,7 +21,7 @@ it('never draws chat borders through the region below while a panel opens', asyn
     const statusRows = view.stdout.frames
       .slice(before)
       .map(cleanFrame)
-      .filter((frame) => frame.includes('PLAN · execution map'))
+      .filter((frame) => /Loading plan…|No plan items yet/u.test(frame))
       .map((frame) => frame.split('\n').find((line) => line.includes(status)) ?? '');
     expect(statusRows.length).toBeGreaterThan(0);
     // The banner's side borders sit in the same columns as this row's blanks.

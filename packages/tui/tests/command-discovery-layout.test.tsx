@@ -48,6 +48,10 @@ it.each([
 );
 
 describe('command category windows', () => {
+  it('does not leave a category at the bottom without an item', () => {
+    const groups = [{ category: 'Run' }, { category: 'Session' }];
+    expect(commandListWindow(groups, 0, 3).rows.at(-1)?.type).toBe('item');
+  });
   it('keeps every focus visible within every row budget, including category boundaries', () => {
     for (let capacity = 1; capacity <= 15; capacity++) {
       for (let focus = 0; focus < entries.length; focus++) {
@@ -66,6 +70,90 @@ describe('command category windows', () => {
       );
     }
   });
+});
+
+it.each(['/', '\\'])(
+  'shows distinct folders beside matching filenames with %s separators',
+  async (sep) => {
+    const paths = ['desktop', '資料', 'tui'].map((dir) =>
+      ['packages', dir, 'src', 'shared', 'very-long-directory', 'components', 'index.tsx'].join(
+        sep,
+      ),
+    );
+    const view = renderRealTty(
+      <FilePicker matches={paths} query="index" selected={1} maxRows={9} />,
+      { columns: 40, rows: 18 },
+    );
+    try {
+      await settle();
+      const frame = view.lastFrame();
+      expectFits(frame, 40, 9);
+      for (const dir of ['desktop', '資料', 'tui'])
+        expect(frame).toContain(dir + sep + '…' + sep + 'index.tsx');
+      expect(frame).toContain('› 資料');
+    } finally {
+      view.unmount();
+    }
+  },
+);
+
+it('keeps the active description visible despite long arguments', async () => {
+  const view = renderRealTty(
+    <SlashMenu
+      query="sess"
+      matches={[
+        {
+          ...commands[0]!,
+          name: '/session-switch',
+          argsHint: '<name> [--workspace <path>]',
+          description: 'Switch the active session',
+        },
+      ]}
+      selected={0}
+      maxRows={9}
+    />,
+    { columns: 40, rows: 18 },
+  );
+  try {
+    await settle();
+    const frame = view.lastFrame();
+    expectFits(frame, 40, 9);
+    expect(frame.match(/\/session-switch/g)).toHaveLength(1);
+    expect(frame).toContain('Switch the active session');
+    expect(frame).toContain('<name> …');
+    expect(frame).not.toContain('[--work');
+    expect(frame).toContain('Tab fill');
+  } finally {
+    view.unmount();
+  }
+});
+
+it('makes the last argument of a long usage line reachable in help', async () => {
+  const view = renderRealTty(
+    <HelpPanel
+      entries={[
+        {
+          name: 'inspect',
+          category: 'Run',
+          description: 'View session',
+          argsHint: '<file> '.repeat(30) + '--last',
+          help: '',
+        },
+      ]}
+      selected={0}
+      filter=""
+      detailScroll={999}
+      maxRows={18}
+    />,
+    { columns: 40, rows: 24 },
+  );
+  try {
+    await settle();
+    expectFits(view.lastFrame(), 40, 18);
+    expect(view.lastFrame()).toContain('--last');
+  } finally {
+    view.unmount();
+  }
 });
 
 it.each([

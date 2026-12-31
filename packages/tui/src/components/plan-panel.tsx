@@ -8,7 +8,6 @@ import { theme } from '../theme.js';
 import { glyphs } from '../ui-glyphs.js';
 import {
   EmptyPanelState,
-  KeyCap,
   MonitorShell,
   panelWindow,
   truncatePanelText,
@@ -16,7 +15,9 @@ import {
   useMonitorSize,
   usePanelShortcutsEnabled,
 } from './monitor-shell.js';
-import { renderProgress } from './status-bar.js';
+import { ChecklistRow, checklistLabels } from './checklist-row.js';
+import { PanelHint } from './panel-chrome.js';
+import { displayWidth } from '../terminal-width.js';
 
 export interface PlanItem {
   id: string;
@@ -54,18 +55,6 @@ interface PlanPanelProps {
   /** Called when the user presses F5 / Esc to close. */
   onClose: () => void;
 }
-
-const STATUS_COLOR: Record<string, string> = {
-  open: 'gray',
-  in_progress: 'yellow',
-  done: 'green',
-};
-
-const STATUS_ICON: Record<string, string> = {
-  open: '○',
-  in_progress: '◐',
-  done: '✓',
-};
 
 function planFilePath(
   projectRoot: string,
@@ -108,7 +97,9 @@ export function usePlanPanelData(
 ): PlanPanelData {
   const [items, setItems] = useState<PlanItem[]>([]);
   const [title, setTitle] = useState<string | undefined>(undefined);
-  const [scope, setScope] = useState<'session' | 'project'>('session');
+  const [preferredScope, setScope] = useState<'session' | 'project'>('session');
+  const scope = sessionId ? preferredScope : 'project';
+  const revision = useRef(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | undefined>(undefined);
@@ -116,36 +107,44 @@ export function usePlanPanelData(
 
   const load = useCallback(
     async (scope_: 'session' | 'project', quiet = false) => {
+      const request = ++revision.current;
       if (!quiet) setLoading(true);
-      setError(null);
       try {
         const filePath = planFilePath(projectRoot, sessionId, scope_);
-        let content: string;
-        try {
-          const stat = await fs.stat(filePath);
-          const fingerprint = `${scope_}:${stat.mtimeMs}:${stat.size}`;
-          if (quiet && fingerprint === lastFingerprintRef.current) return;
-          lastFingerprintRef.current = fingerprint;
-          content = await fs.readFile(filePath, 'utf-8');
-        } catch {
-          // File doesn't exist yet
-          lastFingerprintRef.current = '';
-          setItems([]);
-          setTitle(undefined);
-          setUpdatedAt(undefined);
-          setScope(scope_);
-          setLoading(false);
-          return;
-        }
+        const stat = await fs.stat(filePath);
+        if (request !== revision.current) return;
+        const fingerprint = filePath + ':' + stat.mtimeMs + ':' + stat.size;
+        if (quiet && fingerprint === lastFingerprintRef.current) return;
+        const content = await fs.readFile(filePath, 'utf-8');
+        if (request !== revision.current) return;
         const parsed: PlanFile = JSON.parse(content);
-        setItems(parsed.items ?? []);
-        setTitle(parsed.title);
+        if (
+          !Array.isArray(parsed?.items) ||
+          parsed.items.some(
+            (item) =>
+              !item ||
+              typeof item.id !== 'string' ||
+              typeof item.title !== 'string' ||
+              !['open', 'done', 'in_progress'].includes(item.status) ||
+              (item.details != null && typeof item.details !== 'string'),
+          )
+        )
+          throw new Error('Invalid plan format');
+        lastFingerprintRef.current = fingerprint;
+        setError(null);
+        setItems(parsed.items);
+        setTitle(typeof parsed.title === 'string' ? parsed.title : undefined);
         setUpdatedAt(parsed.updatedAt);
-        setScope(scope_);
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        if (request !== revision.current) return;
+        lastFingerprintRef.current = '';
+        setItems([]);
+        setTitle(undefined);
+        setUpdatedAt(undefined);
+        const missing = (err as NodeJS.ErrnoException)?.code === 'ENOENT';
+        setError(missing ? null : err instanceof Error ? err.message : String(err));
       } finally {
-        if (!quiet) setLoading(false);
+        if (request === revision.current) setLoading(false);
       }
     },
     [projectRoot, sessionId],
@@ -155,7 +154,10 @@ export function usePlanPanelData(
     if (!enabled) return;
     void load(scope);
     const timer = setInterval(() => void load(scope, true), 3000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      revision.current++;
+    };
   }, [load, scope, enabled]);
 
   return { items, title, scope, loading, error, updatedAt, setScope, load };
@@ -168,86 +170,102 @@ export function PlanPanel({
 }: PlanPanelProps): React.ReactElement {
   void _onClose; // invoked by the app-level keyboard handler, not here
   const size = useMonitorSize();
-  const { items, title, scope, loading, error, updatedAt, load } = usePlanPanelData(
+  const { items, title, scope, loading, error, updatedAt, setScope } = usePlanPanelData(
     projectRoot,
     sessionId,
   );
-  const [selected, setSelected] = useState(0);
-
-  // Re-load when scope changes
-  async function handleScopeSwitch(newScope: 'session' | 'project') {
-    await load(newScope);
-  }
-
+  const [focusedId, setFocusedId] = useState<string>();
   const shortcutsEnabled = usePanelShortcutsEnabled();
+  const ordered = useMemo(
+    () => [
+      ...items.filter((item) => item.status === 'in_progress'),
+      ...items.filter((item) => item.status === 'open'),
+      ...items.filter((item) => item.status === 'done'),
+    ],
+    [items],
+  );
+  const position = (id?: string) =>
+    Math.max(
+      0,
+      ordered.findIndex((item) => item.id === id),
+    );
+  const selected = position(focusedId);
+  const nextScope = scope === 'session' ? 'project' : 'session';
+  const canSwitch = shortcutsEnabled && Boolean(sessionId);
   useInput((input, key) => {
     if (key.ctrl || key.meta) return;
-    if (shortcutsEnabled && (input === 's' || input === 'S')) {
-      void handleScopeSwitch(scope === 'session' ? 'project' : 'session');
-    } else if (key.upArrow) {
-      setSelected((value) => Math.max(0, value - 1));
-    } else if (key.downArrow) {
-      setSelected((value) => Math.min(Math.max(0, items.length - 1), value + 1));
+    if (canSwitch && input.toLowerCase() === 's') {
+      setFocusedId(undefined);
+      setScope(nextScope);
+    } else if (key.upArrow || key.downArrow) {
+      setFocusedId(
+        (id) =>
+          ordered[Math.min(ordered.length - 1, Math.max(0, position(id) + (key.upArrow ? -1 : 1)))]
+            ?.id,
+      );
     }
   });
 
-  const open = items.filter((i) => i.status === 'open');
-  const inProgress = items.filter((i) => i.status === 'in_progress');
-  const done = items.filter((i) => i.status === 'done');
-  const ordered = useMemo(() => [...inProgress, ...open, ...done], [inProgress, open, done]);
-  useEffect(() => {
-    setSelected((value) => Math.min(Math.max(0, ordered.length - 1), value));
-  }, [ordered.length]);
-  const limit = Math.max(2, size.contentRows - 5);
+  const width = size.contentWidth;
+  const bodyRows = Math.max(1, size.rows - 4 - Number(size.rows >= 18));
+  const detail = bodyRows >= 3 && ordered[selected]?.details;
+  const showTitle = Boolean(title && size.columns < 64 && bodyRows >= 5);
+  const space = bodyRows - Number(Boolean(detail)) - Number(showTitle);
+  const expand = space >= 4;
+  const limit = Math.max(
+    1,
+    space - Number(expand) - Number(space >= 2 && ordered.length > space - Number(expand)),
+  );
   const window = panelWindow(ordered.length, selected, limit);
   const visible = ordered.slice(window.start, window.end);
-  const selectedItem = ordered[selected];
-  const completeRatio = items.length > 0 ? done.length / items.length : 0;
-
+  const labels = checklistLabels(
+    visible.map((item) => item.title),
+    width,
+    selected - window.start,
+  );
+  const done = items.filter((item) => item.status === 'done').length;
+  const active = items.filter((item) => item.status === 'in_progress').length;
+  const progress = done + '/' + items.length + ' done';
+  const scopeName = scope.toUpperCase();
+  const summary = [scopeName, !loading && items.length > 0 && progress].filter(Boolean).join(' · ');
+  const info = [
+    summary,
+    active && active + ' active',
+    updatedAt && width >= 100 && 'updated ' + new Date(updatedAt).toLocaleTimeString(),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const actions = [
+    ordered.length > 1 && '↑↓ inspect',
+    canSwitch && 'S switch to ' + nextScope,
+    'F5/Esc close',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const fallback = [ordered.length > 1 && '↑↓', canSwitch && 'S ' + nextScope, 'Esc']
+    .filter(Boolean)
+    .join(' · ');
   return (
     <MonitorShell
       accent={theme.accent}
       icon={glyphs.plan}
       title="PLAN"
-      kicker={truncatePanelText(title ?? 'execution map', 30)}
+      kicker={title ? truncatePanelText(title, 30) : undefined}
       right={
-        <Text color={scope === 'project' ? theme.warn : theme.accent} bold>
-          {scope.toUpperCase()} {items.length} items
+        <Text color={scope === 'project' ? theme.warn : theme.accent} wrap="truncate-end">
+          {[info, summary, scopeName].find((x) => displayWidth(x) <= width - 9)}
         </Text>
       }
       footer={
-        <Box gap={1} flexWrap="wrap">
-          <KeyCap keepTogether keyName="↑↓" label="inspect" color={theme.accent} />
-          <KeyCap
-            keepTogether
-            keyName="S"
-            label={`switch to ${scope === 'session' ? 'project' : 'session'}`}
-            color={theme.accent}
-          />
-          <KeyCap keepTogether keyName="F5/Esc" label="close" color={theme.accent} />
-        </Box>
+        <PanelHint width={width}>{displayWidth(actions) <= width ? actions : fallback}</PanelHint>
       }
     >
-      <Box marginTop={1} gap={1}>
-        <Text color={theme.textMuted}>PROGRESS</Text>
-        <Text color={completeRatio === 1 && items.length > 0 ? theme.success : theme.accent}>
-          [{renderProgress(completeRatio, size.columns >= 90 ? 18 : 10)}]
-        </Text>
-        <Text color={theme.textSecondary}>
-          {done.length}/{items.length}
-        </Text>
-        <Text color={theme.warn}> ◐ {inProgress.length}</Text>
-        <Text color={theme.textMuted}> ○ {open.length}</Text>
-        {updatedAt && size.columns >= 105 ? (
-          <Text color={theme.textMuted}> updated {new Date(updatedAt).toLocaleTimeString()}</Text>
-        ) : null}
-      </Box>
-
-      {/* Loading / error / empty */}
       {loading ? (
         <Text color={theme.textMuted}>Loading plan…</Text>
       ) : error ? (
-        <Text color={theme.error}>Could not read plan: {error}</Text>
+        <Text color={theme.error} wrap="truncate-end">
+          Could not read plan: {error}
+        </Text>
       ) : items.length === 0 ? (
         <EmptyPanelState
           icon="◇"
@@ -256,63 +274,45 @@ export function PlanPanel({
           accent={theme.accent}
         />
       ) : (
-        <Box flexDirection="column" marginTop={1}>
-          {selectedItem?.details ? (
-            <Text color={theme.textMuted}>
-              DETAIL {truncatePanelText(selectedItem.details, size.contentWidth - 8)}
+        <Box flexDirection="column">
+          {showTitle ? (
+            <Text bold wrap="truncate-end">
+              {title}
             </Text>
           ) : null}
-          {window.above > 0 ? (
-            <Text color={theme.textMuted}> ↑ {window.above} earlier items</Text>
-          ) : null}
-          {visible.map((item, index) => (
-            <PlanRow
+          {visible.map((item, i) => (
+            <ChecklistRow
               key={item.id}
-              item={item}
-              selected={window.start + index === selected}
-              width={size.contentWidth}
+              label={labels[i]!}
+              width={width}
+              selected={window.start + i === selected}
+              expand={expand}
+              status={
+                item.status === 'done'
+                  ? 'completed'
+                  : item.status === 'open'
+                    ? 'pending'
+                    : 'in_progress'
+              }
             />
           ))}
-          {window.below > 0 ? (
-            <Text color={theme.textMuted}> ↓ {window.below} more items</Text>
+          {space >= 2 && (window.above > 0 || window.below > 0) ? (
+            <Text color={theme.textMuted} wrap="truncate-end">
+              {[
+                window.above && '↑ ' + window.above + ' earlier',
+                window.below && '↓ ' + window.below + ' more',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          ) : null}
+          {detail ? (
+            <Text color={theme.textSecondary} wrap="truncate-end">
+              {truncatePanelText(detail, width)}
+            </Text>
           ) : null}
         </Box>
       )}
     </MonitorShell>
-  );
-}
-
-function PlanRow({
-  item,
-  selected,
-  width,
-}: {
-  item: PlanItem;
-  selected: boolean;
-  width: number;
-}): React.ReactElement {
-  const icon = STATUS_ICON[item.status] ?? '?';
-  const color = STATUS_COLOR[item.status] ?? 'white';
-  return (
-    <Box flexDirection="row">
-      <Text color={selected ? theme.accent : theme.textMuted}>{selected ? '›' : ' '} </Text>
-      <Text color={color} bold={selected}>
-        {icon}{' '}
-      </Text>
-      <Text
-        color={
-          selected
-            ? theme.textPrimary
-            : item.status === 'done'
-              ? theme.textMuted
-              : theme.textSecondary
-        }
-        bold={selected}
-      >
-        {truncatePanelText(item.title, Math.max(12, width - 20))}
-      </Text>
-      <Box flexGrow={1} />
-      <Text color={color}>{item.status.replace('_', ' ')}</Text>
-    </Box>
   );
 }

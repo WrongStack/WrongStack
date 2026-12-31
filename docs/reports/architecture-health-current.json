@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T00:10:33.868Z",
+  "generatedAt": "2026-12-31T00:14:01.357Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -12,11 +12,11 @@
   },
   "summary": {
     "packages": 52,
-    "sourceFiles": 7135,
-    "testFiles": 7451,
-    "sourceLines": 1474458,
+    "sourceFiles": 7137,
+    "testFiles": 7456,
+    "sourceLines": 1475011,
     "workspaceEdges": 274,
-    "moduleEdges": 21306,
+    "moduleEdges": 21352,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -1142,8 +1142,8 @@
     {
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
-      "sourceFiles": 526,
-      "testFiles": 541,
+      "sourceFiles": 528,
+      "testFiles": 546,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 541
+          "testFiles": 546
         }
       ]
     },
@@ -36352,6 +36352,18 @@
         ]
       },
       {
+        "file": "packages/tui/tests/process-list-layout.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/project-fleet-layout.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/project-picker-reducer.test.ts",
         "projects": [
           "root-node"
@@ -37510,6 +37522,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/tool-verifier-render.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/tool-view-control-geometry.test.tsx",
         "projects": [
           "root-node"
@@ -37918,6 +37936,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/worktree-monitor-layout.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/worktree-monitor.test.ts",
         "projects": [
           "root-node"
@@ -37925,6 +37949,12 @@
       },
       {
         "file": "packages/tui/tests/worktree-panel.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/worktree-plan-layout.test.tsx",
         "projects": [
           "root-node"
         ]
