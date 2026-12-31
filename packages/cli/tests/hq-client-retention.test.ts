@@ -135,10 +135,15 @@ describe('HQ client sweep', () => {
 });
 
 describe('HQ request authority on a default port', () => {
-  const trusted = (host: string, encrypted: boolean, port: number) =>
+  const trusted = (
+    host: string,
+    encrypted: boolean,
+    port: number,
+    originScheme = encrypted ? 'https' : 'http',
+  ) =>
     hasTrustedBrowserOrigin(
       {
-        headers: { host, origin: `${encrypted ? 'https' : 'http'}://${host}` },
+        headers: { host, origin: `${originScheme}://${host}` },
         socket: { encrypted },
       } as never,
       '0.0.0.0',
@@ -155,6 +160,12 @@ describe('HQ request authority on a default port', () => {
     expect(trusted('192.168.1.5:80', true, 80)).toBe(true);
     expect(trusted('192.168.1.5:443', true, 443)).toBe(true);
     expect(trusted('attacker.example', true, 443)).toBe(false);
+  });
+
+  it('refuses a plain http page on an encrypted socket', () => {
+    expect(trusted('192.168.1.5', true, 443, 'http')).toBe(false);
+    expect(trusted('192.168.1.5:8443', true, 8443, 'http')).toBe(false);
+    expect(trusted('localhost', true, 443, 'http')).toBe(false);
   });
 });
 

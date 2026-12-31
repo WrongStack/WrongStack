@@ -98,6 +98,11 @@ export function setHqSecurityHeaders(res: http.ServerResponse): void {
 
 // ── CORS / origin guard ────────────────────────────────────────────────────
 
+/** Whether this request arrived over TLS, read from the socket, never a header. */
+function isEncryptedRequest(req: http.IncomingMessage): boolean {
+  return (req.socket as Partial<TLSSocket> | undefined)?.encrypted === true;
+}
+
 function hasTrustedRequestAuthority(
   req: http.IncomingMessage,
   boundHost: string | undefined,
@@ -110,7 +115,7 @@ function hasTrustedRequestAuthority(
   try {
     // A client leaves its scheme's default port out of Host. The scheme is the
     // socket's own: a header must never pick it.
-    const encrypted = (req.socket as Partial<TLSSocket> | undefined)?.encrypted === true;
+    const encrypted = isEncryptedRequest(req);
     const requestUrl = new URL(`${encrypted ? 'https' : 'http'}://${rawHost}`);
     // Reject anything other than a bare authority (for example, userinfo, a
     // path, query, or fragment). Do not compare normalized `.host` with the
@@ -227,11 +232,14 @@ export function hasTrustedBrowserOrigin(
     if (parsed.host.toLowerCase() !== requestHost) return false;
 
     // Public hostnames must match the exact registered scheme as well as the
-    // authority. Local/LAN requests are served over HTTP directly.
+    // authority.
     const registeredPublicOrigin = [...trustedPublicOrigins].some(
       (trustedOrigin) => new URL(trustedOrigin).host.toLowerCase() === requestHost,
     );
-    return !registeredPublicOrigin || trustedPublicOrigins.has(parsed.origin.toLowerCase());
+    if (registeredPublicOrigin) return trustedPublicOrigins.has(parsed.origin.toLowerCase());
+    // A plain-http page on the same address is another origin than this TLS
+    // server, and anyone on the network path can forge one.
+    return !isEncryptedRequest(req) || parsed.protocol === 'https:';
   } catch {
     // Unparseable origin → reject.
     return false;
