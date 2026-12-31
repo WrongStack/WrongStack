@@ -201,7 +201,9 @@ export async function writeUserInstructions(
 /** `~`-relative when under the home dir, so the prompt does not carry it. */
 function displayPath(file: string): string {
   const rel = path.relative(os.homedir(), file);
-  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return toPosix(file);
+  if (!rel || rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    return toPosix(file);
+  }
   return `~/${toPosix(rel)}`;
 }
 

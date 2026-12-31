@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -79,5 +79,62 @@ describe('source collection locale order', () => {
     expect(await collectSourceFilesAsync(root, { extensions: ['.ts'], maxDepth: -1 })).toEqual(
       expected(),
     );
+  });
+});
+
+describe('source collection follows links like the sync walker', () => {
+  const dirLinkType = process.platform === 'win32' ? 'junction' : 'dir';
+  let linkedRoot = '';
+  let outside = '';
+  let fileLinkCreated = false;
+
+  beforeAll(() => {
+    linkedRoot = mkdtempSync(join(tmpdir(), 'sdk-source-links-'));
+    // The link target lives outside the scanned tree so these sources are
+    // reachable only through the link itself.
+    outside = mkdtempSync(join(tmpdir(), 'sdk-source-links-target-'));
+    mkdirSync(join(linkedRoot, 'plain'));
+    writeFileSync(join(linkedRoot, 'top.ts'), '');
+    writeFileSync(join(linkedRoot, 'plain', 'nested.ts'), '');
+    writeFileSync(join(outside, 'linked.ts'), '');
+    symlinkSync(outside, join(linkedRoot, 'link'), dirLinkType);
+    try {
+      symlinkSync(join(outside, 'linked.ts'), join(linkedRoot, 'linked-file.ts'), 'file');
+      fileLinkCreated = true;
+    } catch {
+      // A file link needs symlink privilege on Windows; the directory link
+      // covers the contract there.
+    }
+    // A link back to the scanned root itself must terminate and must not
+    // duplicate the root's own files.
+    symlinkSync(linkedRoot, join(linkedRoot, 'loop'), dirLinkType);
+  });
+  afterAll(() => {
+    for (const dir of [linkedRoot, outside]) if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('scans sources behind linked directories and linked files in both walkers', async () => {
+    const options = { extensions: ['.ts'] };
+    const sync = collectSourceFiles(linkedRoot, options);
+    const asynchronous = await collectSourceFilesAsync(linkedRoot, options);
+    expect(sync, 'FAIL: sync walker must follow the directory link').toContain(
+      join(linkedRoot, 'link', 'linked.ts'),
+    );
+    expect(asynchronous).toEqual(sync);
+    expect(asynchronous).toContain(join(linkedRoot, 'top.ts'));
+    if (fileLinkCreated) {
+      expect(asynchronous).toContain(join(linkedRoot, 'linked-file.ts'));
+    }
+  });
+
+  it('terminates and does not duplicate entries through a link back to the root', async () => {
+    const options = { extensions: ['.ts'] };
+    const asynchronous = await collectSourceFilesAsync(linkedRoot, options);
+    expect(asynchronous).toEqual(collectSourceFiles(linkedRoot, options));
+    // The root is visited once: its own files appear exactly one time each.
+    expect(asynchronous.filter((file) => file === join(linkedRoot, 'top.ts'))).toHaveLength(1);
+    expect(
+      asynchronous.filter((file) => file === join(linkedRoot, 'plain', 'nested.ts')),
+    ).toHaveLength(1);
   });
 });

@@ -112,13 +112,17 @@ export async function collectSourceFilesAsync(
   const files: string[] = [];
   const resolvedRoot = resolve(root);
 
+  // BigInt stats, as in the sync walker: a Number `ino` loses its low bits
+  // above 2^53 (NTFS file ids are 64-bit), so two directories could share a
+  // visited key and the second was skipped as if it were a symlink loop.
+  let rootStat;
   try {
-    const s = await stat(resolvedRoot);
-    if (s.isFile()) {
+    rootStat = await stat(resolvedRoot, { bigint: true });
+    if (rootStat.isFile()) {
       if (matchesExtension(resolvedRoot, opts.extensions)) files.push(resolvedRoot);
       return files;
     }
-    if (!s.isDirectory()) return files;
+    if (!rootStat.isDirectory()) return files;
   } catch {
     return files;
   }
@@ -126,6 +130,14 @@ export async function collectSourceFilesAsync(
   const exclude = opts.excludeDirs ?? DEFAULT_EXCLUDE_DIRS;
   const excludeSet = new Set(exclude);
   const maxDepth = normalizeMaxDepth(opts.maxDepth);
+  const visitedInodes = new Set<string>();
+  if (
+    rootStat.dev !== undefined &&
+    rootStat.ino !== undefined &&
+    (rootStat.dev !== 0n || rootStat.ino !== 0n)
+  ) {
+    visitedInodes.add(`${rootStat.dev}:${rootStat.ino}`);
+  }
 
   async function walk(dir: string, depth: number): Promise<void> {
     if (maxDepth !== undefined && depth > maxDepth) return;
@@ -139,10 +151,29 @@ export async function collectSourceFilesAsync(
     for (const entry of entries) {
       if (excludeSet.has(entry.name)) continue;
       const full = resolve(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walk(full, depth + 1);
-      } else if (entry.isFile() && matchesExtension(full, opts.extensions)) {
-        files.push(full);
+      if (entry.isFile()) {
+        if (matchesExtension(full, opts.extensions)) files.push(full);
+      } else if (entry.isDirectory() || entry.isSymbolicLink()) {
+        // A Dirent's type describes the entry itself: a link reports `link`,
+        // not what it points at. `stat` follows it, so linked files and
+        // directories are scanned exactly like the sync walker — guarded by
+        // the same bigint dev:ino set, so a link loop terminates.
+        let st;
+        try {
+          st = await stat(full, { bigint: true });
+        } catch {
+          continue; // unreadable directory or a dangling link
+        }
+        if (st.isDirectory()) {
+          if (st.dev !== undefined && st.ino !== undefined && (st.dev !== 0n || st.ino !== 0n)) {
+            const inodeKey = `${st.dev}:${st.ino}`;
+            if (visitedInodes.has(inodeKey)) continue;
+            visitedInodes.add(inodeKey);
+          }
+          await walk(full, depth + 1);
+        } else if (st.isFile() && matchesExtension(full, opts.extensions)) {
+          files.push(full);
+        }
       }
     }
   }

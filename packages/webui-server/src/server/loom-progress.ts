@@ -58,8 +58,12 @@ export class LoomProgressTailer {
   }
 
   private inside(dir: string, file: string): boolean {
-    const base = `${path.resolve(dir)}${path.sep}`;
-    return path.resolve(file).startsWith(base);
+    const resolvedDir = path.resolve(dir);
+    const resolvedFile = path.resolve(file);
+    const base = resolvedDir.endsWith(path.sep) ? resolvedDir : `${resolvedDir}${path.sep}`;
+    return process.platform === 'win32'
+      ? resolvedFile.toLowerCase().startsWith(base.toLowerCase())
+      : resolvedFile.startsWith(base);
   }
 
   private async summaries(

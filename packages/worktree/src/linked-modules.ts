@@ -184,7 +184,8 @@ class LinkTree implements LinkedModules {
     const inside = path.relative(this.project, real);
     const isMember =
       inside !== '' &&
-      !inside.startsWith('..') &&
+      inside !== '..' &&
+      !inside.startsWith(`..${path.sep}`) &&
       !path.isAbsolute(inside) &&
       !inside.split(path.sep).includes('node_modules');
     const at = path.join(target, name);
