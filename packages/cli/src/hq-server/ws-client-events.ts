@@ -272,6 +272,7 @@ export function handleIncomingClientEvent(
     if (result.ok) {
       const payload = result.payload as HqSessionEndedPayload;
       client.sessions.delete(payload.sessionId);
+      client.lastSessionEndedAt = Date.now();
       client.mcpSnapshots.delete(payload.sessionId);
       for (const [runId, fleet] of client.fleets) {
         if (fleet.sessionId === payload.sessionId) client.fleets.delete(runId);

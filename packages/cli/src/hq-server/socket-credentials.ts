@@ -118,9 +118,11 @@ export function createHqSocketCredentialEnforcer(
           browser.close(1008, 'Browser token expired or revoked');
         }
       }
-      const expiredTokenIds = new Set(
+      // Not live means expired OR gone: a revoked (or pruned) token has no entry
+      // left, and an in-process auth write can leave the watcher no diff to act on.
+      const liveTokenIds = new Set(
         [...state.mutableAuth.browserTokenObjs.values()]
-          .filter((token) => isTokenExpired(token, now))
+          .filter((token) => !isTokenExpired(token, now))
           .map((token) => token.id),
       );
       // Iterate state.sessions.keys() — NOT browserSocketSessions.values() —
@@ -137,7 +139,7 @@ export function createHqSocketCredentialEnforcer(
           now - session.createdAt >= HQ_SESSION_MAX_AGE_MS ||
           (session.kind === 'token' &&
             session.tokenId !== undefined &&
-            expiredTokenIds.has(session.tokenId));
+            !liveTokenIds.has(session.tokenId));
         if (!expired) continue;
         state.sessions.delete(sessionId);
         closeSessionSockets(sessionId, 'Browser session expired');

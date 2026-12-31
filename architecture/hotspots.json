@@ -43,7 +43,7 @@
       "relativeImports": 3
     },
     "packages/cli/src/hq-server.ts": {
-      "lines": 713,
+      "lines": 711,
       "relativeImports": 22
     },
     "packages/cli/src/subcommands/handlers/bench.ts": {

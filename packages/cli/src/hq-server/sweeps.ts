@@ -1,6 +1,7 @@
 import type { createHqPersistence, HqCommandAuditLog, HqEventEnvelope } from '@wrongstack/hq';
 import type { WebSocket } from '../ws-runtime.js';
 import type { LoginAttemptStore } from './login-attempt-store.js';
+import { HQ_STALE_SNAPSHOT_MS } from './snapshot.js';
 import type { ConnectedClient, HqSessionEntry } from './types.js';
 import * as HqServerWs from './ws.js';
 
@@ -55,7 +56,8 @@ export interface StaleHqClientSweep {
   eventLog: HqEventEnvelope[];
   persistence: ReturnType<typeof createHqPersistence>;
   clientTtlMs: number;
-  sessionSnapshotTtlMs: number;
+  /** Default: the window an idle terminal's keep-alive is timed against. */
+  sessionSnapshotTtlMs?: number | undefined;
 }
 
 /**
@@ -70,7 +72,7 @@ export function sweepStaleHqClients({
   eventLog,
   persistence,
   clientTtlMs,
-  sessionSnapshotTtlMs,
+  sessionSnapshotTtlMs = HQ_STALE_SNAPSHOT_MS,
 }: StaleHqClientSweep): boolean {
   const cutoff = Date.now() - clientTtlMs;
   const sessionCutoff = Date.now() - sessionSnapshotTtlMs;
@@ -106,7 +108,8 @@ export function sweepStaleHqClients({
     if (
       client.capabilities.includes('session.summary') &&
       client.sessions.size === 0 &&
-      Date.now() - Date.parse(client.connectedAt) > sessionSnapshotTtlMs
+      Date.now() - Math.max(Date.parse(client.connectedAt), client.lastSessionEndedAt ?? 0) >
+        sessionSnapshotTtlMs
     ) {
       const lostClient = client;
       ws.terminate();

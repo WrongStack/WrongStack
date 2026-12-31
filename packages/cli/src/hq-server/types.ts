@@ -85,6 +85,8 @@ export interface ConnectedClient {
   machineId?: string;
   /** Per-client session snapshots (the spine of the fleet tree). */
   sessions: Map<string, TrackedSessionSnapshot>;
+  /** When this client last ended a session itself (epoch ms). */
+  lastSessionEndedAt?: number;
   /** Per-client coordinator fleet snapshots, keyed by runId and owned by a session when known. */
   fleets: Map<string, TrackedFleetSnapshot>;
   /** Per-session MCP health snapshots, keyed by sessionId. */

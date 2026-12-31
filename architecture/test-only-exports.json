@@ -520,7 +520,6 @@
     ],
     "packages/cli/src/hq-server/snapshot.ts": [
       "HQ_BROWSER_MAX_BUFFERED_BYTES",
-      "HQ_STALE_SNAPSHOT_MS",
       "reapStaleClientState"
     ],
     "packages/cli/src/hq-service.ts": [

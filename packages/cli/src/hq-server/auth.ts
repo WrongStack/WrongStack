@@ -7,6 +7,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type * as http from 'node:http';
 import { isIP } from 'node:net';
+import type { TLSSocket } from 'node:tls';
 import { hqTokenVerifier, isLoopbackHost, isTokenExpired } from '@wrongstack/hq';
 import { WRONGSTACK_SERVER_HEADER } from '@wrongstack/primitives';
 import type { HqRouterMutableAuth, HqSessionEntry } from './types.js';
@@ -107,7 +108,10 @@ function hasTrustedRequestAuthority(
   if (!rawHost) return false;
 
   try {
-    const requestUrl = new URL(`http://${rawHost}`);
+    // A client leaves its scheme's default port out of Host. The scheme is the
+    // socket's own: a header must never pick it.
+    const encrypted = (req.socket as Partial<TLSSocket> | undefined)?.encrypted === true;
+    const requestUrl = new URL(`${encrypted ? 'https' : 'http'}://${rawHost}`);
     // Reject anything other than a bare authority (for example, userinfo, a
     // path, query, or fragment). Do not compare normalized `.host` with the
     // raw value: URL parsing intentionally removes explicit default ports.
@@ -128,7 +132,7 @@ function hasTrustedRequestAuthority(
     }
 
     const hostname = requestUrl.hostname.toLowerCase().replace(/^\[(.*)\]$/, '$1');
-    const requestPort = requestUrl.port || '80';
+    const requestPort = requestUrl.port || (encrypted ? '443' : '80');
     // Port 0 asks the OS to assign an ephemeral port; the handler receives the
     // actual port only in Host, so treat 0 like an unspecified expected port.
     const portMatches =

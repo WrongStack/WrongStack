@@ -143,14 +143,26 @@ export async function handleApiLogin(
   const prevIpEntry = loginAttempts.get(clientIp);
   const prevCredEntry = loginAttempts.get(credKey);
   loginAttempts.recordFailure(clientIp, body.password);
-  const ok = await verifyHqPassword(body.password, mutableAuth.passwordHash);
+  // The password can change while a check or the re-hash below runs. Only a
+  // password that matches the hash in force afterwards signs in.
+  const { password } = body;
+  let checkedHash: string | undefined;
+  const matchesCurrentHash = async (): Promise<boolean> => {
+    while (checkedHash !== mutableAuth.passwordHash) {
+      const current = mutableAuth.passwordHash;
+      if (current === undefined || !(await verifyHqPassword(password, current))) return false;
+      checkedHash = current;
+    }
+    return checkedHash !== undefined;
+  };
+  let ok = await matchesCurrentHash();
   if (ok) {
     if (prevIpEntry) loginAttempts.set(clientIp, prevIpEntry);
     else loginAttempts.delete(clientIp);
     if (prevCredEntry) loginAttempts.set(credKey, prevCredEntry);
     else loginAttempts.delete(credKey);
   }
-  if (ok && hqPasswordNeedsUpgrade(mutableAuth.passwordHash)) {
+  if (ok && checkedHash !== undefined && hqPasswordNeedsUpgrade(checkedHash)) {
     // Transparent KDF upgrade. The scrypt cost for new hashes was raised, and
     // the stored payload now carries its own parameters so an old hash still
     // verifies at the cost it was written with. Without this line that is all
@@ -162,15 +174,24 @@ export async function handleApiLogin(
     // Deliberately best-effort: the password was verified, so a failed write
     // must not turn a valid login into a 500. It retries on the next login.
     try {
-      const upgraded = await hashHqPassword(body.password);
-      await mutateHqAuthFile(dataDir, (current) => ({ ...current, passwordHash: upgraded }));
-      mutableAuth.passwordHash = upgraded;
+      const verified = checkedHash;
+      const upgraded = await hashHqPassword(password);
+      // Replace only the hash that was verified, never a newer password.
+      const next = await mutateHqAuthFile(dataDir, (current) =>
+        current.passwordHash === verified ? { ...current, passwordHash: upgraded } : current,
+      );
+      if (next.passwordHash === upgraded && mutableAuth.passwordHash === verified) {
+        mutableAuth.passwordHash = upgraded;
+        checkedHash = upgraded;
+      }
     } catch {
       /* keep the old hash; the next successful login tries again */
     }
   }
+  const charged = !ok;
+  if (ok) ok = await matchesCurrentHash();
   if (!ok || !mutableAuth.cookieSecret) {
-    if (ok) loginAttempts.recordFailure(clientIp, body.password);
+    if (!charged) loginAttempts.recordFailure(clientIp, password);
     res.writeHead(401, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: { code: 'INVALID_PASSWORD', message: 'Invalid password.' } }));
     return;

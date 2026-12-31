@@ -80,7 +80,6 @@ const MAX_NON_STRICT_PORT_SCAN = 50;
 const CLIENT_TTL_MS = 60_000;
 const CLIENT_CLEANUP_INTERVAL_MS = 30_000;
 const BROWSER_HEARTBEAT_INTERVAL_MS = 15_000;
-const SESSION_SNAPSHOT_TTL_MS = 30_000;
 
 export {
   agentMessageToEntry,
@@ -379,7 +378,6 @@ async function startHqServerWithAuth(
     );
 
     const clientTtlMs = options.clientTtlMs ?? CLIENT_TTL_MS;
-    const sessionSnapshotTtlMs = options.sessionSnapshotTtlMs ?? SESSION_SNAPSHOT_TTL_MS;
     const cleanupTimer = setInterval(() => {
       socketCredentials.sweepExpiredSocketCredentials();
       const changed = sweepStaleHqClients({
@@ -389,7 +387,7 @@ async function startHqServerWithAuth(
         eventLog,
         persistence,
         clientTtlMs,
-        sessionSnapshotTtlMs,
+        sessionSnapshotTtlMs: options.sessionSnapshotTtlMs,
       });
       if (changed) snapshotBroadcaster.broadcast();
     }, options.clientCleanupIntervalMs ?? CLIENT_CLEANUP_INTERVAL_MS);

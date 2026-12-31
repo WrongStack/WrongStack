@@ -27,7 +27,11 @@ export function seedHqServerFromDisk(deps: {
   persistence.eventLog
     .recent(deps.maxEventLog)
     .then((prior) => {
-      for (let i = prior.length - 1; i >= 0; i--) eventLog.push(prior[i]!);
+      // Clients may publish while the read runs: stored events go before theirs,
+      // and one of theirs may already be in the store.
+      const live = new Set(eventLog.map((event) => event.id));
+      eventLog.unshift(...prior.filter((event) => !live.has(event.id)).reverse());
+      eventLog.splice(0, Math.max(0, eventLog.length - deps.maxEventLog));
     })
     .catch(() => {});
   persistence.alertLog
