@@ -54,7 +54,7 @@ export function stripSlashComments(content: string): string {
       if (character === '\\') {
         out += content.charAt(index + 1);
         index++;
-      } else if (character === quote || character === '\n') {
+      } else if (character === quote || character === '\n' || character === '\r') {
         quote = undefined;
       }
       continue;
@@ -65,9 +65,7 @@ export function stripSlashComments(content: string): string {
       continue;
     }
     if (character === '/' && content.charAt(index + 1) === '/') {
-      const end = content.indexOf('\n', index);
-      if (end < 0) break;
-      index = end - 1;
+      while (index + 1 < content.length && !/[\r\n]/.test(content.charAt(index + 1))) index++;
       continue;
     }
     if (character === '/' && content.charAt(index + 1) === '*') {
@@ -113,16 +111,18 @@ export function parseXmlAttributes(source: string): ReadonlyMap<string, string> 
  * dependencies (and let a commented property override the live one).
  */
 export function stripXmlComments(content: string): string {
-  return content.replace(/<!--[\s\S]*?-->/g, '');
+  return content.replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, (part) =>
+    part.startsWith('<!--') ? '' : part,
+  );
 }
 
 export function xmlTagValue(source: string, tag: string): string | undefined {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const value = new RegExp(
-    `<${escaped}(?:\\s(?:[^>"']|"[^"]*"|'[^']*')*)?>((?:<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|[^<])+?)</${escaped}>`,
+    `<${escaped}(?:\\s(?:[^>"']|"[^"]*"|'[^']*')*)?>((?:<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|[^<])+?)</${escaped}\\s*>`,
     'i',
   )
-    .exec(source)?.[1]
+    .exec(source.includes('<!--') ? stripXmlComments(source) : source)?.[1]
     ?.trim();
   if (value === undefined) return undefined;
   return value

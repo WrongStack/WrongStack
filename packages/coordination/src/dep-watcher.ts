@@ -440,8 +440,8 @@ export function makeDependencyWatcherConfig(
           // changed range is worth one (or a first change with no baseline).
           if (!delta.unknownBaseline && !hasDependencyChanges(delta)) return;
           const body: string[] = [
-            `Manifest: ${entry.path}`,
-            `File: ${entry.path}`,
+            `Manifest: ${key}`,
+            `File: ${key}`,
             `Event: ${entry.event}`,
             `Timestamp: ${entry.timestamp}`,
           ];

@@ -1,5 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { bunNodes } from './js-relationships.js';
+import { stripBom } from './parse-utils.js';
 import { type LockNode, pnpmNodes } from './relationships.js';
 
 /** Strip pnpm's peer-dependency suffix: `19.1.0(react@19.1.0)` → `19.1.0`. */
@@ -187,7 +188,7 @@ export function parseNpmLockVersions(lockContent: string): {
   };
 
   try {
-    const lock = JSON.parse(lockContent);
+    const lock = JSON.parse(stripBom(lockContent));
     // npm v1/v2: lock.dependencies, a RECURSIVE map keyed by package name.
     // A dependency that could not be hoisted (a version conflict, or anything
     // beneath one) appears only under its parent's own `dependencies`, so
@@ -207,10 +208,13 @@ export function parseNpmLockVersions(lockContent: string): {
         if (typeof depInfo.version !== 'string' || isLocalSpec(depInfo.version)) continue;
         // Strip version prefixes like ^, ~, >= (an all-non-digit value strips
         // to empty and is not a version either).
-        const cleanVersion = depInfo.version.replace(/^[^0-9]+/, '');
-        if (cleanVersion) record(name, cleanVersion);
-        // npm v1 spelled an alias in the version (`npm:typescript@5.9.3`).
         const alias = /^npm:((?:@[^/@]+\/)?[^@]+)@/.exec(depInfo.version);
+        const release = depInfo.version.slice(alias?.[0].length ?? 0);
+        // A tarball or git locator can contain digits without being a release.
+        if (!/^[a-z][\w+.-]*:|[/\\#]/i.test(release)) {
+          const cleanVersion = release.replace(/^[^0-9]+/, '');
+          if (cleanVersion) record(name, cleanVersion);
+        }
         if (alias?.[1] && alias[1] !== name) aliases.set(name, alias[1]);
       }
     }
@@ -227,11 +231,18 @@ export function parseNpmLockVersions(lockContent: string): {
       if (!rawPkg || typeof rawPkg !== 'object') continue;
       const pkgInfo = rawPkg as { version?: string; link?: boolean; name?: string };
       const marker = key.lastIndexOf('node_modules/');
+      if (marker > 0 && key[marker - 1] !== '/') continue;
       if (pkgInfo.link === true && marker >= 0) links.add(key);
       // A `link: true` install (a `file:` dep or a workspace) points at a LOCAL
       // package: its `version` is a local spec or the linked package's own
       // version, never a registry release.
-      if (pkgInfo.link === true || !pkgInfo.version || marker < 0) continue;
+      if (
+        pkgInfo.link === true ||
+        typeof pkgInfo.version !== 'string' ||
+        !pkgInfo.version ||
+        marker < 0
+      )
+        continue;
       if (isLocalSpec(pkgInfo.version)) continue;
       const name = key.slice(marker + 'node_modules/'.length);
       if (!name) continue;
@@ -276,7 +287,7 @@ export function parseYarnLockVersions(lockContent: string): {
   const specs = new Map<string, string>();
   const linked = new Set<string>();
   let current: Array<{ name: string; range: string; real?: string }> = [];
-  for (const line of lockContent.split(/\r?\n/)) {
+  for (const line of stripBom(lockContent).split(/\r?\n/)) {
     if (!line.trim() || line.startsWith('#')) continue;
     if (!/^\s/.test(line) && line.trimEnd().endsWith(':')) {
       current = line
@@ -343,7 +354,7 @@ export function parseBunLockVersions(
   const installed = new Map<string, { name: string; version: string }>();
   const linked = new Set<string>();
   try {
-    const lock = JSON.parse(lockContent.replace(/,(\s*[}\]])/g, '$1')) as {
+    const lock = JSON.parse(stripBom(lockContent).replace(/,(\s*[}\]])/g, '$1')) as {
       packages?: Record<string, unknown>;
     };
     if (nodes && lock.packages) nodes.push(...bunNodes(lock.packages));

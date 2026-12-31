@@ -1,3 +1,4 @@
+import { stripBom } from './parse-utils.js';
 import type { LockNode } from './relationships.js';
 
 /** Resolve descriptors, not just package names: two ranges may have different locks. */
@@ -5,7 +6,7 @@ export function yarnNodes(text: string, specs: ReadonlyMap<string, string>): Loc
   const nodes: LockNode[] = [];
   let parent: LockNode | undefined;
   let children = false;
-  for (const line of text.split(/\r?\n/)) {
+  for (const line of stripBom(text).split(/\r?\n/)) {
     if (!line.trim() || line.trimStart().startsWith('#')) continue;
     if (/^\S/.test(line)) {
       parent = undefined;
@@ -21,7 +22,7 @@ export function yarnNodes(text: string, specs: ReadonlyMap<string, string>): Loc
     } else if (/^ {2}\S/.test(line))
       children = /^ {2}(?:optionalDependencies|dependencies):/.test(line);
     else if (parent && children) {
-      const ref = /^ {4}"?([^" :]+)"?:?\s+"?([^" ]+)"?\s*$/.exec(line);
+      const ref = /^ {4}"?([^" :]+)"?:?\s+"?([^"]+?)"?\s*$/.exec(line);
       if (!ref?.[1] || !ref[2]) continue;
       const spec = ref[2].replace(/^npm:/, '');
       const version = specs.get(`${ref[1]}@${spec}`);

@@ -1,5 +1,6 @@
 import { normalizePypiName } from '../registry/purl.js';
 import type { SourceType } from '../types.js';
+import { stripBom, stripInlineComment } from './parse-utils.js';
 
 export function parseRequirementsLockVersions(content: string): Map<string, string> {
   const versions = new Map<string, string>();
@@ -20,11 +21,15 @@ export function parseRequirementsLockVersions(content: string): Map<string, stri
 export function parsePipfileLock(content: string): Map<string, string> {
   const versions = new Map<string, string>();
   try {
-    const json = JSON.parse(content) as Record<string, Record<string, { version?: string }>>;
+    const json = JSON.parse(stripBom(content)) as Record<
+      string,
+      Record<string, { version?: string }>
+    >;
     for (const section of ['default', 'develop']) {
       for (const [name, entry] of Object.entries(json[section] ?? {})) {
-        if (entry.version?.startsWith('=='))
-          versions.set(normalizePkgName(name), entry.version.slice(2));
+        if (typeof entry?.version !== 'string') continue;
+        const pin = /^\s*={2,3}\s*([^\s,;=*<>~]+)\s*$/.exec(entry.version)?.[1];
+        if (pin) versions.set(normalizePkgName(name), pin);
       }
     }
   } catch {
@@ -47,42 +52,41 @@ export function parsePoetryLock(
   instances?: Map<string, string[]>,
 ): Map<string, string> {
   const versions = new Map<string, string>();
-  let currentName: string | undefined;
-  // The package whose name/version were last recorded: its source key follows.
-  let recorded: string | undefined;
-  let inPoetrySource = false;
+  let name: string | undefined;
+  let version: string | undefined;
+  let source: string | undefined;
+  let section = '';
+  const record = () => {
+    if (!name || !version) return;
+    const key = normalizePkgName(name);
+    versions.set(key, version);
+    const all = instances?.get(key) ?? [];
+    if (!all.includes(version)) instances?.set(key, [...all, version]);
+    if (source) sources?.set(key, pythonLockSourceType(source));
+  };
+  // Collect a complete package before publishing it. TOML keys have no fixed order.
   for (const raw of content.split('\n')) {
-    const line = raw.trim();
-    if (line.startsWith('[')) inPoetrySource = line === '[package.source]';
-    // A new entry owns the keys that follow. uv omits `version` for a
-    // dynamic-version project, so without this reset that entry's
-    // `source = { editable = "." }` was filed under the PREVIOUS package.
-    if (line === '[[package]]') {
-      currentName = undefined;
-      recorded = undefined;
-    }
-    const nameMatch = line.match(/^name\s*=\s*"([^"]+)"/);
-    if (nameMatch) {
-      currentName = nameMatch[1]!;
+    const line = stripInlineComment(raw).trim();
+    if (line.startsWith('[')) {
+      section = line;
+      if (section === '[[package]]') {
+        record();
+        name = undefined;
+        version = undefined;
+        source = undefined;
+      }
       continue;
     }
-    const versionMatch = line.match(/^version\s*=\s*"([^"]+)"/);
-    if (versionMatch && currentName) {
-      recorded = normalizePkgName(currentName);
-      versions.set(recorded, versionMatch[1]!);
-      const all = instances?.get(recorded) ?? [];
-      if (!all.includes(versionMatch[1]!)) instances?.set(recorded, [...all, versionMatch[1]!]);
-      currentName = undefined;
-      continue;
+    if (section === '[[package]]') {
+      const field = /^(name|version)\s*=\s*(["'])([^"']+)\2/.exec(line);
+      if (field?.[1] === 'name') name = field[3];
+      else if (field?.[1] === 'version') version = field[3];
+      else source = /^source\s*=\s*\{\s*([a-z-]+)\s*=/.exec(line)?.[1] ?? source;
+    } else if (section === '[package.source]') {
+      source = /^type\s*=\s*(["'])([a-z-]+)\1/.exec(line)?.[2] ?? source;
     }
-    if (!sources || !recorded) continue;
-    // uv.lock: `source = { registry = "…" }` / `{ editable = "." }` / `{ git = … }`.
-    const uvSource = /^source\s*=\s*\{\s*([a-z-]+)\s*=/.exec(line)?.[1];
-    // poetry.lock: `[package.source]` table with `type = "git" | "directory" | …`.
-    const poetryType = inPoetrySource ? /^type\s*=\s*"([^"]+)"/.exec(line)?.[1] : undefined;
-    const kind = uvSource ?? poetryType;
-    if (kind) sources.set(recorded, pythonLockSourceType(kind));
   }
+  record();
   return versions;
 }
 

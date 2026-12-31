@@ -1,5 +1,6 @@
 import { constructPurl, normalizePypiName } from '../registry/purl.js';
 import type { Evidence, DependencyObservation as Row } from '../types.js';
+import { stripInlineComment } from './parse-utils.js';
 
 export interface LockNode {
   name: string;
@@ -94,26 +95,35 @@ export function connectLock(rows: Row[], nodes: LockNode[], proof: Evidence): Ro
 /** Cargo and uv encode dependency lists; Poetry uses package-local TOML tables. */
 export function tomlNodes(text: string, python: boolean): LockNode[] {
   const nodes: LockNode[] = [];
-  for (const block of text.split(/^\s*\[\[package\]\].*$/m).slice(1)) {
-    const name = /^name\s*=\s*"([^"]+)"/m.exec(block)?.[1];
-    const version = /^version\s*=\s*"([^"]+)"/m.exec(block)?.[1];
+  const cleaned = text
+    .split('\n')
+    .map((line) => stripInlineComment(line).trimStart())
+    .join('\n');
+  for (const block of cleaned.split(/^\s*\[\[package\]\].*$/m).slice(1)) {
+    const fields = block.split(/^\[[\w."'-]+\]/m, 1)[0]!;
+    const name = /^name\s*=\s*(["'])([^"']+)\1/m.exec(fields)?.[2];
+    const version = /^version\s*=\s*(["'])([^"']+)\1/m.exec(fields)?.[2];
     if (!name || !version) continue;
     const children: LockNode['children'] = [];
     // Quoted text and one nested list (uv: `extra = ["toml"]`) do not end the array.
     const array =
-      /^dependencies\s*=\s*\[((?:"[^"\n]*"|\[[^\]]*\]|[^"[\]])*)\]/m.exec(block)?.[1] ?? '';
+      /^dependencies\s*=\s*\[((?:"[^"\n]*"|'[^'\n]*'|\[[^\]]*\]|[^"'[\]])*)\]/m.exec(fields)?.[1] ??
+      '';
     if (python) {
       for (const [entry] of array.matchAll(/\{[^{}]*\}/g)) {
-        const child = /\bname\s*=\s*"([^"]+)"/.exec(entry)?.[1];
+        const child = /\bname\s*=\s*(["'])([^"']+)\1/.exec(entry)?.[2];
         if (child)
-          children.push({ name: child, version: /\bversion\s*=\s*"([^"]+)"/.exec(entry)?.[1] });
+          children.push({
+            name: child,
+            version: /\bversion\s*=\s*(["'])([^"']+)\1/.exec(entry)?.[2],
+          });
       }
       const table = block.split(/^\[package\.dependencies\]\s*$/m)[1]?.split(/^\[/m)[0] ?? '';
       for (const match of table.matchAll(/^['"]?([\w.-]+)['"]?\s*=\s*(.*)$/gm))
         if (match[1] && !/optional\s*=\s*true/.test(match[2] ?? ''))
           children.push({ name: match[1] });
     } else
-      for (const match of array.matchAll(/"([\w-]+)(?: ([^ "()]+))?(?: \([^"\n]*\))?"/g))
+      for (const match of array.matchAll(/["']([\w-]+)(?: ([^ "'()]+))?(?: \([^"'\n]*\))?["']/g))
         if (match[1]) children.push({ name: match[1], version: match[2] });
     nodes.push({ name, version, children });
   }
@@ -126,6 +136,7 @@ export function pnpmNodes(content: string): LockNode[] {
   let active = false;
   let deps = false;
   for (const line of content.split(/\r?\n/)) {
+    if (line.trimStart().startsWith('#')) continue;
     if (/^\S/.test(line)) active = /^(?:snapshots|packages):/.test(line);
     if (!active) continue;
     if (/^ {2}\S/.test(line)) {

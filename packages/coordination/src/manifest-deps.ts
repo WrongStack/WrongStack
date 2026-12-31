@@ -156,7 +156,7 @@ function parsePackageJson(content: string): DeclaredDependency[] {
     'peerDependencies',
   ]) {
     const block = (doc as Record<string, unknown>)[section];
-    if (!block || typeof block !== 'object') continue;
+    if (!block || typeof block !== 'object' || Array.isArray(block)) continue;
     for (const [depName, range] of Object.entries(block as Record<string, unknown>)) {
       if (typeof range !== 'string') continue;
       out.push({ name: depName, range, section });
@@ -193,25 +193,35 @@ function parseCargoToml(content: string): DeclaredDependency[] {
     const line = stripTomlComment(rawLine).trim();
     if (!line) continue;
 
-    const header = /^\[([^\]]+)\]$/.exec(line);
-    if (header?.[1]) {
-      const name = header[1];
+    if (line.startsWith('[')) {
+      const name = line.endsWith(']')
+        ? line
+            .slice(1, -1)
+            .trim()
+            .replace(/\s*\.\s*/g, '.')
+        : '';
       current = sections.includes(name) ? name : undefined;
       continue;
     }
     if (!current) continue;
 
     // `serde = "1.0"` or `serde = { version = "1.0", features = [...] }`.
-    const inline = /^([A-Za-z0-9_-]+)\s*=\s*"([^"]+)"/.exec(line);
-    if (inline?.[1] && inline[2]) {
-      out.push({ name: inline[1], range: inline[2], section: current });
-      continue;
+    const assignment = /^(["']?)([A-Za-z0-9_-]+)\1\s*=\s*(.+)$/.exec(line);
+    if (!assignment?.[2] || !assignment[3]) continue;
+    const value = assignment[3];
+    let version = /^(["'])([^"']+)\1$/.exec(value)?.[2];
+    if (value.startsWith('{') && value.endsWith('}')) {
+      // Skip quoted strings before matching a version field, including feature names.
+      for (const match of value.matchAll(
+        /"(?:\\.|[^"\\])*"|'[^']*'|(?:\{|,)\s*version\s*=\s*(["'])([^"']+)\1/g,
+      )) {
+        if (match[2]) {
+          version = match[2];
+          break;
+        }
+      }
     }
-    const table = /^([A-Za-z0-9_-]+)\s*=\s*\{(.*)\}/.exec(line);
-    if (table?.[1] && table[2] !== undefined) {
-      const version = /\bversion\s*=\s*"([^"]+)"/.exec(table[2])?.[1];
-      if (version) out.push({ name: table[1], range: version, section: current });
-    }
+    if (version) out.push({ name: assignment[2], range: version, section: current });
   }
   return out;
 }
@@ -234,14 +244,22 @@ function parseGoMod(content: string): DeclaredDependency[] {
       }
       const entry = /^([^\s]+)\s+(\S+)/.exec(line);
       if (entry?.[1] && entry[2]) {
-        out.push({ name: entry[1], range: entry[2], section: 'dependencies' });
+        out.push({
+          name: entry[1].replace(/^"([^"]+)"$/, '$1'),
+          range: entry[2].replace(/^"([^"]+)"$/, '$1'),
+          section: 'dependencies',
+        });
       }
       continue;
     }
 
     const single = /^require\s+([^\s]+)\s+(\S+)/.exec(line);
     if (single?.[1] && single[2]) {
-      out.push({ name: single[1], range: single[2], section: 'dependencies' });
+      out.push({
+        name: single[1].replace(/^"([^"]+)"$/, '$1'),
+        range: single[2].replace(/^"([^"]+)"$/, '$1'),
+        section: 'dependencies',
+      });
       continue;
     }
     if (/^require\s*\($/.test(line)) inBlock = true;
@@ -252,10 +270,14 @@ function parseGoMod(content: string): DeclaredDependency[] {
 /** pip — `name==1.2.3`, `name>=1.0`, `name~=2.0`, bare `name`. */
 function parseRequirementsTxt(content: string): DeclaredDependency[] {
   const out: DeclaredDependency[] = [];
-  for (const rawLine of content.split(/\r?\n/)) {
+  for (const rawLine of content.replace(/\\\r?\n/g, '').split(/\r?\n/)) {
     // pip: `#` starts a comment only at line start or after whitespace — the
     // `#egg=` fragment of a VCS/URL requirement is not a comment.
-    const line = rawLine.replace(/(^|\s)#.*$/, '').trim();
+    const line = rawLine
+      .replace(/(^|\s)#.*$/, '')
+      .trim()
+      .replace(/^(?:-e\s+|--editable(?:=|\s+))(?=(?:git|hg|svn|bzr)\+)/i, '')
+      .replace(/\s+--hash(?:=|\s+).*$/, '');
     if (!line || line.startsWith('-')) continue;
     // `git+https://…#egg=pkg` / `https://…/pkg.whl`: not `name<op>version`.
     // Reading the scheme as a package name reported a dependency "git".
@@ -342,32 +364,18 @@ function parsePyprojectToml(content: string): DeclaredDependency[] {
     }
     if (!inProject) continue;
 
-    if (/^dependencies\s*=\s*\[\s*$/.test(line)) {
-      inArray = true;
-      continue;
-    }
-    if (inArray) {
-      if (line === ']') {
+    const start = /^dependencies\s*=\s*\[/.exec(line);
+    if (!start && !inArray) continue;
+    inArray = true;
+    const entries = line.slice(start?.[0].length ?? 0);
+    // A PEP 508 range may itself contain a comma. Only an unquoted ] ends the array.
+    for (const token of entries.matchAll(/"((?:\\.|[^"\\])*)"|'([^']*)'|\]/g)) {
+      if (token[0] === ']') {
         inArray = false;
-        continue;
+        break;
       }
-      const quoted = /^"([^"]+)"\s*,?$/.exec(line)?.[1];
-      if (quoted) out.push(...pep508Entry(quoted));
-      continue;
-    }
-    if (/^dependencies\s*=\s*\[(.*)\]\s*$/.test(line)) {
-      // Take the quoted strings; never split on `,`. A PEP 508 range may
-      // legitimately contain one (`numpy>=1.21,<2.0` is the common
-      // lower-and-upper bound form), and splitting put a quote on each side of
-      // that comma, so neither fragment matched the quoted pattern and the
-      // whole dependency disappeared — while the identical multi-line array
-      // parsed it. A dropped package also means `diffDeclaredDependencies`
-      // reports nothing and the dep-watcher audit gate never opens for it.
-      const inline = /\[(.*)\]/.exec(line)?.[1] ?? '';
-      for (const match of inline.matchAll(/"([^"]+)"/g)) {
-        const quoted = match[1];
-        if (quoted) out.push(...pep508Entry(quoted));
-      }
+      const requirement = token[2] ?? token[1]?.replace(/\\(["\\])/g, '$1');
+      if (requirement) out.push(...pep508Entry(requirement));
     }
   }
   return out;
@@ -388,11 +396,14 @@ function parseComposerJson(content: string): DeclaredDependency[] {
   const out: DeclaredDependency[] = [];
   for (const section of ['require', 'require-dev']) {
     const block = (doc as Record<string, unknown>)[section];
-    if (!block || typeof block !== 'object') continue;
+    if (!block || typeof block !== 'object' || Array.isArray(block)) continue;
     for (const [depName, range] of Object.entries(block as Record<string, unknown>)) {
       if (typeof range !== 'string') continue;
       // `php: ">=8.1"` and `ext-json: "*"` are platform constraints, not packages.
-      if (depName === 'php' || depName.startsWith('ext-') || depName === 'composer-plugin-api')
+      if (
+        !depName.includes('/') &&
+        /^(?:php(?:-.*)?|(?:ext|lib)-.+|composer(?:-plugin-api|-runtime-api)?)$/i.test(depName)
+      )
         continue;
       out.push({ name: depName, range, section });
     }
@@ -403,7 +414,7 @@ function parseComposerJson(content: string): DeclaredDependency[] {
 /** Bundler — `gem 'name', '~> 1.2'` and the bare `gem "name"` form. */
 function parseGemfile(content: string): DeclaredDependency[] {
   const out: DeclaredDependency[] = [];
-  const re = /^\s*gem\s+(['"])([^'"]+)\1\s*(?:,\s*(['"])([^'"]+)\3)?/gm;
+  const re = /^\s*gem(?:[ \t]*\([ \t]*|[ \t]+)(['"])([^'"]+)\1\s*(?:,\s*(['"])([^'"]+)\3)?/gm;
   for (const match of content.matchAll(re)) {
     const name = match[2];
     if (!name) continue;
@@ -431,12 +442,10 @@ function parsePubspecYaml(content: string): DeclaredDependency[] {
     const line = rawLine.replace(/(^|\s)#.*$/, '');
     if (!line.trim()) continue;
 
-    const topLevel = /^([A-Za-z_][A-Za-z0-9_]*):\s*$/.exec(line);
-    if (topLevel?.[1]) {
-      current =
-        topLevel[1] === 'dependencies' || topLevel[1] === 'dev_dependencies'
-          ? topLevel[1]
-          : undefined;
+    const topLevel = /^(["']?)([A-Za-z_][A-Za-z0-9_]*)\1:\s*$/.exec(line);
+    const section = topLevel?.[2];
+    if (section) {
+      current = section === 'dependencies' || section === 'dev_dependencies' ? section : undefined;
       entryWs = '';
       continue;
     }
@@ -452,10 +461,10 @@ function parsePubspecYaml(content: string): DeclaredDependency[] {
     // Deeper than the section's keys: options of the dependency above it.
     if (ws !== entryWs) continue;
 
-    const entry = /^([A-Za-z0-9_]+):(.*)$/.exec(line.slice(ws.length));
-    const name = entry?.[1];
+    const entry = /^(["']?)([A-Za-z0-9_]+)\1:(.*)$/.exec(line.slice(ws.length));
+    const name = entry?.[2];
     if (!name) continue;
-    out.push({ name, range: stripYamlQuotes(entry?.[2] ?? ''), section: current });
+    out.push({ name, range: stripYamlQuotes(entry?.[3] ?? ''), section: current });
   }
   return out;
 }
@@ -467,6 +476,10 @@ function stripTomlComment(line: string): string {
   let quote: '"' | "'" | undefined;
   for (let i = 0; i < line.length; i++) {
     const ch = line.charAt(i);
+    if (quote === '"' && ch === '\\') {
+      i++;
+      continue;
+    }
     if (ch === '"' || ch === "'") {
       quote = quote === ch ? undefined : (quote ?? ch);
       continue;
@@ -477,7 +490,10 @@ function stripTomlComment(line: string): string {
 }
 
 function stripYamlQuotes(value: string): string {
-  return value.replace(/^['"]|['"]$/g, '').trim();
+  return value
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .trim();
 }
 
 /** `JSON.parse` that yields undefined instead of throwing on a half-written file. */

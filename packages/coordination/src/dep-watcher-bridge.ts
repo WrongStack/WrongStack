@@ -58,8 +58,10 @@ export interface DepWatcherBridgeOptions {
 export function relativize(projectRoot: string, absolutePath: string): string {
   const root = projectRoot.replaceAll('\\', '/').replace(/\/+$/, '');
   const target = absolutePath.replaceAll('\\', '/');
-  if (target === root) return '';
-  if (target.startsWith(`${root}/`)) return target.slice(root.length + 1);
+  const rootCmp = process.platform === 'win32' ? root.toLowerCase() : root;
+  const targetCmp = process.platform === 'win32' ? target.toLowerCase() : target;
+  if (targetCmp === rootCmp) return '';
+  if (targetCmp.startsWith(`${rootCmp}/`)) return target.slice(root.length + 1);
   // Outside the root — return as-is and let the consumer's gate reject it.
   // Silently stripping a prefix that does not match would fabricate a path.
   return target;

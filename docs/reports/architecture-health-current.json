@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T21:47:26.854Z",
+  "generatedAt": "2026-12-31T21:49:56.141Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7470,
-    "sourceLines": 1475460,
+    "testFiles": 7473,
+    "sourceLines": 1475505,
     "workspaceEdges": 274,
-    "moduleEdges": 21355,
+    "moduleEdges": 21359,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 265,
+      "testFiles": 266,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 265
+          "testFiles": 266
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 73,
-      "testFiles": 124,
+      "testFiles": 126,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 124
+          "testFiles": 126
         }
       ]
     },
@@ -13259,6 +13259,12 @@
       },
       {
         "file": "packages/coordination/tests/mailbox-validators-proto.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/manifest-declaration-forms.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31049,6 +31055,18 @@
       },
       {
         "file": "packages/techstack/tests/adapters/installed-package-identity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/lock-records.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/adapters/lock-sources-and-edges.test.ts",
         "projects": [
           "root-node"
         ]

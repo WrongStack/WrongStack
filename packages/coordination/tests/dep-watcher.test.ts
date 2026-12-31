@@ -625,3 +625,33 @@ describe('makeDependencyWatcherConfig', () => {
     });
   });
 });
+
+it('publishes the project-relative path for nested absolute events (F4227)', async () => {
+  const projectRoot = tmpDir();
+  const send = vi.fn(async (_message: { body: string }) => {});
+  const cfg = makeDependencyWatcherConfig({
+    projectRoot,
+    mailbox: { send } as never,
+    debounceMs: 10,
+  });
+  vi.useFakeTimers();
+  try {
+    for (const file of [
+      'sub/package.json',
+      path.join(projectRoot, 'sub', 'package.json'),
+      path.join(projectRoot, 'other', 'go.mod'),
+    ]) {
+      await cfg.onChange(makeEntry({ path: file }));
+      await vi.advanceTimersByTimeAsync(10);
+      await vi.waitFor(() => expect(send).toHaveBeenCalled());
+      const relative = path.isAbsolute(file)
+        ? path.relative(projectRoot, file).replaceAll('\\', '/')
+        : file;
+      expect(send.mock.calls[0]?.[0].body).toContain(`Manifest: ${relative}\nFile: ${relative}\n`);
+      send.mockClear();
+    }
+  } finally {
+    cfg.dispose();
+    vi.useRealTimers();
+  }
+});
