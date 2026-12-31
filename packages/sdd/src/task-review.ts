@@ -26,7 +26,11 @@ export function decideReviewedTask(
   }
   tracker.patchMetadata(taskId, {
     reviewReason: undefined,
-    reviewNote: note?.trim().slice(0, MAX_REVIEW_NOTE) || undefined,
+    reviewNote:
+      note
+        ?.trim()
+        .slice(0, MAX_REVIEW_NOTE)
+        .replace(/[\uD800-\uDBFF]$/, '') || undefined,
     // The next attempt is judged afresh and has its full retry budget.
     verificationState: undefined,
     verificationDetail: undefined,

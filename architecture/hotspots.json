@@ -59,7 +59,7 @@
       "relativeImports": 18
     },
     "packages/codebase/src/infra-parser.ts": {
-      "lines": 904,
+      "lines": 910,
       "relativeImports": 2
     },
     "packages/codebase/src/project-server-frames-support.ts": {
@@ -75,7 +75,7 @@
       "relativeImports": 79
     },
     "packages/coordination/src/agent-monitor.ts": {
-      "lines": 731,
+      "lines": 748,
       "relativeImports": 5
     },
     "packages/coordination/src/multi-agent-coordinator.ts": {
@@ -139,7 +139,7 @@
       "relativeImports": 12
     },
     "packages/core/src/storage/session-recovery.ts": {
-      "lines": 712,
+      "lines": 713,
       "relativeImports": 8
     },
     "packages/fleet/src/host-skill-companion.ts": {

@@ -40,9 +40,9 @@ const RUNS_SHOWN = 100;
 /** Cut long strings and deep values so a journal line fits a frame. */
 export function capValue(value: unknown, depth = 0): unknown {
   if (typeof value === 'string') {
-    return value.length > LOOM_FRAME_MAX_STRING
-      ? `${value.slice(0, LOOM_FRAME_MAX_STRING)}… (${value.length - LOOM_FRAME_MAX_STRING} more characters)`
-      : value;
+    if (value.length <= LOOM_FRAME_MAX_STRING) return value;
+    const prefix = value.slice(0, LOOM_FRAME_MAX_STRING).replace(/[\uD800-\uDBFF]$/, '');
+    return `${prefix}… (${value.length - prefix.length} more characters)`;
   }
   if (value === null || typeof value !== 'object') return value;
   if (depth >= 8) return '…';

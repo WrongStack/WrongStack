@@ -151,7 +151,9 @@ export function formatTraceAnchor(anchor: Sage['anchors'][number]): string {
 
 export function boundedText(value: string, maxChars: number): string {
   const text = value.replace(/\s+/g, ' ').trim();
-  return text.length > maxChars ? `${text.slice(0, Math.max(0, maxChars - 1))}…` : text;
+  return text.length > maxChars
+    ? `${text.slice(0, Math.max(0, maxChars - 1)).replace(/[\uD800-\uDBFF]$/, '')}…`
+    : text;
 }
 
 export function applyCooldown(

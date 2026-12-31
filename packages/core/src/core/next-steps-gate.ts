@@ -105,7 +105,7 @@ export function buildLiveNextStepsGateBlock(
     const normalized = todo.content.replace(/\s+/g, ' ').trim();
     const content =
       normalized.length > MAX_TODO_SNAPSHOT_CONTENT
-        ? `${normalized.slice(0, MAX_TODO_SNAPSHOT_CONTENT - 1)}…`
+        ? `${normalized.slice(0, MAX_TODO_SNAPSHOT_CONTENT - 1).replace(/[\uD800-\uDBFF]$/, '')}…`
         : normalized;
     // Carry the Kanban binding: this snapshot is the model's live view of the
     // list, and a row stripped of its ids cannot be echoed back intact.

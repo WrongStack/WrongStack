@@ -83,7 +83,10 @@ function renderRefinerContextSections(
 export function compactText(text: string, maxChars: number): string {
   const compacted = text.replace(/\s+/g, ' ').trim();
   if (compacted.length <= maxChars) return compacted;
-  return `${compacted.slice(0, Math.max(0, maxChars - 3)).trimEnd()}...`;
+  return `${compacted
+    .slice(0, Math.max(0, maxChars - 3))
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd()}...`;
 }
 
 function unknownString(value: unknown): string | undefined {
@@ -245,7 +248,10 @@ export function recentTextTurns(
     if (!text) continue;
     turns.unshift({
       role: m.role,
-      text: text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text,
+      text:
+        text.length > maxChars
+          ? `${text.slice(0, maxChars - 1).replace(/[\uD800-\uDBFF]$/, '')}…`
+          : text,
     });
   }
   return turns;

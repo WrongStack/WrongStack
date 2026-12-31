@@ -126,10 +126,16 @@ function makeSym(opts: {
     name: opts.name,
     line: opts.line,
     col: 0,
-    signature: opts.signature.trim().slice(0, 500),
+    signature: opts.signature
+      .trim()
+      .slice(0, 500)
+      .replace(/[\uD800-\uDBFF]$/, ''),
     docComment: '',
     scope: opts.scope ?? '',
-    text: `${opts.name} ${opts.signature}`.trim().slice(0, 1000),
+    text: `${opts.name} ${opts.signature}`
+      .trim()
+      .slice(0, 1000)
+      .replace(/[\uD800-\uDBFF]$/, ''),
   };
 }
 

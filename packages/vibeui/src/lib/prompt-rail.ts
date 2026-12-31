@@ -16,7 +16,14 @@ export const PROMPT_PREVIEW_LIMIT = 280;
 /** A prompt on one line, cut at `limit` characters with an ellipsis. */
 export function promptPreview(text: string, limit = PROMPT_PREVIEW_LIMIT): string {
   const flat = text.replace(/\s+/g, ' ').trim();
-  return flat.length > limit ? `${flat.slice(0, limit - 1).trimEnd()}…` : flat;
+  if (!Number.isFinite(limit) || limit <= 0) return '';
+  const cap = Math.floor(limit);
+  if (flat.length <= cap) return flat;
+  if (cap === 1) return '…';
+  return `${flat
+    .slice(0, cap - 1)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd()}…`;
 }
 
 /** The reader's prompts in transcript order. */

@@ -125,7 +125,9 @@ export function malformedInputResult(
   if (raw) {
     const max = 800;
     const excerpt =
-      raw.length > max ? `${raw.slice(0, max)}… (truncated, ${raw.length} chars total)` : raw;
+      raw.length > max
+        ? `${raw.slice(0, max).replace(/[\uD800-\uDBFF]$/, '')}… (truncated, ${raw.length} chars total)`
+        : raw;
     content +=
       ` Common cause: a string field (e.g. code in old_string/new_string) ` +
       `contains literal newlines, quotes, or backslashes that must be JSON-escaped, ` +

@@ -31,7 +31,7 @@ function readQueue(ctx: Context): SessionNote[] {
 function clipBody(body: string): string {
   const trimmed = body.trim();
   if (trimmed.length <= MAX_BODY) return trimmed;
-  return `${trimmed.slice(0, MAX_BODY)}…`;
+  return `${trimmed.slice(0, MAX_BODY).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }
 
 /** Queue a note for this agent's next iteration. Returns pending count. */

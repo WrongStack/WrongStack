@@ -71,7 +71,7 @@ export function buildConsolidationPrompt(batch: ConsolidationBatch): string {
     })),
     text:
       memory.text.length > MEMBER_PROMPT_CHARS
-        ? `${memory.text.slice(0, MEMBER_PROMPT_CHARS)}…`
+        ? `${memory.text.slice(0, MEMBER_PROMPT_CHARS).replace(/[\uD800-\uDBFF]$/, '')}…`
         : memory.text,
   }));
   return `Area: ${batch.key}\n\nRecords (JSON):\n${JSON.stringify(records, null, 1)}`;

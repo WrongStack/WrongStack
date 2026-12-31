@@ -470,7 +470,10 @@ export function parseGeneric(opts: {
 
       const nl = content.indexOf('\n', match.index);
       const lineText = content.slice(match.index, nl === -1 ? content.length : nl);
-      const signature = (lineText || name).trim().slice(0, 500);
+      const signature = (lineText || name)
+        .trim()
+        .slice(0, 500)
+        .replace(/[\uD800-\uDBFF]$/, '');
 
       symbols.push({
         id: 0,

@@ -118,7 +118,7 @@ function projectBlock(block: ContentBlock, index: number, budget: { left: number
   if (block.type === 'tool_use')
     return {
       ...common,
-      name: block.name.slice(0, 200),
+      name: block.name.slice(0, 200).replace(/[\uD800-\uDBFF]$/, ''),
       toolId: block.id.slice(0, 200),
       input: boundedInput(block.input, budget),
       inputPreview: true,

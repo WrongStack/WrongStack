@@ -15,7 +15,7 @@ export function safeReport(value: unknown): unknown {
     ? clean
     : {
         truncated: true,
-        preview: text.slice(0, 15000),
+        preview: text.slice(0, 15000).replace(/[\uD800-\uDBFF]$/, ''),
         next: 'Open Loom in the project for the full details.',
       };
 }

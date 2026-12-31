@@ -95,7 +95,10 @@ export function fmtTaskResultLine(
   const errMsg = typeof r.error === 'string' ? r.error : r.error?.message;
   const errKind = typeof r.error === 'object' ? r.error?.kind : undefined;
   const errTail = errMsg
-    ? ` — ${errMsg.replace(/\s+/g, ' ').slice(0, 80)}${errMsg.length > 80 ? '…' : ''}`
+    ? ` — ${errMsg
+        .replace(/\s+/g, ' ')
+        .slice(0, 80)
+        .replace(/[\uD800-\uDBFF]$/, '')}${errMsg.length > 80 ? '…' : ''}`
     : '';
   const errKindChip = errKind ? color.dim(` [${errKind}]`) : '';
   const errSnip = errMsg || errKind ? `${errKindChip}${color.dim(errTail)}` : '';

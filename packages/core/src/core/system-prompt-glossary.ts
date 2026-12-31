@@ -114,7 +114,10 @@ export async function renderDomainGlossary(
     if (emitted >= maxEntries) break;
     const { term, definition } = parseTermEntry(entry.text);
     if (!term) continue;
-    const def = (definition || '').slice(0, maxEntryChars).trim();
+    const def = (definition || '')
+      .slice(0, maxEntryChars)
+      .replace(/[\uD800-\uDBFF]$/, '')
+      .trim();
     lines.push(def ? `- **${term}** — ${def}` : `- **${term}**`);
     emitted += 1;
   }

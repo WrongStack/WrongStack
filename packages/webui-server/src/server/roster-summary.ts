@@ -18,7 +18,7 @@ export function rosterPromptSummary(prompt: string | undefined): string {
       .join(' ');
     if (text.length <= 20) continue;
     if (text.length <= SUMMARY_LIMIT) return text;
-    const cut = text.slice(0, SUMMARY_LIMIT);
+    const cut = text.slice(0, SUMMARY_LIMIT).replace(/[\uD800-\uDBFF]$/, '');
     const space = cut.lastIndexOf(' ');
     return `${(space > SUMMARY_LIMIT / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
   }

@@ -60,7 +60,7 @@ function visibleLineKey(s: MailboxAgentStatus): string {
   const role = s.role && s.role !== s.name ? s.role : '';
   const task =
     s.currentTask && s.currentTask.length > TASK_SNIPPET_CHARS
-      ? `${s.currentTask.slice(0, TASK_SNIPPET_CHARS)}…`
+      ? `${s.currentTask.slice(0, TASK_SNIPPET_CHARS).replace(/[\uD800-\uDBFF]$/, '')}…`
       : (s.currentTask ?? '');
   const tool = s.currentTool || '';
   const toolCalls = s.toolCalls > 0 ? String(s.toolCalls) : '';
@@ -74,7 +74,7 @@ function peerLine(s: MailboxAgentStatus, count = 1): string {
   if (s.currentTask) {
     const task =
       s.currentTask.length > TASK_SNIPPET_CHARS
-        ? `${s.currentTask.slice(0, TASK_SNIPPET_CHARS)}…`
+        ? `${s.currentTask.slice(0, TASK_SNIPPET_CHARS).replace(/[\uD800-\uDBFF]$/, '')}…`
         : s.currentTask;
     parts.push(`"${task}"`);
   }
@@ -150,10 +150,7 @@ export function buildFleetPulseBlock(
     // dropped the only record that peers were omitted. Peers are the lines
     // between the header and the summary (or the footer when none is hidden).
     let extraHidden = 0;
-    while (
-      parts.length > (hidden > 0 ? 4 : 3) &&
-      parts.join('\n').length > maxChars
-    ) {
+    while (parts.length > (hidden > 0 ? 4 : 3) && parts.join('\n').length > maxChars) {
       parts.splice(hidden > 0 ? parts.length - 3 : parts.length - 2, 1);
       extraHidden++;
     }

@@ -376,6 +376,9 @@
     "packages/builtin-plugins/src/specialist-trigger-rules.ts": [
       "toPosixPath"
     ],
+    "packages/builtin-plugins/src/tribunal/blast-radius.ts": [
+      "parseGrepOutput"
+    ],
     "packages/builtin-plugins/src/tribunal/changeset.ts": [
       "parseNameStatusZ",
       "parseNumstatZ",
@@ -888,6 +891,9 @@
     ],
     "packages/core/src/storage/cloud-config-sync/sanitize.ts": [
       "inboundContractFor"
+    ],
+    "packages/core/src/storage/consolidator-evidence.ts": [
+      "normalizeEvidenceText"
     ],
     "packages/core/src/storage/director-state.ts": [
       "acquireDirectorStateLock",
@@ -2029,6 +2035,9 @@
     "packages/tui/src/markdown-table.ts": [
       "renderMarkdownTables",
       "strWidth"
+    ],
+    "packages/tui/src/memory-slash-render.ts": [
+      "renderLegacyEntry"
     ],
     "packages/tui/src/motion.ts": [
       "isMotionStatic",

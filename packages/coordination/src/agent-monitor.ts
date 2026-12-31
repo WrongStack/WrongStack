@@ -285,17 +285,31 @@ export class AgentMonitorService {
 
     // Flush any still-open streaming segments to JSONL before detaching.
     for (const subagentId of [...this._openStreams.keys()]) {
-      this._closeStream(subagentId);
+      try {
+        this._closeStream(subagentId);
+      } catch {
+        // Isolate stream close errors so remaining disposers still run.
+      }
     }
 
     if (this._fleetDisposer) {
-      this._fleetDisposer();
+      const fleetDisposer = this._fleetDisposer;
       this._fleetDisposer = undefined;
+      try {
+        fleetDisposer();
+      } catch {
+        // Isolate fleet disposer errors so remaining disposers still run.
+      }
     }
-    for (const disposer of this._subscriptions.values()) {
-      disposer();
-    }
+    const disposers = [...this._subscriptions.values()];
     this._subscriptions.clear();
+    for (const disposer of disposers) {
+      try {
+        disposer();
+      } catch {
+        // Isolate subscription disposer errors so remaining subscriptions still detach.
+      }
+    }
   }
 
   /** Ensure a subagent is being tracked. Called when a subagent spawns. */
@@ -691,7 +705,10 @@ export class AgentMonitorService {
     // views (F3 pane, HQ list) show only the first line, and `name` alone
     // told the reader nothing about WHAT the tool ran on.
     const inline = body.replace(/\s+/g, ' ').trim();
-    const head = inline.length <= 160 ? `${name}(${inline})` : `${name}(${inline.slice(0, 159)}…)`;
+    const head =
+      inline.length <= 160
+        ? `${name}(${inline})`
+        : `${name}(${inline.slice(0, 159).replace(/[\uD800-\uDBFF]$/, '')}…)`;
     return `${head}\n${body}`;
   }
 
@@ -719,7 +736,7 @@ export class AgentMonitorService {
 
   private _capTimelineText(text: string, max = 20_000): string {
     if (text.length <= max) return text;
-    return `${text.slice(0, max - 1)}…`;
+    return `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
   }
 }
 

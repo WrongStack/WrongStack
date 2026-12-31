@@ -193,7 +193,9 @@ function shortValue(key: string, value: unknown): string | null {
   if (typeof value === 'string') {
     const text = value.replace(/\s+/g, ' ').trim();
     if (text === '') return null;
-    return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE - 1)}…` : text;
+    return text.length > MAX_VALUE
+      ? `${text.slice(0, MAX_VALUE - 1).replace(/[\uD800-\uDBFF]$/, '')}…`
+      : text;
   }
   if (typeof value === 'number' && Number.isFinite(value)) return formatNumber(key, value);
   if (typeof value === 'boolean') return value ? 'yes' : 'no';

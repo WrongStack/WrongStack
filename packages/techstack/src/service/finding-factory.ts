@@ -57,7 +57,13 @@ export function createVulnerabilityFinding(
   ].sort((a, b) => SEVERITY_ORDER.indexOf(a) - SEVERITY_ORDER.indexOf(b))[0];
   const listed = worstFirst.slice(0, MAX_LISTED_ADVISORIES).map((advisory) => {
     const summary = advisory.summary.replace(/\s+/g, ' ').trim();
-    const short = summary.length > 120 ? `${summary.slice(0, 119).trimEnd()}…` : summary;
+    const short =
+      summary.length > 120
+        ? `${summary
+            .slice(0, 119)
+            .replace(/[\uD800-\uDBFF]$/, '')
+            .trimEnd()}…`
+        : summary;
     return `${advisory.id} (${advisory.severity === 'info' ? 'unrated' : advisory.severity}): ${short}`;
   });
   const more = advisories.length - listed.length;

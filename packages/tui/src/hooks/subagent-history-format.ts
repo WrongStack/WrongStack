@@ -108,7 +108,7 @@ export function formatSubagentCompletionText(e: SubagentCompletionLike): string 
   if (!raw || /^Budget exceeded:/i.test(raw) || /^subagent stopped:/i.test(raw)) {
     return `failed · ${stats}`;
   }
-  const tail = raw.length > 72 ? `${raw.slice(0, 71)}…` : raw;
+  const tail = raw.length > 72 ? `${raw.slice(0, 71).replace(/[\uD800-\uDBFF]$/, '')}…` : raw;
   return `failed · ${stats} — ${tail}`;
 }
 

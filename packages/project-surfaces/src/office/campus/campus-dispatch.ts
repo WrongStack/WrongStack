@@ -107,7 +107,9 @@ export function campusDispatches(
       state: call.status,
       at: call.completedAt ?? call.startedAt,
       label: call.toolName,
-      detail: hookBlocked ? call.output?.slice(0, 480) : call.target,
+      detail: hookBlocked
+        ? call.output?.slice(0, 480).replace(/[\uD800-\uDBFF]$/, '')
+        : call.target,
       durationMs: call.durationMs,
       toolCallId: call.id,
       file: file

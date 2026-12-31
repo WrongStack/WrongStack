@@ -295,6 +295,9 @@ export class Bm25Index {
         return (start > 0 ? ellipsis : '') + excerpt + (end < doc.raw.length ? ellipsis : '');
       }
     }
-    return doc.raw.slice(0, safeRadius * 2) + (doc.raw.length > safeRadius * 2 ? '\u2026' : '');
+    return (
+      doc.raw.slice(0, safeRadius * 2).replace(/[\uD800-\uDBFF]$/, '') +
+      (doc.raw.length > safeRadius * 2 ? '\u2026' : '')
+    );
   }
 }

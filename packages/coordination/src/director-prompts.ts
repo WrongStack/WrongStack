@@ -218,7 +218,10 @@ export function rosterSummaryFromConfigs(
         : '');
     const headline =
       capability.length > ROSTER_SUMMARY_MAX_CHARS
-        ? `${capability.slice(0, ROSTER_SUMMARY_MAX_CHARS - 1).trimEnd()}…`
+        ? `${capability
+            .slice(0, ROSTER_SUMMARY_MAX_CHARS - 1)
+            .replace(/[\uD800-\uDBFF]$/, '')
+            .trimEnd()}…`
         : capability;
     const tail = headline ? ` — ${headline}` : '';
     lines.push(`- ${roleId}${label}${tag}${tail}`);

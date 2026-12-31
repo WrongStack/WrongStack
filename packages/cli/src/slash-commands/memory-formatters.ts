@@ -15,7 +15,7 @@ import type { SearchRaceResult } from '@wrongstack/vector-memory';
 
 function previewText(text: string, maxLen: number): string {
   if (text.length <= maxLen) return text;
-  return text.slice(0, maxLen - 1) + '…';
+  return text.slice(0, maxLen - 1).replace(/[\uD800-\uDBFF]$/, '') + '…';
 }
 
 export function formatForFileResponse(
@@ -304,7 +304,11 @@ export function formatSageShow(stats: SageStats, memories: Sage[]): string {
       mem.tags.length > 0
         ? ` \`${mem.tags.slice(0, 3).join('` `')}${mem.tags.length > 3 ? '…' : ''}\``
         : '';
-    const preview = mem.text.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const preview = mem.text
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120)
+      .replace(/[\uD800-\uDBFF]$/, '');
     const statusIcon =
       mem.status === 'active'
         ? '🟢'

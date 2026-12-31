@@ -185,7 +185,7 @@ export function retryAfterMsFromHeaders(headers?: HeadersLike): number | undefin
 const RAW_TRUNCATE_AT = 2000;
 
 export function parseProviderErrorBody(rawText: string): ProviderErrorBody {
-  const raw = rawText.slice(0, RAW_TRUNCATE_AT);
+  const raw = rawText.slice(0, RAW_TRUNCATE_AT).replace(/[\uD800-\uDBFF]$/, '');
   // Surface truncation so downstream renderers (CLI error formatter, log
   // exporter) can show a "(truncated, N more bytes)" suffix instead of
   // silently dropping the rest of the provider's error tail.

@@ -22,7 +22,10 @@ export function restoreRewoundPrompt(
   if (draftBefore.trim()) {
     dispatch({ type: 'setBuffer', buffer: draftBefore, cursor: draftBefore.length });
     if (prompt) {
-      const preview = prompt.length > NOTE_PREVIEW ? `${prompt.slice(0, NOTE_PREVIEW)}…` : prompt;
+      const preview =
+        prompt.length > NOTE_PREVIEW
+          ? `${prompt.slice(0, NOTE_PREVIEW).replace(/[\uD800-\uDBFF]$/, '')}…`
+          : prompt;
       dispatch({
         type: 'addEntry',
         entry: {

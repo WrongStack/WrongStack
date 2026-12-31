@@ -243,7 +243,8 @@ export function parseIncomingAttachments(
       item.name
         ?.replace(/["<>\r\n]/g, '')
         .trim()
-        .slice(0, 200) || `document-${pdfs.length + 1}.pdf`;
+        .slice(0, 200)
+        .replace(/[\uD800-\uDBFF]$/, '') || `document-${pdfs.length + 1}.pdf`;
     if (!base64 || !isValidImageBase64(base64)) {
       throw new IncomingImageError(`PDF "${name}": data is not valid base64.`);
     }

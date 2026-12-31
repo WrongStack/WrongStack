@@ -110,7 +110,10 @@ export function skillCompanionCandidates(
     if (skillPromptExclusionReasons(skill, toolNames).length > 0) continue;
     seen.add(name);
     const text = (skill.trigger?.trim() || skill.description).replace(/\s+/g, ' ').trim();
-    out.push({ name, description: text.slice(0, MAX_DESCRIPTION_CHARS) });
+    out.push({
+      name,
+      description: text.slice(0, MAX_DESCRIPTION_CHARS).replace(/[\uD800-\uDBFF]$/, ''),
+    });
     if (out.length >= max) break;
   }
   return out;

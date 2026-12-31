@@ -73,7 +73,7 @@ export const MAX_MEMORY_DETAIL_TEXT_CHARS = 300;
 
 function capMemoryDetailText(text: string): string {
   if (text.length <= MAX_MEMORY_DETAIL_TEXT_CHARS) return text;
-  return `${text.slice(0, MAX_MEMORY_DETAIL_TEXT_CHARS - 1)}…`;
+  return `${text.slice(0, MAX_MEMORY_DETAIL_TEXT_CHARS - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }
 
 /**

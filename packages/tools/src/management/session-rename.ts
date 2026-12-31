@@ -43,7 +43,10 @@ const SCHEMA: JSONSchema = {
 function normalizeSessionName(raw: string): string {
   const oneLine = raw.replace(/\s+/g, ' ').trim();
   if (oneLine.length <= SESSION_NAME_MAX_CHARS) return oneLine;
-  return `${oneLine.slice(0, SESSION_NAME_MAX_CHARS - 1).trimEnd()}…`;
+  return `${oneLine
+    .slice(0, SESSION_NAME_MAX_CHARS - 1)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd()}…`;
 }
 
 export function createSessionRenameTool(

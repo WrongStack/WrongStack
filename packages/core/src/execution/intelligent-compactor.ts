@@ -431,7 +431,8 @@ export class IntelligentCompactor implements Compactor {
 
   /** Match the summarizer's 500-character limit without joining full block payloads first. */
   private boundedMessageText(message: Message): string {
-    if (typeof message.content === 'string') return message.content.slice(0, 500);
+    if (typeof message.content === 'string')
+      return message.content.slice(0, 500).replace(/[\uD800-\uDBFF]$/, '');
 
     let text = '';
     for (const block of message.content) {
@@ -439,7 +440,7 @@ export class IntelligentCompactor implements Compactor {
       const separator = text.length > 0 ? ' ' : '';
       const remaining = 500 - text.length - separator.length;
       if (remaining <= 0) break;
-      text += separator + block.text.slice(0, remaining);
+      text += separator + block.text.slice(0, remaining).replace(/[\uD800-\uDBFF]$/, '');
       if (text.length === 500) break;
     }
     return text;

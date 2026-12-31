@@ -220,5 +220,5 @@ function deletionDetail(payload: Record<string, unknown>): string | undefined {
 
 function shortNode(node: string): string {
   const value = node.replace(/^mem:/, '');
-  return value.length > 26 ? `${value.slice(0, 23)}…` : value;
+  return value.length > 26 ? `${value.slice(0, 23).replace(/[\uD800-\uDBFF]$/, '')}…` : value;
 }

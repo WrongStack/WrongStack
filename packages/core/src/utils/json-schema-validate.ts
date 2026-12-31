@@ -628,7 +628,7 @@ function previewValue(v: unknown): string {
   try {
     const s = JSON.stringify(v);
     if (s === undefined) return String(v);
-    return s.length > 80 ? `${s.slice(0, 80)}…` : s;
+    return s.length > 80 ? `${s.slice(0, 80).replace(/[\uD800-\uDBFF]$/, '')}…` : s;
   } catch {
     return String(v);
   }

@@ -215,7 +215,8 @@ export function extractInterruptedTools(plan: RecoveryPlan): InterruptedToolDeta
     if (call.args && typeof call.args === 'object') {
       try {
         const str = JSON.stringify(call.args);
-        argsSummary = str.length > 80 ? `${str.slice(0, 77)}...` : str;
+        argsSummary =
+          str.length > 80 ? `${str.slice(0, 77).replace(/[\uD800-\uDBFF]$/, '')}...` : str;
       } catch {
         // ignore JSON serialization failure
       }

@@ -67,7 +67,8 @@ export function renderOnlineAgents(
       .replace(/[`\r\n]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
-      .slice(0, max);
+      .slice(0, max)
+      .replace(/[\uD800-\uDBFF]$/, '');
   const agentList = agents
     .map((a) => {
       const details = [

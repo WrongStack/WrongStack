@@ -154,7 +154,7 @@ export function deskPersonality(identity: string, role: AgentVisualRole): DeskPe
 /** `anthropic/claude-sonnet-4-20250514` → `claude-sonnet-4`; falls back to the raw value. */
 export function shortModelName(model: string, max = 22): string {
   const leaf = model.split('/').filter(Boolean).pop() ?? model;
-  return leaf.length > max ? `${leaf.slice(0, max - 1)}…` : leaf;
+  return leaf.length > max ? `${leaf.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…` : leaf;
 }
 
 export function shortPath(value: string | undefined, max = 46): string | undefined {

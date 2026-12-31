@@ -221,7 +221,9 @@ export function classifyToolError(err: unknown): {
   return {
     category: ToolErrorCategoryEnum.FATAL,
     retryable: false,
-    detail: scrubErrorText(raw).slice(0, 100),
+    detail: scrubErrorText(raw)
+      .slice(0, 100)
+      .replace(/[\uD800-\uDBFF]$/, ''),
   };
 }
 

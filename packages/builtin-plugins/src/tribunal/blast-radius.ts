@@ -132,7 +132,10 @@ export function parseGrepOutput(stdout: string, revPrefix: string): TribunalRefe
     refs.push({
       file: match[1] as string,
       line: Number(match[2]),
-      text: (match[3] as string).trim().slice(0, MAX_REF_TEXT),
+      text: (match[3] as string)
+        .trim()
+        .slice(0, MAX_REF_TEXT)
+        .replace(/[\uD800-\uDBFF]$/, ''),
     });
   }
   return refs;

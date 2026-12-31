@@ -75,7 +75,10 @@ export function simplifyToolDescription(
   const hardLimit = maxChars - 4;
   const boundary = findWordBoundary(summary, hardLimit);
   /* v8 ignore next -- findWordBoundary always returns >0 (semantic/space/limit floor), so the hardLimit fallback is dead */
-  return `${summary.slice(0, boundary > 0 ? boundary : hardLimit).trimEnd()} ...`;
+  return `${summary
+    .slice(0, boundary > 0 ? boundary : hardLimit)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd()} ...`;
 }
 
 export function applyToolDescriptionModeToTool(tool: Tool, mode: ToolDescriptionMode): Tool {

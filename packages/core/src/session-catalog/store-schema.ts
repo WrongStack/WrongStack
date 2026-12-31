@@ -157,7 +157,9 @@ export function assertId(value: string, label = 'session id'): void {
 
 export function boundPresenceValue(value: unknown, depth: number): unknown {
   if (typeof value === 'string') {
-    return value.length <= 6_000 ? value : `${value.slice(0, 5_988)}…[truncated]`;
+    return value.length <= 6_000
+      ? value
+      : `${value.slice(0, 5_988).replace(/[\uD800-\uDBFF]$/, '')}…[truncated]`;
   }
   if (value === null || typeof value !== 'object') return value;
   if (depth >= 8) return '[truncated depth]';

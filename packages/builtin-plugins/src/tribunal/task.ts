@@ -68,7 +68,9 @@ function intentSection(context: TribunalContext): string[] {
     '## Intent',
     'What the author says this change does. Judge the code against it; a mismatch between intent and code is a finding.',
     '',
-    text.length > MAX_INTENT_CHARS ? `${text.slice(0, MAX_INTENT_CHARS)}\n…` : text,
+    text.length > MAX_INTENT_CHARS
+      ? `${text.slice(0, MAX_INTENT_CHARS).replace(/[\uD800-\uDBFF]$/, '')}\n…`
+      : text,
     '',
   ];
 }

@@ -31,7 +31,11 @@ export interface HostEvidence {
  * which is not evidence of the host observing either.
  */
 export function normalizeEvidenceText(value: string, cap = 400): string {
-  return value.replace(/\s+/g, ' ').trim().slice(0, cap);
+  return value
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, cap)
+    .replace(/[\uD800-\uDBFF]$/, '');
 }
 
 function userAuthoredText(message: AgentContext['messages'][number]): string {

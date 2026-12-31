@@ -68,7 +68,8 @@ export function formatTaskListView(
     if (!n) continue;
     const num = `${i + 1}`.padStart(3);
     const prio = n.priority.slice(0, 4).padEnd(5);
-    const title = n.title.length > 36 ? n.title.slice(0, 35) + '…' : n.title;
+    const title =
+      n.title.length > 36 ? n.title.slice(0, 35).replace(/[\uD800-\uDBFF]$/, '') + '…' : n.title;
     const elapsed =
       n.status === 'in_progress' && n.startedAt
         ? ` (${formatElapsed(Date.now() - n.startedAt)})`
@@ -200,7 +201,7 @@ export function formatSddStatusView(
     lines.push(`     ${session.spec.requirements.length} requirements`);
     for (const r of session.spec.requirements.slice(0, 4)) {
       lines.push(
-        `     • [${r.priority}] ${r.description.length > 42 ? r.description.slice(0, 41) + '…' : r.description}`,
+        `     • [${r.priority}] ${r.description.length > 42 ? r.description.slice(0, 41).replace(/[\uD800-\uDBFF]$/, '') + '…' : r.description}`,
       );
     }
     if (session.spec.requirements.length > 4) {

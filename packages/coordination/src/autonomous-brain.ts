@@ -405,7 +405,7 @@ export class AutonomousBrain implements BrainArbiter {
       recommended: i === 0,
       consequence:
         i === 0
-          ? `Spawn the most appropriate agent for: ${taskDescription.slice(0, 80)}`
+          ? `Spawn the most appropriate agent for: ${taskDescription.slice(0, 80).replace(/[\uD800-\uDBFF]$/, '')}`
           : `Spawn an alternative agent for the same task`,
     }));
 
@@ -536,7 +536,7 @@ export class AutonomousBrain implements BrainArbiter {
       id: randomUUID(),
       source,
       decisionType: 'escalate_task',
-      question: `Task failed: ${error.slice(0, 100)}. How should we proceed?`,
+      question: `Task failed: ${error.slice(0, 100).replace(/[\uD800-\uDBFF]$/, '')}. How should we proceed?`,
       context: { error, attempts: retryCount },
       options,
       risk: retryCount >= this.maxRetries ? 'critical' : 'medium',

@@ -71,7 +71,7 @@ export function formatSuggestionLabel(label: string, maxLen = 28): string {
   if (!stripped) return '';
   const safeMax = Number.isFinite(maxLen) && maxLen >= 1 ? Math.floor(maxLen) : 28;
   if (stripped.length <= safeMax) return stripped;
-  const shortened = stripped.slice(0, safeMax);
+  const shortened = stripped.slice(0, safeMax).replace(/[\uD800-\uDBFF]$/, '');
   const lastSpace = shortened.lastIndexOf(' ');
   return lastSpace > 10 ? `${shortened.slice(0, lastSpace)}…` : `${shortened}…`;
 }

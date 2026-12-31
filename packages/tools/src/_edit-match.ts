@@ -449,7 +449,7 @@ export function nearestMatchHint(
 
   const snippet = fileLines
     .slice(bestStart, bestStart + Math.min(3, n))
-    .map((l) => (l.length > 120 ? `${l.slice(0, 120)}…` : l))
+    .map((l) => (l.length > 120 ? `${l.slice(0, 120).replace(/[\uD800-\uDBFF]$/, '')}…` : l))
     .join('\n');
   return { line: bestStart + 1, snippet };
 }

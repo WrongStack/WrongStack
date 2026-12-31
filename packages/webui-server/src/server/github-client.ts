@@ -322,7 +322,7 @@ export async function githubApi<T = unknown>(
 }
 
 export function text(value: unknown, max = 500): string {
-  return typeof value === 'string' ? value.slice(0, max) : '';
+  return typeof value === 'string' ? value.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : '';
 }
 
 export function count(value: unknown): number {
@@ -347,7 +347,9 @@ export function toGitHubLabels(value: unknown): GitHubLabel[] {
     if (!label || typeof label !== 'object') return [];
     const { name, color } = label as { name?: unknown; color?: unknown };
     const safeColor = typeof color === 'string' && /^[0-9a-f]{6}$/i.test(color) ? color : '';
-    return typeof name === 'string' && name ? [{ name: name.slice(0, 100), color: safeColor }] : [];
+    return typeof name === 'string' && name
+      ? [{ name: name.slice(0, 100).replace(/[\uD800-\uDBFF]$/, ''), color: safeColor }]
+      : [];
   });
 }
 

@@ -247,7 +247,7 @@ export function parseAdrMarkdown(
     return all.slice(0, max).map((item) => fit(item, cap, source, field, cut));
   };
   const proposal: ArchitectureDecisionContent = {
-    title: title.slice(0, 200),
+    title: title.slice(0, 200).replace(/[\uD800-\uDBFF]$/, ''),
     context: fit(`${note}\n\n${clean(parts.get('context')!)}`, CAP.context, source, 'context', cut),
     decision: fit(clean(parts.get('decision')!), CAP.decision, source, 'decision', cut),
     alternatives: list('alternatives', CAP.alternative),

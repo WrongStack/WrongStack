@@ -237,7 +237,12 @@ export function renderSageEntries(
           : '—';
       // Escape pipes so preview text (memory text often contains '|' in
       // commands or type notations) cannot terminate the cell early.
-      const preview = mem.text.replace(/\s+/g, ' ').trim().slice(0, 60).replaceAll('|', '\\|');
+      const preview = mem.text
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 60)
+        .replace(/[\uD800-\uDBFF]$/, '')
+        .replaceAll('|', '\\|');
       lines.push(
         `| ${idx} | \`${mem.id.slice(0, 16)}…\` | ${mem.kind} | ${mem.status} | ${tags.replaceAll('|', '\\|')} | ${preview} |`,
       );
@@ -261,7 +266,10 @@ export function renderSageEntries(
       const date = fmtDate(mem.createdAt);
       const recency = recencyLabel(daysAgo(mem.createdAt, now));
 
-      const textPreview = mem.text.length > 100 ? `${mem.text.slice(0, 98)}…` : mem.text;
+      const textPreview =
+        mem.text.length > 100
+          ? `${mem.text.slice(0, 98).replace(/[\uD800-\uDBFF]$/, '')}…`
+          : mem.text;
 
       const badges: string[] = [];
       badges.push(`\`${mem.kind}\``);
@@ -381,7 +389,10 @@ export function renderLegacyEntry(e: MemoryEntry, now: number = Date.now()): str
   const recency = recencyLabel(daysAgo(e.ts, now));
 
   const textFirstLine = e.text.split('\n')[0] ?? '';
-  const preview = textFirstLine.length > 100 ? `${textFirstLine.slice(0, 98)}…` : textFirstLine;
+  const preview =
+    textFirstLine.length > 100
+      ? `${textFirstLine.slice(0, 98).replace(/[\uD800-\uDBFF]$/, '')}…`
+      : textFirstLine;
 
   const parts: string[] = [];
 
@@ -416,7 +427,11 @@ export function renderLegacyCompactList(entries: MemoryEntry[]): string[] {
     const tags = e.tags?.length
       ? e.tags.slice(0, 3).join(', ') + (e.tags.length > 3 ? '…' : '')
       : '—';
-    const preview = e.text.replace(/\s+/g, ' ').trim().slice(0, 60);
+    const preview = e.text
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 60)
+      .replace(/[\uD800-\uDBFF]$/, '');
     lines.push(`| ${idx} | ${date} | ${type} | ${prio} | ${tags} | ${preview} |`);
   }
 

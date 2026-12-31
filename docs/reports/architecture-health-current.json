@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T22:08:57.731Z",
+  "generatedAt": "2026-12-31T22:11:31.299Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,16 +13,16 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7482,
-    "sourceLines": 1475861,
+    "testFiles": 7508,
+    "sourceLines": 1475985,
     "workspaceEdges": 274,
     "moduleEdges": 21360,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 47,
+    "testsWithoutTypecheck": 48,
     "testsWithMultipleTypechecks": 1,
-    "testOnlyExports": 1135
+    "testOnlyExports": 1138
   },
   "errors": [],
   "packageCycles": [],
@@ -184,7 +184,7 @@
       "name": "@wrongstack/builtin-plugins",
       "dir": "packages/builtin-plugins",
       "sourceFiles": 52,
-      "testFiles": 61,
+      "testFiles": 63,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -200,7 +200,7 @@
         {
           "path": "packages/builtin-plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 61
+          "testFiles": 63
         }
       ]
     },
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 700,
-      "testFiles": 844,
+      "testFiles": 846,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 844
+          "testFiles": 846
         }
       ]
     },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 44,
+      "testFiles": 45,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 266,
+      "testFiles": 268,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 266
+          "testFiles": 268
         }
       ]
     },
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 936,
+      "testFiles": 938,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 936
+          "testFiles": 938
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 61,
+      "testFiles": 62,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 61
+          "testFiles": 62
         }
       ]
     },
@@ -560,7 +560,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 207,
-      "testFiles": 128,
+      "testFiles": 129,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -577,7 +577,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 128
+          "testFiles": 129
         }
       ]
     },
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 357,
-      "testFiles": 84,
+      "testFiles": 86,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 84
+          "testFiles": 86
         }
       ]
     },
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 181,
+      "testFiles": 182,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 181
+          "testFiles": 182
         }
       ]
     },
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 152,
-      "testFiles": 128,
+      "testFiles": 129,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 128
+          "testFiles": 129
         }
       ]
     },
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 221,
+      "testFiles": 222,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 221
+          "testFiles": 222
         }
       ]
     },
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 53,
-      "testFiles": 85,
+      "testFiles": 86,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 85
+          "testFiles": 86
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 73,
-      "testFiles": 126,
+      "testFiles": 127,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 126
+          "testFiles": 127
         }
       ]
     },
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 436,
+      "testFiles": 437,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 436
+          "testFiles": 437
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 528,
-      "testFiles": 548,
+      "testFiles": 550,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 548
+          "testFiles": 550
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 116,
-      "testFiles": 80,
+      "testFiles": 81,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 80
+          "testFiles": 81
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 648,
+      "testFiles": 650,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 648
+          "testFiles": 650
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 401,
-      "testFiles": 515,
+      "testFiles": 517,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 515
+          "testFiles": 517
         }
       ]
     },
@@ -5764,6 +5764,12 @@
         ]
       },
       {
+        "file": "packages/builtin-plugins/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/builtin-plugins/tests/prompts-command-slug.test.ts",
         "projects": [
           "root-node"
@@ -5789,6 +5795,12 @@
       },
       {
         "file": "packages/builtin-plugins/tests/report-store-negative-limit.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/builtin-plugins/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -9352,6 +9364,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/profile-config-path.test.ts",
         "projects": [
           "root-node"
@@ -9611,6 +9629,12 @@
       },
       {
         "file": "packages/cli/tests/replay-wiring.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11920,6 +11944,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/report-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/resolve-last-error-nan.test.ts",
         "projects": [
           "root-node"
@@ -13384,6 +13414,12 @@
         ]
       },
       {
+        "file": "packages/coordination/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/coordination/tests/project-agent-identity-fence.test.ts",
         "projects": [
           "root-node"
@@ -13409,6 +13445,12 @@
       },
       {
         "file": "packages/coordination/tests/remote-mailbox-credential-store.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/coordination/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -16372,6 +16414,12 @@
         ]
       },
       {
+        "file": "packages/core/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/price-cliff-meta-nan.test.ts",
         "projects": [
           "root-node"
@@ -16517,6 +16565,12 @@
       },
       {
         "file": "packages/core/tests/replay/replay.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19600,6 +19654,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/quota-hold-overflow.test.ts",
         "projects": [
           "root-node"
@@ -20963,6 +21023,12 @@
       },
       {
         "file": "packages/hq-next/tests/prototype-label-safety.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq-next/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26608,6 +26674,12 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/provider-key-save-race.test.tsx",
         "projects": [
           "root-node"
@@ -26627,6 +26699,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/ranked-search-load-more-reset.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -27545,6 +27623,12 @@
       },
       {
         "file": "packages/providers/tests/presets-anthropic-openai-google.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/preview-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -28708,6 +28792,12 @@
         ]
       },
       {
+        "file": "packages/runtime/tests/report-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/runtime-100-coverage.test.ts",
         "projects": [
           "root-node"
@@ -29405,6 +29495,12 @@
       },
       {
         "file": "packages/sage/tests/paths.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage/tests/preview-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30365,6 +30461,12 @@
       },
       {
         "file": "packages/sdd/tests/project-context.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -31481,6 +31583,12 @@
       },
       {
         "file": "packages/techstack/tests/policy/status.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/preview-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -34396,6 +34504,12 @@
         ]
       },
       {
+        "file": "packages/tools/tests/report-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tools/tests/resolve-powershell-store-alias.test.ts",
         "projects": [
           "root-node"
@@ -36496,6 +36610,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/process-list-layout.test.tsx",
         "projects": [
           "root-node"
@@ -36665,6 +36785,12 @@
       },
       {
         "file": "packages/tui/tests/replay.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38555,6 +38681,12 @@
       },
       {
         "file": "packages/vibeui/tests/model-picker.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vibeui/tests/preview-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -40708,6 +40840,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/process-handlers.test.ts",
         "projects": [
           "root-node"
@@ -41045,6 +41183,12 @@
       },
       {
         "file": "packages/webui-server/tests/replay-payload.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "root-node"
         ]
@@ -45370,6 +45514,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/preview-unicode-boundaries.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/pure/agent-transcript-messages.test.ts",
         "projects": [
           "root-node"
@@ -45389,6 +45539,12 @@
       },
       {
         "file": "packages/webui/tests/repo-history-initials.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/report-unicode-boundaries.test.ts",
         "projects": [
           "webui-jsdom"
         ]
@@ -46566,6 +46722,13 @@
       },
       {
         "file": "packages/codebase/tests/replace-empty-file-rank-cleanup.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
+        "file": "packages/codebase/tests/report-unicode-boundaries.test.ts",
         "runtimeProjects": [
           "root-node"
         ],
@@ -47916,7 +48079,7 @@
     },
     {
       "file": "packages/codebase/src/infra-parser.ts",
-      "lines": 904,
+      "lines": 910,
       "relativeImports": 2
     },
     {
@@ -47936,7 +48099,7 @@
     },
     {
       "file": "packages/coordination/src/agent-monitor.ts",
-      "lines": 731,
+      "lines": 748,
       "relativeImports": 5
     },
     {
@@ -48016,7 +48179,7 @@
     },
     {
       "file": "packages/core/src/storage/session-recovery.ts",
-      "lines": 712,
+      "lines": 713,
       "relativeImports": 8
     },
     {
@@ -48523,7 +48686,7 @@
     },
     {
       "file": "packages/codebase/src/infra-parser.ts",
-      "lines": 904,
+      "lines": 910,
       "relativeImports": 2
     },
     {
@@ -49363,6 +49526,10 @@
     {
       "file": "packages/builtin-plugins/src/specialist-trigger-rules.ts",
       "name": "toPosixPath"
+    },
+    {
+      "file": "packages/builtin-plugins/src/tribunal/blast-radius.ts",
+      "name": "parseGrepOutput"
     },
     {
       "file": "packages/builtin-plugins/src/tribunal/changeset.ts",
@@ -50303,6 +50470,10 @@
     {
       "file": "packages/core/src/storage/cloud-config-sync/sanitize.ts",
       "name": "inboundContractFor"
+    },
+    {
+      "file": "packages/core/src/storage/consolidator-evidence.ts",
+      "name": "normalizeEvidenceText"
     },
     {
       "file": "packages/core/src/storage/director-state.ts",
@@ -52379,6 +52550,10 @@
     {
       "file": "packages/tui/src/markdown-table.ts",
       "name": "strWidth"
+    },
+    {
+      "file": "packages/tui/src/memory-slash-render.ts",
+      "name": "renderLegacyEntry"
     },
     {
       "file": "packages/tui/src/motion.ts",
