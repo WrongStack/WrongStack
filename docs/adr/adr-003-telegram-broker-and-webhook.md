@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Date** | 2026-07-28 |
-| **Status** | Accepted |
+| **Date** | 2026-07-28 (horizons split 2026-12-31) |
+| **Status** | Accepted — near-term shipped; broker horizons deferred |
 | **Deciders** | WrongStack core team |
 | **Supersedes** | — |
 | **Superseded by** | — |
@@ -20,7 +20,7 @@ The Telegram plugin currently uses **local polling**: every wstack instance that
 
 However, the current architecture has several structural limitations:
 
-1. **Standby instances cannot receive updates**: a standby instance never polls, so `telegram_read` returns only stale buffered messages and `telegram_approve` cannot receive callback queries. Users must wait for lock takeover, which takes up to 45 seconds (the stale heartbeat window).
+1. **Standby instances cannot receive updates**: a standby instance never polls, so `telegram_read` returns only stale buffered messages and `telegram_approve` cannot receive callback queries. Users must wait for lock takeover, which takes up to 45 seconds (a 30s stale window plus the next 15s acquisition attempt).
 
 2. **No cross-project routing**: all updates go to whichever instance holds the lock. There is no mechanism to route updates to the correct project or session.
 
@@ -160,11 +160,12 @@ These limitations motivate evaluating whether a central broker or webhook migrat
 
 ## Decision
 
-### Near-term (now — 3 months): **Option A+ — Enhanced local polling with reduced takeover**
+### Near-term (shipped 2026-07-28): **Option A+ — Enhanced local polling with reduced takeover**
 
-Adopt Option A with targeted improvements:
+Adopt Option A with targeted improvements — all three are implemented and enforced by the
+declared compliance checks:
 
-1. **Reduce standby stale window** from 45s to **30s**, and heartbeat interval from 15s to **10s**. This cuts maximum takeover time from 45s to 30s.
+1. **Reduce standby stale window** from 45s to **30s**, and heartbeat interval from 15s to **10s**. This shortens the stale-detection window; takeover still completes at the next lock-acquisition attempt (15s by default), so the worst-case takeover stays roughly 45s.
 
 2. **Add standby health light-poll**: a standby instance performs a lightweight `getMe` call every 30s to verify the API is reachable while waiting for the lock. This ensures that when takeover happens, the instance is ready.
 
@@ -172,41 +173,41 @@ Adopt Option A with targeted improvements:
 
 **Rationale:** Polling is already hardened and proven. The remaining P3 work (broker/webhook) is a large architectural investment that should not delay the P3 Release Gate. Reducing the stale window from 45s to 30s is a simple constant change that addresses the most common complaint about standby.
 
-### Medium-term (3–6 months): **Option B1 — Embedded broker**
+### Deferred horizons — not adopted, not implemented
 
-Once the P3 Release is shipped, implement an **embedded Telegram broker**:
+The broker horizons below were **never started** and are **not** part of the accepted
+architecture. They are recorded here only so the design intent is not lost; each needs its
+own reviewed ADR before any implementation begins.
 
-- The lock-holding instance (the current poller) also runs a lightweight **BrokerHub** that exposes a simple in-process or WS-based API.
-- Other instances discover the broker via the lock file (which already carries the holder's identity). The lock file payload is extended with a `brokerPort` field.
-- The broker forwards incoming updates to all connected consumers via the mailbox or a dedicated event bus channel.
-- The broker holds the shared approval registry and cursor state.
+- **Medium-term (B1 — Embedded broker):** the lock-holding instance would also run a
+  lightweight `BrokerHub`; other instances would discover it through a `brokerPort` field
+  in the lock payload; the broker would fan updates out to connected consumers and own
+  the shared approval registry and cursor state.
+- **Long-term (B3 — Persistent broker with optional webhook for server deployments):**
+  state in a shared JSONL file or SQLite database, optional webhook input alongside
+  polling, a WS API for all instances, and cross-session update routing with a durable
+  approval registry. Webhook would remain an optional input path, never a replacement for
+  polling.
 
-**Rationale:** An embedded broker avoids the infrastructure cost of a sidecar while solving the standby-read/approve problem. It leverages the existing poll-lock for discovery and election. The broker dies with the holding instance — that's acceptable because the new lock holder starts its own broker.
-
-### Long-term (6+ months): **Option B3 — Persistent broker with optional webhook for server deployments**
-
-If the embedded broker proves valuable, evolve it into a persistent broker that:
-
-- Stores state in a shared JSONL file or SQLite database.
-- Supports both polling (default) and webhook input (optional for server deployments with public HTTPS).
-- Provides a WS API for all wstack instances to subscribe to updates.
-- Enables cross-session update routing and durable approval registry.
-
-**Webhook remains an optional input path, not a replacement for polling.** For users with public HTTPS infrastructure, the broker can accept webhook deliveries and fan them out to local consumers — combining the reliability of webhooks with the zero-infrastructure convenience of polling.
+The 3-month mark (2026-10-28) passed with no implementation and no broker code in the
+tree. The medium-term window closes 2027-01-28, so B1 is still inside its stated horizon
+but has no starting work and no reviewed ADR. Revisit only when a concrete requirement
+justifies the operational cost of a shared broker.
 
 ## Consequences
 
 ### Positive
 
-1. **Near-term** — Zero-change for most users: the lock takeover improvement is a constant change. P3 Release Gate is not blocked.
-2. **Medium-term** — Standby instances gain live update access. Approval registry becomes resilient to individual instance restarts.
-3. **Long-term** — Cross-instance update routing enables project/session-aware delivery. Webhook support becomes an additive capability for server deployments, not a mandatory migration.
+1. **Near-term (shipped)** — Zero-change for most users: the lock takeover improvement is a constant change. P3 Release Gate is not blocked.
+2. **Near-term (shipped)** — Standby reachability is observable through `/telegram-health`, and a standby probes the API with `getMe` every 30s, so takeover lands on a ready instance.
+3. **Deferred** — When a broker ADR is accepted, standby instances gain live update access and the approval registry becomes resilient to individual instance restarts.
+4. **Deferred** — A later broker could enable cross-instance update routing and make webhook support an additive capability for server deployments, not a mandatory migration.
 
 ### Negative
 
-1. **Near-term** — Standby limitations continue to exist for the next 3+ months. Users who regularly switch between TUI and WebUI on different machines will experience stale reads on the non-polling instance.
-2. **Medium-term** — Embedded broker adds code complexity to the Telegram plugin. The broker lifecycle (start/stop/elect) must be carefully implemented to match the polling loop's proven reliability.
-3. **Long-term** — Persistent state introduces data migration concerns if the state format evolves.
+1. **Near-term (shipped)** — Standby instances remain second-class: `telegram_read` returns stale data and `telegram_approve` does not work.
+2. **Deferred** — An embedded broker would add code complexity to the Telegram plugin; its lifecycle (start/stop/elect) must match the polling loop's proven reliability.
+3. **Deferred** — Persistent broker state introduces data migration concerns if the state format evolves.
 
 ### Risks
 
@@ -217,6 +218,9 @@ If the embedded broker proves valuable, evolve it into a persistent broker that:
 | Lock file format extension breaks backwards compatibility | Use forward-compatible JSON: new fields (`brokerPort`) are optional, old lock consumers ignore them. Bump a version field if breaking changes are needed. |
 
 ## API and security boundaries
+
+The tables below describe the **deferred** broker horizons, not shipped behaviour. They are
+retained as design intent and apply only once a broker ADR is accepted.
 
 | Boundary | Rule |
 |---|---|

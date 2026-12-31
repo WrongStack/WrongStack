@@ -24,14 +24,14 @@ have been **confirmed** by follow-up work on the same day:
   17 new tests in `models-add-help.test.ts` cover the
   byte-for-byte parity contract.
 
-- **`bench:run`** (predicted: borderline case for a 9-flag entry
-  with 3 subcommands) — **done** on 2026-06-15. Created
-  `bench-run-help.ts` with the `BENCH_RUN_FLAGS` array (9 flags
-  organized into suite/models/control groups, with `defaultValue`
-  and `required` annotations). Refactored `bench.ts` to consume
-  the array for default-value lookups and required-flag checks.
-  21 new tests in `bench-run-help.test.ts` cover the parity
-  contract.
+- **`bench:run`** (predicted: borderline case for a multi-flag
+  entry with 3 subcommands; delivered with 19 flags) — **done**
+  on 2026-06-15. Created `bench-run-help.ts` with the
+  `BENCH_RUN_FLAGS` array (19 flags: 8 suite + 2 models + 9 control,
+  with `defaultValue` and `required` annotations).
+  Refactored `bench.ts` to consume the array for default-value
+  lookups and required-flag checks. 21 new tests in
+  `bench-run-help.test.ts` cover the parity contract.
 
 The audit's "Why the audit didn't find more candidates" rationale
 turned out to be correct in practice: of the 32 entries marked
@@ -420,38 +420,30 @@ for tests. Single source of truth for the flag list.
 
 ## When to Re-evaluate
 
-This audit is current as of 2026-06-15. Re-evaluate when:
+This audit was applied on 2026-06-15 and re-verified on 2026-12-31. Re-evaluate when:
 
-1. **`models:add` flags change** — the existing two-source-of-truth
-   becomes painful enough that creating `models-add-help.ts` is
-   worth the cost.
-2. **A new subcommand is added with a complex flag set** — a
-   hypothetical `wstack bench` already has 3 subcommands
-   (`run`/`report`/`list`), each with their own flags. If a
-   `wstack bench run --help` deep entry is added with 5+ flags,
-   it would benefit from the same pattern.
-3. **A new dedicated help module is created for any reason** — the
-   pattern is the right default for any deep-help entry whose
-   content is large enough to warrant a separate file.
+1. **`models:add` flags change** — the existing two-source-of-truth becomes painful
+   enough that creating `models-add-help.ts` is worth the cost.
+2. **A new subcommand is added with a complex flag set** — `wstack bench` has 5
+   subcommands (`run`/`mine`/`report`/`compare`/`list`), each with their own flags.
+   `wstack bench run --help` already delegates to `bench-run-help.ts` (19 flags:
+   8 suite + 2 models + 9 control); a new deep entry with 5+ flags should follow the
+   same pattern.
+3. **A new dedicated help module is created for any reason** — the pattern is the
+   right default for any deep-help entry whose content is large enough to warrant a
+   separate file.
 
-> **Status update (2026-06-15)**: conditions 1 and 2 above have
-> **already fired**:
+> **Status update (2026-12-31)**: conditions 1 and 2 above have **already fired**:
 >
-> - Condition 1 fired when `models:add`'s 9 flags warranted a
->   dedicated module; the follow-up work created
->   `models-add-help.ts` and refactored the parser to consume
->   `MODELS_ADD_FLAGS`.
-> - Condition 2 fired when `wstack bench run` (5+ flags) was
->   identified as a strong candidate; the follow-up work created
->   `bench-run-help.ts` and refactored the parser to consume
->   `BENCH_RUN_FLAGS` for default-value lookups and required-flag
->   checks.
+> - Condition 1 fired when `models:add`'s 9 flags (2 identity + 7 capabilities)
+>   warranted a dedicated module; `models-add-help.ts` was created and the parser
+>   refactored to consume `MODELS_ADD_FLAGS`.
+> - Condition 2 fired when `wstack bench run` (19 flags: 8 suite + 2 models + 9
+>   control) was identified as a strong candidate; `bench-run-help.ts` was created and
+>   the parser refactored to consume `BENCH_RUN_FLAGS`.
 >
-> Condition 3 remains the trigger for future entries: any new
-> dedicated help module (e.g. a hypothetical `plugin-official-help.ts`
-> for the curated registry) would automatically be a candidate.
-> The pattern is now established in 3 production entries and
-> has the worked example in this ADR as the canonical recipe.
+> The earlier audit note recorded `bench:run` as a 9-flag entry; the shipped array has
+> 19 flags, and both counts are now pinned by compliance checks.
 
 ## Enforcement
 

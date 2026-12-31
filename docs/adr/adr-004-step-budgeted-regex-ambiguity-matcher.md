@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| **Date** | 2026-09-01 |
-| **Status** | Proposed |
-| **Deciders** | WrongStack core team (design round; pending review) |
+| **Date** | 2026-09-01 (implemented; record revised 2026-12-31) |
+| **Status** | Accepted (implemented) |
+| **Deciders** | WrongStack core team |
 | **Supersedes** | — |
 | **Superseded by** | — |
 
@@ -47,7 +47,7 @@ round) validated the mechanism claims empirically before this ADR:
 
 ## Decision
 
-**Proposed:** add a final semantic layer to the guard — a **step-budgeted ambiguity
+**Accepted (implemented 2026-09-01):** add a final semantic layer to the guard — a **step-budgeted ambiguity
 matcher** built from two standard decidability constructions, running only on quantified
 groups whose content parses into the guard's token subset, additive to (never overriding)
 the existing static layers:
@@ -66,7 +66,7 @@ the existing static layers:
    not between branches.
 
 **"Step-budgeted"** means the budget binds the **checker**, not the pattern: every BFS /
-product / SP step counts against a cap (≈60k for ≤256-char patterns). Exhaustion is
+product / SP step counts against a cap (60,000 steps for ≤256-char patterns). Exhaustion is
 reported as `budget` and the caller **under-rejects** (allows) — preserving the guard's
 soundness doctrine: *never reject without proof*. A positive `ambiguous` verdict is a
 proof (two distinct accepting paths / a code violation), and the implementation should
@@ -74,14 +74,17 @@ retain enough parent pointers to emit a **witness string** for the rejection rea
 
 ### Scope and integration
 
-- New module `packages/primitives/src/regex-ambiguity.ts` (the guard file is ~700 lines;
-  keep the layer separate), imported by `compileUncached` via the existing
-  `hasAmbiguousQuantifiedAlternation` probe — parity across the three historical entry
-  points is automatic (single canonical implementation).
-- API: `detectQuantifiedAmbiguity(content: string, budget): 'ambiguous' | 'unambiguous' |
-  'unparsable' | 'budget'`. Unparsable (lookarounds, backrefs, `\p`, mid-content anchors,
-  copy-count caps) and budget both **allow** — sound under-rejection, consistent with
-  rounds 11–14.
+- New modules `packages/primitives/src/regex-ambiguity.ts` (the matcher) and
+  `packages/primitives/src/regex-ambiguity-parser.ts` (the parser), kept separate from the
+  guard file `packages/primitives/src/regex-guard.ts` (~370 lines), imported by
+  `compileUncached` via the existing `hasAmbiguousQuantifiedAlternation` probe — parity
+  across the three historical entry points is automatic (single canonical implementation).
+- API: `detectQuantifiedAmbiguity(content: string, flags = ''): AmbiguityResult`, where
+  `AmbiguityResult` is `{ verdict: 'ambiguous' | 'unambiguous' | 'unparsable' | 'budget';
+  witness?: string }`. The verdict is `ambiguous` only together with a witness string
+  proving two distinct decompositions; `witness` is present exactly when the verdict is
+  `ambiguous`. Unparsable (lookarounds, backrefs, `\p`, mid-content anchors, copy-count
+  caps) and budget both **allow** — sound under-rejection, consistent with rounds 11–14.
 - Layering: static layers run first (O(small), better rejection messages); the semantic
   layer runs last and only **adds** rejections. Existing verdicts are never relaxed by it
   (relaxing the prefix heuristic where SP proves code-ness is explicit future work, not
@@ -115,11 +118,13 @@ retain enough parent pointers to emit a **witness string** for the rejection rea
 
 ### Negative
 
-- ~350–450 lines of new automata code in a security-critical path: needs the strongest
-  test battery of the guard suite (all 38 existing verdicts must be preserved verbatim;
-  new pins for both residual classes; a property test comparing verdicts against
-  brute-force decomposition enumeration on small random patterns; budget-exhaustion
-  under-reject path pinned).
+- ~920 lines of new automata code across `regex-ambiguity.ts` and
+  `regex-ambiguity-parser.ts` in a security-critical path: needs the strongest
+  test battery of the guard suite (the existing guard cases must keep passing
+  verbatim; new pins for both residual classes; a property test comparing verdicts
+  against brute-force decomposition enumeration on small random patterns;
+  budget-exhaustion under-reject path pinned). Shipped: 57 guard-suite cases and
+  32 matcher-suite cases.
 - Unparsable shapes (lookarounds, backrefs) remain outside coverage — documented residual,
   same as today.
 - The precision gap vs the prefix heuristic (e.g. `(a|ab)+` is a code) becomes visible:
