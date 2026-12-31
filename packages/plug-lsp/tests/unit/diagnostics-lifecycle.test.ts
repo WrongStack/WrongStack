@@ -33,6 +33,27 @@ function fixture() {
 }
 
 describe('diagnostics lifecycle integrity', () => {
+  it.each([Number.POSITIVE_INFINITY, 2 ** 40])(
+    'waits for the next report instead of timing out at once with a timeout of %d',
+    async (timeoutMs) => {
+      const { server, internal } = fixture();
+      let settled = false;
+      const pending = server.waitForDiagnostics(uri, timeoutMs, undefined, true).finally(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(settled).toBe(false);
+      internal.setDiagnostics(uri, [], 1);
+      await expect(pending).resolves.toEqual([]);
+      expect(internal.diagnosticsWaiters.size).toBe(0);
+    },
+  );
+
+  it('does not wait when the timeout is not a number', async () => {
+    const { server } = fixture();
+    await expect(server.waitForDiagnostics(uri, Number.NaN)).resolves.toEqual([]);
+  });
+
   it.each([null, {}, { kind: 'unchanged', resultId: 'unknown' }, { kind: 'full', items: null }])(
     'does not turn a malformed or unsolicited unchanged pull report into a clean result: %j',
     async (report) => {

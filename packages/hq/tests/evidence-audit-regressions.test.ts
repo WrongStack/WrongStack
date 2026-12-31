@@ -66,11 +66,10 @@ describe('HQ evidence-audit regressions (F818, F819)', () => {
     const pub = new HqPublisher({
       url: 'ws://127.0.0.1:9999',
       token: 'tok',
-      machineId: 'm1',
       project: { projectId: 'p1', projectName: 'P1', projectRoot: process.cwd() } as never,
       client: { clientId: 'c1', kind: 'cli' } as never,
       socketFactory: () => sock as never,
-      onCommand: async () => ({ ok: true }),
+      onCommand: async () => undefined,
     });
     pub.onConnected(() => pub.close());
     pub.connect();

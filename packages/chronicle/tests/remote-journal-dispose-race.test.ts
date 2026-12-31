@@ -28,7 +28,17 @@ describe('ChronicleRemoteJournal dispose race (F749)', () => {
       },
     } as never;
 
-    const journal = new ChronicleRemoteJournal({ projectRoot: '/tmp', batchWindowMs: 5 }, client);
+    const journal = new ChronicleRemoteJournal(
+      {
+        projectRoot: '/tmp',
+        globalRoot: '/tmp/global',
+        projectId: 'p1',
+        projectDir: '/tmp/project',
+        workspaceId: 'w1',
+        batchWindowMs: 5,
+      },
+      client,
+    );
     const ev = { kind: 'turn', actor: 'agent', sessionId: 's1', summary: 'test' } as never;
     await journal.append(ev);
     const disposing = journal.dispose();
