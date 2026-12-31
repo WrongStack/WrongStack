@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.32',
-  title: 'Look before you rewind',
+  version: '1.8.33',
+  title: 'Rewind without surprises',
   summary:
-    'Preview a checkpoint, then restore files, the conversation or both. The terminal fits narrow windows.',
+    'Rewind never writes redacted text over your files, and a project config cannot drop your protected settings.',
   socialDescription:
-    'WrongStack 1.8.32 previews a rewind before it restores files or the conversation, fits narrow terminals and adds a guided learn mode.',
+    'WrongStack 1.8.33 keeps redacted text out of rewound files, protects your settings from project configs and makes HQ sign-in safer.',
   cards: [
     {
-      title: 'Preview a rewind',
-      body: 'See what a checkpoint would change, then choose what to restore.',
+      title: 'Rewind protects your files',
+      body: 'A file whose saved copy held a secret is reported, not overwritten.',
       href: '/checkpoints',
       linkLabel: 'Read about checkpoints',
     },
     {
-      title: 'Learn as you code',
-      body: 'Learn mode gives you guided practice with hints and feedback.',
-      href: '/modes',
-      linkLabel: 'See the modes',
+      title: 'Settings that stay yours',
+      body: 'A project config cannot remove the settings you protected.',
+      href: '/security',
+      linkLabel: 'See how trust works',
     },
     {
-      title: 'Work in a narrow terminal',
-      body: 'Panels, pickers and tool results stay readable at small widths.',
+      title: 'A more precise editor',
+      body: 'The desktop editor handles empty lines, file ends and emoji correctly.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },

@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.33] — 2027-01-01
+
+### Fixed
+
+- Rewind: a file whose saved content held a secret is reported as not kept, and redacted text is never written back. Only checkpoints of the active branch are listed.
+- Security: a project config can no longer drop your protected settings by setting a whole section to null.
+- Security: HQ accepts a login only against the password in force after the check, and closes dashboards whose browser token was revoked.
+- Security: an Agora job that calls `git.exe` through a Windows path is recognized as a shared git write.
+- Security: when a plugin is removed, its sign-in handler is always removed too.
+- HQ: idle terminals stay for the whole keep-alive window, and stored events come before new ones.
+- Providers: tool arguments with code fences or leading comments are read correctly, and thinking signatures that arrive first keep their metadata.
+- Tech stack: more TOML, lockfile and requirements forms are read correctly, reports that wait for delivery are kept, and each conversation gets a report once.
+- Atlas: navigation and selection survive an index update.
+- Desktop editor: the caret, moving and indenting lines, block comments, automatic quotes and search are correct at empty lines, at the end of a file and next to emoji.
+- LSP: a workspace edit that would split a character is refused.
+- Telegram: an aborted response is reported as aborted, and HTTP client errors are not retried.
+- MCP: forgetting a server also removes its tools.
+- Architecture decisions: all accepted checks are evaluated, up to 256 instead of 32.
+- Previews, summaries and reports no longer end in half of an emoji.
+- Stopping work: work whose signal is already aborted does not start, and closed clients leave no timers behind.
+- Settings: limits and timeouts that are not usable numbers fall back to safe values, also in Loom and SDD runs.
+- Web UI: activity texts that were still in English are translated into German, Spanish, French, Italian and Brazilian Portuguese.
+
 ## [1.8.32] — 2026-12-31
 
 ### Added

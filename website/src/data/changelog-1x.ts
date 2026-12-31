@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.32 → 1.7.5); 1.7.4 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.33 → 1.7.6); 1.7.5 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,23 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.33',
+    date: '2027-01-01',
+    tagline: 'Rewind without surprises',
+    latest: true,
+    highlights: [
+      'Rewind never writes redacted text over your files',
+      'A project config cannot drop your protected settings',
+      'HQ checks logins against the current password and closes revoked dashboards',
+      'Tech stack reads more manifest and lockfile forms and keeps undelivered reports',
+      'The desktop editor handles empty lines, file ends and emoji correctly',
+      'Activity texts in the web UI are translated into five more languages',
+    ],
+  },
+  {
     version: '1.8.32',
     date: '2026-12-31',
     tagline: 'Look before you rewind',
-    latest: true,
     highlights: [
       'Preview a checkpoint, then restore files, the conversation or both',
       'Panels, pickers and tool results fit narrow terminals',
@@ -776,19 +789,6 @@ export const changelog1x: ChangelogEntry[] = [
       'BOM-prefixed locks, registries, prompts, caches, manifests and Kanban history load; malformed JSON roots are reported',
       'Dependency audits parse Cargo virtual workspaces, wheel and sdist names, PEP 508 ranges and pubspec blocks',
       'A failing format check reports the formatter exit code',
-    ],
-  },
-  {
-    version: '1.7.5',
-    date: '2026-11-16',
-    tagline: 'Files that load, text that keeps its shape',
-    highlights: [
-      'State, profiles, caches and toolchain manifests saved with a byte order mark load again; malformed JSON roots give controlled errors',
-      'Prompts, evidence excerpts, output truncation and editor search keep Unicode boundaries and literal replacement text',
-      'Numeric command options, durations, telemetry, quota windows and image counts are validated, and overflowing timers are bounded',
-      'Stale authorization cancellation stays within its own session; synchronous verifier launch failures become structured results',
-      'Legal ..name directories stay in flow traces and follow-up evidence',
-      'Transient Microsoft Store PowerShell launch denials on Windows are retried',
     ],
   },
 ];

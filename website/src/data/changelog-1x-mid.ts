@@ -1,4 +1,4 @@
-// Changelog — middle 1.x era (1.7.4 → 1.1.0); 1.7.5 and later live in changelog-1x.ts and
+// Changelog — middle 1.x era (1.7.5 → 1.1.0); 1.7.6 and later live in changelog-1x.ts and
 // 1.0.x in changelog-1x-early.ts. Historical entries mirror CHANGELOG.md release
 // notes. 1.1.0 absorbs the 1.0.38 bump, which was never published.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -10,6 +10,19 @@
 import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1xMid: ChangelogEntry[] = [
+  {
+    version: '1.7.5',
+    date: '2026-11-16',
+    tagline: 'Files that load, text that keeps its shape',
+    highlights: [
+      'State, profiles, caches and toolchain manifests saved with a byte order mark load again; malformed JSON roots give controlled errors',
+      'Prompts, evidence excerpts, output truncation and editor search keep Unicode boundaries and literal replacement text',
+      'Numeric command options, durations, telemetry, quota windows and image counts are validated, and overflowing timers are bounded',
+      'Stale authorization cancellation stays within its own session; synchronous verifier launch failures become structured results',
+      'Legal ..name directories stay in flow traces and follow-up evidence',
+      'Transient Microsoft Store PowerShell launch denials on Windows are retried',
+    ],
+  },
   {
     version: '1.7.4',
     date: '2026-11-15',
