@@ -72,6 +72,24 @@ describe('DefaultModeStore', () => {
     expect(mode?.id).toBe('default');
   });
 
+  it('persists interactive learning independently of Teach and clears it on default', async () => {
+    const store = new DefaultModeStore({ directory: tmpDir });
+    const teach = (await store.getMode('teach'))?.prompt;
+    await store.setActiveMode('learn');
+    const reopened = new DefaultModeStore({ directory: tmpDir });
+    const active = await reopened.getActiveMode();
+    expect(active?.id).toBe('learn');
+    expect(active?.prompt).toContain('Interactive Learning');
+    expect(active?.prompt).toContain('Hint');
+    expect(active?.prompt).toContain('Review my solution');
+    expect(active?.prompt).toContain('Complete for me');
+    await reopened.setActiveMode('teach');
+    expect((await reopened.getActiveMode())?.prompt).toBe(teach);
+    expect(teach).not.toEqual(active?.prompt);
+    await reopened.setActiveMode('default');
+    expect((await reopened.getActiveMode())?.prompt).toBe('');
+  });
+
   it('listModes returns default modes', async () => {
     const store = new DefaultModeStore({ directory: tmpDir });
     const modes = await store.listModes();

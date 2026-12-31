@@ -14,7 +14,7 @@ import { useClipboard } from '@/lib/use-clipboard';
 
 const commandDeepGuides: Partial<Record<string, { href: string; label: string }>> = {
   '/adr': { href: '/tools/architecture-decisions', label: 'See what agents can propose' },
-  '/mode': { href: '/modes', label: 'Compare all 19 session modes' },
+  '/mode': { href: '/modes', label: 'Compare all 20 session modes' },
   '/fleet': { href: '/agent-roster', label: 'Browse the full fleet roster' },
   '/spawn': { href: '/agent-roster', label: 'Choose a specialist role' },
   '/agents': { href: '/agent-roster', label: 'Understand the roster and lifecycle phases' },

@@ -210,9 +210,9 @@ export const commandDetailsPart2: CommandDetailMap = {
 
   '/mode': {
     purpose:
-      'Switch the session persona — choose from 19 built-in modes including lite, deep, and specialist workflows.',
+      'Switch the session persona — choose from 20 built-in modes including lite, deep, and specialist workflows.',
     behavior:
-      'WrongStack ships 19 persona modes: brief, code-reviewer, bug-hunter, refactor-planner, security-scanner, and more. `/mode` lists all modes. `/mode <name>` switches immediately. Each mode adjusts the system prompt, tool preferences, and output style. This is independent from `/context mode` and `/autonomy`.',
+      'WrongStack ships 20 persona modes: brief, code-reviewer, bug-hunter, refactor-planner, security-scanner, and more. `/mode` lists all modes. `/mode <name>` switches immediately. Each mode adjusts the system prompt, tool preferences, and output style. This is independent from `/context mode` and `/autonomy`.',
     before:
       'Review available modes with `/mode list`. Choose one that matches your current task type.',
     during:

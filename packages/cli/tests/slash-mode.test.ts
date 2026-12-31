@@ -39,6 +39,7 @@ describe('/mode slash command', () => {
     const cmd = buildModeCommand(makeCtx());
     expect(cmd.name).toBe('mode');
     expect(cmd.help).toContain('/mode <id>');
+    expect(cmd.help).toContain('/mode learn');
     expect(cmd.help).toContain('Token-saving');
     expect(cmd.help).toContain('review-lite');
     expect(cmd.help).toContain('Deep/full');

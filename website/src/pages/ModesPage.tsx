@@ -12,10 +12,10 @@ import { Link } from '@/lib/router';
 import { cn } from '@/lib/utils';
 
 const familyLabels: Record<ModeFamily | 'all', string> = {
-  all: 'All 19',
+  all: 'All 20',
   balanced: 'Balanced',
   lite: 'Lite · 8',
-  deep: 'Deep · 10',
+  deep: 'Deep · 11',
 };
 
 const pairs = [
@@ -38,12 +38,12 @@ export function ModesPage() {
       <PageHero
         index="17"
         eyebrow="Session modes"
-        titleFontSize={heroTitleFontSize('Nineteen working styles.')}
+        titleFontSize={heroTitleFontSize('Twenty working styles.')}
         title={
           <>
             One agent.
             <br />
-            <span className="text-brand">Nineteen working styles.</span>
+            <span className="text-brand">Twenty working styles.</span>
           </>
         }
         description="/mode changes the behavioral layer placed on top of WrongStack's base system prompt. Choose a narrow token-saving pass, a deep specialist checklist or the balanced default without changing the provider, model or project state."

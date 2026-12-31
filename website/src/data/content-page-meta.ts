@@ -70,7 +70,7 @@ export const pageMeta: Record<SiteRoute, { title: string; description: string }>
   '/modes': {
     title: 'Session modes — WrongStack',
     description:
-      'Compare all 19 built-in WrongStack persona modes, from token-saving lite passes to deep specialist workflows.',
+      'Compare all 20 built-in WrongStack persona modes, from token-saving lite passes to deep specialist workflows.',
   },
   '/agent-roster': {
     title: 'Agent roster — WrongStack',

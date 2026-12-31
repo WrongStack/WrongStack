@@ -126,9 +126,9 @@ this registry. Bench experiment actions are nested actions of `bench`.
 
 ## Modes and bundled skills
 
-19 mode definitions in [packages/core/src/models/default-modes.ts](../packages/core/src/models/default-modes.ts):
+20 mode definitions in [packages/core/src/models/default-modes.ts](../packages/core/src/models/default-modes.ts):
 
-`default`, `brief`, `review-lite`, `audit-lite`, `plan-lite`, `debug-lite`, `test-lite`, `refactor-lite`, `research-lite`, `code-reviewer`, `code-auditor`, `architect`, `debugger`, `tester`, `devops`, `refactorer`, `ui-design`, `teach`, `research-web`
+`default`, `brief`, `review-lite`, `audit-lite`, `plan-lite`, `debug-lite`, `test-lite`, `refactor-lite`, `research-lite`, `code-reviewer`, `code-auditor`, `architect`, `debugger`, `tester`, `devops`, `refactorer`, `ui-design`, `teach`, `learn`, `research-web`
 
 117 bundled skill directories containing a SKILL.md:
 

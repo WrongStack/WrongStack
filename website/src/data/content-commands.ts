@@ -385,7 +385,7 @@ const featuredUsage: Record<string, { usage: string[]; note?: string }> = {
   },
   '/mode': {
     usage: ['/mode', '/mode brief', '/mode review-lite', '/mode code-reviewer'],
-    note: 'WrongStack ships 19 built-in persona modes. This is independent from /context mode and /autonomy.',
+    note: 'WrongStack ships 20 built-in persona modes. This is independent from /context mode and /autonomy.',
   },
   '/spawn': {
     usage: [

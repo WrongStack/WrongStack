@@ -87,13 +87,13 @@ See [`docs/slash/`](slash/) for the complete reference for every command.
 
 ---
 
-## Modes (19 personas)
+## Modes (20 personas)
 
-WrongStack ships nineteen interaction modes (personas) that reshape tone,
+WrongStack ships twenty interaction modes (personas) that reshape tone,
 verbosity, and defaults — e.g. Teach, Brief, Code Reviewer, plus token-saving
 "*-lite" variants of review, audit, plan, debug, test, refactor, and research,
 and "*-Deep" variants of review, audit, architecture, debug, test, devops,
-refactor, ui-design, teach, and research. Switch modes at runtime; an active
+refactor, ui-design, teach, learn, and research. Switch modes at runtime; an active
 mode prompt overrides conflicting baseline defaults.
 
 ---

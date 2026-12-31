@@ -136,7 +136,7 @@ export function ModeDetailPage() {
 
       <PageNext
         label="Session modes"
-        title="Compare all 19 persona modes"
+        title="Compare all 20 persona modes"
         body="Balanced, lite and deep families side by side, with families, tools and skills."
         href="/modes"
       />

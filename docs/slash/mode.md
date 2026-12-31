@@ -31,6 +31,7 @@ The built-in modes are organized around a simple trade-off:
 | Full web research with cross-checking | `research-web` |
 | Design-first UI implementation | `ui-design` |
 | Explanatory mentor behavior | `teach` |
+| Practice a coding decision yourself | `learn` |
 | Infrastructure/deployment review | `devops` |
 
 ## Mode families
@@ -61,6 +62,7 @@ The built-in modes are organized around a simple trade-off:
 | `refactorer` | Modernization/refactor with contract and verification discipline. |
 | `ui-design` | Design-first frontend/mobile UI work. |
 | `teach` | Mentor-style explanations, mental models, trade-offs, and takeaways. |
+| `learn` | One exercise at a time with progressive hints, review, or a worked solution. |
 | `research-web` | Current-data research with cross-checking and reusable findings. |
 
 ## Usage
@@ -74,6 +76,12 @@ The built-in modes are organized around a simple trade-off:
 ```
 
 Active mode is stored in `modeStore` and included in the system prompt by `DefaultSystemPromptBuilder`.
+
+## Interactive learning
+
+Use `/mode learn`, then ask for practice, for example: “Give me an exercise about handling an empty input in this parser.” The agent identifies a target, an edge case, and a way to check the result, then leaves the implementation to you.
+
+Reply in ordinary chat with **Hint**, **Review my solution**, or **Complete for me**. These are not slash commands. Review is read-only. Explicit implementation requests still take precedence, and normal permissions apply. Use `/mode teach` for explanations alongside completed work or `/mode default` to leave guided practice.
 
 ## Code reference
 

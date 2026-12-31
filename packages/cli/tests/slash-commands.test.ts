@@ -38,7 +38,7 @@ class FakeRenderer {
   }
 }
 
-function makeRig() {
+function makeRig(projectRoot?: string) {
   const registry = new SlashCommandRegistry();
   const toolRegistry = new ToolRegistry();
   const renderer = new FakeRenderer();
@@ -52,6 +52,7 @@ function makeRig() {
     }),
   };
   const cmds = buildBuiltinSlashCommands({
+    projectRoot,
     registry,
     toolRegistry,
     compactor,
@@ -73,6 +74,46 @@ const fakeCtx = {
   cwd: '/tmp',
   projectRoot: '/proj',
 } as never as Context;
+
+describe('/linear', () => {
+  it('only queries a valid issue with a configured key and displays it without running a turn', async () => {
+    const { registry } = makeRig('/other-project');
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    vi.stubEnv('LINEAR_API_KEY', '');
+    try {
+      const run = (args: string) => registry.dispatch(`/linear ${args}`, fakeCtx);
+      expect((await run('ENG-42'))?.message).toContain('LINEAR_API_KEY');
+      vi.stubEnv('LINEAR_API_KEY', 'fixture');
+      expect((await run('ENG-42 extra'))?.message).toContain('Usage:');
+      expect((await run('import ENG-42 board'))?.message).toContain('project changed');
+      expect(request).not.toHaveBeenCalled();
+      const issue = { identifier: 'ENG-42', title: 'Fix\nparser', state: { name: 'Open' } };
+      request.mockResolvedValueOnce(Response.json({ data: { issue } }));
+      const result = await run('eng-42');
+      expect(result?.message).toBe('ENG-42 [Open] Fix parser');
+      expect(result?.runText).toBeUndefined();
+      expect(request).toHaveBeenCalledTimes(1);
+      const [url, init] = request.mock.calls[0] ?? [];
+      expect(url).toBe('https://api.linear.app/graphql');
+      expect(init.redirect).toBe('error');
+      expect(new Headers(init.headers).get('authorization')).toBe('fixture');
+      expect(JSON.parse(init.body).variables).toEqual({ id: 'ENG-42' });
+      expect(JSON.parse(init.body).query).not.toContain('mutation');
+      request.mockResolvedValueOnce(
+        Response.json({ data: { issue }, errors: [{ message: 'private' }] }),
+      );
+      expect((await run('ENG-42'))?.message).toBe(
+        'Linear issue unavailable. Check the ID and access.',
+      );
+      request.mockRejectedValueOnce(new Error('private'));
+      expect((await run('ENG-42'))?.message).toBe('Linear request failed. Try again later.');
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe('built-in slash commands', () => {
   it('/help lists all commands', async () => {

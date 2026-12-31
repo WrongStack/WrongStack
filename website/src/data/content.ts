@@ -231,7 +231,7 @@ export const moreNav = [
   {
     href: '/modes',
     label: 'Session modes',
-    description: '19 balanced, lite and deep personas',
+    description: '20 balanced, lite and deep personas',
     icon: CircleGauge,
     group: 'work',
   },

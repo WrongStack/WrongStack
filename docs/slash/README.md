@@ -18,6 +18,7 @@ separately below.
 | `/clear` | — | [clear](clear.md) |
 | `/interrupt` | `/stop`, `/int` | [interrupt](interrupt.md) |
 | `/kanban` | `/kb`, `/board` | [kanban](kanban.md) |
+| `/linear` | — | [linear](linear.md) |
 | `/adr` | — | [Project architecture decisions: review, history, checks and transfer](../architecture-decisions.md) |
 | `/loom` | — | [Loom pipelines](loom.md) |
 | `/compact` | — | [compact](compact.md) |

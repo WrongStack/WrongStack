@@ -85,13 +85,14 @@ export function buildModeCommand(
       '',
       'Available mode families:',
       '  Token-saving: brief, review-lite, audit-lite, plan-lite, debug-lite, test-lite, refactor-lite, research-lite',
-      '  Deep/full:     code-reviewer, code-auditor, architect, debugger, tester, devops, refactorer, ui-design, teach, research-web',
+      '  Deep/full:     code-reviewer, code-auditor, architect, debugger, tester, devops, refactorer, ui-design, teach, learn, research-web',
       '',
       'Examples:',
       '  /mode brief          Ultra-compact responses',
       '  /mode review-lite    Narrow changed-file review',
       '  /mode code-reviewer  Full correctness/security review',
       '  /mode teach          Mentor-style explanations',
+      '  /mode learn          Guided practice with hints and feedback',
     ].join('\n'),
     async run(args, ctx) {
       const modeStore = opts.modeStore;

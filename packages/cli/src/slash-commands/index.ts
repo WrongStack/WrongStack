@@ -53,6 +53,7 @@ import { buildIntakeCommand } from './intake.js';
 import { buildInterruptCommand } from './interrupt.js';
 import { buildJevCommand } from './jev.js';
 import { buildKanbanCommand } from './kanban.js';
+import { buildLinearCommand } from './linear.js';
 import { buildLoomCommand } from './loom.js';
 import { buildMailboxCommand } from './mailbox.js';
 import { buildMailboxDemoCommand } from './mailbox-demo.js';
@@ -131,6 +132,7 @@ export function buildBuiltinSlashCommands(opts: SlashCommandContext): SlashComma
     buildClearCommand(opts),
     buildInterruptCommand(opts),
     buildKanbanCommand(opts),
+    buildLinearCommand(opts),
     buildCompactCommand(opts),
     buildContextCommand(opts),
     buildDelegateCommand(opts),

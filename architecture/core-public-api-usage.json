@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 588,
+      "files": 589,
       "typeOnly": 419,
-      "runtimeOrMixed": 200
+      "runtimeOrMixed": 201
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -149,9 +149,9 @@
       "runtimeOrMixed": 30
     },
     "@wrongstack/core/storage": {
-      "files": 252,
+      "files": 253,
       "typeOnly": 73,
-      "runtimeOrMixed": 219
+      "runtimeOrMixed": 220
     },
     "@wrongstack/core/tasking": {
       "files": 62,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1119,
+      "files": 1120,
       "typeOnly": 84,
-      "runtimeOrMixed": 1071
+      "runtimeOrMixed": 1072
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -2936,6 +2936,12 @@
       "file": "packages/tui/tests/app-mount.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/checkpoint-recovery.integration.test.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -12035,6 +12041,12 @@
     },
     {
       "specifier": "@wrongstack/core/storage",
+      "file": "packages/tui/tests/checkpoint-recovery.integration.test.tsx",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/storage",
       "file": "packages/tui/tests/exit-session-end.test.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
@@ -14382,6 +14394,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/slash-commands/kanban.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/slash-commands/linear.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

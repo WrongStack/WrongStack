@@ -173,6 +173,15 @@ export const DEFAULT_MODES: Mode[] = [
     suggestedSkills: ['prompt-engineering', 'skill-creator', 'node-modern', 'typescript-strict'],
   },
   {
+    id: 'learn',
+    name: 'Interactive Learning',
+    description:
+      'Practice one coding decision at a time with hints, feedback, or a worked solution',
+    prompt: '',
+    tags: ['deep', 'learning', 'practice', 'pair-programming'],
+    toolPreferences: ['read', 'grep', 'test'],
+  },
+  {
     id: 'research-web',
     name: 'Research Deep',
     description: 'Comprehensive current-data research with cross-checking and reusable findings',
@@ -217,6 +226,7 @@ const LAZY_MODE_PROMPT_IDS = new Set<string>([
   'refactorer',
   'ui-design',
   'teach',
+  'learn',
   'research-web',
 ]);
 

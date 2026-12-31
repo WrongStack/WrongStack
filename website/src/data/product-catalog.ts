@@ -161,6 +161,15 @@ export const modeCatalog = [
     suggestedSkills: ['prompt-engineering', 'skill-creator', 'node-modern', 'typescript-strict'],
   },
   {
+    id: 'learn',
+    name: 'Interactive Learning',
+    family: 'deep',
+    description:
+      'Practice one coding decision at a time with hints, feedback, or a worked solution.',
+    toolPreferences: ['read', 'grep', 'test'],
+    suggestedSkills: [],
+  },
+  {
     id: 'research-web',
     name: 'Research Deep',
     family: 'deep',
