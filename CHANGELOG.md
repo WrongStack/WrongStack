@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rewind: `/rewind` accepts only a plain checkpoint number, redo after a conversation-only rewind leaves files alone, and rewind, redo and clear run one at a time.
 - Code index: a failed rebuild keeps the last good index, and `codebase-stats` reports when the index was updated. Hybrid search keeps exact names first.
 - Security: a relative hook path no longer passes the allowlist by its file name alone, and an example value no longer hides a real secret later on the same line.
+- Security: the WebSocket library is updated to `ws` 8.23.4, which fixes four denial-of-service flaws.
 - Stopping work: aborts reach hooks, provider streams, goals, SDD runs, Loom, companions, browser sessions and memory tools promptly. Closed HQ, ACP, MCP, LSP and storage clients leave no timers or streams behind.
 - Providers: Kiro streams reject truncated headers, and tool arguments keep code fences that are part of their content.
 - Tools: grep reports truncation only when paths were left out, and rounded integers are rejected.

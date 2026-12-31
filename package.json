@@ -134,7 +134,7 @@
     "typescript5": "npm:typescript@5.9.3",
     "undici-types": "^8.12.4",
     "vitest": "^5.1.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   },
   "workspaces": [
     "packages/*",
@@ -142,7 +142,7 @@
     "website"
   ],
   "patchedDependencies": {
-    "ws@8.23.0": "patches/ws@8.23.0.patch",
+    "ws@8.23.4": "patches/ws@8.23.4.patch",
     "jsdom@31.0.1": "patches/jsdom@31.0.1.patch",
     "ink@8.0.0": "patches/ink@8.0.0.patch"
   },
@@ -167,14 +167,14 @@
     "fast-uri@>=3.0.0 <3.1.9": {
       ".": "^3.1.9"
     },
-    "glob@>=9.0.0 <14.0.6": {
-      ".": "^14.0.6"
+    "glob@>=9.0.0 <15.0.14": {
+      ".": "^15.0.14"
     },
     "hast-util-from-html@<2.1.0": {
       ".": "^2.1.0"
     },
-    "minimatch@>=11.0.6 <11.0.10": {
-      ".": "^11.0.10"
+    "minimatch@>=11.0.0 <11.0.25": {
+      ".": "^11.0.25"
     },
     "parse5@>=7.0.0 <8.1.1": {
       ".": "^8.1.1"

@@ -53,7 +53,7 @@
     "@wrongstack/contracts": "workspace:*",
     "@wrongstack/core": "workspace:*",
     "ai": "7.0.173",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
