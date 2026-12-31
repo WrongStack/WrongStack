@@ -314,7 +314,11 @@ function addReadyReindex(opts: {
 }): void {
   const key = reindexBatchKey(opts.projectRoot, opts.indexDir);
   const fileKey = debounceKey(opts.projectRoot, opts.indexDir, opts.file);
-  const windowMs = opts.coalesceWindowMs ?? DEFAULT_COALESCE_WINDOW_MS;
+  const rawWindowMs = opts.coalesceWindowMs;
+  const windowMs =
+    typeof rawWindowMs === 'number' && Number.isFinite(rawWindowMs) && rawWindowMs >= 0
+      ? Math.min(2_147_483_647, Math.floor(rawWindowMs))
+      : DEFAULT_COALESCE_WINDOW_MS;
   const pending = pendingReindexCompletions.get(fileKey);
   pendingReindexCompletions.delete(fileKey);
   const pendingErrors = pendingReindexErrors.get(fileKey);
@@ -501,7 +505,11 @@ export function enqueueReindex(opts: {
       pendingReindexCompletions.set(fileKey, pending);
     }
   });
-  const ms = opts.debounceMs ?? DEFAULT_DEBOUNCE_MS;
+  const rawDebounceMs = opts.debounceMs;
+  const ms =
+    typeof rawDebounceMs === 'number' && Number.isFinite(rawDebounceMs) && rawDebounceMs >= 0
+      ? Math.min(2_147_483_647, Math.floor(rawDebounceMs))
+      : DEFAULT_DEBOUNCE_MS;
 
   const timeoutMs = usableTimeoutMs(opts.timeoutMs, 'incremental');
   for (const file of files) {

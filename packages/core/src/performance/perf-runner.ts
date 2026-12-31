@@ -80,7 +80,11 @@ export async function runOnce(
   if (options.signal?.aborted) {
     return { stdout: '', stderr: '', wallMs: 0, exitCode: null, timedOut: true };
   }
-  const timeoutMs = options.timeoutMs ?? 300_000;
+  const rawTimeout = options.timeoutMs ?? 300_000;
+  const timeoutMs =
+    typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && rawTimeout > 0
+      ? Math.min(2_147_483_647, rawTimeout)
+      : 300_000;
   const startedAt = Date.now();
 
   return await new Promise((resolve) => {

@@ -222,11 +222,13 @@ export class AutonomousRunner {
       this.opts.onIteration?.({ iteration: this.iterations, toolCalls: this.toolCalls });
 
       const ctrl = new AbortController();
-      // Node fires a delay above 2^31-1 ms (or Infinity) after ~1 ms; see clampTimeoutMs.
-      const timeout = setTimeout(
-        () => ctrl.abort(),
-        Math.min(this.opts.iterationTimeoutMs ?? 30_000, 2_147_483_647),
-      );
+      // Node fires a delay above 2^31-1 ms (or Infinity/NaN) after ~1 ms; clamp safely.
+      const rawTimeout = this.opts.iterationTimeoutMs ?? 30_000;
+      const safeTimeout =
+        typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && rawTimeout > 0
+          ? Math.min(rawTimeout, 2_147_483_647)
+          : 30_000;
+      const timeout = setTimeout(() => ctrl.abort(), safeTimeout);
 
       try {
         // In directive mode with autonomous continue, pass it through so the

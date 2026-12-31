@@ -131,7 +131,8 @@ export const useToolStatsStore = create<ToolStatsState>((set) => ({
       const { sessions: withSession, session } = upsertSession(state.sessions, sessionId);
       const tool = touchBucket(session.perTool, call.name);
       const agent = touchBucket(session.perAgent, agentKey);
-      const ms = Math.max(0, call.durationMs ?? 0);
+      const rawMs = call.durationMs;
+      const ms = typeof rawMs === 'number' && Number.isFinite(rawMs) && rawMs > 0 ? rawMs : 0;
       const nextSession: ToolStatsSession = {
         ...session,
         lastActivityAt: Date.now(),
@@ -182,7 +183,13 @@ export const useToolStatsStore = create<ToolStatsState>((set) => ({
           ...session.delegations,
           ok: session.delegations.ok + (delegation.ok ? 1 : 0),
           failed: session.delegations.failed + (delegation.ok ? 0 : 1),
-          toolCalls: session.delegations.toolCalls + Math.max(0, delegation.toolCalls ?? 0),
+          toolCalls:
+            session.delegations.toolCalls +
+            (typeof delegation.toolCalls === 'number' &&
+            Number.isFinite(delegation.toolCalls) &&
+            delegation.toolCalls > 0
+              ? delegation.toolCalls
+              : 0),
         },
       };
       return { sessions: { ...withSession, [sessionId]: nextSession } };

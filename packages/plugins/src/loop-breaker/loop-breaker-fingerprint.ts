@@ -123,7 +123,7 @@ export function fingerprint(toolName: string, toolInput: unknown): string {
  * two fingerprints for its entire length. Requires a full window.
  */
 export function isOscillating(recent: string[], windowSize: number): boolean {
-  if (recent.length < windowSize) return false;
+  if (!Number.isFinite(windowSize) || windowSize < 2 || recent.length < windowSize) return false;
   const window = recent.slice(-windowSize);
   const unique = new Set(window);
   if (unique.size !== 2) return false;

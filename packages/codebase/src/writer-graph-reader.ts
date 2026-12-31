@@ -29,7 +29,8 @@ export function getFileSymbolsWithStatement(
   isExported?: boolean | undefined;
   signature: string;
 }> {
-  if (limit <= 0) return [];
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const cap = Math.floor(limit);
   // `<module>` only owns imports; it is listed only for a file that declares
   // nothing else, where it is the file's sole entry.
   const rows = stmt(
@@ -37,7 +38,7 @@ export function getFileSymbolsWithStatement(
      WHERE file = ? AND NOT (name = '${MODULE_OWNER_NAME}' AND EXISTS (
        SELECT 1 FROM symbols o WHERE o.file = s.file AND o.name <> '${MODULE_OWNER_NAME}'))
      ORDER BY line ASC, name ASC LIMIT ?`,
-  ).all(file, limit) as unknown as Array<{
+  ).all(file, cap) as unknown as Array<{
     id: number;
     name: string;
     kind: string;

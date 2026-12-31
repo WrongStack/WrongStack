@@ -43,7 +43,14 @@ export function runVcs(
   cwd: string,
   opts: VcsRunOptions = {},
 ): Promise<VcsRunResult> {
-  const maxOutput = opts.maxOutputBytes ?? DEFAULT_MAX_OUTPUT;
+  const maxOutput =
+    typeof opts.maxOutputBytes === 'number' && Number.isFinite(opts.maxOutputBytes)
+      ? Math.max(0, Math.floor(opts.maxOutputBytes))
+      : DEFAULT_MAX_OUTPUT;
+  const timeoutMs =
+    typeof opts.timeoutMs === 'number' && Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0
+      ? Math.min(2_147_483_647, opts.timeoutMs)
+      : DEFAULT_TIMEOUT_MS;
   return new Promise((resolve) => {
     const stdoutChunks: Buffer[] = [];
     const stderrChunks: Buffer[] = [];
@@ -55,7 +62,7 @@ export function runVcs(
       cwd,
       env: { ...buildChildEnv({ checkout: opts.checkout, cwd }), ...opts.env },
       stdio: ['ignore', 'pipe', 'pipe'],
-      signal: AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       windowsHide: true,
     });
     child.stdout?.on('data', (chunk: Buffer) => {

@@ -458,12 +458,21 @@ export class LSPServer {
     };
     if (
       this.diagnosticsFresh.has(key) ||
+      !Number.isFinite(timeoutMs) ||
       timeoutMs <= 0 ||
       this.state !== 'ready' ||
       signal?.aborted
     ) {
-      return result();
+      if (timeoutMs !== Number.POSITIVE_INFINITY) {
+        return result();
+      }
+      if (this.diagnosticsFresh.has(key) || this.state !== 'ready' || signal?.aborted) {
+        return result();
+      }
     }
+    const safeTimeoutMs = Number.isFinite(timeoutMs)
+      ? Math.min(2_147_483_647, Math.max(0, timeoutMs))
+      : undefined;
     await new Promise<void>((resolve) => {
       let settled = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -482,9 +491,11 @@ export class LSPServer {
         finish();
         return;
       }
-      timer = setTimeout(finish, timeoutMs);
-      /* v8 ignore next -- Node timers always expose unref; the guard is for non-Node hosts. */
-      timer.unref?.();
+      if (safeTimeoutMs !== undefined) {
+        timer = setTimeout(finish, safeTimeoutMs);
+        /* v8 ignore next -- Node timers always expose unref; the guard is for non-Node hosts. */
+        timer.unref?.();
+      }
       signal?.addEventListener('abort', finish, { once: true });
       const waiters = this.diagnosticsWaiters.get(key) ?? new Set<() => void>();
       waiters.add(finish);

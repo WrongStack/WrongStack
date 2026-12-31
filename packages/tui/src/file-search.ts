@@ -91,15 +91,17 @@ function score(s: string, query: string): number | null {
 }
 
 export async function searchFiles(root: string, query: string, limit = 8): Promise<string[]> {
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const cap = Math.floor(limit);
   const all = await loadIndex(root);
-  if (!query) return all.slice(0, limit);
+  if (!query) return all.slice(0, cap);
   const scored: { path: string; score: number }[] = [];
   for (const f of all) {
     const sc = score(f, query);
     if (sc !== null) scored.push({ path: f, score: sc });
   }
   scored.sort((a, b) => a.score - b.score);
-  return scored.slice(0, limit).map((x) => x.path);
+  return scored.slice(0, cap).map((x) => x.path);
 }
 
 export function invalidateFileCache(): void {

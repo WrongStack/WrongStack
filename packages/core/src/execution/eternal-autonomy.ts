@@ -608,8 +608,11 @@ export class EternalAutonomyEngine {
    * don't have to track state.
    */
   private computeTransientBackoffMs(): number {
-    const base = this.opts.transientBackoffBaseMs ?? 2_000;
-    const cap = this.opts.transientBackoffMaxMs ?? 60_000;
+    const rawBase = this.opts.transientBackoffBaseMs;
+    const base = typeof rawBase === 'number' && Number.isFinite(rawBase) ? rawBase : 2_000;
+    const rawCap = this.opts.transientBackoffMaxMs;
+    const cap =
+      typeof rawCap === 'number' && Number.isFinite(rawCap) && rawCap >= 0 ? rawCap : 60_000;
     if (base <= 0) return 0;
     const exponent = Math.max(0, this.consecutiveTransientRetries - 1);
     return Math.min(cap, base * 2 ** exponent);

@@ -311,7 +311,12 @@ export class GovernanceProjectServer {
   private scheduleIdleStop(): void {
     const onIdle = this.options.onIdle;
     if (!onIdle || this.state !== 'ready' || this.idleTimer) return;
-    const idleMs = this.options.idleMs ?? GOVERNANCE_DEFAULT_IDLE_MS;
+    const rawIdle = this.options.idleMs ?? GOVERNANCE_DEFAULT_IDLE_MS;
+    if (rawIdle === Number.POSITIVE_INFINITY) return;
+    const idleMs =
+      typeof rawIdle === 'number' && Number.isFinite(rawIdle) && rawIdle > 0
+        ? Math.min(2_147_483_647, rawIdle)
+        : GOVERNANCE_DEFAULT_IDLE_MS;
     this.idleTimer = setTimeout(() => {
       this.idleTimer = undefined;
       if (this.state !== 'ready') return;

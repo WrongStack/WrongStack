@@ -78,6 +78,8 @@ export function createLocalManifestSuite(opts: LocalSuiteOptions): BenchSuite {
   return {
     id: 'local',
     async loadTasks({ limit }) {
+      const cap = limit === undefined ? undefined : Number.isFinite(limit) ? Math.floor(limit) : 0;
+      if (cap !== undefined && cap <= 0) return [];
       const manifest = await readManifest(manifestFile);
       const seen = new Set<string>();
       const tasks: BenchTask[] = [];
@@ -113,7 +115,7 @@ export function createLocalManifestSuite(opts: LocalSuiteOptions): BenchSuite {
         };
         if (traceEval) task.traceEval = traceEval;
         tasks.push(task);
-        if (limit !== undefined && tasks.length >= limit) return tasks;
+        if (cap !== undefined && tasks.length >= cap) return tasks;
       }
       return tasks;
     },

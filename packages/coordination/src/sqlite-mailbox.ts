@@ -690,10 +690,16 @@ export class SqliteMailbox implements Mailbox {
   }
 
   startAutoCompactTimer(options?: AutoCompactOptions): () => void {
+    if (this.closed) return () => {};
     if (this.autoCompactTimer !== null) clearInterval(this.autoCompactTimer);
+    const rawInterval = options?.intervalMs ?? AUTO_COMPACT_INTERVAL_MS;
+    const intervalMs =
+      typeof rawInterval === 'number' && Number.isFinite(rawInterval) && rawInterval > 0
+        ? Math.min(2_147_483_647, rawInterval)
+        : AUTO_COMPACT_INTERVAL_MS;
     const timer = setInterval(() => {
       void this.autoCompact(options).catch(() => {});
-    }, options?.intervalMs ?? AUTO_COMPACT_INTERVAL_MS);
+    }, intervalMs);
     timer.unref?.();
     this.autoCompactTimer = timer;
     return () => {

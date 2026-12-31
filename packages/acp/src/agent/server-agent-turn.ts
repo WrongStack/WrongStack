@@ -206,7 +206,7 @@ export function makeACPServerAgentTurn(opts: ACPServerAgentTurnOptions): ACPServ
   // Sessions restored from a durable store whose freshly-created Agent must
   // be primed with the prior conversation before its first turn runs.
   const pendingSeed = new Set<string>();
-  const timeoutMs = opts.timeoutMs ?? 5 * 60_000;
+  const timeoutMs = Math.min(2_147_483_647, finitePositiveLimit(opts.timeoutMs, 5 * 60_000));
   const maxHistoryEntries = finitePositiveLimit(opts.maxHistoryEntries, 1_000);
   const maxHistoryBytes = finitePositiveLimit(opts.maxHistoryBytes, 8 * 1024 * 1024);
   const deliveryNoticeDebounceMs = finiteNonNegativeLimit(opts.deliveryNoticeDebounceMs, 1_500);

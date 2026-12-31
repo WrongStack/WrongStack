@@ -73,6 +73,7 @@ export function anchorTopRow(geometry: ScrollGeometry, anchor: ScrollAnchor | nu
  * clamped back onto the last group.
  */
 export function anchorAtTopRow(geometry: ScrollGeometry, topRow: number): ScrollAnchor | null {
+  if (!Number.isFinite(topRow)) return null;
   const max = maxTopRow(geometry);
   if (max <= 0) return null;
   const clamped = Math.max(0, Math.min(max, Math.round(topRow)));
@@ -94,6 +95,7 @@ export function scrollAnchorBy(
   current: ScrollAnchor | null,
   deltaUp: number,
 ): ScrollAnchor | null {
+  if (!Number.isFinite(deltaUp) || deltaUp === 0) return current;
   return anchorAtTopRow(geometry, anchorTopRow(geometry, current) - deltaUp);
 }
 
@@ -117,6 +119,7 @@ export function scrollAnchorToTop(geometry: ScrollGeometry): ScrollAnchor | null
 
 /** Rows moved by one PageUp/PageDown press. */
 export function pageRows(viewportRows: number): number {
+  if (!Number.isFinite(viewportRows)) return 1;
   return Math.max(1, viewportRows - 1);
 }
 

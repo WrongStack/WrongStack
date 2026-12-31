@@ -23,7 +23,11 @@ export function appendOutputPreview(
     .split('\n')
     .filter((line) => line.trim());
 
-  const shown = Math.min(3, lines.length > available ? available - 1 : lines.length);
+  const safeAvailable = Number.isFinite(available) ? Math.max(0, Math.floor(available)) : 0;
+  const shown = Math.max(
+    0,
+    Math.min(3, lines.length > safeAvailable ? safeAvailable - 1 : lines.length),
+  );
   for (const line of lines.slice(0, shown)) rows.push({ kind, text: line.trim() });
   const hidden = lines.length - shown;
   if (hidden > 0)

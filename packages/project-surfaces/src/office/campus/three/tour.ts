@@ -47,8 +47,9 @@ function fitShot(areas: Footprint[], aspect: number, direction: Vector3): TourSh
   direction.normalize();
   const right = new Vector3(0, 1, 0).cross(direction).normalize();
   const up = direction.clone().cross(right);
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
   const vertical = Math.tan(MathUtils.degToRad(CAMERA_FOV / 2)) * 0.94;
-  const horizontal = vertical * aspect;
+  const horizontal = vertical * safeAspect;
   const offset = new Vector3();
   let distance = 0;
   for (const { center, width, depth } of areas) {
@@ -122,6 +123,7 @@ function ease(value: number): number {
 export function tourPose(shots: TourShot[], elapsed: number): TourShot {
   const fallback: TourShot = { position: [29, 42, 63], target: [0, 0, -6] };
   if (shots.length === 0) return fallback;
+  if (!Number.isFinite(elapsed)) return shots[0] ?? fallback;
   const cycle = TOUR_TRAVEL + TOUR_HOLD;
   const total = cycle * shots.length;
   const wrapped = ((elapsed % total) + total) % total;

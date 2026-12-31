@@ -325,8 +325,19 @@ export function pageRank(graph: WiringGraph, options: PageRankOptions = {}): Flo
   const scores = new Float64Array(size);
   if (size === 0) return scores;
 
-  const restart = options.restart ?? DEFAULT_RESTART;
-  const iterations = options.iterations ?? DEFAULT_ITERATIONS;
+  const rawRestart = options.restart;
+  const restart =
+    typeof rawRestart === 'number' &&
+    Number.isFinite(rawRestart) &&
+    rawRestart >= 0 &&
+    rawRestart <= 1
+      ? rawRestart
+      : DEFAULT_RESTART;
+  const rawIterations = options.iterations;
+  const iterations =
+    typeof rawIterations === 'number' && Number.isFinite(rawIterations) && rawIterations >= 0
+      ? Math.floor(rawIterations)
+      : DEFAULT_ITERATIONS;
   const walk = 1 - restart;
 
   // Restart distribution: seeded when given, uniform otherwise.

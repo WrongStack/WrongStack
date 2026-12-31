@@ -139,7 +139,7 @@ function sliceTailWithoutSplittingSurrogatePair(value: string, maxChars: number)
  * copy away.
  */
 export function retainStreamTail(current: string, delta: string, maxChars: number): string {
-  if (maxChars <= 0) return '';
+  if (Number.isNaN(maxChars) || maxChars <= 0) return '';
   if (delta.length >= maxChars) return sliceTailWithoutSplittingSurrogatePair(delta, maxChars);
   const next = current + delta;
   return next.length > maxChars * 2 ? sliceTailWithoutSplittingSurrogatePair(next, maxChars) : next;

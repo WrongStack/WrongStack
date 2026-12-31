@@ -140,6 +140,14 @@ export interface MemoryValueProbe {
  * Raw value rating, no thresholds. Throws on transport failure; `undefined`
  * for a malformed answer. Exported for calibration (`replay-memory-triage`).
  */
+function safeAbortTimeout(timeoutMs: number, fallbackMs: number): AbortSignal {
+  const ms =
+    typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Math.min(2_147_483_647, timeoutMs)
+      : fallbackMs;
+  return AbortSignal.timeout(ms);
+}
+
 export async function probeMemoryValue(
   judge: TypeSafeJudge,
   memory: Sage,
@@ -148,7 +156,7 @@ export async function probeMemoryValue(
   const { state, question } = valueQuestion(memory);
   const result = await judge.client.systemOne(
     { activityFeature: judge.feature, state, questions: { q: question }, model: judge.model },
-    AbortSignal.timeout(timeoutMs),
+    safeAbortTimeout(timeoutMs, 10_000),
   );
   const answer = result.answers['q'];
   if (answer?.type !== 'score') return undefined;
@@ -184,7 +192,7 @@ export function createSystemOneTriage(opts: SystemOneTriageOptions): SystemOneTr
     try {
       const result = await judge.client.systemOne(
         { activityFeature: judge.feature, state, questions: { q: question }, model: judge.model },
-        AbortSignal.timeout(timeoutMs),
+        safeAbortTimeout(timeoutMs, 6_000),
       );
       return result.answers['q'];
     } catch {

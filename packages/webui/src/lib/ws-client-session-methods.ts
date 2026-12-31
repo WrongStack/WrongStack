@@ -98,6 +98,13 @@ export interface WsClientSessionMethods {
   >;
 }
 
+const MAX_RPC_TIMEOUT_MS = 2_147_483_647;
+
+function safeRpcTimeoutMs(timeoutMs: number, fallbackMs: number): number {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return fallbackMs;
+  return Math.min(MAX_RPC_TIMEOUT_MS, Math.floor(timeoutMs));
+}
+
 export const sessionMethods: WsClientSessionMethods = {
   sendMessage(
     this: WsClientSessionHost,
@@ -152,15 +159,18 @@ export const sessionMethods: WsClientSessionMethods = {
         if (message.payload.requestId !== requestId) return;
         finish(message.payload);
       });
-      const timer = setTimeout(() => {
-        finish({
-          requestId,
-          suggestNewContext: false,
-          confidence: 0,
-          reason: 'Topic check timed out; continuing in the current context.',
-          source: 'local',
-        });
-      }, timeoutMs);
+      const timer = setTimeout(
+        () => {
+          finish({
+            requestId,
+            suggestNewContext: false,
+            confidence: 0,
+            reason: 'Topic check timed out; continuing in the current context.',
+            source: 'local',
+          });
+        },
+        safeRpcTimeoutMs(timeoutMs, 10_000),
+      );
       this.send({
         type: 'topic.advice',
         payload: this.withSession({ requestId, prompt }),
@@ -295,16 +305,19 @@ export const sessionMethods: WsClientSessionMethods = {
         if (payload.requestId !== requestId) return;
         finish(payload);
       });
-      const timer = setTimeout(() => {
-        finish({
-          requestId,
-          success: false,
-          message: 'Model switch timed out. Please try again.',
-          provider,
-          model,
-          runActive: false,
-        });
-      }, timeoutMs);
+      const timer = setTimeout(
+        () => {
+          finish({
+            requestId,
+            success: false,
+            message: 'Model switch timed out. Please try again.',
+            provider,
+            model,
+            runActive: false,
+          });
+        },
+        safeRpcTimeoutMs(timeoutMs, provider === 'acp' ? 60_000 : MODEL_SWITCH_TIMEOUT_MS),
+      );
       this.send({
         type: 'model.switch',
         payload: this.withSession({ provider, model, requestId }),
@@ -336,13 +349,16 @@ export const sessionMethods: WsClientSessionMethods = {
         if (message.payload.requestId && message.payload.requestId !== requestId) return;
         finish(message.payload);
       });
-      const timer = setTimeout(() => {
-        finish({
-          requestId,
-          stopped: false,
-          reason: 'Codebase index server shutdown timed out.',
-        });
-      }, timeoutMs);
+      const timer = setTimeout(
+        () => {
+          finish({
+            requestId,
+            stopped: false,
+            reason: 'Codebase index server shutdown timed out.',
+          });
+        },
+        safeRpcTimeoutMs(timeoutMs, 8_000),
+      );
       const sent = this.send(
         { type: 'codebase.index.server.shutdown', payload: { requestId } },
         { queueIfDisconnected: false },

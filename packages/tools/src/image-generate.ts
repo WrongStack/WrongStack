@@ -152,7 +152,9 @@ async function generate(
   if (!input.path?.trim()) {
     throw new ToolValidationError({ message: 'image_generate: path is required', field: 'path' });
   }
-  const count = Math.min(MAX_IMAGES, Math.max(1, Math.floor(input.count ?? 1)));
+  const rawCount =
+    typeof input.count === 'number' && Number.isFinite(input.count) ? Math.floor(input.count) : 1;
+  const count = Math.min(MAX_IMAGES, Math.max(1, rawCount));
   // Resolved before any tokens are spent: a path outside the project fails here.
   await safeResolveReal(input.path, ctx);
 

@@ -152,7 +152,7 @@ function fitEllipsis(ellipsis: string, maxWidth: number): string {
 }
 
 export function truncateDisplay(value: string, maxWidth: number, ellipsis = '…'): string {
-  if (maxWidth <= 0) return '';
+  if (Number.isNaN(maxWidth) || maxWidth <= 0) return '';
   if (displayWidth(value) <= maxWidth) return value;
   const ellipsisWidth = displayWidth(ellipsis);
   if (ellipsisWidth >= maxWidth) return fitEllipsis(ellipsis, maxWidth);
@@ -168,7 +168,7 @@ export function truncateDisplay(value: string, maxWidth: number, ellipsis = '…
 }
 
 export function truncateDisplayStart(value: string, maxWidth: number, ellipsis = '…'): string {
-  if (maxWidth <= 0) return '';
+  if (Number.isNaN(maxWidth) || maxWidth <= 0) return '';
   if (displayWidth(value) <= maxWidth) return value;
   const ellipsisWidth = displayWidth(ellipsis);
   if (ellipsisWidth >= maxWidth) return fitEllipsis(ellipsis, maxWidth);
@@ -189,7 +189,7 @@ export function truncateDisplayStart(value: string, maxWidth: number, ellipsis =
 
 /** Split without bisecting a grapheme cluster; input is expected to be ANSI-free. */
 export function splitDisplay(value: string, maxWidth: number): [head: string, tail: string] {
-  if (maxWidth <= 0) return ['', value];
+  if (Number.isNaN(maxWidth) || maxWidth <= 0) return ['', value];
   let end = 0;
   let used = 0;
   for (const { segment, index } of GRAPHEME_SEGMENTER.segment(value)) {

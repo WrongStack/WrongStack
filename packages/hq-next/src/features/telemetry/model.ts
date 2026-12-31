@@ -130,19 +130,25 @@ export function breakdown(
   samples: readonly HqTimeseriesSample[],
   dimension: 'byModel' | 'byProvider',
 ): BreakdownRow[] {
+  const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   const totals = new Map<string, HqTimeseriesBreakdownEntry>();
   for (const sample of samples) {
     for (const [key, entry] of Object.entries(sample[dimension] ?? {})) {
+      const costUsd = finite(entry.costUsd);
+      const inputTokens = finite(entry.inputTokens);
+      const outputTokens = finite(entry.outputTokens);
+      const cacheRead = finite(entry.cacheRead);
+      const cacheWrite = finite(entry.cacheWrite);
       const sum = totals.get(key);
       if (sum === undefined) {
-        totals.set(key, { ...entry });
+        totals.set(key, { ...entry, costUsd, inputTokens, outputTokens, cacheRead, cacheWrite });
         continue;
       }
-      sum.costUsd += entry.costUsd;
-      sum.inputTokens += entry.inputTokens;
-      sum.outputTokens += entry.outputTokens;
-      sum.cacheRead = (sum.cacheRead ?? 0) + (entry.cacheRead ?? 0);
-      sum.cacheWrite = (sum.cacheWrite ?? 0) + (entry.cacheWrite ?? 0);
+      sum.costUsd += costUsd;
+      sum.inputTokens += inputTokens;
+      sum.outputTokens += outputTokens;
+      sum.cacheRead = (sum.cacheRead ?? 0) + cacheRead;
+      sum.cacheWrite = (sum.cacheWrite ?? 0) + cacheWrite;
     }
   }
   const total = [...totals.values()].reduce((sum, entry) => sum + entry.costUsd, 0);
@@ -167,15 +173,19 @@ export interface ProjectSpend {
 }
 
 export function projectSpend(projects: readonly HqProjectRecord[]): ProjectSpend[] {
-  const total = projects.reduce((sum, project) => sum + project.totalCostUsd, 0);
+  const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const total = projects.reduce((sum, project) => sum + finite(project.totalCostUsd), 0);
   return projects
-    .map((project) => ({
-      projectId: project.projectId,
-      name: project.projectName,
-      costUsd: project.totalCostUsd,
-      share: total > 0 ? project.totalCostUsd / total : 0,
-      sessions: project.activeSessions,
-    }))
+    .map((project) => {
+      const costUsd = finite(project.totalCostUsd);
+      return {
+        projectId: project.projectId,
+        name: project.projectName,
+        costUsd,
+        share: total > 0 ? costUsd / total : 0,
+        sessions: project.activeSessions,
+      };
+    })
     .sort((left, right) => right.costUsd - left.costUsd || left.name.localeCompare(right.name));
 }
 

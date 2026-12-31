@@ -55,7 +55,7 @@
       "relativeImports": 4
     },
     "packages/codebase/src/background-indexer.ts": {
-      "lines": 770,
+      "lines": 778,
       "relativeImports": 18
     },
     "packages/codebase/src/infra-parser.ts": {
@@ -91,7 +91,7 @@
       "relativeImports": 4
     },
     "packages/coordination/src/sqlite-mailbox.ts": {
-      "lines": 772,
+      "lines": 778,
       "relativeImports": 14
     },
     "packages/coordination/src/subagent-budget.ts": {
@@ -127,7 +127,7 @@
       "relativeImports": 2
     },
     "packages/core/src/execution/eternal-autonomy.ts": {
-      "lines": 725,
+      "lines": 728,
       "relativeImports": 13
     },
     "packages/core/src/plugin/loader.ts": {

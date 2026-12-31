@@ -77,7 +77,7 @@ export function useProjectImage(filePath: string | undefined, key?: string): Pro
 
 /** `12.3 KiB`-style size for image captions. */
 export function formatImageBytes(bytes: number | undefined): string {
-  if (bytes === undefined) return '';
+  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return '';
   if (bytes < 1024) return `${bytes} B`;
   // Promote on the rounded value: 1_048_575 B is "1.0 MiB", not "1024.0 KiB".
   const kib = (bytes / 1024).toFixed(1);

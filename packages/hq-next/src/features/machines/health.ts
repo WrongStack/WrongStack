@@ -118,15 +118,14 @@ export function healthFacts(health: MachineHealth, verdict: HealthVerdict): Heal
       warn: problems.has('disk'),
     });
   }
+  const hasLoad = typeof health.loadAvg1 === 'number' && Number.isFinite(health.loadAvg1);
+  const safeCpu = Number.isFinite(health.cpuCount) && health.cpuCount > 0 ? health.cpuCount : 1;
   facts.push({
     label: 'CPU',
-    value:
-      health.loadAvg1 === undefined
-        ? `${health.cpuCount} cores`
-        : `load ${health.loadAvg1.toFixed(2)} on ${health.cpuCount} cores`,
-    ...(health.loadAvg1 !== undefined
-      ? { used: Math.min(1, health.loadAvg1 / Math.max(1, health.cpuCount)) }
-      : {}),
+    value: !hasLoad
+      ? `${health.cpuCount} cores`
+      : `load ${health.loadAvg1!.toFixed(2)} on ${health.cpuCount} cores`,
+    ...(hasLoad ? { used: Math.min(1, Math.max(0, health.loadAvg1! / safeCpu)) } : {}),
   });
   facts.push({ label: 'Up for', value: formatUptime(health.osUptimeSec) });
   facts.push({ label: 'WrongStack process', value: formatBytes(health.processRssBytes) });

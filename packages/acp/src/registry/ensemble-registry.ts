@@ -166,9 +166,17 @@ export async function defaultProbe(
       return;
     }
 
-    const timer = setTimeout(() => {
-      finish({ ok: false, reason: 'probe timed out', durationMs: Date.now() - start });
-    }, timeoutMs);
+    const timer =
+      timeoutMs === Number.POSITIVE_INFINITY
+        ? undefined
+        : setTimeout(
+            () => {
+              finish({ ok: false, reason: 'probe timed out', durationMs: Date.now() - start });
+            },
+            Number.isFinite(timeoutMs) && timeoutMs > 0
+              ? Math.min(2_147_483_647, Math.floor(timeoutMs))
+              : 0,
+          );
 
     child.stdout?.setEncoding('utf8');
     child.stdout?.on('data', (chunk: string) => {

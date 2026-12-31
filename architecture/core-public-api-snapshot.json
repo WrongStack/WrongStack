@@ -1110,7 +1110,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31748
+      "sourceLines": 31753
     },
     {
       "directory": "extension",
@@ -1159,7 +1159,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused performance package",
       "sourceFiles": 9,
-      "sourceLines": 1827
+      "sourceLines": 1831
     },
     {
       "directory": "plugin",
@@ -1264,7 +1264,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or focused VCS implementation",
       "sourceFiles": 3,
-      "sourceLines": 416
+      "sourceLines": 423
     },
     {
       "directory": "wiring",

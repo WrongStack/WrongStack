@@ -219,8 +219,16 @@ export function sliceExecutionFlow(
   entry: DiscoveredEntryPoint,
   options: { maxDepth?: number | undefined; maxSteps?: number | undefined } = {},
 ): ExecutionFlow {
-  const maxDepth = Math.max(1, Math.min(options.maxDepth ?? 4, 10));
-  const maxSteps = Math.max(3, Math.min(options.maxSteps ?? 15, 50)); // documented 3..50
+  const rawDepth =
+    typeof options.maxDepth === 'number' && Number.isFinite(options.maxDepth)
+      ? Math.trunc(options.maxDepth)
+      : 4;
+  const rawSteps =
+    typeof options.maxSteps === 'number' && Number.isFinite(options.maxSteps)
+      ? Math.trunc(options.maxSteps)
+      : 15;
+  const maxDepth = Math.max(1, Math.min(rawDepth, 10));
+  const maxSteps = Math.max(3, Math.min(rawSteps, 50)); // documented 3..50
   const summaries = store.getReadyConceptSummaries();
 
   const absEntryFile = path.resolve(projectRoot, entry.file);

@@ -445,7 +445,11 @@ export async function discoverE2EProjects(
     signal: AbortSignal;
   },
 ): Promise<E2EPlanOutput> {
-  const maxDepth = Math.max(0, Math.min(options.maxDepth ?? 5, 8));
+  const rawMaxDepth =
+    typeof options.maxDepth === 'number' && Number.isFinite(options.maxDepth)
+      ? Math.trunc(options.maxDepth)
+      : 5;
+  const maxDepth = Math.max(0, Math.min(rawMaxDepth, 8));
   const scan = await scanWorkspace(root, maxDepth, options.signal);
   const packages = (await Promise.all(scan.packageFiles.map(readPackageInfo))).filter(
     (info): info is PackageInfo => Boolean(info),

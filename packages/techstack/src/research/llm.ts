@@ -43,7 +43,11 @@ export function createProviderLlm(
       messages: [{ role: 'user', content: req.prompt }],
       ...(req.maxTokens === undefined ? {} : { maxTokens: req.maxTokens }),
     };
-    const timeoutMs = options.timeoutMs ?? req.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const rawTimeoutMs = options.timeoutMs ?? req.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const timeoutMs =
+      typeof rawTimeoutMs === 'number' && Number.isFinite(rawTimeoutMs) && rawTimeoutMs > 0
+        ? Math.min(2_147_483_647, rawTimeoutMs)
+        : DEFAULT_TIMEOUT_MS;
 
     if (llm.provider.capabilities.structuredOutput) {
       request.responseFormat = {

@@ -81,6 +81,8 @@ export function createSwebenchSuite(opts: SwebenchOptions = {}): BenchSuite {
   return {
     id: 'swebench',
     async loadTasks({ limit }) {
+      const cap = limit === undefined ? undefined : Number.isFinite(limit) ? Math.floor(limit) : 0;
+      if (cap !== undefined && cap <= 0) return [];
       const instanceIds = await loadSubset(opts.subsetFile);
 
       // A dataset dir (materialized repos at base commit) is required to run the
@@ -123,7 +125,7 @@ export function createSwebenchSuite(opts: SwebenchOptions = {}): BenchSuite {
           templateDir: path.join(instanceDir, 'repo'),
           meta: swMeta as never as Record<string, unknown>,
         });
-        if (limit !== undefined && tasks.length >= limit) break;
+        if (cap !== undefined && tasks.length >= cap) break;
       }
       return tasks;
     },

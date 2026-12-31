@@ -137,7 +137,13 @@ export function createFallbackChainManageTool(
         }
         let pos = chain.length;
         if (input.index !== undefined) {
-          pos = Math.max(0, Math.min(chain.length, input.index - 1));
+          if (!Number.isFinite(input.index)) {
+            throw new ToolValidationError({
+              message: `Invalid index: ${String(input.index)}`,
+              field: 'index',
+            });
+          }
+          pos = Math.max(0, Math.min(chain.length, Math.trunc(input.index) - 1));
         }
         chain.splice(pos, 0, ref);
         await opts.updateConfig((cfg) => {

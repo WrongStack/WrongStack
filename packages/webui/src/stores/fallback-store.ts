@@ -42,8 +42,17 @@ export const useFallbackStore = create<FallbackStore>((set) => ({
   move: (delta) =>
     set((s) => {
       if (!s.pending || s.pending.candidates.length === 0) return s;
+      if (!Number.isFinite(delta)) return s;
       const n = s.pending.candidates.length;
-      return { selected: (s.selected + delta + n) % n };
+      const step = Math.trunc(delta);
+      return { selected: (((s.selected + step) % n) + n) % n };
     }),
-  setSelected: (index) => set({ selected: Math.max(0, index) }),
+  setSelected: (index) =>
+    set((s) => {
+      if (!Number.isFinite(index)) return s;
+      const maxIndex = s.pending
+        ? Math.max(0, s.pending.candidates.length - 1)
+        : Number.MAX_SAFE_INTEGER;
+      return { selected: Math.max(0, Math.min(maxIndex, Math.trunc(index))) };
+    }),
 }));

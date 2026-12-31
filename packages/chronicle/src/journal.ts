@@ -121,8 +121,14 @@ export class ChronicleJournal {
     this.now = options.now ?? (() => new Date());
     this.monotonicNow = options.monotonicNow ?? (() => process.hrtime.bigint());
     this.idFactory = options.idFactory ?? randomUUID;
-    this.maxPending = Math.max(1, options.maxPending ?? 100_000);
-    this.batchWindowMs = Math.max(0, options.batchWindowMs ?? 5);
+    this.maxPending =
+      typeof options.maxPending === 'number' && Number.isFinite(options.maxPending)
+        ? Math.max(1, Math.trunc(options.maxPending))
+        : 100_000;
+    this.batchWindowMs =
+      typeof options.batchWindowMs === 'number' && Number.isFinite(options.batchWindowMs)
+        ? Math.min(2_147_483_647, Math.max(0, options.batchWindowMs))
+        : 5;
     this.maxPartitionSizeBytes = options.maxPartitionSizeBytes ?? DEFAULT_MAX_PARTITION_BYTES;
     this.rotationWindowMs = options.rotationWindowMs ?? DEFAULT_ROTATION_WINDOW_MS;
     this.retentionDays =

@@ -204,10 +204,13 @@ export async function searchVectorMemory(
  *  self-contained (no cross-feature import). */
 export function previewText(text: string, max = 170): string {
   const normalized = text.replace(/\s+/g, ' ').trim();
-  if (normalized.length <= max) return normalized;
+  if (!Number.isFinite(max) || max <= 0) return '';
+  const cap = Math.floor(max);
+  if (normalized.length <= cap) return normalized;
+  if (cap === 1) return '…';
   // Never end the preview on half of a surrogate pair (an emoji renders as U+FFFD).
-  const last = normalized.charCodeAt(max - 2);
-  return `${normalized.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 2 : max - 1)}…`;
+  const last = normalized.charCodeAt(cap - 2);
+  return `${normalized.slice(0, last >= 0xd800 && last <= 0xdbff ? cap - 2 : cap - 1)}…`;
 }
 
 /** Forget (hard-remove) a single entry and its embedding from the

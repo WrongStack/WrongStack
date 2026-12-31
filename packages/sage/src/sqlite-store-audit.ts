@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { type SqliteAuditRow, sqliteRowToAuditRecord } from './sqlite-store-codec.js';
 import { AUDIT_LOG_MAX_ROWS, AUDIT_LOG_PRUNE_INTERVAL } from './sqlite-store-schema.js';
-import { sqliteRowToAuditRecord, type SqliteAuditRow } from './sqlite-store-codec.js';
 import type { SageAuditRecord } from './types.js';
 
 interface SqliteAuditContext {
@@ -42,8 +42,10 @@ export function readSqliteAudit(
   ctx: Pick<SqliteAuditContext, 'stmt'>,
   limit = 50,
 ): SageAuditRecord[] {
+  const safeLimit =
+    typeof limit === 'number' && Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 50;
   const rows = ctx
     .stmt('SELECT event, at, trace_id, data FROM audit_log ORDER BY id DESC LIMIT ?')
-    .all(Math.max(1, Math.floor(limit))) as unknown as SqliteAuditRow[];
+    .all(safeLimit) as unknown as SqliteAuditRow[];
   return rows.map((row) => sqliteRowToAuditRecord(row));
 }

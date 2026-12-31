@@ -189,7 +189,11 @@ export class AgoraMesh {
     private readonly registry: Registry,
     private readonly options: Options,
   ) {
-    this.waitMs = Math.max(1, Math.min(options.waitTimeoutMs ?? maxWaitMs, maxWaitMs));
+    const rawWait =
+      typeof options.waitTimeoutMs === 'number' && Number.isFinite(options.waitTimeoutMs)
+        ? options.waitTimeoutMs
+        : maxWaitMs;
+    this.waitMs = Math.max(1, Math.min(rawWait, maxWaitMs));
   }
 
   /**

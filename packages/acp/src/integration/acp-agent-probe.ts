@@ -248,7 +248,8 @@ export async function probeAcpAgents(opts: ProbeAcpAgentsOptions): Promise<AcpPr
     timeoutMs: number,
   ): Promise<void> => {
     let next = 0;
-    const workerCount = Math.min(Math.max(1, concurrency), Math.max(1, phaseIds.length));
+    const safeConcurrency = Number.isFinite(concurrency) ? Math.floor(concurrency) : 1;
+    const workerCount = Math.min(Math.max(1, safeConcurrency), Math.max(1, phaseIds.length));
     const workers: Promise<void>[] = [];
     for (let w = 0; w < workerCount; w++) {
       workers.push(

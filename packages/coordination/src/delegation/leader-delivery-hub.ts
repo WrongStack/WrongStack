@@ -163,8 +163,16 @@ export class LeaderDeliveryHub {
     const key = normalizeSessionId(sessionId);
     const queue = this.pendingBySession.get(key);
     if (!queue || queue.length === 0) return [];
-    const maxItems = Math.max(1, budget.maxItems ?? DELIVERY_TAKE_MAX_ITEMS);
-    const maxChars = Math.max(1, budget.maxChars ?? DELIVERY_TAKE_MAX_CHARS);
+    const rawMaxItems =
+      typeof budget.maxItems === 'number' && Number.isFinite(budget.maxItems)
+        ? Math.floor(budget.maxItems)
+        : DELIVERY_TAKE_MAX_ITEMS;
+    const rawMaxChars =
+      typeof budget.maxChars === 'number' && Number.isFinite(budget.maxChars)
+        ? Math.floor(budget.maxChars)
+        : DELIVERY_TAKE_MAX_CHARS;
+    const maxItems = Math.max(1, rawMaxItems);
+    const maxChars = Math.max(1, rawMaxChars);
     const taken: LeaderDelivery[] = [];
     let chars = 0;
     while (queue.length > 0 && taken.length < maxItems) {

@@ -125,6 +125,8 @@ export function createPolyglotSuite(opts: {
   return {
     id: 'polyglot',
     async loadTasks({ limit }) {
+      const cap = limit === undefined ? undefined : Number.isFinite(limit) ? Math.floor(limit) : 0;
+      if (cap !== undefined && cap <= 0) return [];
       const tasks: BenchTask[] = [];
       const wanted = opts.ids ? new Set(opts.ids) : undefined;
       const langs = opts.languages ?? Object.keys(LANGUAGE_RUNNERS);
@@ -147,7 +149,7 @@ export function createPolyglotSuite(opts: {
           const exerciseDir = path.join(practiceDir, slug);
           const task = await loadExercise(exerciseDir, lang, runner, slug);
           if (task) tasks.push(task);
-          if (limit !== undefined && tasks.length >= limit) return tasks;
+          if (cap !== undefined && tasks.length >= cap) return tasks;
         }
       }
       if (wanted) {

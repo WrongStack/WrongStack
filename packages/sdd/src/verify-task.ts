@@ -381,6 +381,7 @@ export function makeCommandVerifier(options: CommandVerifierOptions = {}): SddVe
       let timer: ReturnType<typeof setTimeout> | undefined;
       let remainingMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 0;
       const scheduleTimeout = () => {
+        if (timeoutMs === Number.POSITIVE_INFINITY) return;
         const chunkMs = Math.min(remainingMs, MAX_TIMEOUT_CHUNK_MS);
         remainingMs -= chunkMs;
         timer = setTimeout(() => {

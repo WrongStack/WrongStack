@@ -50,7 +50,13 @@ export function createSynchronizedStdout(
     };
   }
 
-  const maxBatchBytes = Math.max(4096, opts.maxBatchBytes ?? DEFAULT_SYNC_STDOUT_MAX_BATCH_BYTES);
+  const rawMaxBatch = opts.maxBatchBytes;
+  const maxBatchBytes = Math.max(
+    4096,
+    typeof rawMaxBatch === 'number' && Number.isFinite(rawMaxBatch)
+      ? rawMaxBatch
+      : DEFAULT_SYNC_STDOUT_MAX_BATCH_BYTES,
+  );
   let disposed = false;
   let scheduled = false;
   let pendingChunks: Buffer[] = [];

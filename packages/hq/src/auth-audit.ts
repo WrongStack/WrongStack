@@ -111,6 +111,8 @@ export function hqAuthAuditPath(dataDir: string): string {
  * returns an empty array.
  */
 export function readHqAuthAuditTail(dataDir: string, maxEntries = 50): HqAuthAuditEntry[] {
+  if (!Number.isFinite(maxEntries) || maxEntries < 1) return [];
+  const limit = Math.floor(maxEntries);
   const filePath = hqAuthAuditPath(dataDir);
   let content: string;
   try {
@@ -119,7 +121,7 @@ export function readHqAuthAuditTail(dataDir: string, maxEntries = 50): HqAuthAud
     return [];
   }
   const lines = content.trimEnd().split('\n');
-  const tail = lines.slice(-maxEntries);
+  const tail = lines.slice(-limit);
   const entries: HqAuthAuditEntry[] = [];
   for (const line of tail) {
     if (!line) continue;

@@ -163,7 +163,11 @@ export function runCommand(
     const stderrChunks: Buffer[] = [];
     let stdoutBytes = 0;
     let stderrBytes = 0;
-    const signal = AbortSignal.timeout(timeoutMs);
+    const safeTimeoutMs =
+      typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0
+        ? Math.min(2_147_483_647, timeoutMs)
+        : 30_000;
+    const signal = AbortSignal.timeout(safeTimeoutMs);
     let child: ReturnType<typeof spawn> | undefined;
     const onAbort = (): void => {
       timedOut = true;

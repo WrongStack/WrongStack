@@ -84,10 +84,11 @@ export function replaceFileRanksWithStatement(
  * the chunked-query constraints that forbid `LIMIT` elsewhere apply here.
  */
 export function getTopFileRanksWithStatement(stmt: PrepareStatement, limit: number): FileRankRow[] {
-  if (limit <= 0) return [];
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const cap = Math.floor(limit);
   return stmt(
     'SELECT file, rank, in_deg AS inDeg, out_deg AS outDeg FROM file_rank ORDER BY rank DESC, file ASC LIMIT ?',
-  ).all(limit) as unknown as FileRankRow[];
+  ).all(cap) as unknown as FileRankRow[];
 }
 
 /** A ranked file joined with the metadata the repo map needs to group it. */
@@ -108,7 +109,8 @@ export function getRankedFilesWithStatement(
   stmt: PrepareStatement,
   limit: number,
 ): RankedFileRow[] {
-  if (limit <= 0) return [];
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const cap = Math.floor(limit);
   return stmt(`
     SELECT fr.file AS file, fr.rank AS rank, fr.in_deg AS inDeg, fr.out_deg AS outDeg,
            f.package AS package, f.lang AS lang, f.symbol_count AS symbolCount
@@ -116,7 +118,7 @@ export function getRankedFilesWithStatement(
     JOIN files f ON f.file = fr.file
     ORDER BY fr.rank DESC, fr.file ASC
     LIMIT ?
-  `).all(limit) as unknown as RankedFileRow[];
+  `).all(cap) as unknown as RankedFileRow[];
 }
 
 /**
@@ -141,10 +143,11 @@ export function getTopSymbolRanksWithStatement(
   stmt: PrepareStatement,
   limit: number,
 ): SymbolRankRow[] {
-  if (limit <= 0) return [];
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const cap = Math.floor(limit);
   return stmt(
     'SELECT symbol_id AS symbolId, rank, in_deg AS inDeg, out_deg AS outDeg FROM symbol_rank ORDER BY rank DESC, symbol_id ASC LIMIT ?',
-  ).all(limit) as unknown as SymbolRankRow[];
+  ).all(cap) as unknown as SymbolRankRow[];
 }
 
 /**

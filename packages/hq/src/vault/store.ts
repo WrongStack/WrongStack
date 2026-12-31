@@ -345,7 +345,8 @@ export class HqVaultStore {
 
   /** Newest audit entries first (at most 1000). Never holds a value. */
   readAudit(limit = 200): Promise<HqVaultAuditEntry[]> {
-    return this.io.readAudit(Math.max(1, Math.min(1000, Math.trunc(limit))));
+    const safe = Number.isFinite(limit) ? Math.trunc(limit) : 200;
+    return this.io.readAudit(Math.max(1, Math.min(1000, safe)));
   }
 
   // ── Enrollment ────────────────────────────────────────────────────────────

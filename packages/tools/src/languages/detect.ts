@@ -362,14 +362,16 @@ function shouldIgnoreDirectory(
 }
 
 function normalizeLimits(input: DetectLanguageOptions['limits']): DetectionLimits {
-  const maxDepth = Math.max(
-    0,
-    Math.min(12, Math.trunc(input?.maxDepth ?? DEFAULT_LIMITS.maxDepth)),
-  );
-  const maxEntries = Math.max(
-    1,
-    Math.min(50_000, Math.trunc(input?.maxEntries ?? DEFAULT_LIMITS.maxEntries)),
-  );
+  const rawMaxDepth =
+    typeof input?.maxDepth === 'number' && Number.isFinite(input.maxDepth)
+      ? Math.trunc(input.maxDepth)
+      : DEFAULT_LIMITS.maxDepth;
+  const rawMaxEntries =
+    typeof input?.maxEntries === 'number' && Number.isFinite(input.maxEntries)
+      ? Math.trunc(input.maxEntries)
+      : DEFAULT_LIMITS.maxEntries;
+  const maxDepth = Math.max(0, Math.min(12, rawMaxDepth));
+  const maxEntries = Math.max(1, Math.min(50_000, rawMaxEntries));
   return { maxDepth, maxEntries };
 }
 

@@ -179,6 +179,7 @@ export function byteCount(text: string): number {
 }
 
 export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;
   // Promote on the rounded value: 1_048_575 B is "1.0 MB", not "1024.0 KB".
   const kb = (bytes / 1024).toFixed(1);

@@ -181,9 +181,16 @@ export const useUIStore = create<UIState>()(
           return { promptHistory: [trimmed, ...filtered].slice(0, 50) };
         }),
       setSidebarWidth: (px) =>
-        set({
-          sidebarWidth: Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, Math.round(px))),
-        }),
+        set((state) =>
+          Number.isFinite(px)
+            ? {
+                sidebarWidth: Math.max(
+                  SIDEBAR_MIN_WIDTH,
+                  Math.min(SIDEBAR_MAX_WIDTH, Math.round(px)),
+                ),
+              }
+            : state,
+        ),
       togglePin: (id) =>
         set((state) => {
           const has = state.pinnedIds.includes(id);
@@ -216,7 +223,11 @@ export const useUIStore = create<UIState>()(
           return { sessionNicknames: next };
         }),
       setFileExplorerWidth: (px) =>
-        set({ fileExplorerWidth: Math.max(160, Math.min(400, Math.round(px))) }),
+        set((state) =>
+          Number.isFinite(px)
+            ? { fileExplorerWidth: Math.max(160, Math.min(400, Math.round(px))) }
+            : state,
+        ),
       toggleRefineEnabled: () => set((s) => ({ refineEnabled: !s.refineEnabled })),
       setRefinePanel: (panel) =>
         set((state) => ({

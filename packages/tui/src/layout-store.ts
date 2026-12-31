@@ -65,6 +65,7 @@ export class LayoutStore {
 
   /** Set the terminal width used for layout computation. */
   setTermWidth(width: number): void {
+    if (!Number.isFinite(width)) return;
     this.currentTermWidth = Math.max(16, width);
   }
 
