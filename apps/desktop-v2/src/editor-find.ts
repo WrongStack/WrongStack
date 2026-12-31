@@ -19,8 +19,10 @@ export function findMatchSet(
 ): { matches: TextMatch[]; truncated: boolean } {
   const matches: TextMatch[] = [];
   if (!query) return { matches, truncated: false };
-  const haystack = caseSensitive ? text : text.toLowerCase(),
-    needle = caseSensitive ? query : query.toLowerCase();
+  // Final sigma depends on the surrounding word, which the search query may omit.
+  const fold = (value: string) => value.toLowerCase().replaceAll('ς', 'σ');
+  const haystack = caseSensitive ? text : fold(text),
+    needle = caseSensitive ? query : fold(query);
   // Lowering can change string length (U+0130 İ → i + combining dot), so lowered
   // indices then stop addressing the original `text` that consumers highlight and
   // replace. Map them back for that case; length-preserving lowering (the common

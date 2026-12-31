@@ -18,7 +18,8 @@ const DASHES = new Set('sql lua hs elm'.split(' '));
  */
 export function lineCommentMarker(path: string): string | null {
   const name = path.split(/[\\/]/).pop()?.toLowerCase() ?? '';
-  if (name === 'dockerfile' || name === 'makefile' || name.startsWith('.env')) return '#';
+  if (name === 'dockerfile' || name === 'makefile' || name === '.env' || name.startsWith('.env.'))
+    return '#';
   const extension = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : '';
   if (SLASHES.has(extension)) return '//';
   if (HASH.has(extension)) return '#';

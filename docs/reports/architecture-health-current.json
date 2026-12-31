@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T22:23:24.756Z",
+  "generatedAt": "2026-12-31T22:25:01.224Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7510,
-    "sourceLines": 1476077,
+    "testFiles": 7512,
+    "sourceLines": 1476089,
     "workspaceEdges": 274,
-    "moduleEdges": 21360,
+    "moduleEdges": 21361,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -429,7 +429,7 @@
       "name": "@wrongstack/desktop-v2",
       "dir": "apps/desktop-v2",
       "sourceFiles": 642,
-      "testFiles": 455,
+      "testFiles": 457,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -448,7 +448,7 @@
         {
           "path": "apps/desktop-v2/tsconfig.test.json",
           "error": null,
-          "testFiles": 455
+          "testFiles": 457
         }
       ]
     },
@@ -2176,6 +2176,12 @@
         ]
       },
       {
+        "file": "apps/desktop-v2/tests/editor-boundaries.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "apps/desktop-v2/tests/editor-comment.test.ts",
         "projects": [
           "root-node"
@@ -3245,6 +3251,12 @@
       },
       {
         "file": "apps/desktop-v2/tests/project-sdd.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "apps/desktop-v2/tests/project-search-boundaries.test.ts",
         "projects": [
           "root-node"
         ]

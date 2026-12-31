@@ -10,8 +10,6 @@ export function pairsQuotes(path: string): boolean {
   return !PROSE.test(path);
 }
 
-const word = (char: string | undefined) => !!char && /[\p{L}\p{N}_$]/u.test(char);
-
 /**
  * Typing an opening bracket or quote: wraps a selection, inserts the pair before whitespace or a
  * closing bracket, and types over a closing character that is already next to the caret.
@@ -42,7 +40,7 @@ export function pairEdit(
     next === undefined || /\s/.test(next) || CLOSE.has(next) || next === ',' || next === ';';
   if (!nextFree) return null;
   // A quote after a word character is usually an apostrophe or a closing quote.
-  if (isQuote && word(text[start - 1])) return null;
+  if (isQuote && /[\p{L}\p{N}_$]$/u.test(text.slice(Math.max(0, start - 2), start))) return null;
   return {
     text: text.slice(0, start) + key + close + text.slice(end),
     start: start + 1,
@@ -57,7 +55,7 @@ export function backspacePair(
   end: number,
   quotes: boolean,
 ): TextEdit | null {
-  if (start !== end || start === 0) return null;
+  if (start !== end || start === 0 || start === text.length) return null;
   const before = text[start - 1]!,
     after = text[start];
   const matches = OPEN[before] === after || (quotes && QUOTES.has(before) && before === after);
@@ -88,7 +86,7 @@ export function moveLines(
   const block = text.slice(first, stop);
   if (direction === 'up') {
     if (first === 0) return null;
-    const above = text.lastIndexOf('\n', first - 2) + 1;
+    const above = first === 1 ? 0 : text.lastIndexOf('\n', first - 2) + 1;
     const neighbour = text.slice(above, first - 1);
     const shift = neighbour.length + 1;
     return {
@@ -105,7 +103,7 @@ export function moveLines(
   return {
     text: `${text.slice(0, first)}${neighbour}\n${block}${text.slice(belowEnd)}`,
     start: start + shift,
-    end: end + shift,
+    end: Math.min(text.length, end + shift),
   };
 }
 

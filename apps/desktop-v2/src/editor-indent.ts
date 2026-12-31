@@ -31,7 +31,7 @@ export function newlineWithIndent(
 ): TextEdit {
   const from = lineStart(text, start);
   const indent = /^[ \t]*/.exec(text.slice(from, start))![0];
-  const before = text.slice(0, start).trimEnd().slice(-1),
+  const before = text.slice(from, start).trimEnd().slice(-1),
     after = text.slice(end, end + 1);
   const opens = before === '{' || before === '[' || before === '(';
   const pair =
@@ -61,7 +61,7 @@ export function indentLines(text: string, start: number, end: number, unit: stri
   return {
     text: text.slice(0, first) + block + text.slice(stop),
     // A selection starting at the line start keeps the whole line selected.
-    start: start === first || !lines[0] ? start : start + unit.length,
+    start: (start === first && start !== end) || !lines[0] ? start : start + unit.length,
     end: end + added,
   };
 }
@@ -79,7 +79,7 @@ export function outdentLines(text: string, start: number, end: number, unit: str
     .map((line, index) => {
       const cut = line.startsWith('\t') ? 1 : Math.min(/^ */.exec(line)![0].length, width);
       if (index === 0) removedBeforeStart = Math.min(cut, start - offset);
-      removed += cut;
+      removed += Math.min(cut, Math.max(0, end - offset));
       offset += line.length + 1;
       return line.slice(cut);
     });
@@ -128,8 +128,11 @@ export function replacementRange(
   let from = 0;
   const limit = Math.min(before.length, after.length);
   while (from < limit && before[from] === after[from]) from++;
+  // A shared high or low surrogate is not a complete character to keep.
+  if (from > 0 && /[\uD800-\uDBFF]/.test(before.charAt(from - 1))) from--;
   let tail = 0;
   while (tail < limit - from && before[before.length - 1 - tail] === after[after.length - 1 - tail])
     tail++;
+  if (tail > 0 && /[\uDC00-\uDFFF]/.test(before.charAt(before.length - tail))) tail--;
   return { from, to: before.length - tail, insert: after.slice(from, after.length - tail) };
 }

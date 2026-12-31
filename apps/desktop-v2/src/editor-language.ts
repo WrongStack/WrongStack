@@ -33,7 +33,8 @@ export function blockCommentMarkers(path: string): [string, string] | null {
   return null;
 }
 
-const lineStart = (text: string, offset: number) => text.lastIndexOf('\n', offset - 1) + 1;
+const lineStart = (text: string, offset: number) =>
+  offset <= 0 ? 0 : text.lastIndexOf('\n', offset - 1) + 1;
 
 /** The touched lines of a selection, as offsets [first, stop). */
 function touchedLines(text: string, start: number, end: number) {
@@ -62,8 +63,12 @@ export function toggleBlockComment(
     const trimmed = inner.replace(/^ /, '').replace(/ $/, '');
     const next = indent + trimmed + block.slice(indent.length + body.length);
     const lead = open.length + (inner.startsWith(' ') ? 1 : 0);
-    const clamp = (offset: number) =>
-      Math.min(first + next.length, Math.max(first + indent.length, offset - lead));
+    const clamp = (offset: number) => {
+      const prefix = first + indent.length;
+      if (offset <= prefix) return offset;
+      if (offset >= prefix + body.length) return offset - (body.length - trimmed.length);
+      return prefix + Math.min(trimmed.length, Math.max(0, offset - prefix - lead));
+    };
     return {
       text: text.slice(0, first) + next + text.slice(stop),
       start: clamp(start),
@@ -76,7 +81,7 @@ export function toggleBlockComment(
   return {
     text: text.slice(0, first) + next + text.slice(stop),
     start: start <= first + indent.length ? start : start + shift,
-    end: end + shift,
+    end: end <= first + indent.length ? end : end + shift,
   };
 }
 
