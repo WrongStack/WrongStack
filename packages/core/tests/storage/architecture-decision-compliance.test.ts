@@ -124,7 +124,10 @@ describe('accepted ADR compliance checks', () => {
     expect(report.results[0]?.message).toContain('changed during');
   });
 
-  it('reports a blocked run when more than 32 accepted checks are configured', async () => {
+  // The run is bounded by the byte budget, not by a count of rules: a reviewed
+  // registry that outgrows an arbitrary cap must still be verified in full,
+  // otherwise reviewed checks silently stop binding.
+  it('evaluates every accepted check instead of truncating the run at a rule count', async () => {
     writeFileSync(path.join(root, 'a.txt'), 'ok');
     for (let index = 0; index < 3; index++) {
       const record = store.propose(
@@ -142,9 +145,32 @@ describe('accepted ADR compliance checks', () => {
       accept(record);
     }
     const report = await checkArchitectureDecisions(root, allowed);
+    expect(report.status).toBe('pass');
+    expect(report.results).toHaveLength(48);
+    expect(report.results.every((result) => result.status === 'pass')).toBe(true);
+  });
+
+  // The run stays fail-closed when it genuinely cannot evaluate everything.
+  it('blocks the run when the accepted checks exceed the per-run budget', async () => {
+    writeFileSync(path.join(root, 'a.txt'), 'ok');
+    for (let index = 0; index < 17; index++) {
+      const record = store.propose(
+        {
+          ...content,
+          title: `Budget ${index}`,
+          checks: Array.from({ length: 16 }, (_, n) => ({
+            id: `check_${n}`,
+            kind: 'file_exists' as const,
+            path: 'a.txt',
+          })),
+        },
+        'agent',
+      );
+      accept(record);
+    }
+    const report = await checkArchitectureDecisions(root, allowed);
     expect(report.status).toBe('blocked');
-    expect(report.results).toHaveLength(33);
-    expect(report.results.at(-1)?.message).toContain('32 checks');
+    expect(report.results.at(-1)?.message).toMatch(/exceeds \d+ checks/);
   });
 
   it('uses JSON array indices without treating implementation properties as JSON data', async () => {

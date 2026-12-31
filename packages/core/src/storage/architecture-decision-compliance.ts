@@ -29,6 +29,14 @@ export interface ArchitectureDecisionCompliance {
 
 class CheckBlocked extends Error {}
 
+/**
+ * Upper bound on the checks one run evaluates. A reviewed registry outgrows any
+ * small constant, and a cap below its size unbinds reviewed checks instead of
+ * verifying them; the per-decision schema allows 16 checks, so this leaves room
+ * for a large registry while still bounding one run's work.
+ */
+const MAX_CHECKS_PER_RUN = 256;
+
 export async function checkArchitectureDecisions(
   projectRoot: string,
   authorizeRead: (absolutePath: string) => Promise<boolean>,
@@ -136,6 +144,12 @@ export async function checkArchitectureDecisions(
     }
   };
 
+  // Every applicable check is evaluated. A reviewed registry can hold far more
+  // rules than any small constant, and a cap below the registry size silently
+  // unbinds reviewed checks: the run blocks instead of verifying them. The
+  // per-decision schema caps one decision at 16 checks, so this leaves room for
+  // a large reviewed registry while still bounding one run's permission
+  // explanations and file reads. Exceeding it stays fail-closed.
   checks: for (const record of active)
     for (const rule of record.checks ?? []) {
       const base = {
@@ -145,8 +159,12 @@ export async function checkArchitectureDecisions(
         checkId: rule.id,
         path: rule.path,
       };
-      if (results.length >= 32) {
-        results.push({ ...base, status: 'blocked', message: 'Run exceeds 32 checks.' });
+      if (results.length >= MAX_CHECKS_PER_RUN) {
+        results.push({
+          ...base,
+          status: 'blocked',
+          message: `Run exceeds ${MAX_CHECKS_PER_RUN} checks.`,
+        });
         break checks;
       }
       try {
