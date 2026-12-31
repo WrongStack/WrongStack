@@ -155,7 +155,6 @@ export function startTechStackConsumer(opts: TechStackConsumerOptions): () => vo
         if (!state.running) return;
         // Skip already processed
         if (state.processedIds.has(msg.id)) continue;
-        rememberProcessed(state, msg.id);
 
         // Mark as read by consumer
         await mailbox.ack({
@@ -163,6 +162,7 @@ export function startTechStackConsumer(opts: TechStackConsumerOptions): () => vo
           readerId: consumerAgentId,
           read: true,
         });
+        rememberProcessed(state, msg.id);
         if (!state.running) return;
 
         // Sender gate — see `senderAgentId`. Acked above, so a message from an

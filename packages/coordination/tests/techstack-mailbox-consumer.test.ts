@@ -499,3 +499,27 @@ describe('techstack-mailbox-consumer', () => {
     expect(onSpawn).not.toHaveBeenCalled();
   });
 });
+
+it('retries an unread assignment after a failed ack exactly once (F4226)', async () => {
+  vi.useFakeTimers();
+  const ack = vi.fn(async () => {}).mockRejectedValueOnce(new Error('busy'));
+  const onSpawn = vi.fn(async () => ({ subagentId: 'a', taskId: 't' }));
+  const query = async () => [{ id: 'm', from: 'dep-watcher', body: 'Manifest: package.json' }];
+  const stop = startTechStackConsumer({
+    mailbox: { query, ack } as never,
+    onSpawn,
+    pollIntervalMs: 100,
+  });
+  try {
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onSpawn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(onSpawn).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ack).toHaveBeenCalledTimes(2);
+    expect(onSpawn).toHaveBeenCalledOnce();
+  } finally {
+    stop();
+    vi.useRealTimers();
+  }
+});

@@ -80,3 +80,45 @@ it('deleteSnapshotsBefore preserves snapshots referenced by pending or claimed o
   expect(store.getSnapshotById('old-pending')?.id).toBe('old-pending');
   expect(store.getSnapshotById('old-claimed')?.id).toBe('old-claimed');
 });
+
+it('protects a late report before applying retention (F4221)', () => {
+  for (let i = 1; i <= 100; i++) store.saveSnapshot(snapshot(`s${i}`, i));
+  const late = snapshot('late', 0);
+  store.finishAnalysis(
+    late,
+    {
+      id: 'j',
+      projectId: 'p',
+      targetRoot: '/r',
+      sessionId: 'chat',
+      kind: 'analyze',
+      status: 'completed',
+      fingerprint: 'f',
+      requestedBy: 't',
+      createdAt: late.createdAt,
+    },
+    true,
+  );
+  expect(store.getSnapshotById('late')).toEqual(late);
+  expect(store.getSnapshot('p')?.id).toBe('s100');
+  store.deliverOutbox('j');
+  store.saveSnapshot(snapshot('next', 101));
+  expect(store.getSnapshotById('late')).toBeUndefined();
+});
+
+it('keeps retryable failed reports through both kinds of pruning (F4222)', () => {
+  store.saveSnapshot(snapshot('retry', 0));
+  store.createOutbox('d', 'retry', 'chat');
+  const later = new Date('9999-01-01');
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    expect(store.claimOutbox('d', 'chat')).toBe(true);
+    store.failOutbox('d', attempt);
+    if (attempt === 1) {
+      for (let i = 1; i <= 100; i++) store.saveSnapshot(snapshot(`s${i}`, i));
+      expect(store.getSnapshotById('retry')).toBeDefined();
+    }
+    store.deleteSnapshotsBefore('p', snapshot('limit', 1).createdAt);
+    expect(!!store.getSnapshotById('retry')).toBe(attempt < 3);
+    store.recoverDeliveries('chat', later);
+  }
+});

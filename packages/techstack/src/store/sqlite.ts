@@ -80,6 +80,8 @@ const SAME_PROJECT =
 
 /** Every scan is stored whole; older ones than this are removed when a new one is saved. */
 const SNAPSHOTS_KEPT = 100;
+const UNDELIVERED_REPORTS = `SELECT report_id FROM outbox
+  WHERE status IN ('pending', 'claimed') OR (status = 'failed' AND attempts < 3 AND claimed_at IS NOT NULL)`;
 
 /** Larger snapshots are stored compressed (about 20:1); small ones stay readable text. */
 const COMPRESS_FROM_CHARS = 64 * 1024;
@@ -202,7 +204,7 @@ export class TechStackStore {
       DELETE FROM snapshots WHERE ${SAME_PROJECT} AND id NOT IN (
         SELECT id FROM snapshots WHERE ${SAME_PROJECT}
         ORDER BY created_at DESC, rowid DESC LIMIT ${SNAPSHOTS_KEPT}
-      ) AND id NOT IN (SELECT report_id FROM outbox WHERE status IN ('pending', 'claimed'))
+      ) AND id NOT IN (${UNDELIVERED_REPORTS})
     `).run(snapshot.projectId, snapshot.projectId);
   }
 
@@ -210,9 +212,10 @@ export class TechStackStore {
   finishAnalysis(snapshot: Snapshot, job: TechStackJob, deliver: boolean): void {
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      // Protect late completions from the retention pass inside saveSnapshot.
+      if (deliver && job.sessionId) this.createOutbox(job.id, snapshot.id, job.sessionId);
       this.saveSnapshot(snapshot);
       this.saveJob(job);
-      if (deliver && job.sessionId) this.createOutbox(job.id, snapshot.id, job.sessionId);
       this.db.exec('COMMIT');
     } catch (error) {
       this.db.exec('ROLLBACK');
@@ -284,7 +287,7 @@ export class TechStackStore {
     const stmt = this.stmt(`
       DELETE FROM snapshots
       WHERE ${SAME_PROJECT} AND created_at < ?
-        AND id NOT IN (SELECT report_id FROM outbox WHERE status IN ('pending', 'claimed'))
+        AND id NOT IN (${UNDELIVERED_REPORTS})
     `);
     const result = stmt.run(projectId, before);
     return Number(result.changes);

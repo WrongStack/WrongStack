@@ -27,7 +27,8 @@ export async function deliverReportToChat(
         title: 'TechStack report ready',
         // The chat row shows a notice as typed.
         body: summary.replace(/^📊 \*\*TechStack Report Ready\*\*\s*/, '').replaceAll('**', ''),
-        seq: reportId,
+        // The hub deduplicates globally, across all conversations.
+        seq: JSON.stringify([session.trim().replaceAll('\\', '/'), reportId]),
         wake: false,
         informational: true,
       });

@@ -72,6 +72,21 @@ describe('TechStack report in the chat', () => {
     expect(text).not.toContain('Act on it, or stop');
   });
 
+  it('deduplicates reports within each conversation (F4229)', async () => {
+    finish('shared');
+    const other = `${session}-other`;
+    store.createOutbox('second', 'shared', other);
+    expect(await deliverReportToChat(store, session)).toBe(1);
+    expect(leaderDeliveryHub.pending(session)).toBe(1);
+    expect(leaderDeliveryHub.pending(other)).toBe(0);
+    expect(await deliverReportToChat(store, other)).toBe(1);
+    expect(leaderDeliveryHub.pending(other)).toBe(1);
+    store.createOutbox('retry', 'shared', other);
+    await deliverReportToChat(store, other);
+    expect(leaderDeliveryHub.pending(other)).toBe(1);
+    expect(leaderDeliveryHub.pending(session)).toBe(1);
+  });
+
   it('goes only to the conversation that asked', async () => {
     finish('r2');
     expect(await deliverReportToChat(store, 'another-chat')).toBe(0);
