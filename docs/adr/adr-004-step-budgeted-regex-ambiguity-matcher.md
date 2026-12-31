@@ -120,9 +120,10 @@ retain enough parent pointers to emit a **witness string** for the rejection rea
 
 ### Negative
 
-- ~920 lines of new automata code across `regex-ambiguity.ts` and
-  `regex-ambiguity-parser.ts` in a security-critical path: needs the strongest
-  test battery of the guard suite (the existing guard cases must keep passing
+- The original estimate was 350–450 lines of automata code. The shipped matcher
+  (`regex-ambiguity.ts`) and parser (`regex-ambiguity-parser.ts`) together span
+  ~920 lines. This security-critical path needs the strongest test battery of
+  the guard suite (the existing guard cases must keep passing
   verbatim; new pins for both residual classes; a property test comparing verdicts
   against brute-force decomposition enumeration on small random patterns;
   budget-exhaustion under-reject path pinned). Shipped: 57 guard-suite cases and

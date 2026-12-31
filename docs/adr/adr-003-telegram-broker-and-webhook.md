@@ -194,6 +194,11 @@ tree. The medium-term window closes 2027-01-28, so B1 is still inside its stated
 but has no starting work and no reviewed ADR. Revisit only when a concrete requirement
 justifies the operational cost of a shared broker.
 
+## Enforcement
+
+- The holder heartbeats every 10s and a heartbeat older than 30s is stale; a standby
+  probes reachability with `getMe` every 30s and never consumes updates.
+
 ## Consequences
 
 ### Positive

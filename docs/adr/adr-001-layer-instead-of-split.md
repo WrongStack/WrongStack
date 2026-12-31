@@ -73,7 +73,8 @@ checked mechanically rather than by convention.
 
 ### Positive
 
-- No package boundary overhead (version negotiation, CI pipelines, publish steps)
+- No package boundary overhead for a dedicated kernel package (version negotiation,
+  CI pipelines, publish steps)
 - `WrongStackError` stays where it logically belongs — the shared error
   hierarchy next to the kernel that raises it
 - Internal layering is enforced by an executable rank ladder — see
@@ -121,6 +122,7 @@ the same package.
 
 ## Enforcement
 
-See `architecture/core-layers.json` (enforced by `bun run check:core-layers`),
-`packages/core/tests/architecture/package-boundaries.test.ts`, and
-`docs/architecture-rules.md`.
+- See `packages/core/tests/architecture/package-boundaries.test.ts` and
+  `docs/architecture-rules.md`.
+- The rank ladder that enforces the rule lives in `architecture/core-layers.json`
+  (`bun run check:core-layers`).
