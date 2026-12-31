@@ -346,7 +346,8 @@ export const anthropicWireFormat = defineWireFormat<AnthropicStreamState>({
           out.push({ type: 'text_delta', text: delta.text });
         } else if (delta.type === 'input_json_delta' && typeof delta.partial_json === 'string') {
           if (block.id) {
-            block.chunks.push(delta.partial_json);
+            // An empty fragment supplies no replacement for start-frame arguments.
+            if (delta.partial_json.length > 0) block.chunks.push(delta.partial_json);
             out.push({ type: 'tool_use_input_delta', id: block.id, partial: delta.partial_json });
           }
         } else if (delta.type === 'thinking_delta' && typeof delta.thinking === 'string') {

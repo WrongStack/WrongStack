@@ -76,6 +76,20 @@ describe('Markdown fence delimiter length', () => {
     expect(stripCodeFences('Result: ```json ' + inner + ' `` Done.')).toBeNull();
   });
 
+  it.each(['Use ``` for code', 'A "quoted" example: ```` and ```'])(
+    'preserves quoted fence runs in the first embedded inline payload: %s',
+    (content) => {
+      const inner = JSON.stringify({ content, path: 'notes.md' });
+      const input = 'Result: ```json ' + inner + ' ``` Done.';
+      expect(stripCodeFences(input)).toBe(inner);
+      expect(stripCodeFences(input + ' ```json {} ```')).toBe(inner);
+    },
+  );
+
+  it('does not count a quoted run as the only closer in embedded inline JSON', () => {
+    expect(stripCodeFences('Result: ```json {"text":"Use ``` for code"}')).toBeNull();
+  });
+
   it('keeps a run one backtick shorter than the embedded single-line fence', () => {
     const inner = '{"text":"Use ``` for code"}';
     expect(stripCodeFences('Result: ````json ' + inner + ' ````` Done.')).toBe(inner);

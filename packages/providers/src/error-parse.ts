@@ -286,12 +286,10 @@ export function retryAfterMsFromBody(body: ProviderErrorBody): number | undefine
 
   // 1. Absolute date-time: "...reset at YYYY-MM-DD HH:mm:ss..."
   //    Many Chinese providers (Z.AI, Moonshot) embed the reset time in the
-  //    body instead of sending an HTTP Retry-After header. The timestamp
-  //    is timezone-naive. parseTzAwareDelta computes both UTC and local-time
-  //    interpretations and returns the smallest positive delta (i.e.
-  //    min(utcDelta, localDelta)) — see its doc comment for the rationale.
+  //    body instead of sending an HTTP Retry-After header. An explicit offset
+  //    fixes the instant; only timezone-naive stamps need the UTC/local heuristic.
   const dateTimeRe =
-    /(?:reset|renew|available)(?:s|ed|s)?\s*(?:at|on)\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2})[T\s](\d{1,2}:\d{2}(?::\d{2})?)/i;
+    /(?:reset|renew|available)(?:s|ed|s)?\s*(?:at|on)\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2})[T\s](\d{1,2}:\d{2}(?::\d{2})?)((?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))?/i;
   const dateMatch = dateTimeRe.exec(text);
   if (dateMatch) {
     // The matcher accepts 1-digit month/day/hour; Date.parse reads only the
@@ -300,8 +298,9 @@ export function retryAfterMsFromBody(body: ProviderErrorBody): number | undefine
     const [year, month, day] = (dateMatch[1] ?? '').split(/[-/]/);
     const [hour, minute, second] = (dateMatch[2] ?? '').split(':');
     const base = `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${minute}:${pad(second)}`;
-    const delta = parseTzAwareDelta(base);
-    if (delta !== undefined) return delta;
+    const suffix = dateMatch[3];
+    const delta = suffix ? Date.parse(base + suffix) - Date.now() : parseTzAwareDelta(base);
+    if (delta !== undefined && delta > 0) return delta;
   }
 
   // 3. Relative duration: "retry after X seconds/minutes/hours", "retry_after X",
@@ -368,19 +367,19 @@ export function retryAfterMsFromBody(body: ProviderErrorBody): number | undefine
   //    is honouring the provider's own instruction, and pattern 3 should keep
   //    winning that case.
   const compoundRe =
-    /(?:reset|resets|renew|renews|available)\s*(?:after|in)\s*(?=\d)(\d+h)?(\d+m(?!s))?(\d+s)?(\d+ms)?/i;
+    /(?:reset|resets|renew|renews|available)\s*(?:after|in)\s*(?=\d)(\d+(?:\.\d+)?h)?(\d+(?:\.\d+)?m(?!s))?(\d+(?:\.\d+)?s)?(\d+(?:\.\d+)?ms)?(?!\d)/i;
   const compoundMatch = compoundRe.exec(text);
   if (compoundMatch) {
-    const hours = Number.parseInt(compoundMatch[1] ?? '0', 10) || 0;
-    const minutes = Number.parseInt(compoundMatch[2] ?? '0', 10) || 0;
-    const seconds = Number.parseInt(compoundMatch[3] ?? '0', 10) || 0;
-    const milliseconds = Number.parseInt(compoundMatch[4] ?? '0', 10) || 0;
+    const hours = Number.parseFloat(compoundMatch[1] ?? '0');
+    const minutes = Number.parseFloat(compoundMatch[2] ?? '0');
+    const seconds = Number.parseFloat(compoundMatch[3] ?? '0');
+    const milliseconds = Number.parseFloat(compoundMatch[4] ?? '0');
     const total = hours * 3_600_000 + minutes * 60_000 + seconds * 1_000 + milliseconds;
     // A stated reset of zero is a burst/RPM throttle, not a plan window. It is
     // real information — but the right response is the retry policy's own short
     // backoff, so report "no hint" rather than a 0ms wait that would read as
     // "retry immediately, forever".
-    if (total > 0 && total <= 24 * 3_600_000) return total;
+    if (total > 0 && total <= 24 * 3_600_000) return Math.max(1, Math.round(total));
   }
 
   return undefined;

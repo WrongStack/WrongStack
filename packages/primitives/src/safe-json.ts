@@ -154,8 +154,10 @@ export function stripCodeFences(s: string): string | null {
   }
   // Fence embedded in prose: extract the first complete fenced block.
   // Only multiline closers must stand alone; inline closers can precede prose.
+  // Consume each quoted JSON string as a unit so backticks in its value
+  // cannot close the inline block, even after an escaped quote.
   const embedded =
-    /(?<!`)(`{3,})(?:(?:[ \t]*[\w+-]+)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1`*[ \t]*(?:\r?\n|$)|[\w+-]*[ \t]([^\n]*?)\1`*)/.exec(
+    /(?<!`)(`{3,})(?:(?:[ \t]*[\w+-]+)?[ \t]*\r?\n([\s\S]*?)\r?\n[ \t]*\1`*[ \t]*(?:\r?\n|$)|[\w+-]*[ \t]((?:[^"\n]|"(?:[^"\\\n]|\\[^\n])*")*?)\1`*)/.exec(
       trimmed,
     );
   if (embedded) {

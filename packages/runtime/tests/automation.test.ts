@@ -297,6 +297,48 @@ describe('persistent automation', () => {
     expect(await readFile(store.file, 'utf8')).not.toContain('test-secret-value');
     expect(execute.mock.calls[0]?.[0].args).not.toContain('--yolo');
   });
+  it.each([
+    [100, 100, 'second'],
+    [100, 99, 'first'],
+  ] as const)(
+    'resumes the retained GitHub checkpoint for completion times %i and %i',
+    async (a, b, expected) => {
+      const { store, spec } = await fixture();
+      const job = await store.add(spec, 0);
+      for (const [key, at] of [
+        ['first', a],
+        ['second', b],
+      ] as const) {
+        await store.enqueue(job.id, 'github', key, 'repo#1', '', at);
+        const run = await store.claim('worker', at);
+        if (!run?.leaseId) throw new Error('Expected a claimed checkpoint run');
+        const directory = path.join(store.directory, 'runs', run.id);
+        await mkdir(path.join(directory, 'conversation'), { recursive: true });
+        await writeFile(path.join(directory, 'changes.patch'), key);
+        await store.finish(run.id, run.leaseId, { status: 'completed' }, at);
+      }
+      const execute = vi.fn(async (options: DockerWorkspaceOptions) => ({
+        ...completed(options),
+        exitCode: 1, // The probe must not replace the successful checkpoint.
+      }));
+      const service = new AutomationService(store, execute);
+      await store.enqueue(job.id, 'github', 'next', 'repo#1', '', 102);
+      await service.tick(102);
+      await service.idle();
+      expect(await store.prune(101)).toBe(1);
+      const [retained] = (await store.snapshot()).runs;
+      expect(retained?.deliveryKey).toBe(expected);
+      expect(execute.mock.calls[0]?.[0]).toMatchObject({
+        initialPatch: expected,
+        previousConversationDirectory: path.join(
+          store.directory,
+          'runs',
+          retained!.id,
+          'conversation',
+        ),
+      });
+    },
+  );
   it('restores only the same GitHub subject patch and conversation on a subsequent event', async () => {
     const { store, spec } = await fixture();
     const job = await store.add(spec);

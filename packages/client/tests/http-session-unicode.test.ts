@@ -4,6 +4,23 @@ import { createHttpClient } from '../src/http.js';
 
 afterEach(() => vi.restoreAllMocks());
 
+it.each([198, 199, 200])(
+  'keeps invalid JSON diagnostics Unicode-safe with an emoji after %i UTF-16 units',
+  async (length) => {
+    const prefix = 'x'.repeat(length);
+    const emoji = '\u{1F600}';
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(`${prefix}${emoji} trailing text`),
+    );
+    const client = createHttpClient({ url: 'http://127.0.0.1:3456' });
+    await expect(client.listLiveSessions()).rejects.toMatchObject({
+      kind: 'protocol',
+      code: 'invalid_json',
+      detail: length === 198 ? prefix + emoji : prefix,
+    });
+  },
+);
+
 function setup() {
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ agents: [] }));
   const client = createHttpClient({ url: 'http://127.0.0.1:3456' });

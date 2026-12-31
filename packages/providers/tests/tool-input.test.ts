@@ -107,6 +107,29 @@ describe('parseToolInput (provider stream → canonical Record<string, unknown>)
       expect(r).toEqual({ text: 'use ```js\nfences\n``` here' });
     });
 
+    it.each([
+      ['trailing comma', 'Example: ```json {} ```', ',}'],
+      ['literal newlines', 'Example:\n```json\n{}\n```\nEnd', '}'],
+      ['missing closing brace', 'Example: ```json {} ```', ''],
+    ])('repairs the outer arguments before extracting a fenced example: %s', (_, content, end) => {
+      const raw = '{"content":"' + content + '","path":"guide.md"' + end;
+      expect(parseToolInput(raw)).toEqual({ content, path: 'guide.md' });
+    });
+
+    it('preserves fenced examples when repairing double-encoded arguments', () => {
+      const raw = '{"content":"Example: ```json {} ```","path":"guide.md",}';
+      expect(parseToolInput(JSON.stringify(raw))).toEqual({
+        content: 'Example: ```json {} ```',
+        path: 'guide.md',
+      });
+    });
+
+    it('still repairs a trailing comma inside a genuine fence wrapper', () => {
+      expect(parseToolInput('Arguments: ```json {"path":"guide.md",} ```')).toEqual({
+        path: 'guide.md',
+      });
+    });
+
     it('repairs trailing commas', () => {
       const r = parseToolInput('{"a":1,"b":2,}');
       expect(r).toEqual({ a: 1, b: 2 });

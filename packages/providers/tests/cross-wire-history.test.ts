@@ -98,6 +98,59 @@ describe('Anthropic redacted_thinking round trip', () => {
 });
 
 describe('Responses stream terminal envelopes', () => {
+  it.each([
+    { type: 'response.output_text.delta', delta: 'partial' },
+    { type: 'response.refusal.delta', delta: 'partial' },
+    { type: 'response.output_text.done', text: 'partial' },
+    {
+      type: 'response.output_item.done',
+      item: { type: 'message', content: [{ type: 'output_text', text: 'partial' }] },
+    },
+  ])('rejects EOF after $type even without a start frame', async (frame) => {
+    const events: StreamEvent[] = [];
+    const run = async () => {
+      for await (const event of parseOpenAIResponsesStream(sse([frame]), 'gpt-5')) {
+        events.push(event);
+      }
+    };
+    await expect(run()).rejects.toMatchObject({
+      status: 599,
+      retryable: true,
+      message: expect.stringMatching(/truncated/i),
+    });
+    expect(events).toEqual([
+      { type: 'message_start', model: 'gpt-5' },
+      { type: 'text_delta', text: 'partial' },
+    ]);
+  });
+
+  it('wraps text in one message when the backend skips start frames', async () => {
+    const events: StreamEvent[] = [];
+    const frames = [
+      { type: 'response.output_text.delta', delta: 'a' },
+      { type: 'response.output_text.delta', delta: 'b' },
+      { type: 'response.output_text.done', text: 'ab' },
+      { type: 'response.completed', response: { status: 'completed' } },
+    ];
+    for await (const event of parseOpenAIResponsesStream(sse(frames), 'gpt-5')) events.push(event);
+    expect(events.map((event) => event.type)).toEqual([
+      'message_start',
+      'text_delta',
+      'text_delta',
+      'message_stop',
+    ]);
+  });
+
+  it('does not open a message for empty text alone', async () => {
+    const events: StreamEvent[] = [];
+    const frames = [
+      { type: 'response.output_text.delta', delta: '' },
+      { type: 'response.output_text.done', text: '' },
+    ];
+    for await (const event of parseOpenAIResponsesStream(sse(frames), 'gpt-5')) events.push(event);
+    expect(events).toEqual([]);
+  });
+
   it('accepts response.done as a terminal event with usage', async () => {
     const events: StreamEvent[] = [];
     for await (const ev of parseOpenAIResponsesStream(

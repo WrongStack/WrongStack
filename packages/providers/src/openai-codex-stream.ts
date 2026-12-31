@@ -190,6 +190,8 @@ export async function* parseOpenAIResponsesStream(
     return { type: 'text_delta', text: remainder };
   };
 
+  // Backends can omit created/added frames. The first actual text must still
+  // open the message so EOF without a terminal frame is treated as truncation.
   const ensureStart = (): StreamEvent | undefined => {
     if (started) return undefined;
     started = true;
@@ -319,6 +321,8 @@ export async function* parseOpenAIResponsesStream(
       case 'response.refusal.delta': {
         const delta = typeof evt['delta'] === 'string' ? (evt['delta'] as string) : '';
         if (delta) {
+          const start = ensureStart();
+          if (start) yield start;
           const part = contentPartIndex(evt);
           msgTextStreamed += delta.length;
           msgPartStreamed.set(part, (msgPartStreamed.get(part) ?? 0) + delta.length);
@@ -333,7 +337,11 @@ export async function* parseOpenAIResponsesStream(
         // it; the whole text when the backend skipped deltas entirely).
         const full = typeof evt['text'] === 'string' ? (evt['text'] as string) : '';
         const ev1 = flushRemainingText(full, contentPartIndex(evt));
-        if (ev1) yield ev1;
+        if (ev1) {
+          const start = ensureStart();
+          if (start) yield start;
+          yield ev1;
+        }
         break;
       }
 
@@ -417,7 +425,11 @@ export async function* parseOpenAIResponsesStream(
             for (const [partIdx, part] of item.content.entries()) {
               const partText = extractOutputText([part]);
               const ev2 = flushRemainingText(partText, partIdx);
-              if (ev2) yield ev2;
+              if (ev2) {
+                const start = ensureStart();
+                if (start) yield start;
+                yield ev2;
+              }
             }
           } else {
             const full = extractOutputText(item.content);

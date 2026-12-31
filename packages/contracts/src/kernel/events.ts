@@ -133,7 +133,11 @@ export class EventBus {
   }
 
   once<E extends EventName>(event: E, fn: Listener<E>): () => void {
+    // A nested emit can reach this wrapper before the outer snapshot does.
+    let fired = false;
     const wrapper: Listener<E> & { __onceOriginal?: Listener<E> } = (payload) => {
+      if (fired) return;
+      fired = true;
       this.off(event, wrapper as Listener<EventName>);
       (fn as Listener<E>)(payload);
     };
@@ -241,6 +245,8 @@ export class EventBus {
 
   emit<E extends EventName>(event: E, payload: EventMap[E]): void {
     const snapshot = this.namedSnapshot(event);
+    // Named callbacks can change wildcard subscriptions during this emit.
+    const wildcards = this.wildcards.length > 0 ? this.wildcardSnapshot() : undefined;
     if (snapshot !== undefined) {
       for (const fn of snapshot) {
         try {
@@ -250,9 +256,9 @@ export class EventBus {
         }
       }
     }
-    if (this.wildcards.length > 0) {
+    if (wildcards !== undefined) {
       const name = event as string;
-      for (const { match, fn } of this.wildcardSnapshot()) {
+      for (const { match, fn } of wildcards) {
         try {
           // match() is subscriber-supplied code too (e.g. onRegex resets
           // lastIndex on the caller's RegExp, which throws on a frozen
@@ -464,7 +470,11 @@ export class ScopedEventBus extends EventBus {
       return () => {};
     }
     const key = this.nextKey++;
+    // A nested emit can reach this wrapper before the outer snapshot does.
+    let fired = false;
     const wrapper: Listener<E> & { __onceOriginal?: Listener<E> } = (payload) => {
+      if (fired) return;
+      fired = true;
       // Bypass ScopedEventBus.on() — go straight to EventBus.off() so we
       // don't recurse and don't consume another key.
       EventBus.prototype.off.call(this, event, wrapper as Listener<EventName>);

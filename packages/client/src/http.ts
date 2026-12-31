@@ -129,10 +129,12 @@ export function createHttpClient(options: HttpClientOptions): WrongStackHttpClie
     try {
       return JSON.parse(cleanText) as T;
     } catch {
+      // Slicing decoded response text can leave half a surrogate pair at the end.
+      const preview = text.slice(0, 200);
       throw new WrongStackError({
         kind: 'protocol',
         code: 'invalid_json',
-        detail: text.slice(0, 200),
+        detail: preview.isWellFormed() ? preview : preview.slice(0, -1),
       });
     }
   }

@@ -39,9 +39,11 @@ export class SSEReader {
    * Its payload is a URL, not JSON, so it is dispatched separately.
    */
   onEndpoint(cb: (endpoint: string) => void): () => void {
-    this.endpointListeners.push(cb);
+    // A disposer owns one registration, even when the callback is reused after reset.
+    const listener: typeof cb = (endpoint) => cb(endpoint);
+    this.endpointListeners.push(listener);
     return () => {
-      const idx = this.endpointListeners.indexOf(cb);
+      const idx = this.endpointListeners.indexOf(listener);
       if (idx >= 0) this.endpointListeners.splice(idx, 1);
     };
   }
@@ -62,9 +64,10 @@ export class SSEReader {
       id?: number | undefined;
     }) => void,
   ): () => void {
-    this.listeners.push(cb);
+    const listener: typeof cb = (data) => cb(data);
+    this.listeners.push(listener);
     return () => {
-      const idx = this.listeners.indexOf(cb);
+      const idx = this.listeners.indexOf(listener);
       if (idx >= 0) this.listeners.splice(idx, 1);
     };
   }

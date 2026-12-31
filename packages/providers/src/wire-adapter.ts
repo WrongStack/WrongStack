@@ -102,10 +102,11 @@ function validateResponse(res: unknown): asserts res is Response2 {
   }
 }
 
-async function safeText(res: Response2): Promise<string> {
+async function safeText(res: Response2, signal: AbortSignal): Promise<string> {
   try {
     return await res.text();
   } catch {
+    signal.throwIfAborted();
     return '';
   }
 }
@@ -329,7 +330,7 @@ export abstract class WireAdapter implements Provider {
         body: { message: toErrorMessage(err) },
       });
     }
-    const text = await safeText(res);
+    const text = await safeText(res, signal);
     if (!res.ok) throw this.translateError(res.status, text, res.headers);
     try {
       return JSON.parse(text) as unknown;
@@ -423,7 +424,7 @@ export abstract class WireAdapter implements Provider {
       }
 
       if (!httpRes.ok) {
-        const text = await safeText(httpRes);
+        const text = await safeText(httpRes, opts.signal);
         throw this.translateError(httpRes.status, text, httpRes.headers);
       }
 

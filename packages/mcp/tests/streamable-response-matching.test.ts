@@ -41,6 +41,34 @@ afterEach(async () => {
 });
 
 describe('streamed POST reply: response matching', () => {
+  it.each([
+    ['text/event-stream; charset=utf-8', true],
+    ['Text/Event-Stream; charset=utf-8', true],
+    ['TEXT/EVENT-STREAM', true],
+    ['application/json; profile="text/event-stream"', false],
+  ] as const)('selects incremental reading by media type for %s', async (contentType, streamed) => {
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const json = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { value: 'mine' } });
+        controller.enqueue(enc.encode(streamed ? event(1, 'mine') : `${json}\n\n`));
+        // Keep a second chunk queued so the first read cannot prefetch EOF.
+        controller.enqueue(enc.encode(streamed ? ': heartbeat\n\n' : ' '));
+      },
+      pull(controller) {
+        controller.close();
+      },
+      cancel,
+    });
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response(body, { headers: { 'content-type': contentType } }),
+    );
+    expect(await settle(make().request('ping', {}))).toBe('ok:{"value":"mine"}');
+    expect(cancel).toHaveBeenCalledTimes(streamed ? 1 : 0);
+    expect(body.locked).toBe(false);
+  });
+
   it('resolves with our response when an other-id event shares its chunk', async () => {
     vi.stubGlobal('fetch', async () => sseResponse([event(99, 'other') + event(1, 'mine')]));
     expect(await settle(make().request('ping', {}))).toBe('ok:{"value":"mine"}');

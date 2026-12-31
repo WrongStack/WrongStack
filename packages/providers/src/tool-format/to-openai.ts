@@ -43,8 +43,8 @@ const MAX_TOOL_CALL_ID_LENGTH = 40;
  * `tool_call_id` always rewrite identically; ids already within the limit
  * pass through untouched.
  */
-function wireToolCallId(id: string): string {
-  if (id.length <= MAX_TOOL_CALL_ID_LENGTH) return id;
+function wireToolCallId(id: string, preserve = false): string {
+  if (preserve || id.length <= MAX_TOOL_CALL_ID_LENGTH) return id;
   return `call_${createHash('sha256').update(id).digest('hex').slice(0, 32)}`;
 }
 
@@ -108,6 +108,8 @@ export interface OpenAIToolCall {
 
 export interface ConvertOptions {
   flattenContentToString?: boolean | undefined;
+  /** Replay endpoint-issued IDs verbatim, even above the OpenAI length limit. */
+  preserveToolCallIds?: boolean | undefined;
   /** Emit native image parts. False flattens images to a text marker. */
   allowImages?: boolean | undefined;
   /** Emit native PDF parts. False uses the document's extracted text. */
@@ -185,7 +187,7 @@ export function messagesToOpenAI(
         const content = typeof r.content === 'string' ? r.content : JSON.stringify(r.content);
         out.push({
           role: 'tool',
-          tool_call_id: wireToolCallId(r.tool_use_id),
+          tool_call_id: wireToolCallId(r.tool_use_id, opts.preserveToolCallIds),
           content,
         });
       }
@@ -208,7 +210,7 @@ export function messagesToOpenAI(
         .filter((t) => t && t.length > 0)
         .join('');
       const toolCalls: OpenAIToolCall[] = toolUses.map((u) => ({
-        id: wireToolCallId(u.id),
+        id: wireToolCallId(u.id, opts.preserveToolCallIds),
         type: 'function',
         function: { name: u.name, arguments: JSON.stringify(u.input ?? {}) },
       }));

@@ -81,6 +81,39 @@ describe('normalizeOpenAIChatUsage', () => {
     expect(zero.input).toBe(0);
   });
 
+  it('clears earlier DeepSeek hits when the final usage reports only misses', () => {
+    const first = normalizeOpenAIChatUsage(
+      { prompt_tokens: 1000, prompt_cache_hit_tokens: 800, prompt_cache_miss_tokens: 200 },
+      START,
+    );
+    const final = normalizeOpenAIChatUsage(
+      { prompt_tokens: 1000, prompt_cache_hit_tokens: 0, prompt_cache_miss_tokens: 1000 },
+      first,
+    );
+    expect(final.input).toBe(1000);
+    expect(final.input + (final.cacheRead ?? 0)).toBe(1000);
+  });
+
+  it.each([
+    { details: { cached_tokens: 0 }, fresh: 700, read: 0, written: 300 },
+    { details: { cache_write_tokens: 0 }, fresh: 500, read: 500, written: 0 },
+    {
+      details: { cached_tokens: -1, cache_write_tokens: Number.NaN },
+      fresh: 200,
+      read: 500,
+      written: 300,
+    },
+  ])('merges cache corrections independently: $details', ({ details, fresh, read, written }) => {
+    const first = { input: 200, output: 1, cacheRead: 500, cacheWrite: 300 };
+    const final = normalizeOpenAIChatUsage(
+      { prompt_tokens: 1000, prompt_tokens_details: details },
+      first,
+    );
+    expect(final.input).toBe(fresh);
+    expect(final.cacheRead ?? 0).toBe(read);
+    expect(final.cacheWrite ?? 0).toBe(written);
+  });
+
   it('uses total and completion when cache hits arrive without a miss count', () => {
     const usage = normalizeOpenAIChatUsage(
       { total_tokens: 902, completion_tokens: 2, prompt_cache_hit_tokens: 500 },

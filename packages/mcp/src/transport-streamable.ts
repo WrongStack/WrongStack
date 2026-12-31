@@ -76,7 +76,8 @@ export class StreamableHTTPTransport extends BaseHTTPTransport {
    * the whole body first would deadlock the call.
    */
   private async readResponse(res: Response, requestId: number): Promise<JsonRpcResult | undefined> {
-    const streamed = (res.headers?.get('content-type') ?? '').includes('text/event-stream');
+    const mediaType = res.headers?.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+    const streamed = mediaType === 'text/event-stream';
     const body = res.body;
     if (!streamed || !body || typeof body.getReader !== 'function') {
       return this.takeEnvelopes(await readBodyCapped(res), requestId);

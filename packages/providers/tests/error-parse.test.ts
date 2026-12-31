@@ -224,6 +224,34 @@ describe('retryAfterMsFromBody', () => {
     expect(retryAfterMsFromBody(body)).toBe(1_800_000);
   });
 
+  it.each(['12:00:10Z', '20:00:10+08:00', '08:00:10-04:00'])(
+    'honours the explicit reset timezone in HTTP and stream errors: %s',
+    (time) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-07-24T12:00:00Z'));
+      const message = `Rate limit exceeded. Resets at 2026-07-24T${time}`;
+      const payload = { error: { type: 'rate_limit_error', message } };
+      const http = parseProviderHttpError('example', 429, JSON.stringify(payload));
+      expect(http.body?.retryAfterMs).toBe(10_000);
+      expect(providerErrorFromStreamPayload('example', payload).body?.retryAfterMs).toBe(10_000);
+    },
+  );
+
+  it('keeps fractional seconds when applying a half-hour offset across midnight', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-24T23:59:59Z'));
+    const message = 'Resets at 2026-07-25T05:30:00.250+05:30';
+    expect(retryAfterMsFromBody({ message })).toBe(1_250);
+  });
+
+  it('does not reinterpret an expired offset timestamp as local time or UTC', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-24T12:00:00Z'));
+    const message = 'Resets at 2026-07-24T20:00:00+08:00';
+    expect(retryAfterMsFromBody({ message })).toBeUndefined();
+    expect(retryAfterMsFromBody({ message: `${message}. Retry in 3 seconds.` })).toBe(3_000);
+  });
+
   it('falls back to local time when UTC interpretation is in the past', () => {
     vi.useFakeTimers();
     // System clock at 14:00 UTC. A reset stamp of 13:00 interpreted as

@@ -5,6 +5,7 @@ import type { TextEdit, WorkspaceEdit } from 'vscode-languageserver-protocol';
 import type { DocumentTracker } from '../document-tracker.js';
 import { editsByPath } from '../formatters/workspace-edit.js';
 import { LSPError, LSPErrorCode } from '../types.js';
+import { uriToPathOrUri } from '../utils/uri.js';
 
 const strictUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -51,6 +52,25 @@ export async function applyWorkspaceEdit(
   }
 
   const tracked = tracker.list?.() ?? [];
+  // Disk and tracker can both have advanced while rename was in flight.
+  // Check each original version before applying the edits grouped by path.
+  for (const change of edit.documentChanges ?? []) {
+    if (!('textDocument' in change)) continue;
+    const { uri, version } = change.textDocument;
+    if (version == null) continue;
+    const file = uriToPathOrUri(uri);
+    if (!path.isAbsolute(file)) continue;
+    const key = canonicalPathKey(file);
+    const mismatch = tracked.find(
+      (doc) => canonicalPathKey(doc.path) === key && doc.version !== version,
+    );
+    if (mismatch) {
+      throw new LSPError(
+        LSPErrorCode.ApplyEditFailed,
+        `Refusing to apply workspace edit: ${file} is at version ${mismatch.version}, expected ${version}`,
+      );
+    }
+  }
   const ops: Array<{ path: string; original: string; next: string; edits: number }> = [];
   for (const [file, edits] of targets) {
     // Every file is rewritten whole from its decode: a legacy single-byte file

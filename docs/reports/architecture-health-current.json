@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T00:26:31.303Z",
+  "generatedAt": "2026-12-31T02:22:16.426Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7458,
-    "sourceLines": 1475270,
+    "testFiles": 7463,
+    "sourceLines": 1475350,
     "workspaceEdges": 274,
-    "moduleEdges": 21353,
+    "moduleEdges": 21354,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -356,7 +356,7 @@
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
       "sourceFiles": 140,
-      "testFiles": 20,
+      "testFiles": 23,
       "workspaceDependencies": [
         "@wrongstack/kanban",
         "@wrongstack/primitives"
@@ -370,7 +370,7 @@
         {
           "path": "packages/contracts/tsconfig.test.json",
           "error": null,
-          "testFiles": 20
+          "testFiles": 23
         }
       ]
     },
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 179,
+      "testFiles": 181,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 179
+          "testFiles": 181
         }
       ]
     },
@@ -11938,7 +11938,25 @@
         ]
       },
       {
+        "file": "packages/contracts/src/kernel/__tests__/events-once.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/contracts/src/kernel/__tests__/events-wildcard-snapshot.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/contracts/src/kernel/__tests__/pipeline-inflight.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/contracts/src/kernel/__tests__/pipeline-optional.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26692,6 +26710,12 @@
         ]
       },
       {
+        "file": "packages/providers/tests/ai-gateway-tool-results.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/ai-gateway.test.ts",
         "projects": [
           "root-node"
@@ -27341,6 +27365,12 @@
       },
       {
         "file": "packages/providers/tests/openai-compatible-policy.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/openai-compatible-tool-ids.test.ts",
         "projects": [
           "root-node"
         ]

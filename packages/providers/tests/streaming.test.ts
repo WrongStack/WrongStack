@@ -87,6 +87,47 @@ describe('AnthropicProvider.stream', () => {
     expect(events.filter((e) => e.type === 'message_stop')).toHaveLength(1);
   });
 
+  it.each([
+    { input: { query: 'start' }, chunks: [''], expected: { query: 'start' } },
+    { input: '{"query":"start"}', chunks: ['', ''], expected: { query: 'start' } },
+    { input: { query: 'start' }, chunks: ['', '{}'], expected: {} },
+    {
+      input: { query: 'start' },
+      chunks: ['{"query":"new', '', ' value"}'],
+      expected: { query: 'new value' },
+    },
+  ])(
+    'only replaces initial tool input when deltas supply data: $chunks',
+    async ({ input, chunks, expected }) => {
+      const frames = [
+        { type: 'message_start', message: { model: 'm' } },
+        {
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'tool_use', id: 'call', name: 'memory_search', input },
+        },
+        ...chunks.map((partial_json) => ({
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'input_json_delta', partial_json },
+        })),
+        { type: 'content_block_stop', index: 0 },
+        { type: 'message_delta', delta: { stop_reason: 'tool_use' } },
+        { type: 'message_stop' },
+      ];
+      const sse = frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join('');
+      const provider = new AnthropicProvider({ apiKey: 'k', fetchImpl: mockFetch(sseBody(sse)) });
+      const res = await provider.complete(
+        { model: 'm', messages: [{ role: 'user', content: 'search' }], maxTokens: 100 },
+        { signal: new AbortController().signal },
+      );
+      expect(res.stopReason).toBe('tool_use');
+      expect(res.content).toEqual([
+        { type: 'tool_use', id: 'call', name: 'memory_search', input: expected },
+      ]);
+    },
+  );
+
   it('parses tool_use with partial JSON deltas', async () => {
     const sse = [
       'event: message_start',

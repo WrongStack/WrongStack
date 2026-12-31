@@ -42,6 +42,62 @@ async function fixture() {
 }
 
 describe('applyWorkspaceEdit against a stale tracked document', () => {
+  it.each([1, 0, 3])(
+    'refuses version %i when disk and tracker agree on version 2',
+    async (version) => {
+      const { root, tracker } = await fixture();
+      const a = path.join(root, 'a.ts');
+      const b = path.join(root, 'b.ts');
+      await fs.writeFile(a, 'const oldName = 1;\n');
+      await fs.writeFile(b, 'oldName();\n');
+      await tracker.open(a);
+      await tracker.open(b);
+      const updated = '// header\noldName();\n';
+      await fs.writeFile(b, updated);
+      await tracker.fileWritten(b);
+      expect(tracker.get(b)).toMatchObject({ version: 2, text: updated });
+      const uri = pathToUri(b).replace(/\/b\.ts$/, '//b.ts');
+
+      await expect(
+        applyWorkspaceEdit(
+          {
+            documentChanges: [
+              { textDocument: { uri: pathToUri(a), version: 1 }, edits: rename(0, 6, 13) },
+              { textDocument: { uri, version }, edits: rename(0, 0, 7) },
+            ],
+          },
+          tracker,
+          root,
+        ),
+      ).rejects.toMatchObject({
+        code: 'LSP_APPLY_EDIT_FAILED',
+        message: expect.stringMatching(/version/i),
+      });
+      expect(await fs.readFile(a, 'utf8')).toBe('const oldName = 1;\n');
+      expect(await fs.readFile(b, 'utf8')).toBe(updated);
+      expect(tracker.get(a)?.version).toBe(1);
+      expect(tracker.get(b)?.version).toBe(2);
+    },
+  );
+
+  it.each([1, null])('applies a matching or unspecified version (%s)', async (version) => {
+    const { root, tracker } = await fixture();
+    const file = path.join(root, 'sample.ts');
+    await fs.writeFile(file, 'oldName();\n');
+    await tracker.open(file);
+    await applyWorkspaceEdit(
+      {
+        documentChanges: [
+          { textDocument: { uri: pathToUri(file), version }, edits: rename(0, 0, 7) },
+        ],
+      },
+      tracker,
+      root,
+    );
+    expect(await fs.readFile(file, 'utf8')).toBe('newName();\n');
+    expect(tracker.get(file)).toMatchObject({ version: 2, text: 'newName();\n' });
+  });
+
   it('refuses the whole edit and writes nothing when a tracked file changed on disk', async () => {
     const { root, tracker } = await fixture();
     const a = path.join(root, 'a.ts');

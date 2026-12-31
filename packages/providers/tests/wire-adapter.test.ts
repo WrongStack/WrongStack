@@ -72,6 +72,52 @@ describe('WireAdapter — coverage of abstract base paths', () => {
     ).rejects.toMatchObject({ status: 502 });
   });
 
+  it.each([
+    ['chat', 503],
+    ['image', 200],
+    ['image', 429],
+  ] as const)('preserves caller cancellation reading the %s HTTP %i body', async (kind, status) => {
+    const caller = new AbortController();
+    const reason = new DOMException('caller cancelled', 'AbortError');
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(stream) {
+          caller.abort(reason);
+          stream.error(reason);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const provider = new OpenAIProvider({
+      apiKey: 'k',
+      fetchImpl: async () => new Response(body, { status }),
+    });
+    const opts = { signal: caller.signal };
+    const pending =
+      kind === 'chat'
+        ? provider.complete({ model: 'm', messages: [{ role: 'user', content: 'hello' }] }, opts)
+        : provider.generateImage({ model: 'gpt-image-1', prompt: 'a cube' }, opts);
+    await expect(pending).rejects.toBe(reason);
+  });
+
+  it('retains the HTTP error and retry hint when the body fails without cancellation', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      pull(stream) {
+        stream.error(new TypeError('terminated'));
+      },
+    });
+    const provider = new OpenAIProvider({
+      apiKey: 'k',
+      fetchImpl: async () => new Response(body, { status: 429, headers: { 'Retry-After': '5' } }),
+    });
+    await expect(
+      provider.complete(
+        { model: 'm', messages: [{ role: 'user', content: 'hello' }] },
+        { signal: new AbortController().signal },
+      ),
+    ).rejects.toMatchObject({ status: 429, body: { retryAfterMs: 5000 } });
+  });
+
   it('complete() yields empty text content from empty SSE stream', async () => {
     // Lines 59-62: complete() imports aggregateStream and calls it on stream()
     // Exercise stream() path when body yields no events

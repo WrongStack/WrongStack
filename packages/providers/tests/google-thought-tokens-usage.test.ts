@@ -29,6 +29,29 @@ function streamUsage(chunks: Array<Record<string, number>>): Usage | undefined {
   return stop?.type === 'message_stop' ? stop.usage : undefined;
 }
 
+describe('google wire: prompt usage across chunks', () => {
+  it.each([
+    { first: { promptTokenCount: 100 }, cached: 40, fresh: 60 },
+    { first: { promptTokenCount: 100, cachedContentTokenCount: 20 }, cached: 40, fresh: 60 },
+    { first: { promptTokenCount: 100, cachedContentTokenCount: 80 }, cached: 40, fresh: 60 },
+    { first: { promptTokenCount: 100 }, cached: 100, fresh: 0 },
+  ])(
+    'keeps the prompt total when $first is followed by $cached cached tokens',
+    ({ first, cached, fresh }) => {
+      const usage = streamUsage([
+        first,
+        { cachedContentTokenCount: cached, candidatesTokenCount: 5 },
+      ]);
+      expect(usage).toEqual({ input: fresh, cacheRead: cached, output: 5 });
+    },
+  );
+
+  it('does not infer fresh tokens from cache counts alone', () => {
+    const usage = streamUsage([{ cachedContentTokenCount: 80 }, { cachedContentTokenCount: 40 }]);
+    expect(usage).toEqual({ input: 0, cacheRead: 40, output: 0 });
+  });
+});
+
 describe('google wire: thinking-token usage', () => {
   it('counts thoughtsTokenCount as output', () => {
     const usage = streamUsage([

@@ -121,8 +121,7 @@ export class Pipeline<T> {
    * then insertBefore('B', Y), the order is Y → X → B.
    */
   insertBefore(target: string, mw: Middleware<T>, opts?: PipelineOptions): this {
-    this.ensureUnique(mw.name);
-    const idx = this.indexOf(target, opts?.optional);
+    const idx = this.mutationIndex(target, opts?.optional, mw.name);
     if (idx === -1) return this;
     this.chain.splice(idx, 0, mw);
     return this;
@@ -135,23 +134,22 @@ export class Pipeline<T> {
    * then insertAfter('B', Y), the order is B → X → Y.
    */
   insertAfter(target: string, mw: Middleware<T>, opts?: PipelineOptions): this {
-    this.ensureUnique(mw.name);
-    const idx = this.indexOf(target, opts?.optional);
+    const idx = this.mutationIndex(target, opts?.optional, mw.name);
     if (idx === -1) return this;
     this.chain.splice(idx + 1, 0, mw);
     return this;
   }
 
   replace(target: string, mw: Middleware<T>, opts?: PipelineOptions): this {
-    if (mw.name !== target) this.ensureUnique(mw.name);
-    const idx = this.indexOf(target, opts?.optional);
+    const newName = mw.name === target ? undefined : mw.name;
+    const idx = this.mutationIndex(target, opts?.optional, newName);
     if (idx === -1) return this;
     this.chain[idx] = mw;
     return this;
   }
 
   remove(name: string, opts?: PipelineOptions): this {
-    const idx = this.indexOf(name, opts?.optional);
+    const idx = this.mutationIndex(name, opts?.optional);
     if (idx === -1) return this;
     this.chain.splice(idx, 1);
     return this;
@@ -261,9 +259,11 @@ export class Pipeline<T> {
     return dispatch(0, input);
   }
 
-  private indexOf(name: string, optional = false): number {
+  private mutationIndex(name: string, optional = false, newName?: string): number {
     const idx = this.chain.findIndex((m) => m.name === name);
-    if (idx === -1 && !optional) {
+    if (idx === -1 && optional) return -1;
+    if (newName !== undefined) this.ensureUnique(newName);
+    if (idx === -1) {
       throw new WrongStackError({
         message: `Pipeline: middleware "${name}" not found`,
         code: ERROR_CODES.REGISTRY_NOT_FOUND,

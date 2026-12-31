@@ -133,6 +133,40 @@ describe('SSE legacy Node stream lifecycle', () => {
     await rejected;
   });
 
+  it.each(['', 'data: unfinished'])(
+    'preserves an error followed by end while paused at a yield (tail=%j)',
+    async (tail) => {
+      const body = legacyStream();
+      const iterator = parseSSE(body)[Symbol.asyncIterator]();
+      const failure = new Error('upstream failed');
+      try {
+        body.write(`data: first\n\n${tail}`);
+        expect((await iterator.next()).value).toEqual({ event: 'message', data: 'first' });
+        const ended = new Promise<void>((resolve) => body.once('end', resolve));
+        body.emit('error', failure);
+        body.end();
+        await ended;
+        await expect(iterator.next()).rejects.toBe(failure);
+        for (const event of ['data', 'end', 'error', 'close']) {
+          expect(body.listenerCount(event)).toBe(0);
+        }
+      } finally {
+        await iterator.return?.();
+      }
+    },
+  );
+
+  it('flushes an unterminated data line after a clean end while paused', async () => {
+    const body = legacyStream();
+    body.write('data: first\n\ndata: unfinished');
+    const events = [];
+    for await (const event of parseSSE(body)) {
+      events.push(event.data);
+      if (event.data === 'first') body.end();
+    }
+    expect(events).toEqual(['first', 'unfinished']);
+  });
+
   it('accepts a normal end and removes its listeners', async () => {
     const body = legacyStream();
     body.end('data: complete\n\n');

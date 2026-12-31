@@ -52,29 +52,25 @@ function optionalNonNegative(value: unknown): number | undefined {
  */
 export function normalizeOpenAIChatUsage(u: OpenAIChatUsageWire, previous: Usage): Usage {
   const details = u.prompt_tokens_details;
-  const cached = nonNegative(
-    details?.cached_tokens ??
-      u.prompt_cache_hit_tokens ??
-      u.cached_tokens ??
-      u.cache_read_input_tokens,
-  );
-  const cacheWrite = nonNegative(
-    details?.cache_write_tokens ??
-      details?.cache_creation_input_tokens ??
-      u.cache_creation_input_tokens,
-  );
-  // The cache counts that will actually be REPORTED at this stream position.
-  // `cacheRead`/`cacheWrite` retain the previous chunk's value when the
-  // current chunk omits them, so `input` must deduct the retained values too.
-  // Deducting only the current chunk's zeros made a chunk that repeats
-  // `prompt_tokens` without the cache detail re-count the whole cached prefix
-  // as fresh, full-rate input — the double count this module exists to prevent.
+  // A reported zero clears an earlier count. Only missing or invalid fields
+  // retain it, and the fresh-input deduction must use the same merged counts.
+  const cacheRead =
+    optionalNonNegative(
+      details?.cached_tokens ??
+        u.prompt_cache_hit_tokens ??
+        u.cached_tokens ??
+        u.cache_read_input_tokens,
+    ) ?? optionalNonNegative(previous.cacheRead);
+  const cacheWrite =
+    optionalNonNegative(
+      details?.cache_write_tokens ??
+        details?.cache_creation_input_tokens ??
+        u.cache_creation_input_tokens,
+    ) ?? optionalNonNegative(previous.cacheWrite);
   const prevInput = nonNegative(previous.input);
   const prevOutput = nonNegative(previous.output);
-  const prevCacheRead = optionalNonNegative(previous.cacheRead);
-  const prevCacheWrite = optionalNonNegative(previous.cacheWrite);
-  const retainedCacheRead = cached || prevCacheRead || 0;
-  const retainedCacheWrite = cacheWrite || prevCacheWrite || 0;
+  const retainedCacheRead = cacheRead ?? 0;
+  const retainedCacheWrite = cacheWrite ?? 0;
   const completion = nonNegative(u.completion_tokens, prevOutput);
   // Lean endpoints may report only `total_tokens` + `completion_tokens`;
   // prompt = total − completion recovers the input count instead of leaving it
@@ -105,10 +101,10 @@ export function normalizeOpenAIChatUsage(u: OpenAIChatUsageWire, previous: Usage
         ? freshInputDelta
         : Math.max(0, promptTotal - retainedCacheRead - retainedCacheWrite)),
     output: completion,
-    cacheRead: cached || prevCacheRead,
+    cacheRead,
   };
-  if (cacheWrite || prevCacheWrite !== undefined) {
-    next.cacheWrite = cacheWrite || prevCacheWrite;
+  if (cacheWrite !== undefined) {
+    next.cacheWrite = cacheWrite;
   }
   return next;
 }

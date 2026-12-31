@@ -120,7 +120,9 @@ export class AutomationService {
                   item.id !== run.id &&
                   item.status === 'completed',
               )
-              .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0))[0]
+              // Match AutomationStore.prune: the later stored run wins a timestamp tie.
+              .sort((a, b) => (a.completedAt ?? 0) - (b.completedAt ?? 0))
+              .at(-1)
           : undefined;
       if (run.continuationRunId && !previous)
         throw new Error('Explicit continuation source is unavailable');

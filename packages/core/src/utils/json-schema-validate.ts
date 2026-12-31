@@ -371,6 +371,16 @@ export function coerceAgainstSchema(value: unknown, schema: JSONSchema): Coercio
   return coerceWalk(value, schema, 0);
 }
 
+// Number() can round a fraction to a safe integer or underflow it to zero.
+// Check the original digits after accounting for the decimal exponent.
+function isExactInteger(text: string): boolean {
+  const [mantissa = '', exponent = '0'] = text.split(/[eE]/);
+  const point = mantissa.indexOf('.');
+  const scale = (point < 0 ? 0 : mantissa.length - point - 1) - Number(exponent);
+  if (scale <= 0) return true;
+  return !/[1-9]/.test(mantissa.replace('.', '').slice(-scale));
+}
+
 function coerceToSingleType(
   value: unknown,
   type: string,
@@ -384,7 +394,11 @@ function coerceToSingleType(
     const trimmed = value.trim();
     if (trimmed !== '' && /^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(trimmed)) {
       const num = Number(trimmed);
-      if (Number.isFinite(num) && (type === 'number' || Number.isSafeInteger(num))) {
+      if (
+        type === 'number'
+          ? Number.isFinite(num)
+          : Number.isSafeInteger(num) && isExactInteger(trimmed)
+      ) {
         return { value: num, changed: true };
       }
     }

@@ -188,7 +188,7 @@ export function classifyRetry(err: unknown, attempt: number): RetryDecision {
     if (code !== undefined && code >= 400 && code < 500 && code !== 429 && code !== 409) {
       return { retry: false, delayMs: 0 };
     }
-    if (code === 429) {
+    if (code === 429 || (code === undefined && err.httpStatus === 429)) {
       const baseDelay =
         err.retryAfterSeconds !== undefined
           ? err.retryAfterSeconds * 1000

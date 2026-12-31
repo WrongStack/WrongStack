@@ -67,6 +67,7 @@ export function convertMessages(
   options: AiGatewayMessageOptions = {},
 ): ModelMessage[] {
   const converted: ModelMessage[] = [];
+  const toolNameById = new Map<string, string>();
 
   for (const message of messages) {
     // AI SDK 7 rejects system-role entries in `messages` by default. WrongStack
@@ -118,7 +119,10 @@ export function convertMessages(
       if (message.role === 'assistant') {
         converted.push({
           role: 'assistant',
-          content: regular.map((block) => convertAssistantBlock(block, options)),
+          content: regular.map((block) => {
+            if (block.type === 'tool_use') toolNameById.set(block.id, block.name);
+            return convertAssistantBlock(block, options);
+          }),
         });
       } else {
         converted.push({
@@ -134,7 +138,7 @@ export function convertMessages(
         content: toolResults.map((block) => ({
           type: 'tool-result' as const,
           toolCallId: block.tool_use_id,
-          toolName: block.name ?? 'unknown_tool',
+          toolName: block.name ?? toolNameById.get(block.tool_use_id) ?? 'unknown_tool',
           output: {
             type: block.is_error ? ('error-text' as const) : ('text' as const),
             value: block.content,

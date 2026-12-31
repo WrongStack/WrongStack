@@ -289,9 +289,9 @@ export async function* parseSSE(
         if (nodeStream.destroyed) onClose();
 
         try {
-          while (!ended || chunks.length > 0) {
-            // An 'error' emitted while the consumer was busy with a yielded
-            // message found `resume` null; awaiting now would never resolve.
+          // Both error and end can arrive during a yield. Check the error
+          // before treating an empty queue as clean EOF and flushing the tail.
+          while (error || !ended || chunks.length > 0) {
             if (error) throw error;
             if (chunks.length === 0) {
               await new Promise<void>((r) => {

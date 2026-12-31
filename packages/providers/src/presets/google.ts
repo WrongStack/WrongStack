@@ -16,7 +16,12 @@ import type {
   Tool,
   Usage,
 } from '@wrongstack/contracts/types';
-import { compactToolDefinitionForWire, safeParse } from '@wrongstack/core/utils';
+import {
+  compactToolDefinitionForWire,
+  SCHEMA_DESCRIPTION_MAX_CHARS,
+  safeParse,
+  TOOL_DESCRIPTION_MAX_CHARS,
+} from '@wrongstack/core/utils';
 import { providerErrorFromStreamPayload } from '../error-parse.js';
 import { capabilitiesForFamily } from '../family-capabilities.js';
 import { documentInputFallback, imageInputFallback } from '../media-input-policy.js';
@@ -57,6 +62,8 @@ export interface GoogleStreamState {
   providerId?: string | undefined;
   /** A thought-summary run is open on the thinking channel. */
   thinkingOpen?: boolean | undefined;
+  /** Last reported prompt total, including the cached prefix. */
+  promptTokens?: number | undefined;
   /** Last seen `usageMetadata.thoughtsTokenCount` (already included in `usage.output`). */
   thoughtsTokens?: number | undefined;
 }
@@ -203,7 +210,9 @@ export const googleWireFormat = defineWireFormat<GoogleStreamState>({
       // chunk-local value re-counted the whole cached prefix as fresh input
       // and broke the disjointness the comment above promises.
       const retainedCacheRead = cached || state.usage.cacheRead || 0;
-      const promptTotal = nonNegative(u.promptTokenCount, state.usage.input + retainedCacheRead);
+      // A late cache count changes the split, not the previously reported total.
+      const promptTotal = nonNegative(u.promptTokenCount, state.promptTokens ?? 0);
+      state.promptTokens = promptTotal;
       // `candidatesTokenCount` excludes thinking: Gemini reports it apart as
       // `thoughtsTokenCount` (totalTokenCount = prompt + thoughts + candidates),
       // billed as output. Count it in `output` like every other wire counts
@@ -412,7 +421,11 @@ function deriveGeminiThinkingBudget(maxOutput: number, effort: ReasoningEffort):
 export function toolsToGemini(tools: Tool[]): Array<Record<string, unknown>> {
   const sorted = tools.length > 1 ? [...tools].sort((a, b) => a.name.localeCompare(b.name)) : tools;
   return sorted.map((t) => {
-    const compact = compactToolDefinitionForWire(t);
+    // Explicit defaults bypass identity-only memoization: tools can change in place.
+    const compact = compactToolDefinitionForWire(t, {
+      descriptionMaxChars: TOOL_DESCRIPTION_MAX_CHARS,
+      schemaDescriptionMaxChars: SCHEMA_DESCRIPTION_MAX_CHARS,
+    });
     return {
       name: compact.name,
       description: compact.description,

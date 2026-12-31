@@ -20,11 +20,11 @@ import {
  * Repair ladder (each step only runs when the previous ones failed, so a
  * well-formed payload costs a single JSON.parse):
  *   1. direct parse
- *   2. code-fence stripping (```json … ``` wrappers, fenced block in prose)
+ *   2. try the object inside a double-encoded string
  *   3. JSON5-style sanitize (comments, trailing commas, literal control chars)
  *   4. truncation completion (auto-close braces/strings)
  *   5. both composed (truncated payloads with raw newlines inside strings)
- *   6. double-wrapped-string salvage (arguments serialized twice)
+ *   6. code-fence stripping, including inside double-encoded strings
  *
  * Result contract:
  *   - Valid JSON object → returned as-is, typed as `Record<string, unknown>`.
@@ -45,23 +45,21 @@ export function parseToolInput(raw: string | undefined): Record<string, unknown>
     if (fast) return fast;
     // In double-encoded arguments, fenced examples belong to the inner object.
     if (typeof parsed.value === 'string' && parsed.value.trimStart().startsWith('{')) {
-      const inner = parseObject(parsed.value);
+      const inner = parseObject(parsed.value) ?? repairObject(parsed.value);
       if (inner) return inner;
     }
   }
 
-  // Fence stripping: models sometimes wrap the arguments in a Markdown code
-  // fence, or embed one in prose. Only reached after the direct parse failed
-  // to yield an object, so fences inside legitimate string values are safe.
+  // A repairable argument object can itself contain a fenced JSON example.
+  // Recover the whole object before treating any such fence as a wrapper.
+  const repaired = repairObject(raw);
+  if (repaired) return repaired;
+
   const unfenced = stripCodeFences(raw);
   if (unfenced) {
     const viaFence = parseObject(unfenced) ?? repairObject(unfenced);
     if (viaFence) return viaFence;
   }
-
-  // Repair ladder on the raw payload (sanitize → complete → both).
-  const repaired = repairObject(raw);
-  if (repaired) return repaired;
 
   // Keep legacy bookkeeping for the salvage/fallback paths below: when the
   // original parse failed or yielded a non-object, retry on the auto-closed

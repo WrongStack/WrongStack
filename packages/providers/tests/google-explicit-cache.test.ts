@@ -128,6 +128,36 @@ describe('GoogleProvider explicit cached-content', () => {
     expect(calls.filter((c) => c.url.endsWith('/cachedContents'))).toHaveLength(2);
   });
 
+  it.each([false, true])(
+    'refreshes a reused tool after a nested enum change (explicit=%s)',
+    async (geminiExplicit) => {
+      const { provider, calls } = makeProvider();
+      const mode = { type: 'string', enum: ['old'] };
+      const tool = stubTool('pick', 'Pick a mode', { type: 'object', properties: { mode } });
+      const request = req({ tools: [tool], cache: { geminiExplicit, key: 'ws-x' } });
+      await provider.complete(request, { signal: signal() });
+      mode.enum[0] = 'new';
+      await provider.complete(request, { signal: signal() });
+      await provider.complete(request, { signal: signal() });
+
+      const declarations = calls.filter((c) => c.body['tools'] !== undefined);
+      expect(declarations).toHaveLength(geminiExplicit ? 2 : 3);
+      for (const [index, call] of declarations.entries()) {
+        expect(call.url.endsWith('/cachedContents')).toBe(geminiExplicit);
+        expect(call.body['tools']).toMatchObject([
+          {
+            functionDeclarations: [
+              {
+                name: 'pick',
+                parameters: { properties: { mode: { enum: [index === 0 ? 'old' : 'new'] } } },
+              },
+            ],
+          },
+        ]);
+      }
+    },
+  );
+
   it('forgets a vanished cache resource and retries the request inline', async () => {
     const calls: Call[] = [];
     let generateCalls = 0;
