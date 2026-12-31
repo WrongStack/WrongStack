@@ -145,6 +145,14 @@ it('join continued constraints before extracting a pip range (F4333)', () => {
     expect(read(input)).toBe(expected);
 });
 
+it('never continue a comment line that ends in a backslash', () => {
+  const read = (x: string) => [...parseDeclaredDependencies(x, 'requirements.txt').keys()];
+  expect(read('# note \\\nfoo==1')).toEqual(['foo']);
+  expect(read('  # note \\\r\nfoo==1')).toEqual(['foo']);
+  // As in pip, the comment also ends a continuation in progress.
+  expect(read('foo==1 \\\n# note \\\nbar==2')).toEqual(['foo', 'bar']);
+});
+
 it('separate per-requirement hash options from the version (F4334)', () => {
   const read = (x: string) => parseDeclaredDependencies(x, 'requirements.txt').get('foo')?.range;
   for (const [input, expected] of [

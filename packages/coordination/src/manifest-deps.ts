@@ -270,7 +270,10 @@ function parseGoMod(content: string): DeclaredDependency[] {
 /** pip — `name==1.2.3`, `name>=1.0`, `name~=2.0`, bare `name`. */
 function parseRequirementsTxt(content: string): DeclaredDependency[] {
   const out: DeclaredDependency[] = [];
-  for (const rawLine of content.replace(/\\\r?\n/g, '').split(/\r?\n/)) {
+  // pip never continues a comment line, even one that ends in a backslash:
+  // joining it would hide the requirement on the next line.
+  const joined = content.replace(/^[ \t]*#.*$/gm, ' #').replace(/\\\r?\n/g, '');
+  for (const rawLine of joined.split(/\r?\n/)) {
     // pip: `#` starts a comment only at line start or after whitespace — the
     // `#egg=` fragment of a VCS/URL requirement is not a comment.
     const line = rawLine
