@@ -237,6 +237,12 @@ retained as design intent and apply only once a broker ADR is accepted.
 | **Embedded broker** | Shut down the broker, fall back to direct polling (current behaviour). Consumers that lose the broker connection poll directly. The lock file's `brokerPort` field is optional — old/new instances coexist safely. |
 | **Persistent broker** | Preserve the current polling path as a cold-path fallback. The persistent broker writes to an append-only JSONL; rollback replays from the last known good cursor. |
 
+## When to Re-evaluate
+
+Revisit when a concrete requirement justifies a shared broker (live standby reads/approvals,
+cross-project routing), when webhook input is required for a server deployment, or when the
+near-term polling constants change.
+
 ## Related work
 
 - P1.9 (atomic poll-lock): provides the foundation for broker election via lock files.

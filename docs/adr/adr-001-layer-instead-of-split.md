@@ -40,7 +40,9 @@ tree.
 **Accepted**: Enforce strict internal layering rules through automated checks
 rather than through package boundaries. The kernel lives in
 `@wrongstack/contracts`, one rank below every `@wrongstack/core` area, and
-`@wrongstack/core` imports it as an ordinary package dependency.
+`@wrongstack/core` imports it as an ordinary package dependency. The rank ladder
+in `architecture/core-layers.json` and the package-boundary test in
+`packages/core/tests/architecture/package-boundaries.test.ts` enforce the rule.
 
 ## Reasons
 

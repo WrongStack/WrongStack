@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Date** | 2026-09-01 |
-| **Status** | Accepted (implemented; record revised 202-12-31) |
+| **Status** | Accepted (implemented; record revised 2026-12-31) |
 | **Deciders** | WrongStack core team |
 | **Supersedes** | — |
 | **Superseded by** | — |
@@ -47,7 +47,7 @@ round) validated the mechanism claims empirically before this ADR:
 
 ## Decision
 
-**Accepted (implemented 2026-09-01):** add a final semantic layer to the guard — a **step-budgeted ambiguity
+**Accepted (implemented 2026-09-01; revised 2026-12-31):** add a final semantic layer to the guard — a **step-budgeted ambiguity
 matcher** built from two standard decidability constructions, running only on quantified
 groups whose content parses into the guard's token subset, additive to (never overriding)
 the existing static layers:
@@ -59,11 +59,13 @@ the existing static layers:
    ε-timing (same parse, different pause points) while preserving genuine branch choices as
    distinct edges.
 2. **Decomposition ambiguity across iterations** — `X+` is unambiguous iff `L(X)` is a
-   **code** (uniquely decodable), decidable by the **Sardinas–Patterson algorithm** over the
-   content's ε-free NFA (residual suffix sets computed as automaton products; the residual
-   sequence over a finite state-set lattice terminates). This is the only mechanism that can
-   see `(a+)+`-style self-decomposition, because the ambiguity lives *between* iterations,
-   not between branches.
+   **code** (uniquely decodable), decidable by the **Sardinas–Pattinson algorithm**. The
+   shipped implementation approximates `L(X)` by a finite word set `W` (all `L`-words up to
+   length 6 over a representative alphabet, capped at 120 words) and runs the SP residual
+   recurrence on `W`. Sound in one direction only: a non-code `W` proves `L(X)` is not a code,
+   so the layer never rejects a code; beyond the word bound or the step budget it
+   under-rejects. This is the only mechanism that can see `(a+)+`-style self-decomposition,
+   because the ambiguity lives *between* iterations, not between branches.
 
 **"Step-budgeted"** means the budget binds the **checker**, not the pattern: every BFS /
 product / SP step counts against a cap (60,000 steps for ≤256-char patterns). Exhaustion is
