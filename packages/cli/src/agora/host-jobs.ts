@@ -59,8 +59,12 @@ const GIT_OPTS_WITH_VALUE = new Set([
 const RAW_GIT_WRITE =
   /\bgit(?:\.exe)?\s+(?:(?:-[Cc]\s+\S+)\s+)*(?:add|commit(?:-tree)?|push|stash|worktree|clean|reset|revert|checkout|switch|update-index|read-tree)\b/i;
 
+const GIT_WORD = /(?:^|[\\/])git(?:\.exe)?$/i;
+
 interface Word {
   text: string;
+  /** The same word with its backslashes kept: a Windows path, or a pwsh word. */
+  raw: string;
   /** Some part of the word was quoted, so it may hold a whole nested command. */
   quoted: boolean;
 }
@@ -73,12 +77,14 @@ interface Word {
 function shellSegments(line: string): Word[][] {
   const segments: Word[][] = [[]];
   let text = '';
+  let raw = '';
   let quoted = false;
   let started = false;
   let quote: '"' | "'" | null = null;
   const end = () => {
-    if (started) segments.at(-1)?.push({ text, quoted });
+    if (started) segments.at(-1)?.push({ text, raw, quoted });
     text = '';
+    raw = '';
     quoted = false;
     started = false;
   };
@@ -86,8 +92,13 @@ function shellSegments(line: string): Word[][] {
     const ch = line[i] as string;
     if (quote) {
       if (ch === quote) quote = null;
-      else if (ch === '\\' && quote === '"' && i + 1 < line.length) text += line[++i];
-      else text += ch;
+      else if (ch === '\\' && quote === '"' && i + 1 < line.length) {
+        text += line[++i];
+        raw += ch + line[i];
+      } else {
+        text += ch;
+        raw += ch;
+      }
       continue;
     }
     if (ch === '"' || ch === "'") {
@@ -96,6 +107,7 @@ function shellSegments(line: string): Word[][] {
       started = true;
     } else if (ch === '\\' && i + 1 < line.length) {
       text += line[++i];
+      raw += ch + line[i];
       started = true;
     } else if (/\s/.test(ch)) end();
     else if (/[;&|\n()`]/.test(ch) || (ch === '$' && line[i + 1] === '(')) {
@@ -103,6 +115,7 @@ function shellSegments(line: string): Word[][] {
       segments.push([]);
     } else {
       text += ch;
+      raw += ch;
       started = true;
     }
   }
@@ -125,12 +138,16 @@ export function isSharedGitWrite(line: string, depth = 0): boolean {
     if (
       depth < 4 &&
       words.some(
-        (word) => word.quoted && /\s/.test(word.text) && isSharedGitWrite(word.text, depth + 1),
+        (word) =>
+          word.quoted &&
+          /\s/.test(word.text) &&
+          (isSharedGitWrite(word.text, depth + 1) ||
+            (word.raw !== word.text && isSharedGitWrite(word.raw, depth + 1))),
       )
     ) {
       return true;
     }
-    let i = words.findIndex((word) => /(?:^|[\\/])git(?:\.exe)?$/i.test(word.text));
+    let i = words.findIndex((word) => GIT_WORD.test(word.text) || GIT_WORD.test(word.raw));
     if (i < 0) continue;
     if (words.slice(0, i).some((word) => /^GIT_CONFIG(?:_|=)/i.test(word.text))) return true;
     for (i += 1; i < words.length; i += 1) {

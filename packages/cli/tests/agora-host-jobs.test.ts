@@ -165,3 +165,20 @@ it.runIf(process.platform === 'win32')(
   },
   20000,
 );
+
+it('recognizes git behind a Windows path, quoted or not', () => {
+  const git = String.raw`"C:\Program Files\Git\cmd\git.exe"`;
+  for (const line of [
+    `& ${git} push origin main`,
+    `${git} commit -m x`,
+    `cmd /c ${git} -C repo reset --hard`,
+    String.raw`C:\Git\cmd\git.exe rm -f a.ts`,
+  ])
+    expect(isSharedGitWrite(line), line).toBe(true);
+  for (const line of [
+    `& ${git} status`,
+    String.raw`C:\Git\cmd\git.exe log -1`,
+    String.raw`node C:\tools\widget rm`,
+  ])
+    expect(isSharedGitWrite(line), line).toBe(false);
+});
