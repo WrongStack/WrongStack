@@ -59,7 +59,7 @@ the existing static layers:
    ε-timing (same parse, different pause points) while preserving genuine branch choices as
    distinct edges.
 2. **Decomposition ambiguity across iterations** — `X+` is unambiguous iff `L(X)` is a
-   **code** (uniquely decodable), decidable by the **Sardinas–Pattinson algorithm**. The
+   **code** (uniquely decodable), decidable by the **Sardinas–Patterson algorithm**. The
    shipped implementation approximates `L(X)` by a finite word set `W` (all `L`-words up to
    length 6 over a representative alphabet, capped at 120 words) and runs the SP residual
    recurrence on `W`. Sound in one direction only: a non-code `W` proves `L(X)` is not a code,
