@@ -188,6 +188,10 @@ export class RunStore {
    */
   async prunePlan(options: RunPruneOptions): Promise<RunPrunePlan> {
     const metas = await this.list();
+    if (!Number.isFinite(options.before) || !Number.isFinite(options.keep)) {
+      return { remove: [], kept: metas };
+    }
+    const keep = Math.max(0, Math.trunc(options.keep));
     const byId = new Map(metas.map((m) => [m.runId, m]));
     const eligible: RunMeta[] = [];
     const kept: RunMeta[] = [];
@@ -203,8 +207,8 @@ export class RunStore {
       }
       eligible.push(meta);
     }
-    const remove = eligible.slice(Math.max(0, Math.trunc(options.keep)));
-    return { remove, kept: [...kept, ...eligible.slice(0, Math.max(0, options.keep))] };
+    const remove = eligible.slice(keep);
+    return { remove, kept: [...kept, ...eligible.slice(0, keep)] };
   }
 
   /**

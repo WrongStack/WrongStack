@@ -31,11 +31,23 @@ export function childLimits(
   items: number,
 ): Budget | undefined {
   if (!budget) return undefined;
+  if (!Number.isFinite(items) || items <= 0) {
+    throw new LoomError('validation', 'Use a positive integer for map item count.');
+  }
+  if (
+    (budget.maxCostUsd !== undefined && !Number.isFinite(costUsd)) ||
+    (budget.maxWallMs !== undefined && !Number.isFinite(elapsedMs))
+  ) {
+    throw new LoomError('budget', 'The parent run has no budget left to start another workflow.');
+  }
   const remaining =
     budget.maxCostUsd === undefined ? undefined : (budget.maxCostUsd - costUsd) / items;
   const wall =
     budget.maxWallMs === undefined ? undefined : budget.maxWallMs - Math.max(0, elapsedMs);
-  if ((remaining !== undefined && remaining <= 0) || (wall !== undefined && wall <= 0)) {
+  if (
+    (remaining !== undefined && (!Number.isFinite(remaining) || remaining <= 0)) ||
+    (wall !== undefined && (!Number.isFinite(wall) || wall <= 0))
+  ) {
     throw new LoomError('budget', 'The parent run has no budget left to start another workflow.');
   }
   return { maxCostUsd: remaining, maxWallMs: wall };

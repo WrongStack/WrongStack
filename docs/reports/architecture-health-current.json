@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T22:25:01.224Z",
+  "generatedAt": "2026-12-31T22:26:42.067Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7512,
-    "sourceLines": 1476089,
+    "testFiles": 7513,
+    "sourceLines": 1476119,
     "workspaceEdges": 274,
     "moduleEdges": 21361,
     "nonCommandSlashImports": 0,
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 59,
-      "testFiles": 31,
+      "testFiles": 32,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 31
+          "testFiles": 32
         }
       ]
     },
@@ -22859,6 +22859,12 @@
       },
       {
         "file": "packages/loom/tests/engine.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/evidence-audit-regressions.test.ts",
         "projects": [
           "root-node"
         ]

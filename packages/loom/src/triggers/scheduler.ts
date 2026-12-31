@@ -339,7 +339,9 @@ export class LoomScheduler {
   private async tickWatch(armed: ArmedPipeline): Promise<void> {
     const changed = this.watcher.changedAt.get(armed.key);
     if (changed === undefined) return;
-    const debounce = Number(armed.trigger.config['debounceMs'] ?? DEFAULT_DEBOUNCE_MS);
+    const rawDebounce = Number(armed.trigger.config['debounceMs'] ?? DEFAULT_DEBOUNCE_MS);
+    const debounce =
+      Number.isFinite(rawDebounce) && rawDebounce >= 0 ? rawDebounce : DEFAULT_DEBOUNCE_MS;
     const now = this.now();
     // Never react to Loom's own edits: nothing fires while a run is active, and
     // changes made before the last run ended (plus the debounce) are its own.

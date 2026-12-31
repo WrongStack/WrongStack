@@ -13,9 +13,13 @@ export class FetchHttpClient implements HttpClient {
   constructor(private readonly assertPublic: (hostname: string) => Promise<void>) {}
 
   async request(req: HttpRequest): Promise<HttpResponse> {
+    if (req.signal.aborted) throw new LoomError('cancelled', 'Cancelled');
     const url = new URL(req.url);
     if (!req.allowPrivate) await this.assertPublic(url.hostname);
-    const timeout = AbortSignal.timeout(req.timeoutMs);
+    if (!Number.isFinite(req.timeoutMs) || req.timeoutMs <= 0) {
+      throw new LoomError('validation', 'HTTP request timeoutMs must be a positive finite number.');
+    }
+    const timeout = AbortSignal.timeout(Math.min(2_147_483_647, Math.floor(req.timeoutMs)));
     const signal = AbortSignal.any([req.signal, timeout]);
     try {
       const res = await fetch(url, {

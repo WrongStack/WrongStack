@@ -74,12 +74,16 @@ export class FileShellRunner implements ShellRunner {
     const kill = (): void => {
       if (child.pid) void killTree(child.pid);
     };
-    const timer = request.timeoutMs
-      ? setTimeout(() => {
-          timedOut = true;
-          kill();
-        }, request.timeoutMs)
-      : null;
+    const timer =
+      request.timeoutMs !== undefined && Number.isFinite(request.timeoutMs) && request.timeoutMs > 0
+        ? setTimeout(
+            () => {
+              timedOut = true;
+              kill();
+            },
+            Math.min(2_147_483_647, Math.floor(request.timeoutMs)),
+          )
+        : null;
     const onAbort = (): void => {
       cancelled = true;
       kill();
