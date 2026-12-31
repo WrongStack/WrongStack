@@ -34,13 +34,14 @@ const state = () => ({ replaceMessages: vi.fn() });
 
 /** Prompt `n`: user turn, checkpoint, a file change on disk and in the journal. */
 async function prompt(writer: SessionWriter, n: number, before: string | null, after: string) {
-  await writer.append({ type: 'user_input', ts: ts(), content: `prompt ${n}` });
+  const content = [{ type: 'text' as const, text: `prompt ${n}` }];
+  await writer.append({ type: 'user_input', ts: ts(), content });
   await writer.append({
     type: 'message_appended',
     ts: ts(),
     version: 1,
-    message: { role: 'user', content: [{ type: 'text', text: `prompt ${n}` }] },
-  } as never);
+    message: { role: 'user', content },
+  });
   await writer.writeCheckpoint(n, `prompt ${n}`);
   await fs.writeFile(fileA, after);
   await writer.writeFileSnapshot(n, [
@@ -153,6 +154,8 @@ describe('redoLastRewind', () => {
         await prompt(writer, 1, 'one', 'two');
         await prompt(writer, 2, 'two', 'three');
         const before = await journal(writer);
+        const original = await new DefaultSessionStore({ dir: sessionsDir }).load(writer.id);
+        expect(original.messages).toHaveLength(3);
         await applyRewindToConversation({
           session: writer,
           state: state(),
@@ -168,15 +171,24 @@ describe('redoLastRewind', () => {
           writer.id,
         );
         try {
-          const result = await redo(resumed);
-          expect(await fs.readFile(fileA, 'utf8')).toBe(workspace);
+          expect(await resumed.peekRedo?.()).toMatchObject({ historyOnly: true });
+          const live = state();
+          const restore = () =>
+            redoLastRewind({ session: resumed, state: live, sessionsDir, projectRoot: root });
+          const result = await restore();
+          expect(await fs.readFile(fileA)).toEqual(Buffer.from(workspace));
           expect(result?.conflicts).toEqual([]);
           expect(result?.reappliedFiles).toEqual([]);
           expect(result?.checkpoints).toContainEqual(
             expect.objectContaining({ promptIndex: 2, fileCount: 1 }),
           );
-          expect((await journal(resumed)).startsWith(before)).toBe(true);
-          expect(await redo(resumed)).toBeNull();
+          const restored = await journal(resumed);
+          expect(restored.startsWith(before)).toBe(true);
+          const reloaded = await new DefaultSessionStore({ dir: sessionsDir }).load(resumed.id);
+          expect(reloaded.messages).toEqual(original.messages);
+          expect(await restore()).toBeNull();
+          expect(live.replaceMessages).toHaveBeenCalledExactlyOnceWith(original.messages);
+          expect(await journal(resumed)).toBe(restored);
         } finally {
           await resumed.close();
         }
