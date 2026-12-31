@@ -429,3 +429,39 @@ describe('classifyRetry', () => {
     expect(d2.delayMs).toBeGreaterThanOrEqual(d1.delayMs);
   });
 });
+
+it('uses HTTP status for terminal errors without an API code (F4223)', async () => {
+  for (const status of [400, 403, 409, 429, 503]) {
+    const client = new TelegramApiClient({
+      token: TOKEN,
+      fetch: async () => jsonResponse({ ok: false }, { status }),
+    });
+    const error = await client.getMe().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TelegramBotApiError);
+    expect(classifyRetry(error, 1).retry).toBe([409, 429, 503].includes(status));
+  }
+});
+
+it('keeps API errors typed with malformed descriptions (F4224)', async () => {
+  for (const description of [42, {}, null, 'bad']) {
+    const client = new TelegramApiClient({
+      token: TOKEN,
+      fetch: async () => jsonResponse({ ok: false, description }, { status: 400 }),
+    });
+    await expect(client.getMe()).rejects.toMatchObject({
+      kind: 'api',
+      description: description === 'bad' ? 'bad' : 'Unknown Bot API error',
+    });
+  }
+});
+
+it('recognizes cancellation while reading the response body (F4225)', async () => {
+  for (const name of ['AbortError', 'TimeoutError', 'SyntaxError']) {
+    const response = jsonResponse({});
+    vi.spyOn(response, 'json').mockRejectedValue(new DOMException('interrupted', name));
+    const client = new TelegramApiClient({ token: TOKEN, fetch: async () => response });
+    await expect(client.getMe()).rejects.toMatchObject(
+      name === 'SyntaxError' ? { kind: 'parse' } : { kind: 'network', aborted: true },
+    );
+  }
+});

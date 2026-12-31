@@ -185,10 +185,11 @@ export function classifyRetry(err: unknown, attempt: number): RetryDecision {
 
   if (err instanceof TelegramBotApiError) {
     const code = err.errorCode;
-    if (code !== undefined && code >= 400 && code < 500 && code !== 429 && code !== 409) {
+    const status = code ?? err.httpStatus;
+    if (status !== undefined && status >= 400 && status < 500 && status !== 429 && status !== 409) {
       return { retry: false, delayMs: 0 };
     }
-    if (code === 429 || (code === undefined && err.httpStatus === 429)) {
+    if (status === 429) {
       const baseDelay =
         err.retryAfterSeconds !== undefined
           ? err.retryAfterSeconds * 1000
@@ -281,6 +282,13 @@ export function abortableSleep(ms: number, signal?: AbortSignal | undefined): Pr
     };
     signal.addEventListener('abort', onAbort, { once: true });
   });
+}
+
+function isAborted(error: unknown, signal?: AbortSignal): boolean {
+  return (
+    signal?.aborted === true ||
+    (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'))
+  );
 }
 
 function errorDetail(error: unknown): string {
@@ -413,16 +421,16 @@ export class TelegramApiClient {
       response = await fetchImpl(url, init);
     } catch (error) {
       const detail = this.redact(errorDetail(error));
-      const aborted =
-        opts?.signal?.aborted === true ||
-        (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError'));
-      throw new TelegramNetworkError(method, detail, aborted);
+      throw new TelegramNetworkError(method, detail, isAborted(error, opts?.signal));
     }
 
     let decoded: unknown;
     try {
       decoded = await response.json();
     } catch (error) {
+      if (isAborted(error, opts?.signal)) {
+        throw new TelegramNetworkError(method, this.redact(errorDetail(error)), true);
+      }
       if (!response.ok) {
         throw new TelegramHttpError(method, response.status, this.redact(response.statusText));
       }
@@ -441,7 +449,9 @@ export class TelegramApiClient {
       throw new TelegramBotApiError(method, {
         errorCode: envelope.error_code,
         httpStatus: response.status,
-        description: this.redact(envelope.description ?? 'Unknown Bot API error'),
+        description: this.redact(
+          typeof envelope.description === 'string' ? envelope.description : 'Unknown Bot API error',
+        ),
         retryAfterSeconds: envelope.parameters?.retry_after,
         migrateToChatId: envelope.parameters?.migrate_to_chat_id,
       });
