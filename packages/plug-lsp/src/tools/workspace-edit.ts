@@ -196,7 +196,14 @@ export function applyTextEdits(original: string, edits: TextEdit[]): string {
     out += original.slice(cursor, edit.start) + edit.newText;
     cursor = edit.end;
   }
-  return out + original.slice(cursor);
+  const result = out + original.slice(cursor);
+  if (!result.isWellFormed()) {
+    throw new LSPError(
+      LSPErrorCode.ApplyEditFailed,
+      'Refusing workspace edit with malformed UTF-16',
+    );
+  }
+  return result;
 }
 
 /**

@@ -193,3 +193,10 @@ describe('applyWorkspaceEdit same-file targets under different spellings', () =>
     }
   });
 });
+
+it('refuses edits that would write malformed UTF-16 (F4220)', () => {
+  expect(() => applyTextEdits('😀!', [edit(0, 1, 0, 1, 'x')])).toThrow(/UTF-16/);
+  expect(() => applyTextEdits('abc', [edit(0, 0, 0, 1, '\ud800')])).toThrow(/UTF-16/);
+  expect(applyTextEdits('😀!', [edit(0, 2, 0, 2, 'x')])).toBe('😀x!');
+  expect(applyTextEdits('😀!', [edit(0, 0, 0, 2, 'a')])).toBe('a!');
+});
