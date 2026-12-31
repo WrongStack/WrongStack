@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.32] — 2026-12-31
+
+### Added
+
+- Rewind: the TUI timeline and the web UI preview a checkpoint and ask whether to restore files, the conversation or both. `wstack rewind` has `--preview-history-to` and `--history-to` for the conversation alone.
+- `/mode learn`: guided practice with hints and feedback.
+- `/linear`: look up a Linear issue, or import it to a Kanban board after you confirm a preview. It reads `LINEAR_API_KEY` from the environment.
+- Docs: a contributor tour follows one prompt through the code.
+
+### Changed
+
+- TUI: pickers, panels and tool cards share one look and fit narrow terminals.
+- TUI: grouped tool rows show the read range, first match, command output or failure. Repeated successes are folded, and failures always stay visible.
+- TUI: without a Nerd Font, the statusline uses text labels.
+
+### Fixed
+
+- Rewind: `/rewind` accepts only a plain checkpoint number, redo after a conversation-only rewind leaves files alone, and rewind, redo and clear run one at a time.
+- Code index: a failed rebuild keeps the last good index, and `codebase-stats` reports when the index was updated. Hybrid search keeps exact names first.
+- Security: a relative hook path no longer passes the allowlist by its file name alone, and an example value no longer hides a real secret later on the same line.
+- Stopping work: aborts reach hooks, provider streams, goals, SDD runs, Loom, companions, browser sessions and memory tools promptly. Closed HQ, ACP, MCP, LSP and storage clients leave no timers or streams behind.
+- Providers: Kiro streams reject truncated headers, and tool arguments keep code fences that are part of their content.
+- Tools: grep reports truncation only when paths were left out, and rounded integers are rejected.
+- Tech stack: scans that wait for delivery are not pruned, and Gradle settings, pubspec and tsconfig changes are noticed.
+- HQ: an aborted request is no longer shown as a network error, and events are ordered by time.
+- Settings: invalid intervals, limits and timeouts fall back to safe values.
+
 ## [1.8.31] — 2026-12-30
 
 ### Added

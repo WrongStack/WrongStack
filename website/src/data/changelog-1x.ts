@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.31 → 1.7.4); 1.7.3 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.32 → 1.7.5); 1.7.4 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,22 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.32',
+    date: '2026-12-31',
+    tagline: 'Look before you rewind',
+    latest: true,
+    highlights: [
+      'Preview a checkpoint, then restore files, the conversation or both',
+      'Panels, pickers and tool results fit narrow terminals',
+      '/mode learn gives guided practice with hints and feedback',
+      '/linear looks up an issue and imports it to a Kanban board after you confirm',
+      'A failed index rebuild keeps the last good index',
+    ],
+  },
+  {
     version: '1.8.31',
     date: '2026-12-30',
     tagline: 'Dependency upgrades you approve',
-    latest: true,
     highlights: [
       'Tech stack upgrades ask for approval, then run and keep the version ranges you declared',
       'Major upgrades are left out of /techstack --apply until you add --major',
@@ -777,19 +789,6 @@ export const changelog1x: ChangelogEntry[] = [
       'Stale authorization cancellation stays within its own session; synchronous verifier launch failures become structured results',
       'Legal ..name directories stay in flow traces and follow-up evidence',
       'Transient Microsoft Store PowerShell launch denials on Windows are retried',
-    ],
-  },
-  {
-    version: '1.7.4',
-    date: '2026-11-15',
-    tagline: 'Hardened timers, paths and input handling',
-    highlights: [
-      'Timer delays above the 32-bit setTimeout limit are capped or chunked across the client, providers, coordination, Kanban, WebUI, WrongTrace and Core',
-      'Path guards resolve symlinked ancestors of new files and reject Windows drive-relative paths and traversing prompt ids',
-      'Sessions, skills, labels and suites named after Object.prototype members resolve as missing instead of crashing',
-      'Malformed JSON, a null auth file and empty process lists or GitHub bodies produce domain errors or documented fallbacks',
-      'ACP closes sessions created during a refused handshake without closing resumed ones',
-      'Lint gates retry after a failed probe, and one failed counter write no longer fails later calls',
     ],
   },
 ];

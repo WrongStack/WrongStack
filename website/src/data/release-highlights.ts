@@ -1,29 +1,29 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.31',
-  title: 'Upgrades you approve',
+  version: '1.8.32',
+  title: 'Look before you rewind',
   summary:
-    'Pick dependency upgrades from a tech stack scan. WrongStack asks, installs them and keeps your version ranges.',
+    'Preview a checkpoint, then restore files, the conversation or both. The terminal fits narrow windows.',
   socialDescription:
-    'WrongStack 1.8.31 applies the dependency upgrades you approve, keeps your version ranges and leaves major upgrades for you to decide.',
+    'WrongStack 1.8.32 previews a rewind before it restores files or the conversation, fits narrow terminals and adds a guided learn mode.',
   cards: [
     {
-      title: 'Apply upgrades with approval',
-      body: 'Each upgrade asks first. Major versions stay out until you include them.',
-      href: '/security',
-      linkLabel: 'Read about security',
+      title: 'Preview a rewind',
+      body: 'See what a checkpoint would change, then choose what to restore.',
+      href: '/checkpoints',
+      linkLabel: 'Read about checkpoints',
     },
     {
-      title: 'Get the report in your chat',
-      body: 'A finished tech stack analysis goes to the conversation that started it.',
+      title: 'Learn as you code',
+      body: 'Learn mode gives you guided practice with hints and feedback.',
+      href: '/modes',
+      linkLabel: 'See the modes',
+    },
+    {
+      title: 'Work in a narrow terminal',
+      body: 'Panels, pickers and tool results stay readable at small widths.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
-    },
-    {
-      title: 'Keep what you taught it',
-      body: 'Memory feedback is saved as a whole or refused, and open challenges stay open.',
-      href: '/memory',
-      linkLabel: 'Read about memory',
     },
   ],
 } as const;

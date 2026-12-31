@@ -1,4 +1,4 @@
-// Changelog — middle 1.x era (1.7.3 → 1.1.0); 1.7.4 and later live in changelog-1x.ts and
+// Changelog — middle 1.x era (1.7.4 → 1.1.0); 1.7.5 and later live in changelog-1x.ts and
 // 1.0.x in changelog-1x-early.ts. Historical entries mirror CHANGELOG.md release
 // notes. 1.1.0 absorbs the 1.0.38 bump, which was never published.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -10,6 +10,19 @@
 import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1xMid: ChangelogEntry[] = [
+  {
+    version: '1.7.4',
+    date: '2026-11-15',
+    tagline: 'Hardened timers, paths and input handling',
+    highlights: [
+      'Timer delays above the 32-bit setTimeout limit are capped or chunked across the client, providers, coordination, Kanban, WebUI, WrongTrace and Core',
+      'Path guards resolve symlinked ancestors of new files and reject Windows drive-relative paths and traversing prompt ids',
+      'Sessions, skills, labels and suites named after Object.prototype members resolve as missing instead of crashing',
+      'Malformed JSON, a null auth file and empty process lists or GitHub bodies produce domain errors or documented fallbacks',
+      'ACP closes sessions created during a refused handshake without closing resumed ones',
+      'Lint gates retry after a failed probe, and one failed counter write no longer fails later calls',
+    ],
+  },
   {
     version: '1.7.3',
     date: '2026-11-15',
