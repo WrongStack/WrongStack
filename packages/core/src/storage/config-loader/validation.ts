@@ -13,6 +13,8 @@ type LogWarn = (msg: string, ctx?: Record<string, unknown>) => void;
 
 export function validateConfigBehavior(cfg: PartialConfig, logWarn: LogWarn): void {
   for (const provider of Object.values(cfg.providers ?? {})) {
+    // Arbitrary JSON: the key resolution in config-loader skips these too.
+    if (!provider || typeof provider !== 'object') continue;
     if (provider.cloud !== undefined) provider.cloud = parseNativeCloudSettings(provider.cloud);
   }
   /* v8 ignore start -- defensive: config defaults always seed version:1 before validation */
@@ -68,11 +70,11 @@ export function validateConfigBehavior(cfg: PartialConfig, logWarn: LogWarn): vo
     c.mode = normalizeContextWindowModeId(c.mode) ?? DEFAULT_CONTEXT_WINDOW_MODE_ID;
   }
 
-  // `keepTokens` is optional; a non-positive or non-numeric value would make
-  // every tail empty or everything verbatim. Name it and drop it.
+  // `keepTokens` is optional; a value below one token or a non-numeric one would
+  // make every tail empty or everything verbatim. Name it and drop it.
   if (c.keepTokens !== undefined) {
     const k = c.keepTokens as unknown;
-    if (typeof k !== 'number' || !Number.isFinite(k) || k <= 0) {
+    if (typeof k !== 'number' || !Number.isFinite(k) || k < 1) {
       logWarn(
         `Ignoring context.keepTokens ${JSON.stringify(k)} — expected a positive token count`,
         {
@@ -95,7 +97,7 @@ export function validateConfigBehavior(cfg: PartialConfig, logWarn: LogWarn): vo
 
   if (cfg.session?.branchFoldMaxTokens !== undefined) {
     const k = cfg.session.branchFoldMaxTokens as unknown;
-    if (typeof k !== 'number' || !Number.isFinite(k) || k <= 0) {
+    if (typeof k !== 'number' || !Number.isFinite(k) || k < 1) {
       logWarn(
         `Ignoring session.branchFoldMaxTokens ${JSON.stringify(k)} — expected a positive token count`,
         {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T21:41:48.734Z",
+  "generatedAt": "2026-12-31T21:44:46.939Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7468,
-    "sourceLines": 1475427,
+    "testFiles": 7469,
+    "sourceLines": 1475453,
     "workspaceEdges": 274,
     "moduleEdges": 21355,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 935,
+      "testFiles": 936,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 935
+          "testFiles": 936
         }
       ]
     },
@@ -17471,6 +17471,12 @@
       },
       {
         "file": "packages/core/tests/storage/config-loader-extra.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/storage/config-loader-malformed-values.test.ts",
         "projects": [
           "root-node"
         ]

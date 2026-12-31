@@ -510,6 +510,23 @@ function deleteNestedPath(target: Record<string, unknown>, path: string): boolea
   return true;
 }
 
+/**
+ * The section above a denied `path` that `target` sets to something other than
+ * an object. Merging `tools: null` replaces the user's whole section, and with
+ * it the very settings the denied paths protect.
+ */
+function replacedParentOf(target: Record<string, unknown>, path: string): string | undefined {
+  const segments = path.split('.');
+  let cursor = target;
+  for (let i = 0; i < segments.length - 1; i++) {
+    const next = cursor[segments[i] as string];
+    if (next === undefined) return undefined;
+    if (!isPlainRecord(next)) return segments.slice(0, i + 1).join('.');
+    cursor = next;
+  }
+  return undefined;
+}
+
 export function assertInProjectAllowListComplete(): void {
   const missingFromBoth: string[] = [];
   for (const key of KNOWN_CONFIG_TOP_LEVEL_KEYS) {
@@ -614,6 +631,13 @@ export function stripUnsafeInProjectFields(
   }
 
   for (const { path } of IN_PROJECT_DENIED_PATHS) {
+    const replaced = replacedParentOf(out as Record<string, unknown>, path);
+    if (replaced !== undefined) {
+      if (replaced.includes('.')) deleteNestedPath(out as Record<string, unknown>, replaced);
+      else delete (out as Record<string, unknown>)[replaced];
+      stripped.push(replaced);
+      continue;
+    }
     if (deleteNestedPath(out as Record<string, unknown>, path)) stripped.push(path);
   }
 
