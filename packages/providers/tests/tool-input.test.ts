@@ -127,6 +127,16 @@ describe('parseToolInput (provider stream → canonical Record<string, unknown>)
       expect(r).toEqual({ content: 'line1\nline2', path: 'a.t' });
     });
 
+    it.each(['Example: ```json {} ```', 'Example: ```text hello ```'])(
+      'preserves fenced content in double-encoded arguments: %s',
+      (content) => {
+        const args = { path: 'example.md', content };
+        const direct = JSON.stringify(args);
+        expect(parseToolInput(direct)).toEqual(args);
+        expect(parseToolInput(JSON.stringify(direct))).toEqual(args);
+      },
+    );
+
     it('salvages a double-wrapped string that contains a fenced object', () => {
       const r = parseToolInput('"```json\\n{\\"a\\":1}\\n```"');
       expect(r).toEqual({ a: 1 });
