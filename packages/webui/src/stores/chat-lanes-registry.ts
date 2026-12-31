@@ -132,6 +132,7 @@ export const useChatLanes = create<ChatLanesState>()(
           activeSessionId?: string;
         };
         const lanes: Record<string, ChatLaneData> = {};
+        let maxItemId = 0;
         for (const [sid, raw] of Object.entries(p.lanes ?? {}).slice(0, MAX_LANES)) {
           const lane = createLaneData();
           const messages = Array.isArray(raw.messages) ? raw.messages : [];
@@ -141,13 +142,14 @@ export const useChatLanes = create<ChatLanesState>()(
           lane.queue = (Array.isArray(raw.queue) ? raw.queue : []).flatMap((item): QueuedItem[] => {
             const normalized = normalizeQueuedItem(item);
             if (!normalized) return [];
-            setEnqueueSequence(Math.max(normalized.itemId, 0));
+            if (normalized.itemId > maxItemId) maxItemId = normalized.itemId;
             return [normalized];
           });
           lane.thinkingLogBuffer =
             typeof raw.thinkingLogBuffer === 'string' ? raw.thinkingLogBuffer : '';
           lanes[sid] = lane;
         }
+        if (maxItemId > 0) setEnqueueSequence(maxItemId);
         return {
           ...current,
           lanes,

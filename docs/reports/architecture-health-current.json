@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T22:14:04.483Z",
+  "generatedAt": "2026-12-31T22:16:41.351Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,15 +13,15 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7508,
-    "sourceLines": 1476023,
+    "testFiles": 7510,
+    "sourceLines": 1476059,
     "workspaceEdges": 274,
     "moduleEdges": 21360,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 48,
-    "testsWithMultipleTypechecks": 1,
+    "testsWithMultipleTypechecks": 2,
     "testOnlyExports": 1138
   },
   "errors": [],
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 938,
+      "testFiles": 939,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 938
+          "testFiles": 939
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 650,
+      "testFiles": 651,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1242,17 +1242,17 @@
         {
           "path": "packages/webui/tsconfig.dts.json",
           "error": null,
-          "testFiles": 0
+          "testFiles": 1
         },
         {
           "path": "packages/webui/tsconfig.json",
           "error": null,
-          "testFiles": 0
+          "testFiles": 1
         },
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 650
+          "testFiles": 651
         }
       ]
     },
@@ -14117,6 +14117,12 @@
       },
       {
         "file": "packages/core/tests/audit-f3456-f3459.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/auth-registry-scoped-atomic.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42232,6 +42238,12 @@
         ]
       },
       {
+        "file": "packages/webui/src/stores/__tests__/chat-lanes-sequence.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui/tests/acp-slash-commands.test.ts",
         "projects": [
           "webui-jsdom"
@@ -46828,6 +46840,17 @@
         "typecheckProjects": [
           "packages/vibeui/tsconfig.json",
           "packages/vibeui/tsconfig.test.json"
+        ]
+      },
+      {
+        "file": "packages/webui/src/stores/__tests__/chat-lanes-sequence.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": [
+          "packages/webui/tsconfig.dts.json",
+          "packages/webui/tsconfig.json",
+          "packages/webui/tsconfig.test.json"
         ]
       }
     ]

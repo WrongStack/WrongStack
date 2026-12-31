@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual as same } from 'node:util';
 import {
-  mergeVersions,
   type MergeResult,
+  mergeVersions,
   type Portable,
   type RecordOp,
   type RecordRequest,
@@ -70,7 +70,12 @@ export function syncRecords(
 ): RecordResult {
   const { projectId: id, replicaId, scope: recordScope, incoming, resolution } = input;
   const { domain } = adapter;
-  if (root !== input.root || !projectId.test(id) || !hex.test(replicaId) || !scopeId.test(recordScope))
+  if (
+    root !== input.root ||
+    !projectId.test(id) ||
+    !hex.test(replicaId) ||
+    !scopeId.test(recordScope)
+  )
     throw new Error('Invalid record sync request');
   if (!Array.isArray(incoming) || incoming.length > 100 || !inTransaction(db))
     throw new Error('Record sync requires an owner transaction and a bounded batch');
@@ -79,13 +84,15 @@ export function syncRecords(
     if (input.initialize !== true) throw new Error('Record sync is not enrolled; initialize first');
     initialize(db, binding, adapter);
   }
-  const bound = db.prepare('SELECT binding FROM ps_binding').get() as { binding: string } | undefined;
+  const bound = db.prepare('SELECT binding FROM ps_binding').get() as
+    | { binding: string }
+    | undefined;
   if (!bound || !same(bound.binding, binding)) throw new Error('Binding mismatch');
 
   const history = (entity: string): RecordOp[] =>
-    (db.prepare('SELECT body FROM ps_ops WHERE entity=?').all(entity) as Array<{ body: string }>).map(
-      (row) => JSON.parse(row.body) as RecordOp,
-    );
+    (
+      db.prepare('SELECT body FROM ps_ops WHERE entity=?').all(entity) as Array<{ body: string }>
+    ).map((row) => JSON.parse(row.body) as RecordOp);
   const seqOf = db.prepare('SELECT coalesce(max(seq),0) AS n FROM ps_ops WHERE replica=?');
   const parkedBetween = db.prepare(
     'SELECT count(DISTINCT seq) AS n FROM ps_waiting WHERE replica=? AND seq>? AND seq<?',
@@ -133,6 +140,14 @@ export function syncRecords(
       if (!local && op.replicaId === replicaId)
         db.prepare('UPDATE ps_ops SET pending=0 WHERE op=?').run(opId);
       return;
+    }
+    const existingWaiting = db
+      .prepare('SELECT body FROM ps_waiting WHERE op=? OR (replica=? AND seq=?)')
+      .all(opId, op.replicaId, op.seq) as Array<{ body: string }>;
+    if (existingWaiting.length) {
+      const row = existingWaiting[0];
+      if (existingWaiting.length !== 1 || !row || !same(JSON.parse(row.body) as RecordOp, op))
+        throw new Error('Forked or conflicting record history');
     }
     if (!local && op.replicaId === replicaId)
       throw new Error('Unrecognized own record publication; re-enroll the device');
@@ -190,7 +205,9 @@ export function syncRecords(
     }
     const deleted =
       Boolean(value) &&
-      parents.some((parent) => history(entity).find((event) => event.opId === parent)?.payload === null);
+      parents.some(
+        (parent) => history(entity).find((event) => event.opId === parent)?.payload === null,
+      );
     append(
       {
         schema: 1,
@@ -245,13 +262,17 @@ export function syncRecords(
   let progress = true;
   while (progress) {
     progress = false;
-    for (const row of db.prepare('SELECT op, body FROM ps_waiting ORDER BY replica, seq').all() as Array<{
+    for (const row of db
+      .prepare('SELECT op, body FROM ps_waiting ORDER BY replica, seq')
+      .all() as Array<{
       op: string;
       body: string;
     }>) {
       const op = JSON.parse(row.body) as RecordOp;
       if (op.seq > lastSeq(op.replicaId) + 1) continue;
-      if (!op.parents.every((parent) => history(op.entityId).some((event) => event.opId === parent)))
+      if (
+        !op.parents.every((parent) => history(op.entityId).some((event) => event.opId === parent))
+      )
         continue;
       db.prepare('DELETE FROM ps_waiting WHERE op=?').run(row.op);
       append(op, false);
@@ -263,7 +284,9 @@ export function syncRecords(
 
   const outgoing: RecordOp[] = [];
   let bytes = 0;
-  for (const row of db.prepare('SELECT body FROM ps_ops WHERE pending=1 ORDER BY seq LIMIT 100').all() as Array<{
+  for (const row of db
+    .prepare('SELECT body FROM ps_ops WHERE pending=1 ORDER BY seq LIMIT 100')
+    .all() as Array<{
     body: string;
   }>) {
     bytes += Buffer.byteLength(row.body);
@@ -276,11 +299,18 @@ export function syncRecords(
     outgoing,
     pending: count('SELECT count(*) AS n FROM ps_ops WHERE pending=1'),
     waiting: count('SELECT count(*) AS n FROM ps_waiting'),
-    confirmed: count('SELECT coalesce(max(seq),0) AS n FROM ps_ops WHERE replica=? AND pending=0', replicaId),
+    confirmed: count(
+      'SELECT coalesce(max(seq),0) AS n FROM ps_ops WHERE replica=? AND pending=0',
+      replicaId,
+    ),
     conflicts: count("SELECT count(*) AS n FROM ps_heads WHERE state='conflict'"),
     reviews: count("SELECT count(*) AS n FROM ps_heads WHERE state='review'"),
     resolutions: (
-      db.prepare("SELECT entity, heads FROM ps_heads WHERE state IN ('conflict','review') ORDER BY entity").all() as Array<{
+      db
+        .prepare(
+          "SELECT entity, heads FROM ps_heads WHERE state IN ('conflict','review') ORDER BY entity",
+        )
+        .all() as Array<{
         entity: string;
         heads: string;
       }>
