@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T22:34:58.323Z",
+  "generatedAt": "2026-12-31T22:37:00.014Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,7 +13,7 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7514,
+    "testFiles": 7515,
     "sourceLines": 1476187,
     "workspaceEdges": 274,
     "moduleEdges": 21361,
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 651,
+      "testFiles": 652,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 651
+          "testFiles": 652
         }
       ]
     },
@@ -44873,6 +44873,12 @@
       },
       {
         "file": "packages/webui/tests/hooks/ws-handlers-worklist-isolation.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/i18n/activity-text.test.ts",
         "projects": [
           "webui-jsdom"
         ]
