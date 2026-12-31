@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2026-12-31T21:44:46.939Z
+**Generated:** 2026-12-31T21:47:26.854Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7138 |
-| Production source lines | 1475453 |
-| Test files | 7469 |
+| Production source lines | 1475460 |
+| Test files | 7470 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21355 |
 | Non-command slash imports | 0 |
@@ -56,7 +56,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/plugin-sdk | 14 | 21 | @wrongstack/contracts, @wrongstack/core, @wrongstack/tools |
 | @wrongstack/plugins | 176 | 191 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/plugin-sdk, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/primitives | 28 | 65 | — |
-| @wrongstack/project-surfaces | 357 | 83 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/project-surfaces | 357 | 84 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/loom, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/providers | 164 | 181 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/requirement-intake | 19 | 29 | @wrongstack/core |
 | @wrongstack/requirement-intake-mcp | 6 | 7 | @wrongstack/core, @wrongstack/mcp, @wrongstack/requirement-intake |

@@ -36,9 +36,6 @@ export function useCodeMapGraphLoader({
   resolveActivitySymbol: ResolveActivitySymbol;
 }) {
   const [graph, setGraph] = useState<CodeMapGraphResponse>(EMPTY_GRAPH);
-  /** Latest rendered graph, read by the load effect without re-running it. */
-  const graphRef = useRef(graph);
-  graphRef.current = graph;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadingBranches, setLoadingBranches] = useState<Set<string>>(new Set());
@@ -51,6 +48,8 @@ export function useCodeMapGraphLoader({
   // Scopes cached before the last index update: still shown, refetched on their next request.
   const stale = useRef(new Set<string>());
   const symbolResolveInflight = useRef(new Set<string>());
+
+  const lastSeenIndexGeneration = useRef(0);
 
   const fetchGraph = useCallback(
     async (
@@ -69,6 +68,7 @@ export function useCodeMapGraphLoader({
       // cookie, the desktop's engine connection). A 401/403 means no valid session —
       // which is NOT a missing index — so surface a truthful error instead of the
       // misleading index guidance.
+      const askedAt = lastSeenIndexGeneration.current;
       const nextGraph = await fetchCodeMapGraph(
         scopeUrl(targetScope),
         t('activity:codeMap.snapshotUnavailable', {
@@ -80,7 +80,9 @@ export function useCodeMapGraphLoader({
       );
       if (cancelled()) return nextGraph;
       touchClientGraphCache(cache.current, key, nextGraph, MAX_CLIENT_GRAPH_CACHE);
-      stale.current.delete(key);
+      // An index update that landed while this was on its way makes the answer old already.
+      if (askedAt === lastSeenIndexGeneration.current) stale.current.delete(key);
+      else stale.current.add(key);
       setCacheRevision((revision) => revision + 1);
       return nextGraph;
     },
@@ -109,10 +111,11 @@ export function useCodeMapGraphLoader({
   );
 
   const indexGeneration = useCodemapIndexStore((state) => state.generation);
-  const lastSeenIndexGeneration = useRef(0);
   /** The load whose answer the map is waiting for; a newer load or unmount supersedes it. */
   const loadToken = useRef(0);
   const firstLoad = useRef<string | null>(null);
+  /** The scope whose map is on screen; null while there is none. */
+  const shownScope = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const cacheEpochRef = useRef(0);
   const loadingBranchesRef = useRef(new Set<string>());
@@ -151,8 +154,8 @@ export function useCodeMapGraphLoader({
     // expanded, and the selection survives if its node still exists. Every
     // agent edit publishes a generation, so collapsing the tree and flashing
     // the loading state here made the map unusable while an agent worked.
-    const background = forceRefresh && graphRef.current !== EMPTY_GRAPH;
-    // Nothing is on screen yet and that first read is still running: let it finish. Restarting it
+    const background = forceRefresh && shownScope.current === currentScopeKey;
+    // This scope is not on screen yet and its first read is still running: let it finish. Restarting it
     // on every index update meant a busy project (an agent editing, a rebuild answering 503 for a
     // while) never showed a map at all.
     if (!reloadRequested && forceRefresh && !background && firstLoad.current === currentScopeKey)
@@ -168,6 +171,7 @@ export function useCodeMapGraphLoader({
       .then((nextGraph) => {
         if (cancelled()) return;
         firstLoad.current = null;
+        shownScope.current = currentScopeKey;
         setGraph(nextGraph);
         // Coalesce updates skipped during the first read into one background fetch.
         if (lastSeenIndexGeneration.current > indexGeneration) setCatchUp((n) => n + 1);
@@ -177,7 +181,7 @@ export function useCodeMapGraphLoader({
             current && nextGraph.nodes.some((node) => node.id === current) ? current : null,
           );
           setError(null);
-        } else if (!forceRefresh) {
+        } else {
           const requested = pendingSelection.current;
           pendingSelection.current = null;
           setSelectedId(
@@ -191,7 +195,10 @@ export function useCodeMapGraphLoader({
         firstLoad.current = null;
         setError(toErrorMessage(cause));
         // A failed background refresh keeps the last good map on screen.
-        if (!background) setGraph(EMPTY_GRAPH);
+        if (!background) {
+          shownScope.current = null;
+          setGraph(EMPTY_GRAPH);
+        }
         setLoading(false);
       });
   }, [

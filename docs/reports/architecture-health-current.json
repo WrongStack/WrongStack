@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T21:44:46.939Z",
+  "generatedAt": "2026-12-31T21:47:26.854Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7469,
-    "sourceLines": 1475453,
+    "testFiles": 7470,
+    "sourceLines": 1475460,
     "workspaceEdges": 274,
     "moduleEdges": 21355,
     "nonCommandSlashImports": 0,
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 357,
-      "testFiles": 83,
+      "testFiles": 84,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 83
+          "testFiles": 84
         }
       ]
     },
@@ -26285,6 +26285,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/codemap-nan-steps.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/codemap-navigation-during-index.test.tsx",
         "projects": [
           "root-node"
         ]
