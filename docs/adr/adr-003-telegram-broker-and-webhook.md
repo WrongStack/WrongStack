@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Date** | 2026-07-28 (horizons split 2026-12-31) |
-| **Status** | Accepted — near-term shipped; broker horizons deferred |
+| **Date** | 2026-07-28 |
+| **Status** | Accepted — near-term shipped; broker horizons deferred (horizons split 2026-12-31) |
 | **Deciders** | WrongStack core team |
 | **Supersedes** | — |
 | **Superseded by** | — |

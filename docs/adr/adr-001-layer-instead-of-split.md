@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Date** | 2026-05-20 (rationale revised 2026-12-31) |
-| **Status** | Accepted |
+| **Date** | 2026-05-20 |
+| **Status** | Accepted (rationale revised 2026-12-31) |
 | **Deciders** | WrongStack core team |
 | **Supersedes** | — |
 | **Superseded by** | — |

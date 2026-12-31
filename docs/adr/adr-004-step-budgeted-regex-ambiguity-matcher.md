@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Date** | 2026-09-01 (implemented; record revised 2026-12-31) |
-| **Status** | Accepted (implemented) |
+| **Date** | 2026-09-01 |
+| **Status** | Accepted (implemented; record revised 202-12-31) |
 | **Deciders** | WrongStack core team |
 | **Supersedes** | — |
 | **Superseded by** | — |
