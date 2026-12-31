@@ -135,6 +135,22 @@ describe('parseToolInput (provider stream → canonical Record<string, unknown>)
       expect(r).toEqual({ a: 1, b: 2 });
     });
 
+    it.each(['// target file\n', '  /* target file */ '])(
+      'repairs double-encoded arguments with a leading comment: %j',
+      (prefix) => {
+        const args = { path: 'report.md', limit: 3 };
+        const commented = prefix + JSON.stringify(args);
+        expect(parseToolInput(commented)).toEqual(args);
+        expect(parseToolInput(JSON.stringify(commented))).toEqual(args);
+      },
+    );
+
+    it('keeps comment-prefixed non-objects under __raw', () => {
+      for (const text of ['// just a comment', '/* note */ [1,2]', '/* unclosed {}']) {
+        expect(parseToolInput(JSON.stringify(text))).toEqual({ __raw: text });
+      }
+    });
+
     it('repairs single-line comments', () => {
       const r = parseToolInput('{\n// the target file\n"path":"a.ts"\n}');
       expect(r).toEqual({ path: 'a.ts' });

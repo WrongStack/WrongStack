@@ -50,6 +50,15 @@ describe('Markdown fence delimiter length', () => {
     expect(stripCodeFences('````json ' + inner + ' ````` Done.')).toBe(inner);
   });
 
+  it('stops at the first unquoted closer when inline blocks start the response', () => {
+    const inner = JSON.stringify({ path: 'first.ts', text: 'Use "quoted" ``` runs' });
+    const blocks = '```json ' + inner + ' ``` Example: ```json {} ```';
+    expect(stripCodeFences('Result: ' + blocks)).toBe(inner);
+    expect(stripCodeFences(blocks)).toBe(inner);
+    expect(stripCodeFences('````json ' + inner + ' ````` Example: ' + blocks)).toBe(inner);
+    expect(stripCodeFences('```json ' + inner)).toBe(inner);
+  });
+
   it('preserves literal backticks inside a complete inline JSON payload', () => {
     const inner = '{"text":"Use ``` for code"}';
     expect(stripCodeFences('```json ' + inner + ' ```')).toBe(inner);

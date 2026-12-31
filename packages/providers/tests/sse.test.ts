@@ -426,6 +426,28 @@ describe('aggregateStream', () => {
     expect(block.signature).toBe('sig123');
   });
 
+  it('keeps signer metadata when a thinking start arrives after the signature', async () => {
+    const events: StreamEvent[] = [
+      { type: 'thinking_signature', signature: 'sig' },
+      { type: 'thinking_meta', providerMeta: { thinkingSigner: 'provider.example' } },
+      { type: 'thinking_start', providerMeta: { id: 'one' } },
+      { type: 'thinking_delta', text: 'summary' },
+      { type: 'thinking_stop' },
+      { type: 'thinking_start', providerMeta: {} },
+      { type: 'thinking_delta', text: 'next' },
+      { type: 'thinking_stop' },
+    ];
+    expect((await aggregateStream(arr(events))).content).toEqual([
+      {
+        type: 'thinking',
+        thinking: 'summary',
+        signature: 'sig',
+        providerMeta: { id: 'one', thinkingSigner: 'provider.example' },
+      },
+      { type: 'thinking', thinking: 'next' },
+    ]);
+  });
+
   it('aggregateStream preserves providerMeta on thinking blocks (line 137)', async () => {
     // Line 137: providerMeta is copied to the thinking content block when non-empty.
     const events: StreamEvent[] = [

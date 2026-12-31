@@ -112,10 +112,10 @@ export async function aggregateStream(
           thinkingBuffers.push({ chunks: [] });
           blockOrder.push({ kind: 'thinking', idx: currentThinkingIndex });
         }
-        // Always set providerMeta on the target block (thinking_start may carry
-        // metadata even when the prior signature event did not).
+        // A signature-first block may already carry metadata from thinking_meta.
         if (ev.providerMeta && currentThinkingIndex >= 0) {
-          expectDefined(thinkingBuffers[currentThinkingIndex]).providerMeta = ev.providerMeta;
+          const t = expectDefined(thinkingBuffers[currentThinkingIndex]);
+          t.providerMeta = { ...t.providerMeta, ...ev.providerMeta };
         }
         break;
       }

@@ -44,9 +44,12 @@ export function parseToolInput(raw: string | undefined): Record<string, unknown>
     const fast = asObject(parsed.value);
     if (fast) return fast;
     // In double-encoded arguments, fenced examples belong to the inner object.
-    if (typeof parsed.value === 'string' && parsed.value.trimStart().startsWith('{')) {
-      const inner = parseObject(parsed.value) ?? repairObject(parsed.value);
-      if (inner) return inner;
+    if (typeof parsed.value === 'string') {
+      const text = parsed.value.trimStart();
+      if (text.startsWith('{') || text.startsWith('//') || text.startsWith('/*')) {
+        const inner = parseObject(parsed.value) ?? repairObject(parsed.value);
+        if (inner) return inner;
+      }
     }
   }
 

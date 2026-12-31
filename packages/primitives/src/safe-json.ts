@@ -134,18 +134,15 @@ export function stripCodeFences(s: string): string | null {
   const opener = /^(`{3,})(?:(?:[ \t]*[\w+-]+)?[ \t]*(\r?\n)|[\w+-]*[ \t]*)/.exec(trimmed);
   if (opener?.[1]) {
     const body = trimmed.slice(opener[0].length);
-    const fencePattern = opener[1] + '`*';
-    const lineStart = opener[2] ? '(?:^|\\r?\\n)' : '';
-    const closer = new RegExp(`${lineStart}[ \\t]*${fencePattern}[ \\t]*(?:\\r?\\n|$)`).exec(body);
-    // Trailing prose can follow an inline closer. Prefer the last full run
-    // so literal backticks in a quoted JSON value stay in the payload.
-    if (!closer && !opener[2]) {
-      let end = body.lastIndexOf(opener[1]);
-      if (end >= 0) {
-        while (body[end - 1] === '`') end--;
-        return body.slice(0, end).trim() || null;
+    if (!opener[2]) {
+      // Consume quoted JSON strings whole so only an unquoted run can close the block.
+      for (const token of body.matchAll(/"(?:[^"\\]|\\[\s\S])*"|`+/g)) {
+        if (token[0].startsWith(opener[1])) return body.slice(0, token.index).trim() || null;
       }
+      return body.trim() || null;
     }
+    const fencePattern = opener[1] + '`*';
+    const closer = new RegExp(`(?:^|\\r?\\n)[ \\t]*${fencePattern}[ \\t]*(?:\\r?\\n|$)`).exec(body);
     const rawInner = closer
       ? body.slice(0, closer.index)
       : body.replace(new RegExp(`(\\r?\\n)?[ \\t]*${fencePattern}[ \\t]*$`), '');
