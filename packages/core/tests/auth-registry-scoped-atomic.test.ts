@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ProviderAuthRegistry } from '../src/registry/provider-auth-registry.js';
 
-describe('ProviderAuthRegistry.registerScoped rollback atomicity (F771)', () => {
-  it('keeps the active registration intact when restoring a previous alias conflicts', () => {
+describe('ProviderAuthRegistry.registerScoped teardown on conflict (F771)', () => {
+  it('removes the torn-down strategy even when the previous one cannot be restored', () => {
     const mk = (id: string, aliases?: string[]) =>
       ({
         id,
@@ -20,7 +20,8 @@ describe('ProviderAuthRegistry.registerScoped rollback atomicity (F771)', () => 
     reg.register(mk('b', ['x']));
 
     expect(() => undo()).toThrow();
-    expect(reg.has('a')).toBe(true);
+    // Its plugin is gone: the handler must not keep receiving sign-ins.
+    expect(reg.has('a')).toBe(false);
     expect(reg.get('x')?.id).toBe('b');
   });
 });

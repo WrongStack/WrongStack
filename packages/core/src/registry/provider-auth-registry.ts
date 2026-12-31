@@ -56,22 +56,20 @@ export class ProviderAuthRegistry {
       while (previous && this.removedRegistrations.has(previous)) {
         previous = this.scopedPrevious.get(previous);
       }
-      if (previous) {
-        const currentAliases = new Set([entry.id, ...(entry.aliases ?? [])]);
-        const aliases = [previous.id, ...(previous.aliases ?? [])];
-        for (const alias of aliases) {
-          if (this.aliases.has(alias) && !currentAliases.has(alias)) {
-            throw new Error(
-              `Cannot restore provider auth strategy "${id}": alias "${alias}" was replaced`,
-            );
-          }
-        }
-        this.unregister(id);
-        this.strategies.set(id, previous);
-        for (const alias of aliases) this.aliases.set(alias, id);
-        return;
-      }
+      // Remove first: a torn-down strategy must never keep handling sign-ins,
+      // even when the previous one cannot be restored.
       this.unregister(id);
+      if (!previous) return;
+      const aliases = [previous.id, ...(previous.aliases ?? [])];
+      for (const alias of aliases) {
+        if (this.aliases.has(alias)) {
+          throw new Error(
+            `Cannot restore provider auth strategy "${id}": alias "${alias}" was replaced`,
+          );
+        }
+      }
+      this.strategies.set(id, previous);
+      for (const alias of aliases) this.aliases.set(alias, id);
     };
   }
 
