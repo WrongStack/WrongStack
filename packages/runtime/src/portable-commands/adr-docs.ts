@@ -230,7 +230,12 @@ export async function resolveAdrDocsDir(projectRoot: string, requested: string):
   const root = path.resolve(projectRoot);
   const dir = path.resolve(root, relative);
   const fromRoot = path.relative(root, dir);
-  if (!fromRoot || fromRoot.startsWith('..') || path.isAbsolute(fromRoot))
+  if (
+    !fromRoot ||
+    fromRoot === '..' ||
+    fromRoot.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(fromRoot)
+  )
     throw new Error('ADR docs directory must be a folder inside the project, such as docs/adr.');
   let current = root;
   for (const segment of fromRoot.split(path.sep)) {

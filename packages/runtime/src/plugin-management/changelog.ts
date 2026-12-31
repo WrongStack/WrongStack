@@ -46,7 +46,7 @@ function normalizeVersion(raw: string | undefined): string | undefined {
 
 function isInsideDirectory(rootDir: string, candidatePath: string): boolean {
   const rel = path.relative(rootDir, candidatePath);
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
 async function safeRealpath(target: string): Promise<string | undefined> {

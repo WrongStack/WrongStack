@@ -149,20 +149,28 @@ export function evictRuntimeModuleCache(
   }
   if (!cache) return 0;
 
+  const isWin = process.platform === 'win32';
+  const norm = (value: string): string => (isWin ? value.toLowerCase() : value);
   const cleanBaseUrl = entryUrl.split('?')[0] ?? entryUrl;
   const cleanFsPath = cleanBaseUrl.startsWith('file:')
     ? fileURLToPath(cleanBaseUrl).replaceAll('\\', '/')
     : cleanBaseUrl.replaceAll('\\', '/');
   const normalizedDir = pluginDirectory?.replaceAll('\\', '/').replace(/\/+$/, '');
+  const cleanFsPathNorm = norm(cleanFsPath);
+  const cleanBaseUrlNorm = norm(cleanBaseUrl);
+  const normalizedDirPrefix = normalizedDir !== undefined ? norm(`${normalizedDir}/`) : undefined;
+  const normalizedDirFileUrl =
+    normalizedDir !== undefined ? norm(pathToFileURL(`${normalizedDir}/`).href) : undefined;
 
   let evicted = 0;
   for (const key of Object.keys(cache)) {
     const keyClean = (key.split('?')[0] ?? key).replaceAll('\\', '/');
-    const matchesEntry = keyClean === cleanFsPath || keyClean === cleanBaseUrl;
+    const keyNorm = norm(keyClean);
+    const matchesEntry = keyNorm === cleanFsPathNorm || keyNorm === cleanBaseUrlNorm;
     const matchesDir =
-      normalizedDir !== undefined &&
-      (keyClean.startsWith(`${normalizedDir}/`) ||
-        keyClean.startsWith(pathToFileURL(`${normalizedDir}/`).href));
+      normalizedDirPrefix !== undefined &&
+      normalizedDirFileUrl !== undefined &&
+      (keyNorm.startsWith(normalizedDirPrefix) || keyNorm.startsWith(normalizedDirFileUrl));
     if (matchesEntry || matchesDir) {
       delete cache[key];
       evicted += 1;
