@@ -178,11 +178,14 @@ describe('explicit approval scopes', () => {
     );
   });
 
-  it('does not explain expired legacy trust as an active approval', async () => {
-    await policy.trust({ tool: 'exec', pattern: 'uv *', ttlMs: -1 });
-    expect((await policy.explain(exec, input, ctx)).decision.permission).toBe('confirm');
-    expect((await policy.evaluate(exec, input, ctx)).permission).toBe('confirm');
-  });
+  it.each([-1, 0])(
+    'does not explain expired legacy trust (ttl %i) as an active approval',
+    async (ttlMs) => {
+      await policy.trust({ tool: 'exec', pattern: 'uv *', ttlMs });
+      expect((await policy.explain(exec, input, ctx)).decision.permission).toBe('confirm');
+      expect((await policy.evaluate(exec, input, ctx)).permission).toBe('confirm');
+    },
+  );
 
   it('does not explain shell chaining as covered by a command wildcard', async () => {
     await policy.trust({ tool: 'exec', pattern: 'uv *' });

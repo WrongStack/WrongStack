@@ -128,24 +128,25 @@ describe('SecurityScannerOrchestrator - timeout and signal', () => {
     expect(result.generatedSkill).toBeDefined();
   }, 15000);
 
-  it('handles already-aborted external signal (falls back)', async () => {
+  it('rejects an already-aborted external signal without calling the provider', async () => {
     const ac = new AbortController();
     ac.abort(); // Pre-abort
     const complete = vi.fn<Provider['complete']>().mockRejectedValue(new Error('never called'));
     const orch = new SecurityScannerOrchestrator();
     stubGitignore(orch);
 
-    const result = await orch.run(fakeProvider(complete), {
-      projectRoot,
-      reportOptions: { outputDir },
-      skipGitignore: true,
-      signal: ac.signal,
-    });
-    // Should complete with fallback skill since signal is already aborted
-    expect(result.generatedSkill).toBeDefined();
+    await expect(
+      orch.run(fakeProvider(complete), {
+        projectRoot,
+        reportOptions: { outputDir },
+        skipGitignore: true,
+        signal: ac.signal,
+      }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(complete).not.toHaveBeenCalled();
   }, 15000);
 
-  it('handles already-aborted external signal even when timeoutMs is configured', async () => {
+  it('rejects an already-aborted external signal at once when timeoutMs is configured', async () => {
     const ac = new AbortController();
     ac.abort(); // Pre-abort
     const complete = vi.fn<Provider['complete']>().mockRejectedValue(new Error('never called'));
@@ -153,16 +154,18 @@ describe('SecurityScannerOrchestrator - timeout and signal', () => {
     stubGitignore(orch);
 
     const start = Date.now();
-    const result = await orch.run(fakeProvider(complete), {
-      projectRoot,
-      reportOptions: { outputDir },
-      skipGitignore: true,
-      signal: ac.signal,
-      timeoutMs: 10000,
-    });
+    await expect(
+      orch.run(fakeProvider(complete), {
+        projectRoot,
+        reportOptions: { outputDir },
+        skipGitignore: true,
+        signal: ac.signal,
+        timeoutMs: 10000,
+      }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
     const elapsed = Date.now() - start;
     expect(elapsed).toBeLessThan(2000);
-    expect(result.generatedSkill).toBeDefined();
+    expect(complete).not.toHaveBeenCalled();
   }, 15000);
 });
 

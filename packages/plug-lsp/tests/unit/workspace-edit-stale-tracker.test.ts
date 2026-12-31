@@ -98,6 +98,27 @@ describe('applyWorkspaceEdit against a stale tracked document', () => {
     expect(tracker.get(file)).toMatchObject({ version: 2, text: 'newName();\n' });
   });
 
+  it('checks versions of the text edits that follow a file operation', async () => {
+    const { root, tracker } = await fixture();
+    const file = path.join(root, 'sample.ts');
+    await fs.writeFile(file, 'oldName();\n');
+    await tracker.open(file);
+    const created = { kind: 'create' as const, uri: pathToUri(path.join(root, 'new.ts')) };
+    const edit = (version: number) => ({
+      documentChanges: [
+        created,
+        { textDocument: { uri: pathToUri(file), version }, edits: rename(0, 0, 7) },
+      ],
+    });
+
+    await expect(applyWorkspaceEdit(edit(2), tracker, root)).rejects.toMatchObject({
+      code: 'LSP_APPLY_EDIT_FAILED',
+    });
+    expect(await fs.readFile(file, 'utf8')).toBe('oldName();\n');
+    await applyWorkspaceEdit(edit(1), tracker, root);
+    expect(await fs.readFile(file, 'utf8')).toBe('newName();\n');
+  });
+
   it('refuses the whole edit and writes nothing when a tracked file changed on disk', async () => {
     const { root, tracker } = await fixture();
     const a = path.join(root, 'a.ts');

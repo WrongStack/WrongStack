@@ -2641,6 +2641,10 @@ Lightweight and safe to call frequently.
     "statsAvailable": {
       "type": "boolean"
     },
+    "freshness": {
+      "type": "object",
+      "description": "Published scan times, discovery completeness and full-scan error counts."
+    },
     "indexStatus": {
       "type": "string"
     }

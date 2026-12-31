@@ -173,11 +173,9 @@ describe('ChronicleRemoteJournal', { retry: 1 }, () => {
     await journal.dispose();
     await expect(journal.dispose()).resolves.toBeUndefined();
 
-    // `dispose()` has no "already disposed" guard, so it forwards close() on
-    // every call. The mock tolerates that; this pins the count so the reliance
-    // on a close()-twice-tolerant client is visible rather than assumed — a real
-    // transport that throws on double close would break here first.
-    expect(client.close).toHaveBeenCalledTimes(2);
+    // The second call stops at the "already disposed" guard, so a transport
+    // that throws on a double close is never closed twice.
+    expect(client.close).toHaveBeenCalledTimes(1);
   });
 
   it('stats returns counter snapshot', () => {

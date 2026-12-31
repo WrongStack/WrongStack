@@ -44,6 +44,6 @@ describe('plug-lsp edge cases', () => {
           newText: 'HI',
         },
       ]),
-    ).toThrow(/non-finite/i);
+    ).toThrow(/non-integer/i);
   });
 });

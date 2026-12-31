@@ -369,20 +369,21 @@ describe('refineGoalWithProvider', () => {
   });
 
   it('classifies a deadline hit as timeout even when the parent cancel races it', async () => {
-    // Parent cancelled up-front; the deadline fires at 5ms; the provider's
-    // late rejection lands at 20ms — by then BOTH abort flags are set, and
-    // the fired deadline must win the classification.
+    // Parent cancelled once the call is running (a cancel before it never
+    // reaches the provider); the deadline fires at 5ms; the provider's late
+    // rejection lands at 20ms — by then BOTH abort flags are set, and the
+    // fired deadline must win the classification.
     const parent = new AbortController();
-    parent.abort();
     const onOutcome = vi.fn();
     const onError = vi.fn();
-    const mission = await refineGoalWithProvider('Raw', fakeProvider({ rejectAfterMs: 20 }), 'm', {
+    const refining = refineGoalWithProvider('Raw', fakeProvider({ rejectAfterMs: 20 }), 'm', {
       signal: parent.signal,
       timeoutMs: 5,
       onError,
       onOutcome,
     });
-    expect(mission).toBeNull();
+    parent.abort();
+    expect(await refining).toBeNull();
     expect(onOutcome).toHaveBeenCalledWith({
       result: 'timeout',
       durationMs: expect.any(Number),

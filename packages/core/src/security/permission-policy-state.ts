@@ -417,12 +417,9 @@ export abstract class PermissionPolicyState {
           ...previous,
           [kind]: [...new Set([...(previous[kind] ?? []), rule.pattern])],
         };
-        if (
-          kind === 'allow' &&
-          rule.ttlMs !== undefined &&
-          Number.isFinite(rule.ttlMs) &&
-          rule.ttlMs > 0
-        ) {
+        // Zero or a negative lifetime is already expired. Dropping it here would
+        // store the allow without an expiry, which means forever.
+        if (kind === 'allow' && rule.ttlMs !== undefined && Number.isFinite(rule.ttlMs)) {
           entry.allowUntil = Date.now() + rule.ttlMs;
         }
         const next = { ...this.policy, [rule.tool]: entry };

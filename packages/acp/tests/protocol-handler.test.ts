@@ -1147,17 +1147,17 @@ describe('ACPProtocolHandler', () => {
       // Resolves (handleMessage returns a boolean) rather than hanging.
       await expect(turnDone).resolves.toBeDefined();
 
-      // The title's SECOND half went unverified: nothing checked that the
-      // session state was cleared. After close, the id must no longer resolve
-      // to a live session — otherwise a closed handler keeps serving it.
+      // A closed handler must not keep serving the session: it takes no
+      // message for that id and sends nothing on the closed transport.
       transport.sent.length = 0;
-      await handler.handleMessage({
-        id: 4,
-        method: 'session/set_mode',
-        params: { sessionId, modeId: 'bogus' },
-      });
-      const resp = transport.sent[0] as { error?: { code: number } };
-      expect(resp.error?.code).toBe(-32002);
+      await expect(
+        handler.handleMessage({
+          id: 4,
+          method: 'session/set_mode',
+          params: { sessionId, modeId: 'bogus' },
+        }),
+      ).resolves.toBe(false);
+      expect(transport.sent).toEqual([]);
     });
   });
 
