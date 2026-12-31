@@ -89,6 +89,14 @@ describe('parseToolInput (provider stream → canonical Record<string, unknown>)
       expect(r).toEqual({ cmd: 'ls' });
     });
 
+    it('keeps code and subsequent arguments inside an embedded multiline fence', () => {
+      const inner = '{"content":"before\n```ts\nafter","path":"example.md"}';
+      const block = '```json\n' + inner + '\n```';
+      const expected = { content: 'before\n```ts\nafter', path: 'example.md' };
+      expect(parseToolInput(block)).toEqual(expected);
+      expect(parseToolInput('Result:\n' + block + '\nDone.')).toEqual(expected);
+    });
+
     it('repairs a fenced object that is also truncated', () => {
       const r = parseToolInput('```json\n{"path":"a.ts","content":"hel');
       expect(r).toEqual({ path: 'a.ts', content: 'hel' });

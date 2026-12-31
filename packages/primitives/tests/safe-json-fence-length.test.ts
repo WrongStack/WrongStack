@@ -61,6 +61,13 @@ describe('Markdown fence delimiter length', () => {
     expect(stripCodeFences('```text\n' + inner + '\n```')).toBe(inner);
   });
 
+  it('requires a standalone closer for an embedded multiline block', () => {
+    const inner = 'before\r\n  ```` not a closer\r\nafter';
+    const input = 'Result:\r\n```text\r\n' + inner;
+    expect(stripCodeFences(input)).toBeNull();
+    expect(stripCodeFences(input + '\r\n  ```` \t\r\nDone.')).toBe(inner);
+  });
+
   it('preserves inline code in the first single-line block embedded in prose', () => {
     const inner = '{"text":"Use `bun`"}';
     const input = 'Result: ```json ' + inner + ' ``` Done.';
