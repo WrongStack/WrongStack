@@ -341,7 +341,12 @@ export async function reportMiniMaxQuota(
 ): Promise<ProviderQuotaSnapshot[]> {
   const doFetch = opts.fetchImpl ?? fetch;
   const payAsYouGo = isMiniMaxPayAsYouGoKey(opts.apiKey);
-  const timeout = AbortSignal.timeout(opts.timeoutMs ?? 10_000);
+  const rawTimeout = opts.timeoutMs;
+  const safeTimeout =
+    typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && rawTimeout > 0
+      ? Math.min(2_147_483_647, Math.floor(rawTimeout))
+      : 10_000;
+  const timeout = AbortSignal.timeout(safeTimeout);
   try {
     const res = await doFetch(
       `${opts.root}${payAsYouGo ? MINIMAX_BALANCE_PATH : MINIMAX_QUOTA_PATH}`,

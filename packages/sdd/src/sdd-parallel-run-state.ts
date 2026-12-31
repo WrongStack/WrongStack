@@ -129,23 +129,26 @@ export abstract class SddParallelRunState {
   protected runInFlight = false;
 
   constructor(protected readonly opts: SddParallelRunOptions) {
-    this.slots = Math.min(16, Math.max(1, opts.parallelSlots ?? 2));
+    const finiteInt = (value: number | undefined, fallback: number): number =>
+      typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : fallback;
+    this.slots = Math.min(16, Math.max(1, finiteInt(opts.parallelSlots, 2)));
     // Wall-clock cap is OPT-IN (undefined → none). The idle reaper is the
     // default guard: it resets on every activity signal so a productive task
     // is never killed for running long — only a genuine stall is reaped.
     this.timeoutMs = opts.taskTimeoutMs;
-    this.idleTimeoutMs = Math.max(1, opts.taskIdleTimeoutMs ?? 600_000);
-    this.maxRetries = Math.max(0, opts.maxRetries ?? 3);
-    this.maxSupervisorEscalations = Math.max(0, opts.maxSupervisorEscalations ?? 2);
-    this.maxFailedSweeps = Math.max(0, opts.maxFailedRetrySweeps ?? 2);
+    this.idleTimeoutMs = Math.max(1, finiteInt(opts.taskIdleTimeoutMs, 600_000));
+    this.maxRetries = Math.max(0, finiteInt(opts.maxRetries, 3));
+    this.maxSupervisorEscalations = Math.max(0, finiteInt(opts.maxSupervisorEscalations, 2));
+    this.maxFailedSweeps = Math.max(0, finiteInt(opts.maxFailedRetrySweeps, 2));
     this.runId = opts.runId ?? `sdd-${randomUUID().slice(0, 8)}`;
     this.events = opts.events;
     this.sessionIdSource = opts.sessionId;
     // Backstop: even with retries + recovery the loop must terminate. Derive a
     // generous ceiling from the graph size unless the caller pins one.
-    this.maxTotalWaves = opts.maxTotalWaves ?? opts.graph.nodes.size * (this.maxRetries + 2) + 10;
+    const defaultMaxWaves = opts.graph.nodes.size * (this.maxRetries + 2) + 10;
+    this.maxTotalWaves = Math.max(1, finiteInt(opts.maxTotalWaves, defaultMaxWaves));
     this.maxWallClockMs = opts.maxWallClockMs;
-    this.maxRecoveryRounds = Math.max(0, opts.maxRecoveryRounds ?? 0);
+    this.maxRecoveryRounds = Math.max(0, finiteInt(opts.maxRecoveryRounds, 0));
     this.decomposer = new SddTaskDecomposer(opts.tracker, opts.graph, {
       parallelSlots: this.slots,
     });

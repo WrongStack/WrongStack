@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T22:26:42.067Z",
+  "generatedAt": "2026-12-31T22:29:18.162Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7513,
-    "sourceLines": 1476119,
+    "testFiles": 7514,
+    "sourceLines": 1476174,
     "workspaceEdges": 274,
     "moduleEdges": 21361,
     "nonCommandSlashImports": 0,
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 182,
+      "testFiles": 183,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 182
+          "testFiles": 183
         }
       ]
     },
@@ -27203,6 +27203,12 @@
       },
       {
         "file": "packages/providers/tests/error-parse.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/evidence-audit-regressions.test.ts",
         "projects": [
           "root-node"
         ]

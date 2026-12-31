@@ -200,7 +200,12 @@ export function startHqHostConnection(options: HqHostConnectionOptions): HqHostC
   // With a live config the poll must run even when HQ starts disabled —
   // otherwise `/hq on` has nothing to act on until the next session.
   if (options.getAppConfig !== undefined || !hqExplicitlyDisabled(options)) {
-    timer = setInterval(tryConnect, options.retryIntervalMs ?? 2_500);
+    const rawRetryMs = options.retryIntervalMs;
+    const retryMs =
+      typeof rawRetryMs === 'number' && Number.isFinite(rawRetryMs) && rawRetryMs > 0
+        ? Math.min(2_147_483_647, Math.floor(rawRetryMs))
+        : 2_500;
+    timer = setInterval(tryConnect, retryMs);
     timer.unref?.();
   }
 

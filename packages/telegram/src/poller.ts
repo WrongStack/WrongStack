@@ -3,6 +3,14 @@ import { type TelegramApiClient, TelegramBotApiError, TelegramNetworkError } fro
 import type { OffsetStore } from './offset-store.js';
 import type { PollLock } from './poll-lock.js';
 import { incomingText } from './text-format.js';
+
+const MAX_POLL_DELAY_MS = 2_147_483_647;
+
+function safePollDelay(ms: number, fallbackMs: number): number {
+  if (!Number.isFinite(ms) || ms < 0) return fallbackMs;
+  return Math.min(MAX_POLL_DELAY_MS, Math.floor(ms));
+}
+
 export class Poller {
   private readonly api: () => TelegramApiClient;
   private pollIntervalMs: number;
@@ -48,12 +56,12 @@ export class Poller {
     onMessageUpdate: Poller['onMessageUpdate'];
   }) {
     this.api = deps.api;
-    this.pollIntervalMs = deps.pollIntervalMs;
+    this.pollIntervalMs = safePollDelay(deps.pollIntervalMs, 1_000);
     this.log = deps.log;
     this.controller = deps.controller;
     this.offsetStore = deps.offsetStore;
     this.lock = deps.lock;
-    this.standbyRetryMs = deps.standbyRetryMs;
+    this.standbyRetryMs = safePollDelay(deps.standbyRetryMs, 5_000);
     this.onCallbackQuery = deps.onCallbackQuery;
     this.onMessageUpdate = deps.onMessageUpdate;
     if (this.lock) this.lock.onLost = () => this.handleLockLost();
@@ -72,7 +80,7 @@ export class Poller {
     return this._conflictStreak;
   }
   setPollIntervalMs(pollIntervalMs: number): void {
-    this.pollIntervalMs = pollIntervalMs;
+    this.pollIntervalMs = safePollDelay(pollIntervalMs, this.pollIntervalMs);
   }
   start(): void {
     if (this.pollActive) return;

@@ -158,13 +158,17 @@ export function untrackAcpLeader(leader: LeaderSessions): void {
  */
 export async function closeAcpLeaderSessions(timeoutMs = 1_500): Promise<void> {
   if (state.liveLeaders.size === 0) return;
+  const safeTimeoutMs =
+    Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Math.min(2_147_483_647, Math.floor(timeoutMs))
+      : 1_500;
   const all = [...state.liveLeaders];
   state.liveLeaders.clear();
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
     Promise.all(all.map((leader) => leader.closeAll().catch(() => undefined))),
     new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, timeoutMs);
+      timer = setTimeout(resolve, safeTimeoutMs);
       timer.unref?.();
     }),
   ]);
@@ -194,11 +198,15 @@ export async function resetAcpLeaderSession(
     tasks.push(deleteLeaderSession(stateDir, key).catch(() => undefined));
   }
   if (tasks.length === 0) return;
+  const safeTimeoutMs =
+    Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Math.min(2_147_483_647, Math.floor(timeoutMs))
+      : 1_500;
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
     Promise.all(tasks),
     new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, timeoutMs);
+      timer = setTimeout(resolve, safeTimeoutMs);
       timer.unref?.();
     }),
   ]);

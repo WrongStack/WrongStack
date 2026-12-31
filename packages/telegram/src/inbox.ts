@@ -188,7 +188,12 @@ export class TelegramInbox {
     );
     if (original >= 0) this.buffer.splice(original, 1);
     this.buffer.push(incoming);
-    while (this.buffer.length > this.deps.bufferMax) this.buffer.shift();
+    const rawMax = this.deps.bufferMax;
+    const bufferMax =
+      typeof rawMax === 'number' && Number.isFinite(rawMax) && rawMax >= 1
+        ? Math.floor(rawMax)
+        : 50;
+    while (this.buffer.length > bufferMax) this.buffer.shift();
 
     this.deps.onMessage(incoming);
   }

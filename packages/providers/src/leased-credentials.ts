@@ -151,8 +151,15 @@ export function waitForLease(
     const off = onLeasedCredentialsChanged(() => {
       if (leasedCredential(entry)) finish(true);
     });
-    const timer = setTimeout(() => finish(false), timeoutMs);
-    timer.unref?.();
+    const safeTimeoutMs =
+      Number.isFinite(timeoutMs) && timeoutMs > 0
+        ? Math.min(2_147_483_647, Math.floor(timeoutMs))
+        : 0;
+    const timer =
+      timeoutMs === Number.POSITIVE_INFINITY
+        ? undefined
+        : setTimeout(() => finish(false), safeTimeoutMs);
+    timer?.unref?.();
     signal?.addEventListener('abort', onAbort, { once: true });
     if (hqId) {
       for (const listener of wantListeners) {

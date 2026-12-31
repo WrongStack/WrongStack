@@ -235,8 +235,16 @@ export async function discoverLocalGgufModels(
 ): Promise<DiscoveredGgufModel[]> {
   const env = opts.env ?? process.env;
   const home = opts.homeDir ?? homedir();
-  const maxDepth = opts.maxDepth ?? 4;
-  const budget = { remaining: opts.maxFiles ?? 500 };
+  const maxDepth =
+    typeof opts.maxDepth === 'number' && Number.isFinite(opts.maxDepth) && opts.maxDepth >= 0
+      ? Math.floor(opts.maxDepth)
+      : 4;
+  const budget = {
+    remaining:
+      typeof opts.maxFiles === 'number' && Number.isFinite(opts.maxFiles) && opts.maxFiles >= 0
+        ? Math.floor(opts.maxFiles)
+        : 500,
+  };
 
   const rawEntries: RawGgufEntry[] = [];
 

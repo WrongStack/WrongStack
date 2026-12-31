@@ -355,8 +355,13 @@ export interface ZaiAccountFetchOptions {
  */
 async function fetchZaiAccountData(path: string, opts: ZaiAccountFetchOptions): Promise<unknown> {
   const doFetch = opts.fetchImpl ?? fetch;
+  const rawTimeout = opts.timeoutMs;
+  const safeTimeout =
+    typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && rawTimeout > 0
+      ? Math.min(2_147_483_647, Math.floor(rawTimeout))
+      : 10_000;
   for (const origin of zaiAccountOrigins(opts.region)) {
-    const timeout = AbortSignal.timeout(opts.timeoutMs ?? 10_000);
+    const timeout = AbortSignal.timeout(safeTimeout);
     try {
       const res = await doFetch(`${origin}${path}`, {
         headers: {

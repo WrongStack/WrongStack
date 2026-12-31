@@ -289,6 +289,7 @@ export class SSETransport extends BaseHTTPTransport {
 
   /** Resolve once the stream announced its endpoint, emitted anything, ended, or the cap passed. */
   private async waitForStream(ready: Promise<void>, signal: AbortSignal): Promise<void> {
+    if (signal.aborted) return;
     let timer: NodeJS.Timeout | undefined;
     let onAbort: (() => void) | undefined;
     try {
