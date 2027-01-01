@@ -4,9 +4,9 @@
   "rootImportFiles": 0,
   "bySpecifier": {
     "@wrongstack/core/agent": {
-      "files": 589,
+      "files": 592,
       "typeOnly": 419,
-      "runtimeOrMixed": 201
+      "runtimeOrMixed": 205
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -2893,7 +2893,7 @@
       "specifier": "@wrongstack/core/agent",
       "file": "packages/tui/src/submit-controller-support.ts",
       "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -3017,6 +3017,12 @@
     },
     {
       "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/run-blocks-busy-guard.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
       "file": "packages/tui/tests/session-recovery.test.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
@@ -3056,6 +3062,18 @@
       "file": "packages/tui/tests/sidebar-worklist-wrap.test.tsx",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/submit-controller-host-pinned-mode.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/agent",
+      "file": "packages/tui/tests/submit-controller-stale-session.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",

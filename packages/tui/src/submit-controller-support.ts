@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import type { AttachmentStore, ContentBlock } from '@wrongstack/contracts/types';
 import type { Director } from '@wrongstack/coordination';
 import type { InputBuilder } from '@wrongstack/core/agent';
+import { type Context, pendingBtwCount, setUserBtwInstruction } from '@wrongstack/core/agent';
 import type { Action, State } from './app-reducer.js';
 import type { emptyMemoryContextMonitor } from './memory-context-monitor.js';
 import type { MutableCell } from './shared-types.js';
@@ -104,4 +106,18 @@ export interface SubmitControllerHost {
      *  next-steps auto-submit, prompt-usage store, enhance abort). */
     onAfterClear?(): void;
   };
+}
+
+/**
+ * Keep a by-the-way message as the user's own instruction, which the run has to
+ * read before it ends. Returns the number of pending notes, or undefined when
+ * too many wait already and the message has to be delivered another way.
+ */
+export function noteUserInstruction(ctx: Context, text: string): number | undefined {
+  try {
+    setUserBtwInstruction(ctx, `btw:${randomUUID()}`, text);
+    return pendingBtwCount(ctx);
+  } catch {
+    return undefined;
+  }
 }

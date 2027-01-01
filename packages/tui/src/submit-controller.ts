@@ -1,5 +1,5 @@
 import { preserveWorkflowTags } from '@wrongstack/contracts/types/workflow-tags';
-import { detectContinueIntent, resolveContinuation, setBtwNote } from '@wrongstack/core/agent';
+import { detectContinueIntent, resolveContinuation } from '@wrongstack/core/agent';
 import { PROMPT_JOURNAL_RAW_MARKER } from '@wrongstack/core/prompts';
 import { typeSafeJudgeFromContainer } from '@wrongstack/core/typesafe';
 import { todoTool } from '@wrongstack/tools/todo';
@@ -9,7 +9,7 @@ import { INLINE_TOKEN_SRC } from './input-tokens.js';
 import { attachPromptImages } from './prompt-images.js';
 import { buildSteeringPreamble } from './steering-preamble.js';
 import type { SubmitControllerHost } from './submit-controller-support.js';
-import { waitForIdleSettle } from './submit-controller-support.js';
+import { noteUserInstruction, waitForIdleSettle } from './submit-controller-support.js';
 import { isBareNavigationCommand, shouldPushSubmittedHistory } from './submit-history.js';
 import { refineSubmittedPrompt } from './submit-prompt-refinement.js';
 import { submitSlashCommand } from './submit-slash-command.js';
@@ -142,11 +142,16 @@ export function createSubmitController(host: SubmitControllerHost) {
       // message picks up a stale STEERING preamble and injects it into a
       // completely unrelated new message. Consuming here gives the user a
       // way to silently cancel steering by pressing Enter on a blank line.
-      if (state.steeringPending) {
+      if (stateRef.current.steeringPending) {
         dispatch({ type: 'steerConsume' });
       }
       return;
     }
+
+    const generation = sessionGenerationRef.current;
+    const isStaleSession = (expectedBuilder?: unknown): boolean =>
+      generation !== sessionGenerationRef.current ||
+      (expectedBuilder !== undefined && expectedBuilder !== builderRef.current);
 
     interruptsSyncRef.current = 0;
     dispatch({ type: 'resetInterrupts' });
@@ -203,10 +208,11 @@ export function createSubmitController(host: SubmitControllerHost) {
           dispatch({ type: 'shellCommandWarningOpen', info: { command, resolve } });
         });
         dispatch({ type: 'shellCommandWarningClose' });
-        if (decision === 'no') return;
+        if (decision === 'no' || isStaleSession()) return;
         if (decision === 'dont-show-again') {
           if (settings && saveSettings) {
             const err = await saveSettings({ ...settings, shellBangWarningDontShowAgain: true });
+            if (isStaleSession()) return;
             if (err) {
               dispatch({ type: 'addEntry', entry: { kind: 'warn', text: err } });
             }
@@ -228,7 +234,6 @@ export function createSubmitController(host: SubmitControllerHost) {
 
     // Slash commands always dispatch immediately, even mid-iteration —
     // they don't conflict with a running agent.
-    const generation = sessionGenerationRef.current;
     const imageBuilder = builderRef.current;
     const attached =
       imageBuilder &&
@@ -237,7 +242,7 @@ export function createSubmitController(host: SubmitControllerHost) {
       !/^\/[^/\s]+(?:\s|$)/.test(trimmed)
         ? await attachPromptImages(trimmed, (data, type) => imageBuilder.registerImage(data, type))
         : trimmed;
-    if (generation !== sessionGenerationRef.current || imageBuilder !== builderRef.current) return;
+    if (isStaleSession(imageBuilder)) return;
     if (attached.startsWith('/'))
       return await submitSlashCommand({
         trimmed,
@@ -311,7 +316,7 @@ export function createSubmitController(host: SubmitControllerHost) {
     // explicit authority — "drop the prior plan, respawn subagents
     // if useful, ask for clarification if needed". Plain user-role
     // text so accountability stays with the human who triggered it.
-    const steering = state.steeringPending;
+    const steering = stateRef.current.steeringPending;
 
     // ── Bare "continue" → resolve against live plan state ──────────────
     // A lone "continue" / "devam" / "go on" carries no new instruction and
@@ -322,7 +327,7 @@ export function createSubmitController(host: SubmitControllerHost) {
     // bubble shows only the short `label`. Idle-only: a "continue" typed
     // mid-run flows through the normal send-mode picker unchanged.
     const continueResolved =
-      !steering && state.status === 'idle' && detectContinueIntent(trimmed)
+      !steering && stateRef.current.status === 'idle' && detectContinueIntent(trimmed)
         ? resolveContinuation({
             todos: agent.ctx.todos,
             suggestions: getSuggestions?.() ?? [],
@@ -344,12 +349,14 @@ export function createSubmitController(host: SubmitControllerHost) {
           agent.ctx,
           { signal: AbortSignal.timeout(30_000) },
         );
+        if (isStaleSession(builder)) return;
       }
     }
 
     // Resolve SDD state once and reuse it below. An active spec conversation
     // already owns its topic boundary, so the generic advisor must stay out.
     const sddContext = await getSDDContext?.();
+    if (isStaleSession(builder)) return;
 
     // ── Long-history topic boundary advisory ────────────────────────
     // The advisor performs a cheap local gate first. It calls the provider
@@ -376,6 +383,7 @@ export function createSubmitController(host: SubmitControllerHost) {
           agent.ctx.provider.capabilities.maxContext,
         onModelCheck: (on) => dispatch({ type: 'topicCheckBusy', on }),
       });
+      if (isStaleSession(builder)) return;
       if (advice.suggestNewContext) {
         const percent = Math.round(advice.confidence * 100);
         const topic = advice.nextTopic ? `\nNew topic: ${advice.nextTopic}` : '';
@@ -398,12 +406,14 @@ export function createSubmitController(host: SubmitControllerHost) {
           });
         });
         dispatch({ type: 'slashConfirmClose' });
+        if (isStaleSession(builder)) return;
         if (decision === null) {
           setDraft(trimmed, trimmed.length);
           return;
         }
         if (decision) {
           await startFreshTopicContext(agent.ctx);
+          if (isStaleSession(builder)) return;
           dispatch({ type: 'resetContextChip' });
           dispatch({
             type: 'addEntry',
@@ -437,7 +447,7 @@ export function createSubmitController(host: SubmitControllerHost) {
           getConfiguredRefinerRef,
           getPickableProviders,
         },
-        status: state.status,
+        status: stateRef.current.status,
         enabled: enhanceEnabledRef,
         original: enhanceOriginalRef,
         abortController: enhanceAbortRef,
@@ -461,7 +471,7 @@ export function createSubmitController(host: SubmitControllerHost) {
           continueResolved !== null || isAutomaticBugHuntReplay || attached !== trimmed,
       },
     );
-    if (refinement.kind === 'cancel') return;
+    if (isStaleSession(builder) || refinement.kind === 'cancel') return;
     let effectiveText = attached !== trimmed ? attached : refinement.effectiveText;
 
     // A resolved bare-continue is confirmed before it is sent — the panel makes
@@ -484,6 +494,7 @@ export function createSubmitController(host: SubmitControllerHost) {
         });
       });
       dispatch({ type: 'continueConfirmClose' });
+      if (isStaleSession(builder)) return;
       if (decision === 'cancel') {
         clearDraft();
         return;
@@ -526,7 +537,7 @@ export function createSubmitController(host: SubmitControllerHost) {
 
     if (trimmed) {
       const toAppend = steering
-        ? buildSteeringPreamble(state.steerSnapshot, effectiveText)
+        ? buildSteeringPreamble(stateRef.current.steerSnapshot, effectiveText)
         : effectiveText;
       builder.appendText(toAppend);
     }
@@ -553,6 +564,7 @@ export function createSubmitController(host: SubmitControllerHost) {
     pushSubmittedHistory();
     clearDraft();
     const blocks = await builder.submit();
+    if (isStaleSession(builder)) return;
 
     // Live read, NOT the render-closure `state`: unbounded awaits sit above
     // this line (refine countdown, continueConfirm keypress, builder.submit),
@@ -594,7 +606,13 @@ export function createSubmitController(host: SubmitControllerHost) {
           });
         });
         dispatch({ type: 'sendModePickerClose' });
+        if (isStaleSession(builder)) return;
       }
+      // A note carries text only: queue a message with an image or document.
+      if (mode === 'btw' && blocks.some((block) => block.type !== 'text')) mode = 'queue';
+      const noteText =
+        mode === 'btw' ? await resolveAttachmentTokens(effectiveText, attachments) : '';
+      if (isStaleSession(builder)) return;
 
       // The picker waits for a keypress, so the run may have ended meanwhile.
       // Nothing is left to drain a queued message or fold in a note then:
@@ -602,16 +620,18 @@ export function createSubmitController(host: SubmitControllerHost) {
       const runEnded = activeControllerRef.current === null && stateRef.current.status === 'idle';
 
       if (mode === 'btw' && !runEnded) {
-        const noteText = await resolveAttachmentTokens(effectiveText, attachments);
-        const pending = setBtwNote(agent.ctx, noteText);
-        dispatch({
-          type: 'addEntry',
-          entry: {
-            kind: 'info',
-            text: `↯ Noted (${pending} pending) — folded in at the agent's next step:\n  ${displayText}`,
-          },
-        });
-        return;
+        const pending = noteUserInstruction(agent.ctx, noteText);
+        if (pending !== undefined) {
+          dispatch({
+            type: 'addEntry',
+            entry: {
+              kind: 'info',
+              text: `↯ Noted (${pending} pending) — folded in at the agent's next step:\n  ${displayText}`,
+            },
+          });
+          return;
+        }
+        mode = 'queue';
       }
 
       if (mode === 'steer') {
@@ -624,10 +644,12 @@ export function createSubmitController(host: SubmitControllerHost) {
         if (b) {
           b.appendText(preamble);
           const steerBlocks = await b.submit();
+          if (isStaleSession(b)) return;
           // Wait briefly for the aborting iteration to settle into 'idle' before
           // kicking the next one — otherwise runBlocks early-returns on the busy
           // guard. Same wait-loop the `/steer` runText path uses.
           await waitForIdleSettle(() => stateRef.current.status === 'idle', 1500);
+          if (isStaleSession(b)) return;
           try {
             stampJournalMarker();
             await runBlocks(steerBlocks, continueResolved ? { origin: 'continuation' } : undefined);

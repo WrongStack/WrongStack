@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { consumeBtwNotes, setBtwNote, setUserBtwInstruction } from '@wrongstack/core/agent';
 import { PROMPT_JOURNAL_RAW_MARKER } from '@wrongstack/core/prompts';
+import { describe, expect, it, vi } from 'vitest';
 import { createRunBlocksController, type RunBlocksRefs } from '../src/run-blocks-controller.js';
 
 /**
@@ -191,6 +192,39 @@ describe('runBlocks busy guard', () => {
     await runBlocks(textBlocks('[AUTO-WAKE] y'), { origin: 'auto_wake' });
     expect(onUserRun).toHaveBeenCalledTimes(2);
     expect(onIdleAfterRun).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['done', 2],
+    ['aborted', 1],
+    ['failed', 1],
+  ] as const)(
+    'gives a user note accepted as the run closes a turn only after a finished run (%s)',
+    async (status, runs) => {
+      const refs = makeRefs();
+      const { host, run } = makeHost(refs);
+      const { ctx } = (host as { capabilities: { agent: { ctx: never } } }).capabilities.agent;
+      run.mockImplementationOnce(async () => {
+        setUserBtwInstruction(ctx, 'btw:late', 'one more thing');
+        return { status, iterations: 1 };
+      });
+      const read: string[] = [];
+      run.mockImplementationOnce(async () => {
+        read.push(...consumeBtwNotes(ctx));
+        return { status: 'done', iterations: 1 };
+      });
+      await createRunBlocksController(host)(textBlocks('first'));
+      expect(run).toHaveBeenCalledTimes(runs);
+      expect(read.join()).toBe(runs === 2 ? 'User instruction:\none more thing' : '');
+    },
+  );
+
+  it('does not start a turn for ambient notes', async () => {
+    const { host, run } = makeHost(makeRefs());
+    const { ctx } = (host as { capabilities: { agent: { ctx: never } } }).capabilities.agent;
+    setBtwNote(ctx, '[MAILBOX BTW] fyi');
+    await createRunBlocksController(host)(textBlocks('first'));
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('skips the idle-after-run check after a user abort', async () => {

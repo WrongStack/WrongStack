@@ -330,6 +330,10 @@
       "lines": 708,
       "relativeImports": 6
     },
+    "packages/tui/src/submit-controller.ts": {
+      "lines": 713,
+      "relativeImports": 13
+    },
     "packages/vector-memory/src/store.ts": {
       "lines": 761,
       "relativeImports": 8

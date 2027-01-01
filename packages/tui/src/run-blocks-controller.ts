@@ -1,5 +1,5 @@
 import type { ContentBlock } from '@wrongstack/contracts/types';
-import { detectContinueIntent } from '@wrongstack/core/agent';
+import { detectContinueIntent, pendingUserBtwInstructions } from '@wrongstack/core/agent';
 import { PROMPT_JOURNAL_RAW_MARKER } from '@wrongstack/core/prompts';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import { routeImagesForModel } from '@wrongstack/runtime/vision';
@@ -322,6 +322,17 @@ export function createRunBlocksController(
     // after a user abort (Esc/Stop): waking right after the user stopped the
     // leader is hostile — held results ride the next user turn or next result.
     if (finishedStatus === 'aborted') return;
+    // A by-the-way instruction accepted while this run was closing has no step
+    // left to be read at. The turn's first step folds it in.
+    if (finishedStatus === 'done' && pendingUserBtwInstructions(agent.ctx).length > 0) {
+      await runBlocks(
+        [{ type: 'text', text: '[The user added an instruction as you finished.]' }],
+        {
+          origin: 'auto_wake',
+        },
+      );
+      return;
+    }
     try {
       capabilities.onIdleAfterRun?.();
     } catch {
