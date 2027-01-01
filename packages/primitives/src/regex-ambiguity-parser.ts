@@ -150,6 +150,7 @@ export function foldForCompare(set: CharSet): CharSet {
     const lowHi = Math.min(hi, 122);
     if (lowLo <= lowHi) ranges.push([lowLo - 32, lowHi - 32]);
   }
+  if (ranges.length === 0) return [];
   ranges.sort((a, b) => a[0] - b[0]);
   const merged: [number, number][] = [ranges[0]!];
   for (let k = 1; k < ranges.length; k++) {

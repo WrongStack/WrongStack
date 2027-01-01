@@ -357,7 +357,7 @@ function aggregateSeverities(findings: ParsedFinding[]): Record<string, number> 
   };
   for (const f of findings) {
     const sev = f.severity;
-    if (sev in counts) counts[sev]!++;
+    if (Object.hasOwn(counts, sev)) counts[sev]!++;
   }
   return counts;
 }

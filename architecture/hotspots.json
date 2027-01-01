@@ -31,7 +31,7 @@
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server-client.ts": {
-      "lines": 737,
+      "lines": 743,
       "relativeImports": 6
     },
     "packages/chronicle/src/project-server.ts": {

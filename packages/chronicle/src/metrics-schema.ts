@@ -153,9 +153,10 @@ export function pruneMetricsRowDetail(db: DatabaseSync, retentionDays: number): 
   if (!Number.isFinite(retentionDays) || retentionDays <= 0) return 0;
   const newest = newestRowDay(db);
   if (!newest) return 0;
-  const cutoffDay = new Date(Date.parse(`${newest}T00:00:00.000Z`) - retentionDays * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
+  const newestMs = Date.parse(`${newest}T00:00:00.000Z`);
+  const cutoffMs = newestMs - retentionDays * 86_400_000;
+  if (!Number.isFinite(cutoffMs) || Math.abs(cutoffMs) > 8_640_000_000_000_000) return 0;
+  const cutoffDay = new Date(cutoffMs).toISOString().slice(0, 10);
 
   let deleted = 0;
   for (const { table, dayColumn } of ROW_LEVEL_TABLES) {
@@ -393,7 +394,7 @@ export function readPath(value: Record<string, unknown>, key: string): unknown {
     .split('.')
     .reduce<unknown>(
       (current, part) =>
-        current && typeof current === 'object'
+        current && typeof current === 'object' && Object.hasOwn(current, part)
           ? (current as Record<string, unknown>)[part]
           : undefined,
       value,

@@ -285,8 +285,15 @@ export class SkillGenerator {
       allPatterns.push(...getConfigPatterns(techStack.stack));
     }
 
-    const minSeverity = SEVERITY_LEVELS[this.options.severityThreshold ?? 'all'] ?? 0;
-    const filteredPatterns = allPatterns.filter((p) => SEVERITY_LEVELS[p.severity]! >= minSeverity);
+    const thresholdKey = this.options.severityThreshold ?? 'all';
+    const minSeverity = Object.hasOwn(SEVERITY_LEVELS, thresholdKey)
+      ? (SEVERITY_LEVELS[thresholdKey] ?? 0)
+      : 0;
+    const filteredPatterns = allPatterns.filter(
+      (p) =>
+        (Object.hasOwn(SEVERITY_LEVELS, p.severity) ? (SEVERITY_LEVELS[p.severity] ?? 0) : 0) >=
+        minSeverity,
+    );
 
     const targetFiles = getTargetFilesForStack(techStack);
     const content = buildSkillContent(techStack, filteredPatterns);

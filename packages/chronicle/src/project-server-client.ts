@@ -606,8 +606,14 @@ export class ChronicleRemoteJournal implements ChronicleEventSink {
     client = new ChronicleProjectServerClient(options),
   ) {
     this.client = client;
-    this.maxPending = Math.max(1, options.maxPending ?? DEFAULT_MAX_PENDING);
-    this.batchWindowMs = Math.max(0, options.batchWindowMs ?? DEFAULT_BATCH_WINDOW_MS);
+    this.maxPending =
+      typeof options.maxPending === 'number' && Number.isFinite(options.maxPending)
+        ? Math.max(1, Math.floor(options.maxPending))
+        : DEFAULT_MAX_PENDING;
+    this.batchWindowMs =
+      typeof options.batchWindowMs === 'number' && Number.isFinite(options.batchWindowMs)
+        ? Math.min(Math.max(0, Math.floor(options.batchWindowMs)), 2_147_483_647)
+        : DEFAULT_BATCH_WINDOW_MS;
   }
 
   append(input: ChronicleEventInput): Promise<ChronicleEvent> {

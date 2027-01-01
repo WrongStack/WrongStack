@@ -220,7 +220,7 @@ export class ReportGenerator {
     };
 
     for (const finding of findings) {
-      const group = groups[finding.severity];
+      const group = Object.hasOwn(groups, finding.severity) ? groups[finding.severity] : undefined;
       if (group) {
         group.push(finding);
       }
@@ -278,7 +278,9 @@ export class ReportGenerator {
     // All dynamic content passes through escapeHtml() before interpolation.
     const rows = result.findings
       .map((f) => {
-        const sevColor = severityColors[f.severity] ?? '#000000';
+        const sevColor = Object.hasOwn(severityColors, f.severity)
+          ? (severityColors[f.severity] ?? '#000000')
+          : '#000000';
         const loc = `${escapeHtml(f.file)}${f.line ? `:${escapeHtml(String(f.line))}` : ''}`;
         return `
       <tr>

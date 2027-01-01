@@ -183,7 +183,11 @@ export class ChronicleSqliteQueryEngine {
 
   async query(query: ChronicleQuery = {}): Promise<ChronicleQueryResult> {
     const order = query.order ?? 'desc';
-    const limit = Math.max(1, Math.min(query.limit ?? 100, MAX_LIMIT));
+    const rawLimit =
+      typeof query.limit === 'number' && Number.isFinite(query.limit)
+        ? Math.floor(query.limit)
+        : 100;
+    const limit = Math.max(1, Math.min(rawLimit, MAX_LIMIT));
     const cursor = decodeCursor(query.cursor);
     const pushed = pushDown(query);
 
@@ -264,7 +268,11 @@ export class ChronicleSqliteQueryEngine {
    */
   defaultViewPage(query: ChronicleQuery = {}): ChronicleQueryResult {
     const ascending = (query.order ?? 'desc') === 'asc';
-    const limit = Math.max(1, Math.min(query.limit ?? 100, MAX_LIMIT));
+    const rawLimit =
+      typeof query.limit === 'number' && Number.isFinite(query.limit)
+        ? Math.floor(query.limit)
+        : 100;
+    const limit = Math.max(1, Math.min(rawLimit, MAX_LIMIT));
     const cursor = decodeCursor(query.cursor);
     const pushed = pushDown({
       ...(query.from ? { from: query.from } : {}),

@@ -132,7 +132,7 @@ export class ChroniclePartitionRangeCache {
   }
 
   async flush(): Promise<void> {
-    if (!this.dirty || !this.entries) return;
+    if (!this.dirty || (!this.entries && !this.prunedKeep)) return;
     const entries = await this.load();
     const flushedRevision = this.revision;
     const payload: CacheFile = {

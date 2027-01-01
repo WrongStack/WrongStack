@@ -367,5 +367,9 @@ export const MAX_SUBJECT_LEN = 64 * 1024;
 /** Truncate a subject line to {@link MAX_SUBJECT_LEN} for synchronous regex eval. */
 export function capSubject(line: string): string {
   if (typeof line !== 'string') return '';
-  return line.length > MAX_SUBJECT_LEN ? line.slice(0, MAX_SUBJECT_LEN) : line;
+  if (line.length <= MAX_SUBJECT_LEN) return line;
+  let end = MAX_SUBJECT_LEN;
+  const lastCode = line.charCodeAt(end - 1);
+  if (lastCode >= 0xd800 && lastCode <= 0xdbff) end -= 1;
+  return line.slice(0, end);
 }

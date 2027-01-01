@@ -153,7 +153,10 @@ function stringField(value: Record<string, unknown>, key: string): string | unde
 }
 function eventTime(value: Record<string, unknown>): string | undefined {
   const raw = value.at ?? value.ts ?? value.timestamp;
-  if (typeof raw === 'number' && Number.isFinite(raw)) return new Date(raw).toISOString();
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    const d = new Date(raw);
+    return Number.isFinite(d.getTime()) ? d.toISOString() : undefined;
+  }
   if (typeof raw === 'string' && Number.isFinite(Date.parse(raw)))
     return new Date(raw).toISOString();
   return undefined;
