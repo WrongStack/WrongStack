@@ -203,14 +203,22 @@ export function boundPersistedMessages(
   maxFieldChars = MAX_PERSISTED_FIELD_CHARS,
 ): ChatMessage[] {
   if (messages.length === 0) return [];
+  const safeMaxBytes =
+    typeof maxBytes === 'number' && Number.isFinite(maxBytes) && maxBytes > 0
+      ? maxBytes
+      : MAX_PERSISTED_LANE_BYTES;
+  const safeMaxFieldChars =
+    typeof maxFieldChars === 'number' && Number.isFinite(maxFieldChars) && maxFieldChars > 0
+      ? Math.floor(maxFieldChars)
+      : MAX_PERSISTED_FIELD_CHARS;
   const retained: ChatMessage[] = [];
   let bytes = 0;
 
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const raw = messages[index]!;
-    const message = normalizeRetainedMessage(raw, maxFieldChars);
+    const message = normalizeRetainedMessage(raw, safeMaxFieldChars);
     const messageBytes = retainedChatMessageBytes(message);
-    if (retained.length > 0 && bytes + messageBytes > maxBytes) break;
+    if (retained.length > 0 && bytes + messageBytes > safeMaxBytes) break;
     retained.push(message);
     bytes += messageBytes;
   }

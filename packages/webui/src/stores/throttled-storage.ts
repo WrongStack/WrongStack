@@ -64,8 +64,17 @@ function defaultStorage(): StateStorage | null {
 export function createThrottledPersistStorage<S>(
   options: ThrottledPersistStorageOptions = {},
 ): ThrottledPersistStorageController<S> {
-  const debounceMs = Math.max(0, options.debounceMs ?? 1_500);
-  const maxWaitMs = Math.max(debounceMs, options.maxWaitMs ?? 4_000);
+  const MAX_TIMER_MS = 2_147_483_647;
+  const rawDebounce = options.debounceMs;
+  const debounceMs =
+    typeof rawDebounce === 'number' && Number.isFinite(rawDebounce) && rawDebounce >= 0
+      ? Math.min(Math.floor(rawDebounce), MAX_TIMER_MS)
+      : 1_500;
+  const rawMaxWait = options.maxWaitMs;
+  const maxWaitMs =
+    typeof rawMaxWait === 'number' && Number.isFinite(rawMaxWait) && rawMaxWait >= 0
+      ? Math.min(Math.max(debounceMs, Math.floor(rawMaxWait)), MAX_TIMER_MS)
+      : Math.max(debounceMs, 4_000);
   const resolveStorage = options.getStorage ?? defaultStorage;
 
   const pending = new Map<string, StorageValue<S>>();

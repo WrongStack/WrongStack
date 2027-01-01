@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:58:11.026Z",
+  "generatedAt": "2027-01-01T17:59:22.081Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7574,
-    "sourceLines": 1477291,
+    "testFiles": 7576,
+    "sourceLines": 1477337,
     "workspaceEdges": 274,
     "moduleEdges": 21366,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 50,
     "testsWithMultipleTypechecks": 2,
-    "testOnlyExports": 1141
+    "testOnlyExports": 1142
   },
   "errors": [],
   "packageCycles": [],
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 653,
+      "testFiles": 654,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 653
+          "testFiles": 654
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 401,
-      "testFiles": 518,
+      "testFiles": 519,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 518
+          "testFiles": 519
         }
       ]
     },
@@ -42454,6 +42454,12 @@
         ]
       },
       {
+        "file": "packages/webui-server/tests/wave9-webui-server-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-server/tests/webui-eternal-driver.test.ts",
         "projects": [
           "root-node"
@@ -46469,6 +46475,12 @@
       },
       {
         "file": "packages/webui/tests/wave2-store-lifecycle-regressions.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
+        "file": "packages/webui/tests/wave9-webui-stores-regressions.test.ts",
         "projects": [
           "webui-jsdom"
         ]
@@ -53840,6 +53852,10 @@
     {
       "file": "packages/webui/src/stores/file-store.ts",
       "name": "mergePersistedFileStore"
+    },
+    {
+      "file": "packages/webui/src/stores/fleet-selectors.ts",
+      "name": "totalsBySession"
     },
     {
       "file": "packages/webui/src/stores/local-prefs.ts",

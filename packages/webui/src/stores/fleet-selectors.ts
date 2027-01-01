@@ -104,7 +104,7 @@ export function shallow<T extends Record<string, unknown>>(a: T, b: T): boolean 
   const bk = Object.keys(b);
   if (ak.length !== bk.length) return false;
   for (const k of ak) {
-    if (a[k] !== b[k]) return false;
+    if (!Object.hasOwn(b, k) || a[k] !== b[k]) return false;
   }
   return true;
 }
@@ -235,8 +235,20 @@ export function totalsBySession(
     else if (agent.status === 'completed') bucket.completed++;
     else if (agent.status === 'failed' || agent.status === 'timeout') bucket.failed++;
     if (Number.isFinite(agent.costUsd) && agent.costUsd > 0) bucket.totalCost += agent.costUsd;
-    bucket.tokensIn += agent.tokensIn ?? 0;
-    bucket.tokensOut += agent.tokensOut ?? 0;
+    if (
+      typeof agent.tokensIn === 'number' &&
+      Number.isFinite(agent.tokensIn) &&
+      agent.tokensIn > 0
+    ) {
+      bucket.tokensIn += agent.tokensIn;
+    }
+    if (
+      typeof agent.tokensOut === 'number' &&
+      Number.isFinite(agent.tokensOut) &&
+      agent.tokensOut > 0
+    ) {
+      bucket.tokensOut += agent.tokensOut;
+    }
     if (agent.isLeader) bucket.leaderId = agent.id;
   }
   totalsCache.set(agents, out);

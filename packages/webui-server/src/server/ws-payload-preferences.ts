@@ -356,7 +356,7 @@ function validatePreferenceValue(key: string, value: unknown): string | null {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       return `prefs.update payload.${key} must be a finite number`;
     }
-    const bounds = NUMBER_PREF_BOUNDS[key];
+    const bounds = Object.hasOwn(NUMBER_PREF_BOUNDS, key) ? NUMBER_PREF_BOUNDS[key] : undefined;
     if (bounds) {
       if (value < bounds.min || value > bounds.max) {
         const maxStr = bounds.max === Number.POSITIVE_INFINITY ? '∞' : String(bounds.max);
@@ -376,7 +376,9 @@ function validatePreferenceValue(key: string, value: unknown): string | null {
       ? null
       : `prefs.update payload.${key} must be an array of strings`;
   }
-  const arrayValidator = ARRAY_PREF_VALIDATORS[key];
+  const arrayValidator = Object.hasOwn(ARRAY_PREF_VALIDATORS, key)
+    ? ARRAY_PREF_VALIDATORS[key]
+    : undefined;
   if (arrayValidator) {
     if (!Array.isArray(value)) return `prefs.update payload.${key} must be an array`;
     for (let i = 0; i < value.length; i++) {
@@ -505,7 +507,7 @@ function validatePreferenceValue(key: string, value: unknown): string | null {
   if (TELEGRAM_CHAT_ID_PREF_KEYS.has(key)) {
     return validateTelegramChatId(value, `prefs.update payload.${key}`);
   }
-  const allowed = ENUM_PREF_KEYS[key];
+  const allowed = Object.hasOwn(ENUM_PREF_KEYS, key) ? ENUM_PREF_KEYS[key] : undefined;
   if (allowed) {
     return typeof value === 'string' && allowed.has(value)
       ? null

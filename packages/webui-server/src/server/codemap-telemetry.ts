@@ -31,9 +31,9 @@ const TOOL_OPERATION: Record<string, CodeMapOperation> = {
 };
 
 function positiveInteger(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? Math.floor(value)
-    : undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  const floored = Math.floor(value);
+  return floored > 0 ? floored : undefined;
 }
 
 function numberField(input: Record<string, unknown>, names: string[]): number | undefined {

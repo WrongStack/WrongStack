@@ -2474,6 +2474,9 @@
     "packages/webui/src/stores/file-store.ts": [
       "mergePersistedFileStore"
     ],
+    "packages/webui/src/stores/fleet-selectors.ts": [
+      "totalsBySession"
+    ],
     "packages/webui/src/stores/local-prefs.ts": [
       "SESSION_SCOPED_PREFS"
     ],

@@ -36,7 +36,14 @@ export const useUserInputStore = create<UserInputState>((set) => ({
       const queues: Record<string, PendingUserInputEntry[]> = {};
       for (const [sessionId, entries] of Object.entries(state.queues)) {
         const remaining = entries.filter((entry) => entry.request.id !== requestId);
-        if (remaining.length > 0) queues[sessionId] = remaining;
+        if (remaining.length > 0) {
+          Object.defineProperty(queues, sessionId, {
+            value: remaining,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        }
       }
       return { queues };
     }),

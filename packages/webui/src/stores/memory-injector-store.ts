@@ -235,10 +235,17 @@ const injectorTraceState: StateCreator<MemoryInjectorTraceState> = (set) => ({
       const transitions = [...state.transitions];
       const active = new Set(snapshot.activeMemoryIds);
       for (const memoryId of snapshot.activeMemoryIds) {
-        const previous = contextMemories[memoryId];
-        contextMemories[memoryId] = previous
-          ? { ...previous, state: 'active', lastSeenAt: snapshot.at, exitedAt: undefined }
-          : placeholderContextMemory(memoryId, snapshot.at, 'active');
+        const previous = Object.hasOwn(contextMemories, memoryId)
+          ? contextMemories[memoryId]
+          : undefined;
+        Object.defineProperty(contextMemories, memoryId, {
+          value: previous
+            ? { ...previous, state: 'active', lastSeenAt: snapshot.at, exitedAt: undefined }
+            : placeholderContextMemory(memoryId, snapshot.at, 'active'),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
       }
       for (const memoryId of snapshot.enteredMemoryIds) {
         const enteredId = `${snapshot.at}_entered_${memoryId}`;

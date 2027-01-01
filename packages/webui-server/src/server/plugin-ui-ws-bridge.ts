@@ -141,6 +141,7 @@ export function createPluginUiWsBridge(opts: PluginUiWsBridgeOptions): PluginUiW
 
   return {
     handleClientMessage(msg: WSClientMessage): boolean {
+      if (disposed) return false;
       if (msg.type !== 'plugin.ui.prompt_response') return false;
       const payload = msg.payload as
         | { requestId?: unknown; promptId?: unknown; value?: unknown }
