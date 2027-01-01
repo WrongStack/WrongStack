@@ -45,11 +45,17 @@ export function jsonValuesEqual(left: unknown, right: unknown): boolean {
   if (typeof left === 'number' && typeof right === 'number') return Object.is(left, right);
   if (left === right) return true;
   if (Array.isArray(left)) {
-    return (
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => index in left && jsonValuesEqual(value, right[index]))
-    );
+    if (!Array.isArray(right) || left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index++) {
+      if (
+        !Object.hasOwn(left, index) ||
+        !Object.hasOwn(right, index) ||
+        !jsonValuesEqual(left[index], right[index])
+      ) {
+        return false;
+      }
+    }
+    return true;
   }
   if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) {
     return false;

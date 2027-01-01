@@ -283,7 +283,8 @@ const plugin: Plugin = {
         (typeof rawUsage['prompt_tokens'] === 'number' ? rawUsage['prompt_tokens'] : undefined) ??
         (typeof rawUsage['input_tokens'] === 'number' ? rawUsage['input_tokens'] : undefined) ??
         (typeof rawUsage['promptTokens'] === 'number' ? rawUsage['promptTokens'] : 0);
-      const promptTokens = Number.isFinite(promptTokensRaw) ? promptTokensRaw : 0;
+      const promptTokens =
+        Number.isFinite(promptTokensRaw) && promptTokensRaw > 0 ? promptTokensRaw : 0;
 
       const completionTokensRaw =
         (typeof rawUsage['output'] === 'number' ? rawUsage['output'] : undefined) ??
@@ -292,7 +293,8 @@ const plugin: Plugin = {
           : undefined) ??
         (typeof rawUsage['output_tokens'] === 'number' ? rawUsage['output_tokens'] : undefined) ??
         (typeof rawUsage['completionTokens'] === 'number' ? rawUsage['completionTokens'] : 0);
-      const completionTokens = Number.isFinite(completionTokensRaw) ? completionTokensRaw : 0;
+      const completionTokens =
+        Number.isFinite(completionTokensRaw) && completionTokensRaw > 0 ? completionTokensRaw : 0;
       const total = promptTokens + completionTokens;
 
       state.totalPromptTokens += promptTokens;

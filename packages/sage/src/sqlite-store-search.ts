@@ -77,7 +77,11 @@ export function executeUnifiedSearch(
   query: SearchQuery,
   options?: SearchOptions | undefined,
 ): SearchResult {
-  const limit = Math.min(Math.max(options?.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
+  const rawLimit = options?.limit;
+  const limit =
+    typeof rawLimit === 'number' && Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.floor(rawLimit), 1), MAX_LIMIT)
+      : DEFAULT_LIMIT;
   const statusFilter = options?.includeStatuses ?? (['active'] as SageStatus[]);
   const ranking: SearchRanking = options?.ranking ?? 'hybrid';
   // Session isolation: session-scoped memories must only be visible to their

@@ -224,7 +224,7 @@ export function formatGoalKanbanPreview(
   }
 
   // ── Progress bar (when available) ──
-  if (typeof goalFile.progress === 'number') {
+  if (typeof goalFile.progress === 'number' && Number.isFinite(goalFile.progress)) {
     const pct = Math.min(100, Math.max(0, Math.round(goalFile.progress)));
     const filled = Math.round(pct / 5);
     const empty = 20 - filled;

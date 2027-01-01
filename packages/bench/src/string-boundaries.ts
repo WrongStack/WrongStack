@@ -6,7 +6,8 @@ export function safePrefix(value: string, max: number): string {
 }
 
 export function safeSuffix(value: string, max: number): string {
-  let start = Math.max(0, value.length - Math.max(0, Math.floor(max)));
+  if (!Number.isFinite(max) || max <= 0) return '';
+  let start = Math.max(0, value.length - Math.floor(max));
   const firstKept = value.charCodeAt(start);
   if (firstKept >= 0xdc00 && firstKept <= 0xdfff) start += 1;
   return value.slice(start);

@@ -181,9 +181,9 @@ export interface ResolvedSpecialistTriggerConfig {
 }
 
 function positiveInteger(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? Math.floor(value)
-    : fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  const floored = Math.floor(value);
+  return floored > 0 ? floored : fallback;
 }
 
 /** A rule missing either half of `role`/`match` can only misfire. Drop it. */

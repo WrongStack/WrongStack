@@ -36,7 +36,7 @@ const PRESET_IDS = Object.keys(TRUSTED_PROVIDER_PRESETS);
  * `buildProviderFactoriesFromRegistry`).
  */
 export function getTrustedProviderPreset(id: string): TrustedProviderPreset | undefined {
-  return TRUSTED_PROVIDER_PRESETS[id];
+  return Object.hasOwn(TRUSTED_PROVIDER_PRESETS, id) ? TRUSTED_PROVIDER_PRESETS[id] : undefined;
 }
 
 /**
@@ -171,7 +171,7 @@ function isLegacyZaiDefaultModelList(providerId: string, models: readonly string
  * so the generic registration path can take over.
  */
 export function resolvePresetForAlias(alias: string): TrustedProviderPreset | undefined {
-  if (TRUSTED_PROVIDER_PRESETS[alias]) return TRUSTED_PROVIDER_PRESETS[alias];
+  if (Object.hasOwn(TRUSTED_PROVIDER_PRESETS, alias)) return TRUSTED_PROVIDER_PRESETS[alias];
   // Match the longest known prefix so a custom suffix does not steal the
   // canonical preset (e.g. `kimi-for-coding-work` → `kimi-for-coding`).
   let bestMatch: TrustedProviderPreset | undefined;
@@ -188,5 +188,5 @@ export function resolvePresetForAlias(alias: string): TrustedProviderPreset | un
  * on server-side hydration) or a generic id.
  */
 export function isTrustedProviderId(id: string): boolean {
-  return TRUSTED_PROVIDER_PRESETS[id] !== undefined;
+  return Object.hasOwn(TRUSTED_PROVIDER_PRESETS, id);
 }

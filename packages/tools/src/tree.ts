@@ -155,7 +155,7 @@ export const treeTool: Tool<TreeInput, TreeOutput> = {
     const maxEntries =
       typeof input.max_entries === 'number' &&
       Number.isFinite(input.max_entries) &&
-      input.max_entries > 0
+      input.max_entries >= 1
         ? Math.floor(input.max_entries)
         : DEFAULT_MAX_ENTRIES;
     const signal = opts?.signal ?? ctx.signal ?? new AbortController().signal;

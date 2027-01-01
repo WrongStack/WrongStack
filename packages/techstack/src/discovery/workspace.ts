@@ -90,7 +90,8 @@ function resolveJavaEcosystem(evidence: readonly LanguageEvidence[]): 'maven' | 
       item.kind === 'manifest' &&
       (item.value === 'build.gradle' ||
         item.value === 'build.gradle.kts' ||
-        item.value === 'settings.gradle')
+        item.value === 'settings.gradle' ||
+        item.value === 'settings.gradle.kts')
     ) {
       return 'gradle';
     }

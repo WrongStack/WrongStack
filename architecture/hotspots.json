@@ -63,7 +63,7 @@
       "relativeImports": 2
     },
     "packages/codebase/src/project-server-frames-support.ts": {
-      "lines": 717,
+      "lines": 719,
       "relativeImports": 10
     },
     "packages/codebase/src/project-server.ts": {
@@ -167,7 +167,7 @@
       "relativeImports": 17
     },
     "packages/mailbox-mcp/src/adapter.ts": {
-      "lines": 789,
+      "lines": 793,
       "relativeImports": 3
     },
     "packages/plugins/src/adversary-mode/evaluator.ts": {

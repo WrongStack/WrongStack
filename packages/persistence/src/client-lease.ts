@@ -24,7 +24,9 @@ export function createClientLeaseSweep<T extends LeasedClient>(options: {
   now?: () => number;
 }): () => void {
   const { clients, leaseMs, sweepMs, reason, now = Date.now } = options;
-  const pauseMs = Math.max(MIN_PAUSE_MS, sweepMs * 2);
+  const safeLeaseMs = Number.isFinite(leaseMs) && leaseMs > 0 ? leaseMs : MIN_PAUSE_MS;
+  const safeSweepMs = Number.isFinite(sweepMs) && sweepMs > 0 ? sweepMs : MIN_PAUSE_MS / 2;
+  const pauseMs = Math.max(MIN_PAUSE_MS, safeSweepMs * 2);
   let lastSweepAt = now();
   return () => {
     const at = now();
@@ -35,7 +37,7 @@ export function createClientLeaseSweep<T extends LeasedClient>(options: {
         client.lastSeenAt = at;
         continue;
       }
-      if (client.lastSeenAt >= at - leaseMs) continue;
+      if (client.lastSeenAt >= at - safeLeaseMs) continue;
       clients.delete(client);
       try {
         client.socket.destroy(new Error(reason));

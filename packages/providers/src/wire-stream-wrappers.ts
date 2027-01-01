@@ -245,7 +245,7 @@ function wrapHangWebStream(
       let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
       const safeTimeoutMs = Number.isFinite(timeout)
         ? Math.max(0, Math.min(2_147_483_647, timeout))
-        : 0;
+        : 2_147_483_647;
       const timeoutPromise = new Promise<{ timedOut: true }>((resolve) => {
         timeoutHandle = setTimeout(() => resolve({ timedOut: true }), safeTimeoutMs);
       });
@@ -265,7 +265,14 @@ function wrapHangWebStream(
         // Cancel the reader and throw.
         reader
           .cancel('stream hang detected')
-          .catch((err) => console.debug(`[wire-adapter] cancel after stream hang failed: ${err}`));
+          .catch((err) => console.debug(`[wire-adapter] cancel after stream hang failed: ${err}`))
+          .finally(() => {
+            try {
+              reader.releaseLock();
+            } catch {
+              // already released
+            }
+          });
         const elapsedMs = Date.now() - startTime;
         throw new StreamHangError({
           providerId,
@@ -278,6 +285,11 @@ function wrapHangWebStream(
 
       const { done, value } = result as Awaited<ReturnType<typeof reader.read>>;
       if (done) {
+        try {
+          reader.releaseLock();
+        } catch {
+          // already released
+        }
         controller.close();
         return;
       }
@@ -287,7 +299,13 @@ function wrapHangWebStream(
       controller.enqueue(value);
     },
     cancel(reason) {
-      return reader.cancel(reason);
+      return reader.cancel(reason).finally(() => {
+        try {
+          reader.releaseLock();
+        } catch {
+          // already released
+        }
+      });
     },
   });
 }

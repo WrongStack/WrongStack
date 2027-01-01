@@ -215,14 +215,52 @@ export function isLoopbackHostname(rawHostname: string): boolean {
   return family === 4 || family === 6 ? isLoopbackAddress(host, family) : false;
 }
 
+function parseIPv6Hextets(address: string): number[] | null {
+  const bare = address.split('%')[0]!.toLowerCase();
+  if (!bare.includes(':')) return null;
+  let working = bare;
+  const lastColon = working.lastIndexOf(':');
+  const tail = working.slice(lastColon + 1);
+  if (tail.includes('.')) {
+    if (!net.isIPv4(tail)) return null;
+    const octets = tail.split('.').map((part) => Number.parseInt(part, 10));
+    if (octets.length !== 4 || octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) {
+      return null;
+    }
+    const hi = ((octets[0]! << 8) | octets[1]!).toString(16);
+    const lo = ((octets[2]! << 8) | octets[3]!).toString(16);
+    working = `${working.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+  const parts = working.split('::');
+  if (parts.length > 2) return null;
+  const left = parts[0] ? parts[0].split(':') : [];
+  const right = parts.length === 2 && parts[1] ? parts[1].split(':') : [];
+  const missing = parts.length === 2 ? 8 - (left.length + right.length) : 0;
+  if (missing < 0 || (parts.length === 1 && left.length !== 8)) return null;
+  const rawHextets = [...left, ...Array<string>(missing).fill('0'), ...right];
+  if (rawHextets.length !== 8) return null;
+  const values: number[] = [];
+  for (const h of rawHextets) {
+    if (!/^[0-9a-f]{1,4}$/.test(h)) return null;
+    values.push(Number.parseInt(h, 16));
+  }
+  return values;
+}
+
 function isLoopbackAddress(address: string, family: number): boolean {
   if (family === 4) return net.isIPv4(address) && address.startsWith('127.');
-  const lower = address.toLowerCase();
-  if (lower === '::1' || lower === '0:0:0:0:0:0:0:1') return true;
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(lower);
-  if (mapped) return isLoopbackAddress(mapped[1]!, 4);
-  // WHATWG URL serialises [::ffff:127.0.0.1] as [::ffff:7f00:1].
-  return /^::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}$/.test(lower);
+  const hextets = parseIPv6Hextets(address);
+  if (!hextets) return false;
+  const zeros0To4 =
+    hextets[0] === 0 &&
+    hextets[1] === 0 &&
+    hextets[2] === 0 &&
+    hextets[3] === 0 &&
+    hextets[4] === 0;
+  if (!zeros0To4) return false;
+  if (hextets[5] === 0 && hextets[6] === 0 && hextets[7] === 1) return true;
+  // IPv4-mapped IPv6 loopback (::ffff:127.0.0.0/104)
+  return hextets[5] === 0xffff && hextets[6]! >> 8 === 127;
 }
 
 function isPrivateAddress(address: string, family: 4 | 6): boolean {

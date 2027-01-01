@@ -106,18 +106,19 @@ export function validateJsonSchema(value: unknown, schema: JsonSchema, path = '$
     const required = schema['required'];
     if (Array.isArray(required)) {
       for (const key of required) {
-        if (typeof key === 'string' && !(key in obj)) errors.push(`${path}.${key}: required`);
+        if (typeof key === 'string' && !Object.hasOwn(obj, key))
+          errors.push(`${path}.${key}: required`);
       }
     }
     const properties = isSchema(schema['properties']) ? schema['properties'] : {};
     for (const [key, child] of Object.entries(properties)) {
-      if (key in obj && isSchema(child))
+      if (Object.hasOwn(obj, key) && isSchema(child))
         errors.push(...validateJsonSchema(obj[key], child, `${path}.${key}`));
     }
     const additional = schema['additionalProperties'];
     if (additional !== undefined) {
       for (const key of Object.keys(obj)) {
-        if (key in properties) continue;
+        if (Object.hasOwn(properties, key)) continue;
         if (additional === false) errors.push(`${path}.${key}: not allowed`);
         else if (isSchema(additional))
           errors.push(...validateJsonSchema(obj[key], additional, `${path}.${key}`));

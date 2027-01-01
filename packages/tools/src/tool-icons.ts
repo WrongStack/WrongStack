@@ -384,5 +384,6 @@ export const TOOL_ICON_MAP: Record<string, ToolIconId> = {
  */
 export function getToolIcon(name: string): ToolIconId {
   if (!name) return 'fallback';
-  return TOOL_ICON_MAP[name.toLowerCase()] ?? 'fallback';
+  const key = name.toLowerCase();
+  return Object.hasOwn(TOOL_ICON_MAP, key) ? TOOL_ICON_MAP[key]! : 'fallback';
 }

@@ -275,3 +275,20 @@ describe('compact-signature', () => {
     expect(primed.prompt).toContain('Primed for this task (2):');
   });
 });
+
+describe('api() usage and example lines', () => {
+  it.each([238, 239, 240])('never end inside a surrogate pair (emoji at %i)', (at) => {
+    const text = `${'a'.repeat(at)}\u{1F600} tail`;
+    const tool = {
+      name: 'read',
+      description: 'Read.',
+      inputSchema: { type: 'object' as const },
+      mutating: false,
+      usageHint: text,
+      toolflow: { example: text },
+    };
+    const answer = queryToolFlowApi([tool], 'read');
+    expect(answer).toContain(`Usage: ${'a'.repeat(at)}`);
+    expect(answer.isWellFormed()).toBe(true);
+  });
+});

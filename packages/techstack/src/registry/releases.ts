@@ -182,11 +182,13 @@ export function readReleases(
         case 'dart': {
           const pub = object(row.pubspec);
           const { sdk, ...env } = object(pub.environment);
-          if (pub.environment) add(row.version, row, { ...env, dart: sdk }, pub.dependencies);
+          if (pub.environment)
+            add(row.version, row, sdk ? { ...env, dart: sdk } : env, pub.dependencies);
           break;
         }
         case 'ruby':
-          if (row.platform === 'ruby') add(row.number, row, { ruby: row.ruby_version });
+          if (row.platform === 'ruby')
+            add(row.number, row, row.ruby_version ? { ruby: row.ruby_version } : {});
           break;
         case 'elixir': {
           const meta = object(row.meta);

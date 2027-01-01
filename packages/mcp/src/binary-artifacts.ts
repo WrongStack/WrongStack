@@ -78,7 +78,7 @@ function sweepOld(dir: string): void {
 
 function extensionFor(mimeType: string | undefined): string {
   const mime = (mimeType ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-  return EXTENSION_BY_MIME[mime] ?? 'bin';
+  return Object.hasOwn(EXTENSION_BY_MIME, mime) ? EXTENSION_BY_MIME[mime]! : 'bin';
 }
 
 /**

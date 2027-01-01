@@ -178,15 +178,15 @@ function mapPrimitive(type: string): string {
   }
 }
 
+// The text goes to the model: never end on the high half of a surrogate pair.
+const clip = (text: string, max: number): string =>
+  text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+
 function truncateDescription(text: string | undefined): string {
   if (!text) return '';
   const singleLine = text.replace(/\s+/g, ' ').trim();
   if (singleLine.length <= MAX_DESCRIPTION_CHARS) return singleLine;
-  // The signature block goes to the model: never end on the high half of a surrogate pair.
-  let end = MAX_DESCRIPTION_CHARS - 1;
-  const last = singleLine.charCodeAt(end - 1);
-  if (last >= 0xd800 && last <= 0xdbff) end -= 1;
-  return `${singleLine.slice(0, end).trimEnd()}…`;
+  return `${clip(singleLine, MAX_DESCRIPTION_CHARS - 1).trimEnd()}…`;
 }
 
 export interface ToolFlowToolOptions {
@@ -557,10 +557,10 @@ export function queryToolFlowApi(
     const flowOpts = resolveToolFlowOptions(single);
     const lines = [formatToolSignature(single, sigOpts)];
     if (single.usageHint) {
-      lines.push(`Usage: ${single.usageHint.replace(/\s+/g, ' ').trim().slice(0, 240)}`);
+      lines.push(`Usage: ${clip(single.usageHint.replace(/\s+/g, ' ').trim(), 240)}`);
     }
     if (flowOpts?.example) {
-      lines.push(`Example: ${flowOpts.example.replace(/\s+/g, ' ').trim().slice(0, 240)}`);
+      lines.push(`Example: ${clip(flowOpts.example.replace(/\s+/g, ' ').trim(), 240)}`);
     }
     return lines.join('\n');
   }

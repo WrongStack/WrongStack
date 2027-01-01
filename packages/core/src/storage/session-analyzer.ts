@@ -52,7 +52,12 @@ export class SessionAnalyzer {
         const prev = Object.hasOwn(toolUsageCount, event.name)
           ? (toolUsageCount[event.name] ?? 0)
           : 0;
-        toolUsageCount[event.name] = prev + 1;
+        Object.defineProperty(toolUsageCount, event.name, {
+          value: prev + 1,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
       }
       if (event.type === 'error') {
         errors.push({ ts: event.ts, phase: event.phase, message: event.message });

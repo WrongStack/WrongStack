@@ -162,7 +162,9 @@ function mapXaiPricing(entry: CompatibleModelEntry): Record<string, number> | un
 }
 
 function asPosInt(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : undefined;
+  if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
+  const floored = Math.floor(v);
+  return floored > 0 ? floored : undefined;
 }
 
 /** `[{ effort: 'low' }, ...]` -> `['low', ...]`; undefined when the field is absent or not an array. */

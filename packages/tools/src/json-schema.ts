@@ -32,6 +32,7 @@ const UNSUPPORTED_SCHEMA_KEYWORDS = [
 
 /** Key-order-independent JSON form, for enum/const/uniqueItems equality. */
 function canonicalJson(value: unknown): string {
+  if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   const obj = value as Record<string, unknown>;
@@ -175,7 +176,11 @@ export function validateJsonSchema(
       const expectedTypes = (Array.isArray(s['type']) ? s['type'] : [s['type']]) as string[];
       const actualType = Array.isArray(value) ? 'array' : value === null ? 'null' : typeof value;
       const matches = (expected: string): boolean =>
-        expected === 'integer' ? Number.isInteger(value) : expected === actualType;
+        expected === 'integer'
+          ? Number.isInteger(value)
+          : expected === 'number'
+            ? typeof value === 'number' && Number.isFinite(value)
+            : expected === actualType;
       if (!expectedTypes.some(matches)) {
         errors.push(`${path}: expected ${expectedTypes.join(' | ')}, got ${actualType}`);
       }

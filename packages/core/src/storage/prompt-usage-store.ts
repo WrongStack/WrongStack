@@ -98,11 +98,14 @@ export class PromptUsageStore {
   }
 
   async get(slug: string): Promise<PromptUsage | undefined> {
-    return (await this.load())[slug];
+    const usage = await this.load();
+    return Object.hasOwn(usage, slug) ? usage[slug] : undefined;
   }
 
   /** Slugs ordered by most-recently-used (then by count), capped at `limit`. */
   async recent(limit = 15): Promise<{ slug: string; usage: PromptUsage }[]> {
+    const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 15;
+    if (cap === 0) return [];
     const usage = await this.load();
     return Object.entries(usage)
       .map(([slug, u]) => ({ slug, usage: u }))
@@ -111,11 +114,13 @@ export class PromptUsageStore {
           toTimestamp(b.usage.lastUsedAt) - toTimestamp(a.usage.lastUsedAt) ||
           b.usage.count - a.usage.count,
       )
-      .slice(0, limit);
+      .slice(0, cap);
   }
 
   /** Slugs ordered by usage count (then recency), capped at `limit`. */
   async top(limit = 15): Promise<{ slug: string; usage: PromptUsage }[]> {
+    const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 15;
+    if (cap === 0) return [];
     const usage = await this.load();
     return Object.entries(usage)
       .map(([slug, u]) => ({ slug, usage: u }))
@@ -124,7 +129,7 @@ export class PromptUsageStore {
           b.usage.count - a.usage.count ||
           toTimestamp(b.usage.lastUsedAt) - toTimestamp(a.usage.lastUsedAt),
       )
-      .slice(0, limit);
+      .slice(0, cap);
   }
 
   private scheduleDrain(): void {
@@ -149,12 +154,17 @@ export class PromptUsageStore {
         const usage = { ...(await this.loadInternal(true)) };
         const nextValues: PromptUsage[] = [];
         for (const item of batch) {
-          const previous = usage[item.slug];
+          const previous = Object.hasOwn(usage, item.slug) ? usage[item.slug] : undefined;
           const next: PromptUsage = {
             count: (previous?.count ?? 0) + 1,
             lastUsedAt: item.at,
           };
-          usage[item.slug] = next;
+          Object.defineProperty(usage, item.slug, {
+            value: next,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
           nextValues.push(next);
         }
 

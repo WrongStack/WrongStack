@@ -20,6 +20,7 @@ export function listSqliteMemories(
   opts?: SqliteListMemoriesOptions,
 ): Sage[] {
   const limit = boundedLimit(opts?.limit, 100, MAX_PAGE_LIMIT);
+  if (limit === 0) return [];
   const offset = opts?.offset ?? 0;
   const status = opts?.status ?? 'all';
   const kind = opts?.kind;

@@ -29,7 +29,7 @@ export interface ScanText {
  * part still names the right line.
  */
 export async function readScanText(file: string, depth: ScanDepth): Promise<ScanText> {
-  const limit = FILE_CHARS[depth];
+  const limit = Object.hasOwn(FILE_CHARS, depth) ? FILE_CHARS[depth] : FILE_CHARS.standard;
   const head = await readFileHead(file, limit + 2);
   const cut = head.length > limit;
   let end = limit;

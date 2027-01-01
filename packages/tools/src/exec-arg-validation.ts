@@ -179,7 +179,9 @@ export function validateArgs(
   const positional = positionalArgs(args);
   const candidates = candidateSubcommandCount(positional.followsBareOption);
 
-  const blockedSubcommands = BLOCKED_SUBCOMMANDS[cmd];
+  const blockedSubcommands = Object.hasOwn(BLOCKED_SUBCOMMANDS, cmd)
+    ? BLOCKED_SUBCOMMANDS[cmd]
+    : undefined;
   if (blockedSubcommands && !options.allowPublish) {
     const subcommand = positional.values
       .slice(0, candidates)
@@ -187,7 +189,9 @@ export function validateArgs(
     if (subcommand) return `Blocked subcommand "${subcommand}" for command "${cmd}"`;
   }
 
-  const blockedSequences = BLOCKED_SUBCOMMAND_SEQUENCES[cmd];
+  const blockedSequences = Object.hasOwn(BLOCKED_SUBCOMMAND_SEQUENCES, cmd)
+    ? BLOCKED_SUBCOMMAND_SEQUENCES[cmd]
+    : undefined;
   if (blockedSequences && !options.allowPublish) {
     const actual = positional.values;
     for (let start = 0; start < candidates; start++) {
@@ -200,7 +204,9 @@ export function validateArgs(
 
   // Name-based check first: it covers `--opt=value` and `--opt value` alike,
   // and reports the option rather than the spelling that happened to be used.
-  const blockedOptions = BLOCKED_OPTION_NAMES[cmd];
+  const blockedOptions = Object.hasOwn(BLOCKED_OPTION_NAMES, cmd)
+    ? BLOCKED_OPTION_NAMES[cmd]
+    : undefined;
   if (blockedOptions) {
     for (const [index, arg] of args.entries()) {
       // In `find`, `--` only terminates leading [-H|-L|-P] flags; primaries like
@@ -213,7 +219,7 @@ export function validateArgs(
     }
   }
 
-  const blocked = BLOCKED_ARG_PATTERNS[cmd];
+  const blocked = Object.hasOwn(BLOCKED_ARG_PATTERNS, cmd) ? BLOCKED_ARG_PATTERNS[cmd] : undefined;
   if (!blocked) return null;
 
   for (const [index, arg] of args.entries()) {

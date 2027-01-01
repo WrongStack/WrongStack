@@ -489,9 +489,14 @@ const plugin: Plugin = {
           // destination (.git/hooks, .github/workflows, .env). Match on the
           // canonical path too, not just the caller's spelling (SA3).
           const canonical = canonicalTargetForMatching(target.path, input.cwd);
+          const canonicalTarget = { ...target, path: canonical };
           if (
             canonical !== target.path.replace(/\\/g, '/') &&
-            (targetIntersectsPatterns({ ...target, path: canonical }, cfg.protect, protectRes) ||
+            !(
+              targetFullyAllowed(target, cfg.allow, allowRes) &&
+              targetFullyAllowed(canonicalTarget, cfg.allow, allowRes)
+            ) &&
+            (targetIntersectsPatterns(canonicalTarget, cfg.protect, protectRes) ||
               targetIntersectsPatterns(
                 { kind: 'file', path: `${canonical.replace(/\/$/, '')}/.path-guard-probe` },
                 cfg.protect,

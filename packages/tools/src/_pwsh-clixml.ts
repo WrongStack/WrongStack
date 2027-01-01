@@ -36,7 +36,7 @@ function decodeObjs(objs: string): string {
   let out = '';
   for (const m of objs.matchAll(/<S S="([^"]*)">([\s\S]*?)<\/S>/g)) {
     const stream = (m[1] ?? '').toLowerCase();
-    const prefix = STREAM_PREFIX[stream];
+    const prefix = Object.hasOwn(STREAM_PREFIX, stream) ? STREAM_PREFIX[stream] : undefined;
     if (prefix === undefined) continue;
     out += prefix + decodeClixmlString(m[2] ?? '');
   }

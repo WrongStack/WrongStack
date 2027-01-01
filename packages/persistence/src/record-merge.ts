@@ -43,7 +43,11 @@ export interface MergeResult {
   conflict: boolean;
 }
 
-const conflict: (heads: string[]) => MergeResult = (heads) => ({ heads, conflict: true, value: null });
+const conflict: (heads: string[]) => MergeResult = (heads) => ({
+  heads,
+  conflict: true,
+  value: null,
+});
 
 // A multi-value register. Keep the actual heads, never a synthetic revision whose
 // parents would depend on the order in which the network delivered the ops.
@@ -55,7 +59,8 @@ export function mergeVersions(events: RecordOp[]): MergeResult {
   if (!heads.length) throw new Error('Empty or cyclic record history');
   const records = heads.map((id) => graph.get(id)?.payload ?? null);
   const first = records[0] ?? null;
-  if (records.every((record) => same(record, first))) return { heads, conflict: false, value: first };
+  if (records.every((record) => same(record, first)))
+    return { heads, conflict: false, value: first };
   function ancestors(id: string): Set<string> {
     const found = new Set<string>([id]);
     for (const key of found) for (const parent of graph.get(key)?.parents ?? []) found.add(parent);
@@ -64,7 +69,8 @@ export function mergeVersions(events: RecordOp[]): MergeResult {
   const paths = heads.map(ancestors);
   const common = new Set([...graph.keys()].filter((key) => paths.every((path) => path.has(key))));
   for (const event of events)
-    if (paths.every((path) => path.has(event.opId))) for (const parent of event.parents) common.delete(parent);
+    if (paths.every((path) => path.has(event.opId)))
+      for (const parent of event.parents) common.delete(parent);
   const bases = [...common].map((key) => graph.get(key)?.payload ?? null);
   const base = bases[0] ?? null;
   // Independently bootstrapped identical rows are equivalent roots; never infer
@@ -78,14 +84,18 @@ export function mergeVersions(events: RecordOp[]): MergeResult {
       : conflict(heads);
   const result: Portable = {};
   for (const field of new Set([base, ...records].flatMap((record) => Object.keys(record ?? {})))) {
-    const original = base[field];
-    const changes = records.map((record) => record?.[field]).filter((value) => !same(value, original));
+    const original = Object.hasOwn(base, field) ? base[field] : undefined;
+    const changes = records
+      .map((record) => (record && Object.hasOwn(record, field) ? record[field] : undefined))
+      .filter((value) => !same(value, original));
     let next = changes.length ? changes[0] : original;
     if (changes.some((value) => !same(value, next))) {
       if (
         field === 'tags' &&
         Array.isArray(original) &&
-        changes.every((change) => Array.isArray(change) && original.every((tag) => change.includes(tag)))
+        changes.every(
+          (change) => Array.isArray(change) && original.every((tag) => change.includes(tag)),
+        )
       ) {
         next = [...new Set(changes.flat())].sort();
       } else if (field === 'notes' && Array.isArray(original)) {
@@ -111,7 +121,14 @@ export function mergeVersions(events: RecordOp[]): MergeResult {
         next = [...notes.keys()].sort().map((id) => notes.get(id));
       } else return conflict(heads);
     }
-    if (next !== undefined) result[field] = next;
+    if (next !== undefined) {
+      Object.defineProperty(result, field, {
+        value: next,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
   }
   return { heads, conflict: false, value: result };
 }

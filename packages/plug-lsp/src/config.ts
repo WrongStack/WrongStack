@@ -89,18 +89,23 @@ function normalizeServers(value: unknown): Record<string, ServerConfig> {
     if (!Array.isArray(raw.languages) || raw.languages.some((x) => typeof x !== 'string')) {
       continue;
     }
-    out[name] = {
-      command: raw.command,
-      args: stringArray(raw.args),
-      env: stringRecord(raw.env),
-      languages: raw.languages,
-      fileExtensions: stringRecord(raw.fileExtensions),
-      rootPatterns: stringArray(raw.rootPatterns),
-      initializationOptions: raw.initializationOptions,
-      settings: raw.settings,
-      startupTimeoutMs: positiveInt(raw.startupTimeoutMs, 15_000),
-      enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
-    };
+    Object.defineProperty(out, name, {
+      value: {
+        command: raw.command,
+        args: stringArray(raw.args),
+        env: stringRecord(raw.env),
+        languages: raw.languages,
+        fileExtensions: stringRecord(raw.fileExtensions),
+        rootPatterns: stringArray(raw.rootPatterns),
+        initializationOptions: raw.initializationOptions,
+        settings: raw.settings,
+        startupTimeoutMs: positiveInt(raw.startupTimeoutMs, 15_000),
+        enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
+      },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return out;
 }

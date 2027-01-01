@@ -427,6 +427,14 @@ export class ScopedEventBus extends EventBus {
     if (this.listenerCount() >= MAX_NAMED_LISTENERS) {
       return super.on(event, fn);
     }
+    for (const [existingKey, entry] of this.registrations) {
+      if (entry.event === event && entry.fn === fn) {
+        return () => {
+          if (!this.registrations.delete(existingKey)) return;
+          super.off(event, fn);
+        };
+      }
+    }
     const key = this.nextKey++;
     const unsub = super.on(event, fn);
     this.registrations.set(key, { event, fn, unsub });
@@ -441,7 +449,6 @@ export class ScopedEventBus extends EventBus {
     for (const [key, entry] of this.registrations) {
       if (entry.event === event && entry.fn === fn) {
         this.registrations.delete(key);
-        break;
       }
     }
   }

@@ -465,7 +465,12 @@ export class JsonlFindingStore implements FindingStore {
         opts.ignoredMaxAgeMs >= 0
           ? opts.ignoredMaxAgeMs
           : FINDING_IGNORED_RETENTION_MS;
-      const nonTerminalMaxAge = opts?.nonTerminalMaxAgeMs;
+      const nonTerminalMaxAge =
+        typeof opts?.nonTerminalMaxAgeMs === 'number' &&
+        Number.isFinite(opts.nonTerminalMaxAgeMs) &&
+        opts.nonTerminalMaxAgeMs >= 0
+          ? opts.nonTerminalMaxAgeMs
+          : undefined;
       const now = Date.now();
 
       const all = await this._readAll();

@@ -42,6 +42,9 @@ export class ChroniclePartitionRangeCache {
   private dirty = false;
   private revision = 0;
 
+  private loading: Promise<Map<string, ChroniclePartitionRange>> | null = null;
+  private prunedKeep: Set<string> | null = null;
+
   constructor(private readonly directory: string) {
     this.cachePath = path.join(directory, 'range-cache.json');
   }
@@ -52,31 +55,43 @@ export class ChroniclePartitionRangeCache {
 
   private async load(): Promise<Map<string, ChroniclePartitionRange>> {
     if (this.loaded && this.entries) return this.entries;
-    const entries = new Map<string, ChroniclePartitionRange>();
-    try {
-      const raw = await fs.readFile(this.cachePath, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<CacheFile>;
-      if (
-        parsed.version === CACHE_VERSION &&
-        parsed.entries &&
-        typeof parsed.entries === 'object'
-      ) {
-        for (const [key, range] of Object.entries(parsed.entries)) {
-          if (isRange(range)) entries.set(key, range);
+    if (this.loading) return this.loading;
+    this.loading = (async () => {
+      const entries = new Map<string, ChroniclePartitionRange>();
+      try {
+        const raw = await fs.readFile(this.cachePath, 'utf8');
+        const parsed = JSON.parse(raw) as Partial<CacheFile>;
+        if (
+          parsed.version === CACHE_VERSION &&
+          parsed.entries &&
+          typeof parsed.entries === 'object'
+        ) {
+          for (const [key, range] of Object.entries(parsed.entries)) {
+            if (isRange(range)) entries.set(key, range);
+          }
+        }
+      } catch {
+        // Missing, corrupt, or unreadable sidecar: self-heal by starting
+        // empty rather than failing the query it's meant to speed up.
+      }
+      if (this.prunedKeep) {
+        for (const key of entries.keys()) {
+          if (!this.prunedKeep.has(key)) entries.delete(key);
+        }
+        this.prunedKeep = null;
+      }
+      if (this.entries) {
+        for (const [key, range] of this.entries) {
+          entries.set(key, range);
         }
       }
-    } catch {
-      // Missing, corrupt, or unreadable sidecar: self-heal by starting
-      // empty rather than failing the query it's meant to speed up.
-    }
-    if (this.entries) {
-      for (const [key, range] of this.entries) {
-        entries.set(key, range);
-      }
-    }
-    this.entries = entries;
-    this.loaded = true;
-    return entries;
+      this.entries = entries;
+      this.loaded = true;
+      return entries;
+    })().finally(() => {
+      this.loading = null;
+    });
+    return this.loading;
   }
 
   async get(filePath: string, currentSize: number): Promise<ChroniclePartitionRange | undefined> {
@@ -94,8 +109,19 @@ export class ChroniclePartitionRangeCache {
 
   /** Drop entries for files no longer present (e.g. removed by retention purge). */
   prune(existingFiles: readonly string[]): void {
-    if (!this.entries) return;
     const keep = new Set(existingFiles.map((file) => this.toKey(file)));
+    if (!this.loaded) {
+      if (this.prunedKeep) {
+        for (const key of this.prunedKeep) {
+          if (!keep.has(key)) this.prunedKeep.delete(key);
+        }
+      } else {
+        this.prunedKeep = keep;
+      }
+      this.dirty = true;
+      this.revision += 1;
+    }
+    if (!this.entries) return;
     for (const key of this.entries.keys()) {
       if (!keep.has(key)) {
         this.entries.delete(key);

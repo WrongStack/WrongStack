@@ -138,7 +138,7 @@ export async function languageServerForWorkspace(
   language: string,
   cwd: string,
 ): Promise<LanguageServerConfig | undefined> {
-  const server = LANGUAGE_SERVERS[language];
+  const server = Object.hasOwn(LANGUAGE_SERVERS, language) ? LANGUAGE_SERVERS[language] : undefined;
   if (!server || language !== 'typescript') return server;
   if ((await detectTypeScriptFlavor(cwd)) !== 'native') return server;
 

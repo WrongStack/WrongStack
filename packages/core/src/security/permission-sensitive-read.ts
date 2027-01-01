@@ -334,6 +334,11 @@ export function inputPathLooksSensitive(input: unknown): boolean {
   return false;
 }
 
+function normalizeShellVerb(token: string): string {
+  const base = token.split(/[\\/]/).pop() ?? token;
+  return base.replace(/\.(?:exe|cmd|bat)$/i, '');
+}
+
 export function shellCommandReadsSensitivePath(command: string): boolean {
   const rawTokens = command.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
   const tokens: string[] = [];
@@ -341,12 +346,13 @@ export function shellCommandReadsSensitivePath(command: string): boolean {
     const cleaned = stripShellQuotes(raw).toLowerCase();
     if (!cleaned) continue;
     tokens.push(cleaned);
-    // A quoted wrapper (`powershell -Command "Get-Content .env"`,
-    // `bash -c 'cat .env'`) hides the nested command as one token. Split it
-    // so the read-verb/path scan sees the inner argv.
-    if (/\s/.test(cleaned)) tokens.push(...cleaned.split(/\s+/).filter(Boolean));
+    // Split on whitespace and unquoted/embedded shell separators (`;`, `&`, `|`,
+    // `<`, `>`, `(`, `)`) so glued syntax like `true;cat .env`, `cat<.env`, and
+    // quoted wrappers like `bash -c 'cat .env'` expose both verb and path.
+    const parts = cleaned.split(/[\s;&|<>()]+/).filter(Boolean);
+    if (parts.length > 1 || parts[0] !== cleaned) tokens.push(...parts);
   }
-  if (!tokens.some((token) => SHELL_READ_VERBS.has(token))) return false;
+  if (!tokens.some((token) => SHELL_READ_VERBS.has(normalizeShellVerb(token)))) return false;
   // Check every token, not only those after a verb: `find . -name .env
   // -exec cat {}` reads the path before `cat`, and a quoted nested command
   // puts the verb and path in the same original token. A sensitive path

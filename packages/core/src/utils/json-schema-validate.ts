@@ -473,7 +473,7 @@ function coerceWalk(value: unknown, schema: JSONSchema, depth: number): Coercion
     let objChanged = false;
     const out: Record<string, unknown> = { ...obj };
     for (const [key, subSchema] of Object.entries(schema.properties)) {
-      if (!(key in obj)) continue;
+      if (!Object.hasOwn(obj, key)) continue;
       const r = coerceWalk(obj[key], subSchema, depth + 1);
       if (r.changed) {
         out[key] = r.value;

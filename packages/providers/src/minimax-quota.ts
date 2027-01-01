@@ -382,12 +382,17 @@ export async function miniMaxKeyAuthorizesAt(
   opts: { fetchImpl?: typeof fetch | undefined; timeoutMs?: number | undefined } = {},
 ): Promise<boolean> {
   const doFetch = opts.fetchImpl ?? fetch;
+  const rawTimeout = opts.timeoutMs;
+  const timeoutMs =
+    typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && rawTimeout > 0
+      ? Math.min(2_147_483_647, Math.floor(rawTimeout))
+      : 5_000;
   try {
     const res = await doFetch(
       `${root}${isMiniMaxPayAsYouGoKey(apiKey) ? MINIMAX_BALANCE_PATH : MINIMAX_QUOTA_PATH}`,
       {
         headers: { accept: 'application/json', authorization: `Bearer ${apiKey}` },
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 5_000),
+        signal: AbortSignal.timeout(timeoutMs),
       },
     );
     if (!res.ok) return false;

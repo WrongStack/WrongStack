@@ -87,7 +87,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
   const retentionInput = Number(values.get('--retention-days'));
   const metricsRowsInput = Number(values.get('--metrics-row-retention-days'));
   const positive = (flag: string, fallback: number): number => {
-    const value = Number(values.get(flag));
+    const value = Math.floor(Number(values.get(flag)));
     return Number.isFinite(value) && value > 0 ? value : fallback;
   };
   // Durability is an operator escape hatch rather than per-session config, so

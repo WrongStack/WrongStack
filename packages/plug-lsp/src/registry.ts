@@ -199,7 +199,7 @@ export class LSPRegistry {
    */
   async setServerEnabled(name: string, enabled: boolean): Promise<ServerConfig> {
     if (this.servers.size === 0) this.rebuildServers();
-    const cfg = this.cfg.servers[name];
+    const cfg = Object.hasOwn(this.cfg.servers, name) ? this.cfg.servers[name] : undefined;
     if (!cfg) {
       throw new LSPError(LSPErrorCode.ServerNotFound, `No LSP server named "${name}"`);
     }

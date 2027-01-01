@@ -102,6 +102,8 @@ export class ProjectServerConnection {
     status: ProjectIndexServerConnectionStatus,
     options: { pid?: number | undefined; error?: unknown } = {},
   ): void {
+    const active = connections.get(this.endpoint);
+    if (active !== undefined && active !== this) return;
     const previous = connectionStates.get(this.endpoint);
     const pid = options.pid ?? (status === 'connected' ? this.info?.pid : undefined);
     const lastError =

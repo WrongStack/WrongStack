@@ -46,7 +46,7 @@ function fitMarkdownV2WireText(escaped: string): string {
 function toWireText(text: string, mode: '' | 'HTML' | 'MarkdownV2' | undefined): string {
   if (mode === 'HTML') return fitHtmlWireText(escapeHtml(text));
   if (mode === 'MarkdownV2') return fitMarkdownV2WireText(escapeMarkdownV2(text));
-  return text;
+  return text.length <= TELEGRAM_WIRE_LIMIT ? text : sliceUtf16Safe(text, TELEGRAM_WIRE_LIMIT);
 }
 
 /**

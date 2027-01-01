@@ -111,7 +111,10 @@ export function selectCorrection(
   else if (dep.ecosystem === 'ruby' || dep.ecosystem === 'elixir')
     spec = spec
       .replace(/~>\s*(\d+\.\d+\.\d+)(?=[\s,]|$)/g, '~$1')
-      .replace(/~>\s*(\d+)\.(\d+)(?=[\s,]|$)/g, '^$1.$2.0')
+      .replace(
+        /~>\s*(\d+)\.(\d+)(?=[\s,]|$)/g,
+        (_m, maj: string, min: string) => `>=${maj}.${min}.0 <${Number(maj) + 1}.0.0`,
+      )
       .replaceAll(' and ', ' ')
       .replaceAll(' or ', ' || ')
       .replaceAll(',', ' ');

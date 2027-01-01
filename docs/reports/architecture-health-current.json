@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:51:41.038Z",
+  "generatedAt": "2027-01-01T16:54:09.807Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7544,
-    "sourceLines": 1476756,
+    "testFiles": 7561,
+    "sourceLines": 1477034,
     "workspaceEdges": 274,
     "moduleEdges": 21365,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 48,
+    "testsWithoutTypecheck": 49,
     "testsWithMultipleTypechecks": 2,
     "testOnlyExports": 1141
   },
@@ -184,7 +184,7 @@
       "name": "@wrongstack/builtin-plugins",
       "dir": "packages/builtin-plugins",
       "sourceFiles": 52,
-      "testFiles": 63,
+      "testFiles": 64,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -200,7 +200,7 @@
         {
           "path": "packages/builtin-plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 63
+          "testFiles": 64
         }
       ]
     },
@@ -208,7 +208,7 @@
       "name": "@wrongstack/chronicle",
       "dir": "packages/chronicle",
       "sourceFiles": 54,
-      "testFiles": 76,
+      "testFiles": 77,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -224,7 +224,7 @@
         {
           "path": "packages/chronicle/tsconfig.test.json",
           "error": null,
-          "testFiles": 76
+          "testFiles": 77
         }
       ]
     },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 45,
+      "testFiles": 46,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -356,7 +356,7 @@
       "name": "@wrongstack/contracts",
       "dir": "packages/contracts",
       "sourceFiles": 140,
-      "testFiles": 23,
+      "testFiles": 24,
       "workspaceDependencies": [
         "@wrongstack/kanban",
         "@wrongstack/primitives"
@@ -370,7 +370,7 @@
         {
           "path": "packages/contracts/tsconfig.test.json",
           "error": null,
-          "testFiles": 23
+          "testFiles": 24
         }
       ]
     },
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 939,
+      "testFiles": 941,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 939
+          "testFiles": 941
         }
       ]
     },
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 59,
-      "testFiles": 32,
+      "testFiles": 33,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 32
+          "testFiles": 33
         }
       ]
     },
@@ -654,7 +654,7 @@
       "name": "@wrongstack/mailbox-mcp",
       "dir": "packages/mailbox-mcp",
       "sourceFiles": 7,
-      "testFiles": 15,
+      "testFiles": 16,
       "workspaceDependencies": [
         "@wrongstack/coordination",
         "@wrongstack/core",
@@ -669,7 +669,7 @@
         {
           "path": "packages/mailbox-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 15
+          "testFiles": 16
         }
       ]
     },
@@ -699,7 +699,7 @@
       "name": "@wrongstack/persistence",
       "dir": "packages/persistence",
       "sourceFiles": 13,
-      "testFiles": 40,
+      "testFiles": 41,
       "workspaceDependencies": [],
       "tsconfigs": [
         {
@@ -710,7 +710,7 @@
         {
           "path": "packages/persistence/tsconfig.test.json",
           "error": null,
-          "testFiles": 40
+          "testFiles": 41
         }
       ]
     },
@@ -718,7 +718,7 @@
       "name": "@wrongstack/plug-lsp",
       "dir": "packages/plug-lsp",
       "sourceFiles": 52,
-      "testFiles": 78,
+      "testFiles": 79,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -733,7 +733,7 @@
         {
           "path": "packages/plug-lsp/tsconfig.test.json",
           "error": null,
-          "testFiles": 78
+          "testFiles": 79
         }
       ]
     },
@@ -764,7 +764,7 @@
       "name": "@wrongstack/plugins",
       "dir": "packages/plugins",
       "sourceFiles": 176,
-      "testFiles": 191,
+      "testFiles": 192,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -782,7 +782,7 @@
         {
           "path": "packages/plugins/tsconfig.test.json",
           "error": null,
-          "testFiles": 191
+          "testFiles": 192
         }
       ]
     },
@@ -836,7 +836,7 @@
       "name": "@wrongstack/providers",
       "dir": "packages/providers",
       "sourceFiles": 164,
-      "testFiles": 183,
+      "testFiles": 185,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core"
@@ -850,7 +850,7 @@
         {
           "path": "packages/providers/tsconfig.test.json",
           "error": null,
-          "testFiles": 183
+          "testFiles": 185
         }
       ]
     },
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 222,
+      "testFiles": 223,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 222
+          "testFiles": 223
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 73,
-      "testFiles": 127,
+      "testFiles": 128,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 127
+          "testFiles": 128
         }
       ]
     },
@@ -1113,7 +1113,7 @@
       "name": "@wrongstack/tools",
       "dir": "packages/tools",
       "sourceFiles": 336,
-      "testFiles": 437,
+      "testFiles": 438,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/browser-tools",
@@ -1135,7 +1135,7 @@
         {
           "path": "packages/tools/tsconfig.test.json",
           "error": null,
-          "testFiles": 437
+          "testFiles": 438
         }
       ]
     },
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vector-memory",
       "dir": "packages/vector-memory",
       "sourceFiles": 18,
-      "testFiles": 35,
+      "testFiles": 36,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1196,7 +1196,7 @@
         {
           "path": "packages/vector-memory/tsconfig.test.json",
           "error": null,
-          "testFiles": 35
+          "testFiles": 36
         }
       ]
     },
@@ -6070,6 +6070,12 @@
         ]
       },
       {
+        "file": "packages/builtin-plugins/tests/wave5-builtin-plugins-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/chronicle/tests/audit-f3490-f3494.test.ts",
         "projects": [
           "root-node"
@@ -6521,6 +6527,12 @@
       },
       {
         "file": "packages/chronicle/tests/tool-daily.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/chronicle/tests/wave5-chronicle-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -11968,6 +11980,12 @@
         ]
       },
       {
+        "file": "packages/codebase/tests/project-server-stale-state.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/codebase/tests/project-server-watcher-generation.test.ts",
         "projects": [
           "root-node"
@@ -12167,6 +12185,12 @@
       },
       {
         "file": "packages/contracts/tests/task-graph-progress-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/contracts/tests/wave5-contracts-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -19420,6 +19444,18 @@
         ]
       },
       {
+        "file": "packages/core/tests/wave2-security-lock-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/wave5-core-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/core/tests/wiring/proxy-rewrite-settle-overflow.test.ts",
         "projects": [
           "root-node"
@@ -22996,6 +23032,12 @@
         ]
       },
       {
+        "file": "packages/loom/tests/prune-and-schema-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/loom/tests/prune.test.ts",
         "projects": [
           "root-node"
@@ -23141,6 +23183,12 @@
       },
       {
         "file": "packages/mailbox-mcp/tests/watch-sync-abort-leak.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/mailbox-mcp/tests/wave6-mailbox-mcp-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -24310,6 +24358,12 @@
         ]
       },
       {
+        "file": "packages/persistence/tests/wave5-persistence-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/plug-lsp/tests/architecture/vitest-config-excludes.test.ts",
         "projects": [
           "root-node"
@@ -24773,6 +24827,12 @@
       },
       {
         "file": "packages/plug-lsp/tests/unit/workspace-materialized.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plug-lsp/tests/wave5-plug-lsp-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26003,6 +26063,12 @@
       },
       {
         "file": "packages/plugins/tests/verdict-cache-nan.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plugins/tests/wave2-budget-throttle-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -28025,6 +28091,18 @@
       },
       {
         "file": "packages/providers/tests/warm-connection-nan-now.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/wave3-providers-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/providers/tests/wave6-providers-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30418,6 +30496,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/wave3-sage-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/wrongmemory-binaries.test.ts",
         "projects": [
           "root-node"
@@ -32063,6 +32147,12 @@
       },
       {
         "file": "packages/techstack/tests/vulnerability-finding-severity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/wave4-techstack-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -35039,6 +35129,12 @@
       },
       {
         "file": "packages/tools/tests/wasm-provenance.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tools/tests/wave6-tools-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38627,6 +38723,12 @@
       },
       {
         "file": "packages/vector-memory/tests/vector-recall-survives-ipc.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vector-memory/tests/wave5-vector-memory-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46923,6 +47025,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/project-server-stale-state.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/project-server-watcher-generation.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -48311,7 +48420,7 @@
     },
     {
       "file": "packages/codebase/src/project-server-frames-support.ts",
-      "lines": 717,
+      "lines": 719,
       "relativeImports": 10
     },
     {
@@ -48441,7 +48550,7 @@
     },
     {
       "file": "packages/mailbox-mcp/src/adapter.ts",
-      "lines": 789,
+      "lines": 793,
       "relativeImports": 3
     },
     {
@@ -49022,14 +49131,14 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/mailbox-mcp/src/adapter.ts",
+      "lines": 793,
+      "relativeImports": 3
+    },
+    {
       "file": "packages/webui-server/src/server/memory-handlers.ts",
       "lines": 790,
       "relativeImports": 5
-    },
-    {
-      "file": "packages/mailbox-mcp/src/adapter.ts",
-      "lines": 789,
-      "relativeImports": 3
     },
     {
       "file": "packages/plugins/src/branch-guard/index.ts",

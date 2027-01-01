@@ -219,6 +219,9 @@ export class RunStore {
    * the liveness check and the delete.
    */
   async prune(options: RunPruneOptions, planned?: readonly string[]): Promise<RunPruneResult> {
+    if (!Number.isFinite(options.before) || !Number.isFinite(options.keep)) {
+      return { removed: [], failed: [] };
+    }
     const runIds = planned ?? (await this.prunePlan(options)).remove.map((meta) => meta.runId);
     const removed: RunMeta[] = [];
     const failed: { runId: string; reason: string }[] = [];
@@ -246,7 +249,7 @@ export class RunStore {
           continue;
         }
         const at = Date.parse(meta.updatedAt);
-        if (!Number.isFinite(at) || at > options.before) {
+        if (!Number.isFinite(at) || !Number.isFinite(options.before) || at > options.before) {
           failed.push({ runId, reason: 'updated after the cutoff' });
           continue;
         }

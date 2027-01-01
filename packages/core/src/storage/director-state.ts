@@ -148,9 +148,32 @@ export async function acquireDirectorStateLock(
  * Remove the lock file. Call this on graceful Director.shutdown() so the
  * next director run can claim the checkpoint without stale-lock checks.
  */
-export async function releaseDirectorStateLock(lockPath: string): Promise<void> {
+export async function releaseDirectorStateLock(
+  lockPath: string,
+  ownerPid = process.pid,
+): Promise<void> {
   try {
-    await fsp.unlink(lockPath);
+    await withFileLock(lockPath, async () => {
+      let existing: string | undefined;
+      try {
+        existing = await fsp.readFile(lockPath, 'utf8');
+      } catch {
+        return;
+      }
+      try {
+        const lock = JSON.parse(existing) as DirectorStateLock;
+        if (
+          typeof lock.pid === 'number' &&
+          (lock.pid !== ownerPid || lock.hostname !== hostname()) &&
+          isPidAlive(lock.pid)
+        ) {
+          return;
+        }
+      } catch {
+        // Malformed lock — safe to remove
+      }
+      await fsp.unlink(lockPath).catch(() => undefined);
+    });
   } catch {
     // ignore
   }
@@ -175,6 +198,7 @@ export class DirectorStateCheckpoint {
   private readonly debounceMs: number;
   private writing: Promise<void> | null = null;
   private rewriteRequested = false;
+  private ownsLock = false;
 
   constructor(
     filePath: string,
@@ -216,7 +240,9 @@ export class DirectorStateCheckpoint {
    * director process is still running this fleet — do not resume.
    */
   async acquireLock(): Promise<boolean> {
-    return acquireDirectorStateLock(this.lockPath);
+    const acquired = await acquireDirectorStateLock(this.lockPath);
+    if (acquired) this.ownsLock = true;
+    return acquired;
   }
 
   /**
@@ -225,7 +251,9 @@ export class DirectorStateCheckpoint {
    * Without this, the next resume will see a stale-lock and refuse.
    */
   async releaseLock(): Promise<void> {
-    return releaseDirectorStateLock(this.lockPath);
+    if (!this.ownsLock) return;
+    this.ownsLock = false;
+    return releaseDirectorStateLock(this.lockPath, process.pid);
   }
 
   /**

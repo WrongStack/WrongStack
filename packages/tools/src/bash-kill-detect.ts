@@ -559,14 +559,14 @@ const LAUNCHED_COMMAND_RE =
 export function launcherSkipReadings(normalized: string): string[] {
   const tokens = normalized.trim().split(' ');
   const head = (tokens[0] ?? '').replace(/^.*[\\/]/, '').toLowerCase();
-  if (!KILL_LAUNCHERS[head]) return [];
+  if (!Object.hasOwn(KILL_LAUNCHERS, head)) return [];
   // Kill verbs and shells first: with launchers first, a chain of nine `nice`
   // used up the cap (and the unwrap passes) before the kill behind it.
   const starts = tokens
     .map((_t, k) => k)
     .filter((k) => k > 0 && LAUNCHED_COMMAND_RE.test(tokens[k] ?? ''));
   const direct = starts.filter(
-    (k) => !KILL_LAUNCHERS[(tokens[k] ?? '').replace(/^.*[\\/]/, '').toLowerCase()],
+    (k) => !Object.hasOwn(KILL_LAUNCHERS, (tokens[k] ?? '').replace(/^.*[\\/]/, '').toLowerCase()),
   );
   const launchers = starts.filter((k) => !direct.includes(k));
   return [...direct, ...launchers].slice(0, 8).map((k) => tokens.slice(k).join(' '));
@@ -602,7 +602,7 @@ export function unwrapKillCommandHead(normalized: string): string {
     }
     const tokens = current.split(' ');
     const head = (tokens[0] ?? '').replace(/^.*[\\/]/, '').toLowerCase();
-    const launcher = KILL_LAUNCHERS[head];
+    const launcher = Object.hasOwn(KILL_LAUNCHERS, head) ? KILL_LAUNCHERS[head] : undefined;
     if (launcher && tokens.length > 1) {
       let i = 1;
       while (i < tokens.length) {

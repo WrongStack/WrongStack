@@ -162,6 +162,8 @@ export function retrieveContext(
     return empty(store.getIndexSummary().totalFiles === 0 ? 'no-index' : 'no-matches');
   }
 
+  const seedIds = new Set(search.results.map((hit) => hit.id));
+
   const { graph, fileOf } = getWiringSnapshot(store, projectRoot, indexDir);
   if (graph.size === 0) {
     // Symbols exist but nothing resolved into edges — a first run still
@@ -176,6 +178,7 @@ export function retrieveContext(
         symbolsPerFile,
         prefix,
         relativeOf,
+        seedIds,
       ),
       query,
       seedCount: search.results.length,
@@ -203,7 +206,7 @@ export function retrieveContext(
   // other by accident of units would make the blend arbitrary.
   const semanticSeeds = new Map<number, number>();
   for (const hit of vectorFiles) {
-    if (!(hit.score > 0)) continue;
+    if (!Number.isFinite(hit.score) || !(hit.score > 0)) continue;
     for (const symbol of store.getFileSymbols(hit.file, SEMANTIC_SYMBOLS_PER_FILE)) {
       const dense = graph.index.get(symbol.id);
       if (dense === undefined) continue;
@@ -230,6 +233,7 @@ export function retrieveContext(
         symbolsPerFile,
         prefix,
         relativeOf,
+        seedIds,
       ),
       query,
       seedCount: search.results.length,
@@ -255,7 +259,6 @@ export function retrieveContext(
   for (const node of top) scoreBySymbolId.set(graph.ids[node.dense] as number, node.score);
 
   const hydrated = store.getSymbolsByIds([...scoreBySymbolId.keys()]);
-  const seedIds = new Set(search.results.map((hit) => hit.id));
   const walked: SearchResult[] = hydrated.map((row) => ({
     id: row.id,
     name: row.name,

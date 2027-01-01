@@ -614,6 +614,26 @@ export async function resolvePinnedAddress(
   return { address: selected.address, family: selected.family as 4 | 6 };
 }
 
+function isLoopbackIPv6(address: string): boolean {
+  const bare = address.split('%')[0]!.toLowerCase();
+  if (bare === '::1') return true;
+  if (!bare.includes(':')) return false;
+  const parts = bare.split('::');
+  if (parts.length > 2) return false;
+  const left = parts[0] ? parts[0].split(':') : [];
+  const right = parts.length === 2 && parts[1] ? parts[1].split(':') : [];
+  const missing = parts.length === 2 ? 8 - (left.length + right.length) : 0;
+  if (missing < 0 || (parts.length === 1 && left.length !== 8)) return false;
+  const hextets = [...left, ...Array<string>(missing).fill('0'), ...right];
+  if (hextets.length !== 8) return false;
+  for (let i = 0; i < 8; i++) {
+    if (!/^[0-9a-f]{1,4}$/.test(hextets[i]!)) return false;
+    const val = Number.parseInt(hextets[i]!, 16);
+    if (i < 7 ? val !== 0 : val !== 1) return false;
+  }
+  return true;
+}
+
 export function assertDiscoveryAddressAllowed(
   address: string,
   family: 4 | 6,
@@ -622,7 +642,7 @@ export function assertDiscoveryAddressAllowed(
 ): void {
   const isPrivate = family === 4 ? isPrivateIPv4(address) : isPrivateIPv6(address);
   if (!isPrivate) return;
-  const loopback = family === 4 ? address.startsWith('127.') : address === '::1';
+  const loopback = family === 4 ? address.startsWith('127.') : isLoopbackIPv6(address);
   if (loopback && hostname === allowedLoopbackHostname) return;
   throw new Error(`MCP OAuth discovery blocked private address ${address}`);
 }

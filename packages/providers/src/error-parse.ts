@@ -173,7 +173,11 @@ export function retryAfterMsFromHeaders(headers?: HeadersLike): number | undefin
   if (!ra) return undefined;
   const secs = Number(ra);
   // Date.parse can interpret a negative delay such as "-2030" as a future year.
-  if (Number.isFinite(secs)) return secs > 0 ? Math.round(secs * 1000) : undefined;
+  if (Number.isFinite(secs)) {
+    if (secs <= 0) return undefined;
+    const msVal = Math.round(secs * 1000);
+    return Number.isFinite(msVal) ? Math.max(1, msVal) : undefined;
+  }
   const date = Date.parse(ra);
   if (!Number.isNaN(date)) {
     const delta = date - Date.now();

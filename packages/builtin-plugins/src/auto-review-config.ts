@@ -171,13 +171,13 @@ export function resolveAutoReviewConfig(
     maxFilesPerBatch:
       typeof cfg.maxFilesPerBatch === 'number' &&
       Number.isFinite(cfg.maxFilesPerBatch) &&
-      cfg.maxFilesPerBatch > 0
+      Math.floor(cfg.maxFilesPerBatch) > 0
         ? Math.floor(cfg.maxFilesPerBatch)
         : DEFAULT_MAX_FILES_PER_BATCH,
     maxConcurrentReviews:
       typeof cfg.maxConcurrentReviews === 'number' &&
       Number.isFinite(cfg.maxConcurrentReviews) &&
-      cfg.maxConcurrentReviews > 0
+      Math.floor(cfg.maxConcurrentReviews) > 0
         ? Math.floor(cfg.maxConcurrentReviews)
         : DEFAULT_MAX_CONCURRENT_REVIEWS,
     cascadeOn: cfg.cascadeOn ?? DEFAULT_CASCADE_ON,

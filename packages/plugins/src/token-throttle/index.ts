@@ -62,15 +62,21 @@ function readConfig(raw: unknown): TokenThrottleConfig {
   return {
     enabled: r['enabled'] !== false,
     tokensPerMinute:
-      typeof r['tokensPerMinute'] === 'number' && r['tokensPerMinute'] > 0
+      typeof r['tokensPerMinute'] === 'number' &&
+      Number.isFinite(r['tokensPerMinute']) &&
+      r['tokensPerMinute'] > 0
         ? r['tokensPerMinute']
         : DEFAULTS.tokensPerMinute,
     maxDelayMs:
-      typeof r['maxDelayMs'] === 'number' && r['maxDelayMs'] >= 0
+      typeof r['maxDelayMs'] === 'number' &&
+      Number.isFinite(r['maxDelayMs']) &&
+      r['maxDelayMs'] >= 0
         ? r['maxDelayMs']
         : DEFAULTS.maxDelayMs,
     charsPerToken:
-      typeof r['charsPerToken'] === 'number' && r['charsPerToken'] >= 1
+      typeof r['charsPerToken'] === 'number' &&
+      Number.isFinite(r['charsPerToken']) &&
+      r['charsPerToken'] >= 1
         ? r['charsPerToken']
         : DEFAULTS.charsPerToken,
   };

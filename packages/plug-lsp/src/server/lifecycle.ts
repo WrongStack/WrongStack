@@ -28,6 +28,7 @@ export function canTransition(from: ServerState, to: ServerState): boolean {
 }
 
 export function nextReconnectDelay(attempt: number): number {
+  const index = Number.isFinite(attempt) ? Math.max(0, Math.min(2, Math.trunc(attempt))) : 0;
   /* v8 ignore next -- array fallback is defensive after clamping. */
-  return [1000, 4000, 16_000][Math.max(0, Math.min(2, attempt))] ?? 16_000;
+  return [1000, 4000, 16_000][index] ?? 16_000;
 }

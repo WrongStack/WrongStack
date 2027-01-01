@@ -253,7 +253,11 @@ async function watchForMailboxEvent(
     const cleanup = (): void => {
       if (timer) clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
-      unsubscribe();
+      try {
+        unsubscribe();
+      } catch {
+        // Teardown errors from a listener disposer must not leave the watch unsettled.
+      }
     };
     const finish = (value: unknown): void => {
       if (settled) return;

@@ -247,7 +247,7 @@ export function normalizePipeline(raw: unknown): {
       for (const key of ['maxCostUsd', 'maxWallMs'] as const) {
         const v = raw['budget'][key];
         if (v === undefined) continue;
-        if (typeof v !== 'number' || v <= 0)
+        if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0)
           c.error(`budget.${key}`, `${key} must be a positive number`);
         else budget[key] = v;
       }
@@ -312,7 +312,7 @@ export function normalizeProfile(
       for (const key of ['maxCostUsd', 'maxIterations', 'timeoutMs'] as const) {
         const v = raw['budget'][key];
         if (v === undefined) continue;
-        if (typeof v !== 'number' || v <= 0)
+        if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0)
           c.error(`budget.${key}`, `${key} must be a positive number`);
         else budget[key] = v;
       }

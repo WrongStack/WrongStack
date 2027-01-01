@@ -9,10 +9,10 @@
  */
 import {
   DEFAULT_MIN_DELTA_PCT,
+  PERF_METRICS,
   type PerfDecision,
   type PerfDirection,
   type PerfMetricId,
-  PERF_METRICS,
   type PerfStats,
 } from './perf-types.js';
 
@@ -67,7 +67,7 @@ export function summarize(samples: readonly number[]): PerfStats {
     // that never incremented). Reporting an infinite spread there would make
     // every delta "noise"; reporting 0 makes the caller's threshold the only
     // gate, which is the honest reading of "we have no noise estimate".
-    spread: median === 0 ? 0 : (max - min) / median,
+    spread: median === 0 ? 0 : (max - min) / Math.abs(median),
   };
 }
 
@@ -100,12 +100,17 @@ export function decide(
   after: PerfStats,
   options: DecideOptions = {},
 ): PerfDecision {
-  const minDeltaPct = options.minDeltaPct ?? DEFAULT_MIN_DELTA_PCT;
+  const minDeltaPct =
+    options.minDeltaPct !== undefined && Number.isFinite(options.minDeltaPct)
+      ? Math.max(0, options.minDeltaPct)
+      : DEFAULT_MIN_DELTA_PCT;
   const better = options.better ?? 'lower';
   const signedRaw = rawDeltaPct(before.median, after.median);
   // Normalise so positive always means *better*, whichever way the metric runs.
   const deltaPct = better === 'lower' ? -signedRaw : signedRaw;
-  const noiseFloorPct = Math.max(before.spread, after.spread) * 100;
+  const beforeSpread = Number.isFinite(before.spread) ? Math.max(0, before.spread) : 0;
+  const afterSpread = Number.isFinite(after.spread) ? Math.max(0, after.spread) : 0;
+  const noiseFloorPct = Math.max(beforeSpread, afterSpread) * 100;
   const thresholdPct = Math.max(noiseFloorPct, minDeltaPct);
 
   const round = (value: number) => Math.round(value * 10) / 10;

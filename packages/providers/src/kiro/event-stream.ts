@@ -92,7 +92,12 @@ export function decodeKiroHeaders(bytes: Uint8Array): Record<string, string> {
     offset += 1;
     const decoded = readHeaderValue(view, bytes, offset, type);
     if (!decoded) throw new Error(`Unsupported Kiro event-stream header type: ${type}`);
-    headers[name] = decoded.value;
+    Object.defineProperty(headers, name, {
+      value: decoded.value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
     offset = decoded.next;
   }
   return headers;

@@ -236,7 +236,11 @@ export class Connection {
     // deadlocks servers that register capabilities during `initialized` —
     // TypeScript 7's native server stalls every subsequent request.
     if (msg.method && msg.id !== undefined && msg.id !== null) {
-      this.events.emit(msg.method, msg.params);
+      try {
+        this.events.emit(msg.method, msg.params);
+      } catch {
+        // An unhandled `'error'` event must not prevent replying to the server request.
+      }
       this.answerServerRequest(msg.id, msg.method, msg.params);
       return;
     }

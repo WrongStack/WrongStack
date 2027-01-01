@@ -73,9 +73,12 @@ export function sessionContentText(content: string | ContentBlock[]): string {
 }
 
 export function sessionContentPreview(content: string | ContentBlock[], maxLength = 160): string {
+  if (!Number.isFinite(maxLength) || maxLength <= 0) return '';
+  const limit = Math.floor(maxLength);
+  if (limit <= 0) return '';
   const text = sessionContentText(content) || '(non-text input)';
-  if (text.length <= maxLength) return text;
-  let end = Math.max(0, maxLength - 1);
+  if (text.length <= limit) return text;
+  let end = Math.max(0, limit - 1);
   const lastKept = text.charCodeAt(end - 1);
   if (lastKept >= 0xd800 && lastKept <= 0xdbff) end -= 1;
   return `${text.slice(0, end)}…`;

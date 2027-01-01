@@ -150,7 +150,13 @@ export function resolveGlobSelectors(input: unknown, ctx: AgentContext): Set<str
 function literalGlobPrefix(pattern: string): string {
   const folded = foldFsPath(pattern);
   const wildcardIndex = folded.search(/[*?[\]]/);
-  const prefix = (wildcardIndex < 0 ? folded : folded.slice(0, wildcardIndex)).replace(/\/+$/, '');
+  if (wildcardIndex < 0) {
+    const trimmed = folded.replace(/\/+$/, '');
+    return trimmed === '.' ? '' : trimmed;
+  }
+  const slashBefore = folded.lastIndexOf('/', wildcardIndex);
+  if (slashBefore < 0) return '';
+  const prefix = folded.slice(0, slashBefore).replace(/\/+$/, '');
   return prefix === '.' ? '' : prefix;
 }
 
