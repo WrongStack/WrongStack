@@ -29,8 +29,6 @@ describe('hq-next Wave 2 regressions (F934, F935, F936, F937)', () => {
       questions: [],
       commands: [],
       alerts: [],
-      rules: [],
-      now: 1000,
     });
     expect(items.some((i) => i.id.includes('host-memory'))).toBe(true);
   });

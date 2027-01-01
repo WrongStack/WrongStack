@@ -28,6 +28,7 @@ describe('Wave 6 providers regressions (F1041, F1042, F1043)', () => {
       context_length: 0.5,
       max_output_tokens: 0.9,
     } as never);
-    expect(out.limit).toBeUndefined();
+    expect(out).toBeDefined();
+    expect(out?.limit).toBeUndefined();
   });
 });

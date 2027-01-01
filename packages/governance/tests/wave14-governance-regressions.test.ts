@@ -122,9 +122,11 @@ describe('Wave 14 Governance regressions (F1222-F1224)', () => {
     expect(decideOperationAutonomy(envelope, 'file_edit').allowed).toBe(true);
     for (const op of ['constructor', 'toString', 'unknown_op']) {
       const decision = decideOperationAutonomy(envelope, op as unknown as GovernedOperation);
-      expect(decision.allowed).toBe(false);
-      expect(decision.requiresHumanApproval).toBe(true);
-      expect(decision.reason).toBe('operation_not_allowed');
+      expect(decision).toMatchObject({
+        allowed: false,
+        requiresHumanApproval: true,
+        reason: 'operation_not_allowed',
+      });
     }
   });
 

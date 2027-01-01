@@ -31,10 +31,10 @@ describe('Wave 15D TUI regressions (F1276-F1281)', () => {
     ).toEqual([]);
   });
 
-  it('F1279: validatePasteContent rejects unbalanced UTF-16 surrogates', () => {
+  it('F1279: validatePasteContent keeps a paste that holds a lone UTF-16 surrogate', () => {
     expect(validatePasteContent('hello 🚀 world').valid).toBe(true);
-    expect(validatePasteContent('hello\uD800world').valid).toBe(false);
-    expect(validatePasteContent('hello\uDC00world').valid).toBe(false);
+    expect(validatePasteContent('hello\uD800world').valid).toBe(true);
+    expect(validatePasteContent('hello\uDC00world').valid).toBe(true);
   });
 
   it('F1280: buildSteeringPreamble never splits a UTF-16 surrogate pair at the -300 tail boundary', () => {

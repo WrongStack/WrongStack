@@ -87,7 +87,11 @@ describe('Wave 15B requirement-intake regressions (F1257-F1259)', () => {
       logger: { info: () => {}, warn: () => {} },
       emit: (event: string) => emitted.push(event),
     };
-    const stored = await generateSuggestions(host as never, 'int-1', { id: 'u1', type: 'user' });
+    const stored = await generateSuggestions(host as never, 'int-1', {
+      id: 'u1',
+      type: 'user',
+      projectId: 'p1',
+    });
     expect(stored.some((s) => s.kind === 'question')).toBe(false);
     expect(recordedAction).toBe('suggestions_added');
     expect(emitted[0]).toBe('RequirementIntakeUpdated');

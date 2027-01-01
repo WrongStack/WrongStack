@@ -18,7 +18,7 @@ describe('Wave 6 ACP regressions (F1046, F1047, F1049, F1050)', () => {
       probeFn: async () => {
         calls++;
         if (calls === 1) {
-          return (await new Promise((r) => {
+          return (await new Promise<unknown>((r) => {
             resolveFirst = r;
           })) as never;
         }

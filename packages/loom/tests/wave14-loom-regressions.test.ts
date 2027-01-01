@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applyEvent, initialState } from '../src/journal/replay.js';
 import { hasErrors, validatePipeline } from '../src/schema/validate.js';
 import type { PipelineDef } from '../src/types.js';
-import { engineFor, exit, FakeAgent, fakeShell, type Sandbox, sandbox } from './helpers.js';
+import { done, engineFor, exit, FakeAgent, fakeShell, type Sandbox, sandbox } from './helpers.js';
 
 describe('Wave 14 Loom regressions (F1227-F1229)', () => {
   let box: Sandbox;
@@ -19,7 +19,10 @@ describe('Wave 14 Loom regressions (F1227-F1229)', () => {
       onStall?: string;
     }): PipelineDef => ({
       id: 'loop-cycle',
-      name: 'Loop Cycle',
+      loom: 1,
+      title: 'Loop Cycle',
+      tags: [],
+      resume: { orphan: 'wait' },
       entry: 'a',
       inputs: {},
       vars: {},
@@ -42,7 +45,7 @@ describe('Wave 14 Loom regressions (F1227-F1229)', () => {
   });
 
   it('F1228: LoomEngineCore.drive removes AbortSignal listener on pending cancel control path', async () => {
-    const agent = new FakeAgent(() => ({ ok: true, output: { verdict: 'pass', issues: [] } }));
+    const agent = new FakeAgent(() => done(''));
     const shell = fakeShell(() => exit(0, 'ok'));
     const engine = engineFor(box, agent, shell.runner);
     const ac = new AbortController();
@@ -61,7 +64,10 @@ describe('Wave 14 Loom regressions (F1227-F1229)', () => {
   it('F1229: applyEvent(run.skipped) advances state.attempts monotonically', () => {
     const pipeline: PipelineDef = {
       id: 'skip-attempt',
-      name: 'Skip Attempt',
+      loom: 1,
+      title: 'Skip Attempt',
+      tags: [],
+      resume: { orphan: 'wait' },
       entry: 'a',
       inputs: {},
       vars: {},
@@ -76,7 +82,6 @@ describe('Wave 14 Loom regressions (F1227-F1229)', () => {
       type: 'node.started',
       node: 'a',
       attempt: 1,
-      kind: 'check',
     });
     applyEvent(state, {
       seq: 2,

@@ -13,6 +13,7 @@ import {
   TaskGraphStore,
 } from '@wrongstack/sdd';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WebSocket } from 'ws';
 import { SddBoardWebSocketHandler } from '../src/index.js';
 
 /** Minimal ws stub capturing sent JSON messages. */

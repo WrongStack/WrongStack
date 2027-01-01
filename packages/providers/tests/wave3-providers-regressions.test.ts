@@ -16,11 +16,8 @@ describe('providers Wave 3 regressions (F954, F956)', () => {
         c.close();
       },
     });
-    const r = wrapWithHangDetection(src1, {
-      providerId: 'p',
-      model: 'm',
-      timeoutMs: 5000,
-    }).getReader();
+    const hang = { providerId: 'p', model: 'm', timeoutMs: 5000 };
+    const r = (wrapWithHangDetection(src1, hang) as ReadableStream<Uint8Array>).getReader();
     await r.read();
     await r.read();
     expect(src1.locked).toBe(false);
@@ -30,9 +27,7 @@ describe('providers Wave 3 regressions (F954, F956)', () => {
         return new Promise(() => {});
       },
     });
-    await wrapWithHangDetection(src2, { providerId: 'p', model: 'm', timeoutMs: 5000 }).cancel(
-      'done',
-    );
+    await (wrapWithHangDetection(src2, hang) as ReadableStream<Uint8Array>).cancel('done');
     expect(src2.locked).toBe(false);
   });
 });

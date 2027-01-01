@@ -10,4 +10,10 @@ describe('Wave 7 webui-protocol decoder regressions (F1079)', () => {
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.issue.code).toBe('too_deep');
   });
+
+  it('inspects a payload that contains itself once and accepts it', () => {
+    const message: Record<string, unknown> = { type: 'abort' };
+    message['self'] = message;
+    expect(decodeProtocolMessage(message, 'client').ok).toBe(true);
+  });
 });

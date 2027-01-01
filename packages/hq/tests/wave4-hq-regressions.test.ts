@@ -10,7 +10,8 @@ describe('Wave 4 HQ regressions (F984, F985, F986, F987)', () => {
     const out = summarizeHqToolArgs(
       { path: `configs/${secret}.txt` },
       { policy: { toolArgs: 'summary', paths: 'project-relative' } },
-    );
+    ) as { path?: unknown };
+    expect(out.path).toBeDefined();
     expect(String(out.path)).not.toContain(secret);
   });
 
@@ -54,7 +55,7 @@ describe('Wave 4 HQ regressions (F984, F985, F986, F987)', () => {
         },
         onConnected: () => () => {},
       } as never,
-      projectId: 'p1',
+      runId: 'r1',
       sessionId: 's1',
     });
     handlers['coordinator.stats']?.({

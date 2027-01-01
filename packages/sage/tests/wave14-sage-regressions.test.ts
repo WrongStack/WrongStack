@@ -26,10 +26,7 @@ describe('Wave 14 SAGE regressions (F1233-F1235)', () => {
     await fs.mkdir(path.dirname(targetFile), { recursive: true });
     await fs.writeFile(targetFile, 'export const x = 1;\n', 'utf8');
 
-    const store = new SqliteSageStore({
-      projectRoot: base,
-      dbPath: path.join(base, 'sage.sqlite'),
-    });
+    const store = new SqliteSageStore({ projectRoot: base });
     try {
       const mem = await store.rememberSage({
         text: 'Config exports x = 1.',
@@ -50,10 +47,7 @@ describe('Wave 14 SAGE regressions (F1233-F1235)', () => {
 
   it('F1234: recoverSage and backfillRecoverable distinguish memories by audience and validity', async () => {
     const base = await makeTempDir('w14-f1234-');
-    const store = new SqliteSageStore({
-      projectRoot: base,
-      dbPath: path.join(base, 'sage.sqlite'),
-    });
+    const store = new SqliteSageStore({ projectRoot: base });
     try {
       await store.rememberSage({
         text: 'Always run strict typecheck before merging PRs.',
@@ -84,10 +78,7 @@ describe('Wave 14 SAGE regressions (F1233-F1235)', () => {
 
   it('F1235: consolidateLegacySqliteMemory does not merge across scope, ownerSessionId, or audience', async () => {
     const base = await makeTempDir('w14-f1235-');
-    const store = new SqliteSageStore({
-      projectRoot: base,
-      dbPath: path.join(base, 'sage.sqlite'),
-    });
+    const store = new SqliteSageStore({ projectRoot: base });
     try {
       const proj = await store.rememberSage({
         text: 'Use bun run typecheck before committing.',

@@ -6,7 +6,8 @@ describe('Wave 15A toolflow regressions (F1244)', () => {
     const sig = formatToolSignature({
       name: 'bad_tool',
       description: 'd',
-      inputSchema: { type: 'object', properties: null as unknown as Record<string, unknown> },
+      mutating: false,
+      inputSchema: { type: 'object', properties: null as never },
     });
     expect(sig).toContain('bad_tool(');
 

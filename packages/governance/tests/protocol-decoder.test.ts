@@ -652,7 +652,7 @@ describe('governance service protocol decoder', () => {
         requestId: 'request-field-flood',
         type: 'health',
       };
-      for (let index = 0; index < 20_000; index += 1) flooded[`junk-${index}`] = index;
+      for (let index = 0; index < 900; index += 1) flooded[`junk-${index}`] = index;
 
       const decoded = decodeGovernanceServiceRequest(flooded);
 
@@ -662,6 +662,25 @@ describe('governance service protocol decoder', () => {
       expect(decoded.issues.at(-1)).toMatchObject({
         code: 'resource_limit',
         message: expect.stringContaining('Validation stopped after'),
+      });
+    });
+
+    it('reports an object over the field limit once and reads none of its fields', () => {
+      const flooded: Record<string, unknown> = {
+        protocolVersion: GOVERNANCE_SERVICE_PROTOCOL_VERSION,
+        requestId: 'request-field-flood',
+        type: 'health',
+      };
+      for (let index = 0; index < 20_000; index += 1) flooded[`junk-${index}`] = index;
+
+      const decoded = decodeGovernanceServiceRequest(flooded);
+
+      expect(decoded.decoded).toBe(false);
+      if (decoded.decoded) return;
+      expect(decoded.issues).toHaveLength(1);
+      expect(decoded.issues[0]).toMatchObject({
+        code: 'resource_limit',
+        message: expect.stringContaining('-field limit'),
       });
     });
   });

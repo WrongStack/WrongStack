@@ -80,7 +80,8 @@ export function validateStdinFragment(data: Buffer | string): ValidationResult<s
  *  - Paste > MAX_PASTE_CHARS
  *  - Paste containing C0 control chars (except \n, \t)
  *  - Paste that looks binary (>30% non-printable)
- *  - Paste with unbalanced surrogate pairs
+ *
+ * A lone surrogate is accepted: one broken character must not cost the whole paste.
  */
 export function validatePasteContent(content: string): ValidationResult<string> {
   if (content.length === 0) {
@@ -102,23 +103,6 @@ export function validatePasteContent(content: string): ValidationResult<string> 
       return {
         valid: false,
         error: `paste: C0 control char 0x${code.toString(16)} at position ${i} is not allowed.`,
-      };
-    }
-    if (code >= 0xd800 && code <= 0xdbff) {
-      const next = i + 1 < content.length ? content.charCodeAt(i + 1) : 0;
-      if (next < 0xdc00 || next > 0xdfff) {
-        return {
-          valid: false,
-          error: `paste: unbalanced high surrogate at position ${i}.`,
-        };
-      }
-      i++;
-      continue;
-    }
-    if (code >= 0xdc00 && code <= 0xdfff) {
-      return {
-        valid: false,
-        error: `paste: unbalanced low surrogate at position ${i}.`,
       };
     }
     if (code === 0x7f || (code >= 0x80 && code <= 0x9f)) nonPrintableCount++;

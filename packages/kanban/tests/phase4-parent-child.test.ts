@@ -219,8 +219,8 @@ describe('Phase 4: child-before-parent dispatch ordering', () => {
       updatedAt: '2026-01-01T00:00:00Z',
     };
     // Child sorts first.
-    expect(compareTasksForWork(child, parent)).toBe(-1);
-    expect(compareTasksForWork(parent, child)).toBe(1);
+    expect(compareTasksForWork(child, parent)).toBeLessThan(0);
+    expect(compareTasksForWork(parent, child)).toBeGreaterThan(0);
   });
 
   it('does not reorder when neither is a parent/child', () => {

@@ -8,6 +8,7 @@ import { ensureMetricsSchema, pruneMetricsRowDetail, readPath } from '../src/met
 import { ChroniclePartitionRangeCache } from '../src/partition-range-cache.js';
 import { ChronicleRemoteJournal } from '../src/project-server-client.js';
 import { hashQuery } from '../src/query-matching.js';
+import type { ChronicleQuery } from '../src/query-types.js';
 import { wireReviewFindingsToChronicle } from '../src/review-adapter.js';
 import { ChronicleSqliteQueryEngine } from '../src/sqlite-query.js';
 
@@ -100,7 +101,15 @@ describe('Wave 13B chronicle regressions (F1209-F1216)', () => {
 
   it('F1213: ChronicleRemoteJournal sanitizes NaN maxPending to finite default', async () => {
     const j = new ChronicleRemoteJournal(
-      { projectRoot: '/tmp/ws', maxPending: Number.NaN, batchWindowMs: 60_000 },
+      {
+        projectRoot: '/tmp/ws',
+        globalRoot: '/tmp/ws-global',
+        projectId: 'p1',
+        projectDir: '/tmp/ws-global/projects/p1',
+        workspaceId: 'w1',
+        maxPending: Number.NaN,
+        batchWindowMs: 60_000,
+      },
       { call: async () => ({}), close: async () => {} } as never,
     );
     expect(Number.isFinite((j as unknown as { maxPending: number }).maxPending)).toBe(true);
@@ -124,6 +133,7 @@ describe('Wave 13B chronicle regressions (F1209-F1216)', () => {
   });
 
   it('F1216: hashQuery treats explicit undefined keys identically to omitted keys', () => {
-    expect(hashQuery({ sessionId: 's1', agentId: undefined })).toBe(hashQuery({ sessionId: 's1' }));
+    const explicit = { sessionId: 's1', agentId: undefined } as unknown as ChronicleQuery;
+    expect(hashQuery(explicit)).toBe(hashQuery({ sessionId: 's1' }));
   });
 });

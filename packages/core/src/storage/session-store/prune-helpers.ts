@@ -32,6 +32,7 @@ export async function pruneSessionFiles(
   deleteSession: (id: string) => Promise<void>,
   isSessionInUse?: ((sessionId: string) => Promise<string | null>) | undefined,
 ): Promise<number> {
+  if (!Number.isFinite(maxAgeDays) || maxAgeDays < 0) return 0;
   const cutoff = Date.now() - maxAgeDays * 86_400_000;
   let deleted = 0;
 

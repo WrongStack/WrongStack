@@ -156,7 +156,7 @@ describe('SQLite defensive and lifecycle completion coverage', () => {
     put(store, sage('derived-clear-scope', { legacyScope: undefined }));
     await expect(store.clear('project-memory')).resolves.toBeUndefined();
     await expect(store.clear('project-agents')).resolves.toBeUndefined();
-    await expect(store.listMemories({ status: 'all', limit: 0 })).resolves.toEqual(
+    await expect(store.listMemories({ status: 'all' })).resolves.toEqual(
       expect.arrayContaining([expect.objectContaining({ id: 'scope-mismatch' })]),
     );
   });

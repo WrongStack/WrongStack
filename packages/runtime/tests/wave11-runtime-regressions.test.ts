@@ -56,7 +56,8 @@ describe('Wave 11 runtime regressions (F1141-F1147)', () => {
         ],
       },
     } as never);
-    expect(res.message).not.toContain('Maximum call stack');
+    expect(res?.message).toBeDefined();
+    expect(res?.message).not.toContain('Maximum call stack');
   });
 
   it('F1144: writeLeaderSession preserves __proto__ sessionId', async () => {
@@ -87,6 +88,6 @@ describe('Wave 11 runtime regressions (F1141-F1147)', () => {
       'set Alice alice@example.com --session',
       {} as never,
     );
-    expect(res.message).toContain('session only');
+    expect(res?.message).toContain('session only');
   });
 });

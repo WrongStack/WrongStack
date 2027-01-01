@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientTransport } from '../src/agent/client-transport.js';
+import type { SessionPersistence } from '../src/agent/protocol-contract.js';
 import { ACPProtocolHandler } from '../src/agent/protocol-handler.js';
-import type { SessionPersistence } from '../src/agent/protocol-types.js';
-import type { AgentServerTransport } from '../src/agent/server-transport.js';
+import type { AgentServerTransport } from '../src/agent/stdio-transport.js';
 import { ACPSession } from '../src/client/acp-session.js';
-import type { ACPMessage } from '../src/protocol/types.js';
+import type { ACPMessage } from '../src/types/acp-messages.js';
 
 function createDeferred<T>() {
   let resolve!: (v: T) => void;
@@ -34,9 +34,10 @@ describe('Wave 14 ACP regressions (F1219-F1221)', () => {
     const fake = createFakeServerTransport();
     const handler = new ACPProtocolHandler({
       transport: fake.transport,
+      defaultCwd: process.cwd(),
       runTurn: async (_session, _prompt, api) => {
         try {
-          await api.runTerminal({ command: 'sleep', args: ['60'] });
+          await api?.runTerminal({ command: 'sleep', args: ['60'] });
         } catch {
           // expected on close
         }
@@ -100,6 +101,8 @@ describe('Wave 14 ACP regressions (F1219-F1221)', () => {
 
     const handler = new ACPProtocolHandler({
       transport: fake.transport,
+      defaultCwd: process.cwd(),
+      runTurn: async () => ({ stopReason: 'end_turn' }),
       store,
       sessionConfigOptions: async () => configGate.promise,
       onSessionNew: () => {
@@ -178,21 +181,28 @@ describe('Wave 14 ACP regressions (F1219-F1221)', () => {
                 protocolVersion: 1,
                 agentCapabilities: { sessionCapabilities: { close: {} } },
               },
-            } as ACPMessage),
+            } as unknown as ACPMessage),
           );
         } else if (m.method === 'session/new') {
           queueMicrotask(() =>
-            onMsg?.({ jsonrpc: '2.0', id: m.id, result: { sessionId: 'sess-1' } } as ACPMessage),
+            onMsg?.({
+              jsonrpc: '2.0',
+              id: m.id,
+              result: { sessionId: 'sess-1' },
+            } as unknown as ACPMessage),
           );
         } else if (m.method === 'session/close') {
           void closeGate.promise.then(() => {
-            onMsg?.({ jsonrpc: '2.0', id: m.id, result: {} } as ACPMessage);
+            onMsg?.({ jsonrpc: '2.0', id: m.id, result: {} } as unknown as ACPMessage);
           });
         }
       },
     } as unknown as ClientTransport;
 
-    const session = await ACPSession.connect(transport, { projectRoot: process.cwd() });
+    const session = await ACPSession.connect(transport, {
+      command: 'fake-agent',
+      projectRoot: process.cwd(),
+    });
     await session.openSession();
 
     let secondDone = false;

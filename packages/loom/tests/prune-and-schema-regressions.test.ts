@@ -14,6 +14,12 @@ describe('loom RunStore.prune and validateJsonSchema regressions', () => {
       await store.create({
         runId,
         pipelineId: 'p1',
+        pipelineRef: null,
+        revision: 'r1',
+        pipelineText: '',
+        tier: 'project',
+        projectRoot: base,
+        trigger: { kind: 'manual' },
         status: 'success',
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',

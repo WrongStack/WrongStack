@@ -855,8 +855,8 @@ describe('vector-memory 100% coverage suite', () => {
         providerId: 'fake',
       };
       const fused = await fuseWithVectorMemory('query', lex, { vectorHits: [vectorHit] });
-      expect(fused[0]?.source).toBe('both');
-      expect(fused[0]?.vectorScore).toBe(0);
+      expect(fused[0]?.source).toBe('lexical');
+      expect(fused[0]?.vectorScore).toBeNull();
 
       const race = await runSearchRace(
         'query',

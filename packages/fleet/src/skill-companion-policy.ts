@@ -103,7 +103,8 @@ export function skillCompanionCandidates(
   max: number,
 ): SkillCandidate[] {
   const out: SkillCandidate[] = [];
-  if (!Number.isFinite(max) || max <= 0) return out;
+  // Infinity is valid: the host asks for every candidate and ranks them itself.
+  if (Number.isNaN(max) || max <= 0) return out;
   const seen = new Set<string>();
   for (const skill of catalog) {
     const name = skill.name.trim().toLowerCase();

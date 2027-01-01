@@ -12,7 +12,7 @@ describe('coordination Wave 3 regressions (F949, F950)', () => {
       vi.advanceTimersByTime(120_001);
       const st = tracker.recordFailure('p', 'm', 'server', 500, 'err');
       expect(st).toBe('healthy');
-      expect(tracker.getStatus('p', 'm').consecutiveFailures).toBe(1);
+      expect(tracker.getStatus('p', 'm')?.consecutiveFailures).toBe(1);
     } finally {
       vi.useRealTimers();
     }
@@ -35,7 +35,13 @@ describe('coordination Wave 3 regressions (F949, F950)', () => {
       },
       emit: () => {},
     };
-    const sup = new FleetSupervisor({ fleet: fleet as never, events: events as never });
+    const sup = new FleetSupervisor({
+      fleet: fleet as never,
+      events: events as never,
+      brain: {} as never,
+      source: {} as never,
+      actions: {} as never,
+    });
     sup.start();
     expect(() => sup.stop()).toThrow('first boom');
     expect(calls).toBeGreaterThanOrEqual(2);

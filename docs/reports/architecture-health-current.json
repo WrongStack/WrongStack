@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T20:29:24.955Z",
+  "generatedAt": "2027-01-01T21:23:03.325Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7621,
-    "sourceLines": 1478026,
+    "testFiles": 7622,
+    "sourceLines": 1478010,
     "workspaceEdges": 274,
     "moduleEdges": 21368,
     "nonCommandSlashImports": 0,
@@ -404,7 +404,7 @@
       "name": "@wrongstack/core",
       "dir": "packages/core",
       "sourceFiles": 676,
-      "testFiles": 942,
+      "testFiles": 943,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -421,7 +421,7 @@
         {
           "path": "packages/core/tsconfig.test.json",
           "error": null,
-          "testFiles": 942
+          "testFiles": 943
         }
       ]
     },
@@ -19541,6 +19541,12 @@
       },
       {
         "file": "packages/core/tests/wave10-core-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/core/tests/wave15e-core-regressions.test.ts",
         "projects": [
           "root-node"
         ]

@@ -18,10 +18,10 @@ describe('runtime Wave 3 regressions (F966, F967)', () => {
     const wiring = wireToolAuditLog({
       events: events as never,
       getConfig: () => ({ session: { toolAudit: true } }) as never,
-      getSessionsDir: () => '/tmp/w3-audit',
+      sessionsDir: '/tmp/w3-audit',
       scrubber: { scrub: (s: string) => s, scrubObject: (v: unknown) => v } as never,
       logger: { warn: () => {} } as never,
-      createLog: async () => {
+      createLog: (async () => {
         createCalls += 1;
         if (createCalls === 1) throw new Error('transient');
         return {
@@ -29,8 +29,8 @@ describe('runtime Wave 3 regressions (F966, F967)', () => {
             recorded += 1;
           },
           close: async () => {},
-        } as never;
-      },
+        };
+      }) as never,
     });
     for (const fn of listeners.get('tool.executed') ?? []) {
       fn({ sessionId: 's1', tool: 'read', ok: true, durationMs: 1 });

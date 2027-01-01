@@ -84,12 +84,13 @@ describe('Wave 12 providers regressions (F1148-F1152, F1154-F1156)', () => {
     const coord = new OAuthRefreshCoordinator({
       label: 'test',
       hooks: {
-        refresh: async () => ({
-          tokens: { accessToken: 'new' },
+        refreshFn: async () => ({ accessToken: 'new' }),
+        projectTokens: (tokens) => ({
+          accessToken: tokens.accessToken,
           expiresAt: Date.now() + 3600_000,
-          payload: {},
         }),
-        applyRefreshed: () => {},
+        applyTokens: () => {},
+        formatPayload: () => ({}),
       },
       refreshSkewMs: Number.NaN,
       initialExpiresAt: Date.now() - 10_000,

@@ -4,8 +4,9 @@ import {
   cloneContractGraphForBoard,
   evaluateContractGraph,
 } from '../src/manager/contract-graph.js';
+import type { KanbanTask } from '../src/types.js';
 
-function makeTask(id: string, priority: string, extra: Record<string, unknown> = {}) {
+function makeTask(id: string, priority: string, extra: Record<string, unknown> = {}): KanbanTask {
   return {
     id,
     title: id,
@@ -15,7 +16,7 @@ function makeTask(id: string, priority: string, extra: Record<string, unknown> =
     priority,
     createdAt: '2026-01-01T00:00:00.000Z',
     ...extra,
-  } as never;
+  } as unknown as KanbanTask;
 }
 
 describe('Wave 4 Kanban regressions (F982, F983)', () => {
@@ -26,12 +27,12 @@ describe('Wave 4 Kanban regressions (F982, F983)', () => {
     const middle = makeTask('M', 'medium', { parentTaskId: 'P', childTaskIds: ['GC'] });
 
     expect(compareTasksForWork(middle, middle)).toBe(0);
-    const w1 = [parent, standalone, child].sort(compareTasksForWork)[0] as { id: string };
-    const w2 = [child, parent, standalone].sort(compareTasksForWork)[0] as { id: string };
-    const w3 = [standalone, child, parent].sort(compareTasksForWork)[0] as { id: string };
-    expect(w1.id).toBe('C');
-    expect(w2.id).toBe('C');
-    expect(w3.id).toBe('C');
+    const w1 = [parent, standalone, child].sort(compareTasksForWork)[0];
+    const w2 = [child, parent, standalone].sort(compareTasksForWork)[0];
+    const w3 = [standalone, child, parent].sort(compareTasksForWork)[0];
+    expect(w1?.id).toBe('C');
+    expect(w2?.id).toBe('C');
+    expect(w3?.id).toBe('C');
   });
 
   it('F983: cloneContractGraphForBoard does not enable strict enforcement on target when cloned graph is empty', () => {
@@ -49,12 +50,7 @@ describe('Wave 4 Kanban regressions (F982, F983)', () => {
       id: 'dst',
       tasks: [{ id: 't1', title: 'Plain task', columnId: 'todo', order: 0 }],
     };
-    cloneContractGraphForBoard(
-      source as never,
-      target as never,
-      new Map(),
-      '2026-01-02T00:00:00.000Z',
-    );
+    cloneContractGraphForBoard(source as never, target as never, new Map());
     expect(target.contractGraph).toBeUndefined();
     const gate = evaluateContractGraph(target as never, 't1');
     expect(gate.allowed).toBe(true);

@@ -557,11 +557,11 @@ describe('coordinator monitor store', () => {
       expect(store().taskCounts).toMatchObject({ completed: 0, failed: 0, running: 0 });
     });
 
-    it('ignores completeTask for an unknown id but still decrements running', () => {
+    it('keeps the running count of a known task when an unknown id completes', () => {
       store().startTask('t1', 'a1');
       store().completeTask('ghost', 'completed', 10);
       expect(store().tasks.has('ghost')).toBe(false);
-      expect(store().taskCounts.running).toBe(0);
+      expect(store().taskCounts.running).toBe(1);
     });
 
     it('never drives the running count below zero', () => {

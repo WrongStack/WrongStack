@@ -27,7 +27,7 @@ describe('Wave 9 webui store regressions (F1109, F1110, F1112, F1113, F1114)', (
       enteredMemoryIds: [],
       exitedMemoryIds: [],
     });
-    expect(s.getState().contextMemories.toString?.id).toBe('toString');
+    expect(s.getState().contextMemories).toHaveProperty('toString.id', 'toString');
   });
 
   it('F1112: boundPersistedMessages falls back on non-positive maxFieldChars', () => {

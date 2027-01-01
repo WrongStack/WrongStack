@@ -1,8 +1,8 @@
+import type { HqSnapshot } from '@wrongstack/hq';
 import { describe, expect, it } from 'vitest';
 import { fleetHealthRows } from '../src/features/machines/fleet-health.js';
 import { mcpGroups, serverSentence } from '../src/features/mcp/model.js';
 import { samplesForMachines } from '../src/features/telemetry/model.js';
-import type { HqSnapshot } from '../src/lib/hq-types.js';
 import { belongsToMachine, scopeSnapshot } from '../src/lib/scope.js';
 
 describe('Wave 15A hq-next regressions (F1245-F1248)', () => {
@@ -23,9 +23,9 @@ describe('Wave 15A hq-next regressions (F1245-F1248)', () => {
 
     expect(belongsToMachine({ clientId: 'c1' }, 'host:desk', snap)).toBe(true);
     const scoped = scopeSnapshot(snap, { kind: 'machine', id: 'host:desk' });
-    expect(scoped.sessions).toHaveLength(1);
-    expect(scoped.fleets).toHaveLength(1);
-    expect(scoped.mcpServers).toHaveLength(1);
+    expect(scoped?.sessions).toHaveLength(1);
+    expect(scoped?.fleets).toHaveLength(1);
+    expect(scoped?.mcpServers).toHaveLength(1);
   });
 
   it('F1246: fleetHealthRows selects newest timestamped point even when input is newest-first', () => {

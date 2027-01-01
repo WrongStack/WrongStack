@@ -8,10 +8,7 @@ import { executeUnifiedSearch } from '../src/sqlite-store-search.js';
 describe('sage Wave 3 regressions (F945, F946)', () => {
   it('sanitizes NaN and fractional limits in executeUnifiedSearch without crashing SQLite', async () => {
     const base = await fs.mkdtemp(path.join(os.tmpdir(), 'sage-w3-'));
-    const store = new SqliteSageStore({
-      projectRoot: base,
-      dbPath: path.join(base, 'sage.sqlite'),
-    });
+    const store = new SqliteSageStore({ projectRoot: base });
     try {
       await store.rememberSage({ text: 'alpha item memory', kind: 'fact' });
       await store.rememberSage({ text: 'beta item memory', kind: 'fact' });
@@ -28,10 +25,7 @@ describe('sage Wave 3 regressions (F945, F946)', () => {
 
   it('returns an empty list for limit: 0 and negative limits in listMemories', async () => {
     const base = await fs.mkdtemp(path.join(os.tmpdir(), 'sage-w3-list-'));
-    const store = new SqliteSageStore({
-      projectRoot: base,
-      dbPath: path.join(base, 'sage.sqlite'),
-    });
+    const store = new SqliteSageStore({ projectRoot: base });
     try {
       await store.rememberSage({ text: 'first memory item', kind: 'fact' });
       await store.rememberSage({ text: 'second memory item', kind: 'fact' });
