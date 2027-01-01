@@ -43,7 +43,14 @@ export function renderDeep(value: unknown, scope: Scope): unknown {
   if (Array.isArray(value)) return value.map((item) => renderDeep(item, scope));
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) out[key] = renderDeep(item, scope);
+    for (const [key, item] of Object.entries(value)) {
+      Object.defineProperty(out, key, {
+        value: renderDeep(item, scope),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
     return out;
   }
   return value;

@@ -26,11 +26,12 @@ export function escapeLike(value: string): string {
  * variability bounded and tiny.
  */
 export function ladderChunkSizes(total: number, max: number): number[] {
-  if (total <= 0) return [];
+  if (!Number.isFinite(total) || total <= 0) return [];
+  const safeMax = Number.isFinite(max) && max >= 1 ? Math.floor(max) : 1;
   const sizes: number[] = [];
-  let remaining = total;
+  let remaining = Math.floor(total);
   while (remaining > 0) {
-    const cap = Math.min(remaining, max);
+    const cap = Math.min(remaining, safeMax);
     const pow = cap >= 1 ? 2 ** Math.floor(Math.log2(cap)) : 1;
     const take = Math.max(1, Math.min(pow, remaining));
     sizes.push(take);

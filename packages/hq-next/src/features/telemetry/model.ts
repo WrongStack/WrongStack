@@ -209,8 +209,23 @@ export function sessionSpend(sessions: readonly HqSessionSnapshotPayload[]): Ses
       let tokens = 0;
       const models = new Set<string>();
       for (const agent of session.agents) {
-        costUsd += agent.costUsd ?? 0;
-        tokens += (agent.tokensIn ?? 0) + (agent.tokensOut ?? 0);
+        costUsd +=
+          typeof agent.costUsd === 'number' && Number.isFinite(agent.costUsd) && agent.costUsd > 0
+            ? agent.costUsd
+            : 0;
+        const tIn =
+          typeof agent.tokensIn === 'number' &&
+          Number.isFinite(agent.tokensIn) &&
+          agent.tokensIn > 0
+            ? agent.tokensIn
+            : 0;
+        const tOut =
+          typeof agent.tokensOut === 'number' &&
+          Number.isFinite(agent.tokensOut) &&
+          agent.tokensOut > 0
+            ? agent.tokensOut
+            : 0;
+        tokens += tIn + tOut;
         if (agent.model !== undefined) models.add(agent.model);
       }
       return {
@@ -316,17 +331,24 @@ export function labelSpend(
 ): BreakdownRow[] {
   const totals = new Map<string, HqTimeseriesBreakdownEntry>();
   let fleet = 0;
+  const nonNegFinite = (v: number | undefined): number =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
   for (const sample of samples) {
     for (const [key, entry] of Object.entries(sample.byMachine ?? {})) {
-      fleet += entry.costUsd;
+      const costUsd = nonNegFinite(entry.costUsd);
+      const inputTokens = nonNegFinite(entry.inputTokens);
+      const outputTokens = nonNegFinite(entry.outputTokens);
+      const cacheRead = nonNegFinite(entry.cacheRead);
+      const cacheWrite = nonNegFinite(entry.cacheWrite);
+      fleet += costUsd;
       const labels = Object.hasOwn(machineLabels, key) ? (machineLabels[key] ?? []) : [];
       for (const label of labels.length > 0 ? labels : [UNLABELLED]) {
         const sum = totals.get(label) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0 };
-        sum.costUsd += entry.costUsd;
-        sum.inputTokens += entry.inputTokens;
-        sum.outputTokens += entry.outputTokens;
-        sum.cacheRead = (sum.cacheRead ?? 0) + (entry.cacheRead ?? 0);
-        sum.cacheWrite = (sum.cacheWrite ?? 0) + (entry.cacheWrite ?? 0);
+        sum.costUsd += costUsd;
+        sum.inputTokens += inputTokens;
+        sum.outputTokens += outputTokens;
+        sum.cacheRead = (sum.cacheRead ?? 0) + cacheRead;
+        sum.cacheWrite = (sum.cacheWrite ?? 0) + cacheWrite;
         totals.set(label, sum);
       }
     }

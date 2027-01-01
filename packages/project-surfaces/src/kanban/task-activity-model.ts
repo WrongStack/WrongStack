@@ -75,9 +75,11 @@ export function activityCategory(event: KanbanEvent): Exclude<TaskActivityFilter
 export function eventFieldChanges(event: KanbanEvent): TaskFieldChange[] {
   const before = record(event.before);
   const after = record(event.after);
+  const own = (obj: Record<string, unknown>, key: string): unknown =>
+    Object.hasOwn(obj, key) ? obj[key] : undefined;
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))
-    .map((field) => ({ field, before: before[field], after: after[field] }));
+    .filter((field) => JSON.stringify(own(before, field)) !== JSON.stringify(own(after, field)))
+    .map((field) => ({ field, before: own(before, field), after: own(after, field) }));
 }
 
 /** Catalog keys for the event titles below, by event type. */

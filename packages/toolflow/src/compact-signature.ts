@@ -84,7 +84,7 @@ export function schemaToCompactType(
     ? Math.max(0, Math.floor(maxProperties))
     : DEFAULT_MAX_PROPERTIES;
   if (!schema || typeof schema !== 'object') return 'unknown';
-  if (depth >= safeMaxDepth) {
+  if (!Number.isFinite(depth) || depth >= safeMaxDepth) {
     if (schema.type === 'array') return 'unknown[]';
     if (schema.type === 'object') return 'Record<string, unknown>';
     return typeof schema.type === 'string' ? mapPrimitive(schema.type) : 'unknown';
@@ -623,7 +623,11 @@ export function primeToolFlowApisForTask(
   opts: PrimeToolFlowApisOptions = {},
 ): PrimedToolFlowApis {
   const visible = visibleToolFlowTools(tools);
-  const maxPrimed = Math.max(0, opts.maxPrimedTools ?? 8);
+  const rawMaxPrimed = opts.maxPrimedTools;
+  const maxPrimed =
+    typeof rawMaxPrimed === 'number' && Number.isFinite(rawMaxPrimed)
+      ? Math.max(0, Math.floor(rawMaxPrimed))
+      : 8;
   const includeSummary = opts.includeNamespaceSummary !== false;
   const tokens = new Set(
     taskText

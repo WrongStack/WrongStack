@@ -99,7 +99,16 @@ export const FUNCTIONS: Readonly<Record<string, LoomFunction>> = Object.freeze({
   merge: (...objects: unknown[]) => {
     const out: Record<string, unknown> = {};
     for (const obj of objects) {
-      if (obj && typeof obj === 'object' && !Array.isArray(obj)) Object.assign(out, obj);
+      if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        for (const [k, v] of Object.entries(obj)) {
+          Object.defineProperty(out, k, {
+            value: v,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        }
+      }
     }
     return out;
   },
@@ -118,7 +127,11 @@ export const FUNCTIONS: Readonly<Record<string, LoomFunction>> = Object.freeze({
     value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value) : [],
   str: (value: unknown) => toText(value),
   num: (value: unknown) => {
-    const n = typeof value === 'number' ? value : Number(toText(value));
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (value === null || value === undefined) return null;
+    const text = toText(value).trim();
+    if (text === '') return null;
+    const n = Number(text);
     return Number.isFinite(n) ? n : null;
   },
   first: (value: unknown) => asList(value)[0] ?? null,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:56:15.706Z",
+  "generatedAt": "2027-01-01T16:58:11.026Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,14 +13,14 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7566,
-    "sourceLines": 1477209,
+    "testFiles": 7574,
+    "sourceLines": 1477291,
     "workspaceEdges": 274,
     "moduleEdges": 21366,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
-    "testsWithoutTypecheck": 49,
+    "testsWithoutTypecheck": 50,
     "testsWithMultipleTypechecks": 2,
     "testOnlyExports": 1141
   },
@@ -93,7 +93,7 @@
       "name": "@wrongstack/acp",
       "dir": "packages/acp",
       "sourceFiles": 77,
-      "testFiles": 114,
+      "testFiles": 115,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -109,7 +109,7 @@
         {
           "path": "packages/acp/tsconfig.test.json",
           "error": null,
-          "testFiles": 114
+          "testFiles": 115
         }
       ]
     },
@@ -314,7 +314,7 @@
       "name": "@wrongstack/codebase",
       "dir": "packages/codebase",
       "sourceFiles": 117,
-      "testFiles": 46,
+      "testFiles": 47,
       "workspaceDependencies": [
         "@wrongstack/core",
         "@wrongstack/persistence",
@@ -560,7 +560,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 207,
-      "testFiles": 130,
+      "testFiles": 131,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -577,7 +577,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 130
+          "testFiles": 131
         }
       ]
     },
@@ -633,7 +633,7 @@
       "name": "@wrongstack/loom",
       "dir": "packages/loom",
       "sourceFiles": 59,
-      "testFiles": 33,
+      "testFiles": 34,
       "workspaceDependencies": [
         "@wrongstack/primitives"
       ],
@@ -646,7 +646,7 @@
         {
           "path": "packages/loom/tsconfig.test.json",
           "error": null,
-          "testFiles": 33
+          "testFiles": 34
         }
       ]
     },
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 357,
-      "testFiles": 90,
+      "testFiles": 91,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 90
+          "testFiles": 91
         }
       ]
     },
@@ -944,7 +944,7 @@
       "name": "@wrongstack/sage",
       "dir": "packages/sage",
       "sourceFiles": 184,
-      "testFiles": 223,
+      "testFiles": 224,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -964,7 +964,7 @@
         {
           "path": "packages/sage/tsconfig.test.json",
           "error": null,
-          "testFiles": 223
+          "testFiles": 224
         }
       ]
     },
@@ -1092,7 +1092,7 @@
       "name": "@wrongstack/toolflow",
       "dir": "packages/toolflow",
       "sourceFiles": 7,
-      "testFiles": 8,
+      "testFiles": 9,
       "workspaceDependencies": [
         "@wrongstack/contracts"
       ],
@@ -1105,7 +1105,7 @@
         {
           "path": "packages/toolflow/tsconfig.test.json",
           "error": null,
-          "testFiles": 8
+          "testFiles": 9
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 116,
-      "testFiles": 82,
+      "testFiles": 83,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 82
+          "testFiles": 83
         }
       ]
     },
@@ -4817,6 +4817,12 @@
       },
       {
         "file": "packages/acp/tests/wave6-acp-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/acp/tests/wave8-acp-session-installer-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -12029,6 +12035,12 @@
       },
       {
         "file": "packages/codebase/tests/vector-search-proto.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase/tests/wave8-codebase-writer-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21298,6 +21310,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/wave8-hqnext-machines-telemetry-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/worktrees-stage-proto.test.ts",
         "projects": [
           "root-node"
@@ -23099,6 +23117,12 @@
       },
       {
         "file": "packages/loom/tests/trust.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/loom/tests/wave8-loom-expr-budget-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -27052,6 +27076,12 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/wave8-surfaces-quota-adr-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/providers/tests/account-quota-gateway-balance.test.ts",
         "projects": [
           "root-node"
@@ -30526,6 +30556,12 @@
         ]
       },
       {
+        "file": "packages/sage/tests/wave8-sage-tracker-queue-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sage/tests/wrongmemory-binaries.test.ts",
         "projects": [
           "root-node"
@@ -32591,6 +32627,12 @@
       },
       {
         "file": "packages/toolflow/tests/toolflow-codemode-options.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/toolflow/tests/wave8-toolflow-compact-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -39185,6 +39227,12 @@
       },
       {
         "file": "packages/vibeui/tests/vibeui-provider-models-blank.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vibeui/tests/wave8-vibeui-sdd-view-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -47111,6 +47159,13 @@
         "typecheckProjects": []
       },
       {
+        "file": "packages/codebase/tests/wave8-codebase-writer-regressions.test.ts",
+        "runtimeProjects": [
+          "root-node"
+        ],
+        "typecheckProjects": []
+      },
+      {
         "file": "packages/codebase/tests/writer-graph-helpers-nan.test.ts",
         "runtimeProjects": [
           "root-node"
@@ -48705,7 +48760,7 @@
     },
     {
       "file": "packages/toolflow/src/compact-signature.ts",
-      "lines": 744,
+      "lines": 748,
       "relativeImports": 0
     },
     {

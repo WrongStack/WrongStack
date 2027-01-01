@@ -110,7 +110,7 @@ export function normalizeConceptRelation(value: string): ConceptRelation | null 
     .trim()
     .toLowerCase()
     .replace(/[\s-]+/g, '_');
-  return CONCEPT_RELATION_SYNONYMS[key] ?? null;
+  return Object.hasOwn(CONCEPT_RELATION_SYNONYMS, key) ? CONCEPT_RELATION_SYNONYMS[key]! : null;
 }
 
 const SYMBOL_KIND_ALIASES: ReadonlyMap<string, SymbolKind> = new Map<string, SymbolKind>([

@@ -158,7 +158,10 @@ export function machineSummaries(
         (server) => server.healthState === 'failed' || server.healthState === 'degraded',
       ).length,
       ...newestHealth(records),
-      labels: snapshot.machineLabels?.[key] ?? [],
+      labels:
+        snapshot.machineLabels && Object.hasOwn(snapshot.machineLabels, key)
+          ? (snapshot.machineLabels[key] ?? [])
+          : [],
       attention: attention.filter(
         (item) => item.origin !== undefined && belongsToMachine(item.origin, key, snapshot),
       ),
@@ -187,7 +190,12 @@ export function machineSummaries(
       mcpFailing: 0,
       health: undefined,
       healthProblems: undefined,
-      labels: snapshot.machineLabels?.[known.key] ?? known.labels ?? [],
+      labels:
+        (snapshot.machineLabels && Object.hasOwn(snapshot.machineLabels, known.key)
+          ? snapshot.machineLabels[known.key]
+          : undefined) ??
+        known.labels ??
+        [],
       attention: attention.filter(
         (item) => item.origin !== undefined && belongsToMachine(item.origin, known.key, snapshot),
       ),

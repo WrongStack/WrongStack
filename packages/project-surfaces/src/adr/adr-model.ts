@@ -74,7 +74,11 @@ export function adrStatusTone(
 export function adrCounts(records: readonly AdrSummary[]): Record<AdrStatusFilter, number> {
   const counts = { all: records.length } as Record<AdrStatusFilter, number>;
   for (const status of ADR_STATUSES) counts[status] = 0;
-  for (const record of records) counts[record.status] = (counts[record.status] ?? 0) + 1;
+  for (const record of records) {
+    if ((record.status as string) !== 'all' && Object.hasOwn(counts, record.status)) {
+      counts[record.status] = counts[record.status] + 1;
+    }
+  }
   return counts;
 }
 

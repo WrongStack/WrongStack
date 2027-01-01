@@ -95,8 +95,14 @@ export class InjectionTracker {
   private static readonly PART_CACHE_MAX_CHARS = 16_000_000;
 
   constructor(opts: InjectionTrackerOptions = {}) {
-    this.ttlMs = opts.ttlMs ?? 2 * 60 * 60_000;
-    this.maxEntries = opts.maxEntries ?? 500;
+    this.ttlMs =
+      opts.ttlMs !== undefined && Number.isFinite(opts.ttlMs) && opts.ttlMs >= 0
+        ? opts.ttlMs
+        : 2 * 60 * 60_000;
+    this.maxEntries =
+      opts.maxEntries !== undefined && Number.isFinite(opts.maxEntries)
+        ? Math.max(0, Math.floor(opts.maxEntries))
+        : 500;
     this.minTokens = opts.minTokens ?? 4;
     this.matchThreshold = opts.matchThreshold ?? 0.5;
     this.minMatchTokens = opts.minMatchTokens ?? 3;
@@ -209,7 +215,8 @@ export class InjectionTracker {
     this.activeContextBySession.delete(sessionKey);
     this.activeContextBySession.set(sessionKey, { memoryIds: active, at: now });
     while (this.activeContextBySession.size > this.maxEntries) {
-      const oldest = this.activeContextBySession.keys().next().value as string;
+      const oldest = this.activeContextBySession.keys().next().value;
+      if (oldest === undefined) break;
       this.activeContextBySession.delete(oldest);
     }
     return {

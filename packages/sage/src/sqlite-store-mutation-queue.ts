@@ -87,6 +87,7 @@ export class SqliteMutationQueue {
 
   /** Close a composite-operation lease; wakes drain() on the idle transition. */
   endOperation(): void {
+    if (this.activeOperations <= 0) return;
     this.activeOperations -= 1;
     if (this.activeOperations === 0) {
       const waiters = this.idleWaiters;

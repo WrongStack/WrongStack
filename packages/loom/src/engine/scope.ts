@@ -15,7 +15,7 @@ function coerce(name: string, def: InputDef, value: unknown, issues: ValidationI
     case 'integer':
     case 'number': {
       const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-      if (typeof n !== 'number' || Number.isNaN(n)) return fail(`expected ${def.type}`);
+      if (typeof n !== 'number' || !Number.isFinite(n)) return fail(`expected ${def.type}`);
       if (def.type === 'integer' && !Number.isInteger(n)) return fail('expected an integer');
       return n;
     }
@@ -48,7 +48,7 @@ export function resolveInputs(
   const issues: ValidationIssue[] = [];
   const out: Record<string, unknown> = {};
   for (const name of Object.keys(supplied)) {
-    if (!(name in pipeline.inputs)) {
+    if (!Object.hasOwn(pipeline.inputs, name)) {
       issues.push({
         severity: 'error',
         path: `inputs.${name}`,
@@ -57,7 +57,7 @@ export function resolveInputs(
     }
   }
   for (const [name, def] of Object.entries(pipeline.inputs)) {
-    const value = name in supplied ? supplied[name] : def.default;
+    const value = Object.hasOwn(supplied, name) ? supplied[name] : def.default;
     if (value === undefined) {
       if (def.required)
         issues.push({ severity: 'error', path: `inputs.${name}`, message: 'required' });

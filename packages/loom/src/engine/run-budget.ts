@@ -31,7 +31,7 @@ export function childLimits(
   items: number,
 ): Budget | undefined {
   if (!budget) return undefined;
-  if (!Number.isFinite(items) || items <= 0) {
+  if (!Number.isSafeInteger(items) || items <= 0) {
     throw new LoomError('validation', 'Use a positive integer for map item count.');
   }
   if (
@@ -43,7 +43,9 @@ export function childLimits(
   const remaining =
     budget.maxCostUsd === undefined ? undefined : (budget.maxCostUsd - costUsd) / items;
   const wall =
-    budget.maxWallMs === undefined ? undefined : budget.maxWallMs - Math.max(0, elapsedMs);
+    budget.maxWallMs === undefined
+      ? undefined
+      : Math.floor(budget.maxWallMs - Math.max(0, elapsedMs));
   if (
     (remaining !== undefined && (!Number.isFinite(remaining) || remaining <= 0)) ||
     (wall !== undefined && (!Number.isFinite(wall) || wall <= 0))

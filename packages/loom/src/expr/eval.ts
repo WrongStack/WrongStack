@@ -12,12 +12,14 @@ function readProperty(obj: unknown, key: string): unknown {
   if (obj === null || obj === undefined) return undefined;
   if (typeof obj === 'string') {
     if (key === 'length') return obj.length;
+    if (key.trim() === '') return undefined;
     const idx = Number(key);
     if (!Number.isInteger(idx)) return undefined;
     return obj.charAt(idx < 0 ? obj.length + idx : idx) || undefined;
   }
   if (Array.isArray(obj)) {
     if (key === 'length') return obj.length;
+    if (key.trim() === '') return undefined;
     const idx = Number(key);
     if (!Number.isInteger(idx)) return undefined;
     return obj[idx < 0 ? obj.length + idx : idx];

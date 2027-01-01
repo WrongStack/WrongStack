@@ -39,15 +39,20 @@ export function taskBrief(task: KanbanTaskView): string {
 export function readKanbanConfig(raw: Record<string, unknown>): KanbanTriggerConfig {
   const str = (key: string) =>
     typeof raw[key] === 'string' && raw[key] ? (raw[key] as string) : undefined;
-  const num = (key: string) => (typeof raw[key] === 'number' ? (raw[key] as number) : undefined);
+  const posInt = (key: string) => {
+    const v = raw[key];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
+    const floored = Math.floor(v);
+    return floored > 0 ? floored : undefined;
+  };
   return {
     board: str('board'),
     column: str('column'),
     query: str('query'),
-    concurrency: num('concurrency'),
-    leaseTtlMs: num('leaseTtlMs'),
+    concurrency: posInt('concurrency'),
+    leaseTtlMs: posInt('leaseTtlMs'),
     inputs:
-      raw['inputs'] && typeof raw['inputs'] === 'object'
+      raw['inputs'] && typeof raw['inputs'] === 'object' && !Array.isArray(raw['inputs'])
         ? (raw['inputs'] as Record<string, unknown>)
         : undefined,
   };

@@ -157,7 +157,10 @@ export function reduceSddFrame(view: SddViewState, frame: ProtocolEnvelope): Sdd
         };
       }
       // The board of an ended run arrives before its result, a live run's after it.
-      const waits = view.tasks[answer.runId]?.some((t) => t.id === taskId && t.status === 'review');
+      const runTasks = Object.hasOwn(view.tasks, answer.runId)
+        ? view.tasks[answer.runId]
+        : undefined;
+      const waits = runTasks?.some((t) => t.id === taskId && t.status === 'review');
       return {
         ...view,
         pending: waits ? { ...rest, [taskId]: { ...answer, taken: true } } : rest,

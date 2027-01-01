@@ -11,7 +11,7 @@ export function globToRegExp(glob: string): RegExp {
       i += 1;
       if (glob.charAt(i + 1) === '/') {
         i += 1;
-        out += segment ? '(?:.*/)?' : '.*';
+        out += segment ? '(?:.*/)?' : '.*/';
       } else out += '.*';
     } else if (ch === '*') out += '[^/]*';
     else if (ch === '?') out += '[^/]';

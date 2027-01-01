@@ -162,6 +162,7 @@ export function selectWorstQuotaWindow(
     // gateway rotates to another account. Same rule as the TUI chip.
     if (snapshot.via !== undefined) continue;
     for (const window of snapshot.windows) {
+      if (!Number.isFinite(window.usedPercent)) continue;
       if (!best || window.usedPercent > best.window.usedPercent) {
         best = { snapshot, window };
         continue;
@@ -195,7 +196,7 @@ export function formatQuotaResetIn(
 ): string | undefined {
   if (window?.resetsAt === undefined) return undefined;
   const ms = window.resetsAt * 1000 - now;
-  if (ms <= 0) return undefined;
+  if (!Number.isFinite(ms) || ms <= 0) return undefined;
   const totalMinutes = Math.floor(ms / 60_000);
   if (totalMinutes < 1) {
     // As core: 59.6s rounds to a full minute, never "60s".
