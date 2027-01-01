@@ -44,7 +44,7 @@ const ROLE_TO_PHASE: Record<string, string> = (() => {
 
 /** The phase a catalog role belongs to, or undefined for unknown roles. */
 export function phaseForRole(role: string | undefined): string | undefined {
-  return role ? ROLE_TO_PHASE[role] : undefined;
+  return role && Object.hasOwn(ROLE_TO_PHASE, role) ? ROLE_TO_PHASE[role] : undefined;
 }
 
 export type ModelMatrixResolutionSource = 'role' | 'phase' | 'default';

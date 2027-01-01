@@ -120,6 +120,7 @@ export function shallowEqual(
   const bk = Object.keys(b);
   if (ak.length !== bk.length) return false;
   for (const k of ak) {
+    if (!Object.hasOwn(b, k)) return false;
     const av = a[k];
     const bv = b[k];
     if (av === bv) continue;

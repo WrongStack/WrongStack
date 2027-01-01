@@ -80,11 +80,14 @@ export function resolvedMode(appearance: Appearance, systemDark: boolean): 'dark
 }
 /** Xterm accepts concrete CSS colors; resolve canonical HSL triples without DOM access. */
 export function hslHex(triple: string): string {
-  const [hue = 0, saturation = 0, lightness = 0] = triple.split(/\s+/).map(Number.parseFloat);
+  const [hue = 0, saturation = 0, lightness = 0] = triple
+    .trim()
+    .split(/\s+/)
+    .map(Number.parseFloat);
   const s = saturation / 100,
     l = lightness / 100;
   const channel = (n: number) => {
-    const k = (n + hue / 30) % 12;
+    const k = (((n + hue / 30) % 12) + 12) % 12;
     return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
   };
   return (

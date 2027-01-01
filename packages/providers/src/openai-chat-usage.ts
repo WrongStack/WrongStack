@@ -75,14 +75,15 @@ export function normalizeOpenAIChatUsage(u: OpenAIChatUsageWire, previous: Usage
   // Lean endpoints may report only `total_tokens` + `completion_tokens`;
   // prompt = total − completion recovers the input count instead of leaving it
   // at 0. Ordered after the explicit prompt fields.
-  const hasPromptTotal = u.prompt_tokens !== undefined;
+  const validPromptTotal = optionalNonNegative(u.prompt_tokens);
+  const hasPromptTotal = validPromptTotal !== undefined;
   const freshInputDelta = !hasPromptTotal ? optionalNonNegative(u.input_tokens) : undefined;
   const totalTokens = optionalNonNegative(u.total_tokens);
   const cacheMiss = optionalNonNegative(u.prompt_cache_miss_tokens);
   // A DeepSeek hit count alone says nothing about fresh input. An explicit
   // miss count takes precedence below, including when it is zero.
   const reportedPromptTotal = hasPromptTotal
-    ? nonNegative(u.prompt_tokens)
+    ? validPromptTotal
     : totalTokens !== undefined
       ? Math.max(0, totalTokens - completion)
       : prevInput + retainedCacheRead + retainedCacheWrite;

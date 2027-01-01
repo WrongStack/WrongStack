@@ -22,7 +22,7 @@ export function brainMessage(payload: Record<string, unknown>): BrainMessage | n
     'brain.decision_ask_human': 'ask_human',
     'brain.intervention': payload['intervened'] ? 'intervention' : 'check',
   };
-  const kind = kinds[event];
+  const kind = Object.hasOwn(kinds, event) ? kinds[event] : undefined;
   const request = record(payload['request']),
     decision = record(payload['decision']);
   const id = payload['requestId'] ?? request['id'];

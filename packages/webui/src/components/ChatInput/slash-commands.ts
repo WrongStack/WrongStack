@@ -340,7 +340,9 @@ export function matchSlash(
     return all.filter((c) => !c.hidden);
   }
   return all.filter(
-    (c) => c.name.startsWith(q) || (c.aliases?.some((a) => a.startsWith(q)) ?? false),
+    (c) =>
+      c.name.toLowerCase().startsWith(q) ||
+      (c.aliases?.some((a) => a.toLowerCase().startsWith(q)) ?? false),
   );
 }
 
@@ -348,13 +350,16 @@ export function detectAtMention(
   value: string,
   cursor: number,
 ): { start: number; query: string } | null {
-  let i = cursor - 1;
+  const safeCursor = Number.isFinite(cursor)
+    ? Math.min(Math.max(0, Math.floor(cursor)), value.length)
+    : 0;
+  let i = safeCursor - 1;
   while (i >= 0) {
     const c = expectDefined(value[i]);
     if (c === '@') {
       const prev = i > 0 ? value[i - 1] : '';
       if (i === 0 || /\s/.test(prev ?? '')) {
-        return { start: i, query: value.slice(i + 1, cursor) };
+        return { start: i, query: value.slice(i + 1, safeCursor) };
       }
       return null;
     }

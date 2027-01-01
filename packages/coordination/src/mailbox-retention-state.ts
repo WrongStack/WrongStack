@@ -118,7 +118,7 @@ function resolveRelevantRecipients(
     return [...new Set([...registeredRecipients, ...receiptActors])];
   }
 
-  if (message.to.includes('@')) return [message.to];
+  if (message.to.includes('@') || message.to.includes('#')) return [message.to];
 
   if (statuses.length === 0) return [];
 

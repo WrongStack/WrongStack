@@ -2496,7 +2496,8 @@
       "SETTINGS_TABS"
     ],
     "packages/webui/src/stores/viz-graph-helpers.ts": [
-      "inferKind"
+      "inferKind",
+      "shallowEqual"
     ],
     "packages/wrongtrace/src/adapters/ipc.ts": [
       "_connectSocket"

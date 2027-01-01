@@ -198,7 +198,8 @@ function resolveDefault(defaultMaxAgeMs: number | undefined, now: number): Since
   ) {
     return { minTimestampIso: undefined };
   }
-  return { minTimestampIso: new Date(now - defaultMaxAgeMs).toISOString() };
+  const effectiveMs = Math.min(defaultMaxAgeMs, MAILBOX_HTTP_MAX_AGE_CEILING_MS);
+  return { minTimestampIso: new Date(now - effectiveMs).toISOString() };
 }
 
 export function filterMailboxMessagesByTimestamp(

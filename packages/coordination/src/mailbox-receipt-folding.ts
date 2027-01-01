@@ -255,7 +255,9 @@ export function applyAckToMessage(
   ack: MailboxAckInput,
   timestamp: string,
 ): { state: MailboxRecipientState; didChange: boolean } {
-  const current = message.recipientState[ack.readerId] ?? { actorId: ack.readerId };
+  const current = Object.hasOwn(message.recipientState, ack.readerId)
+    ? message.recipientState[ack.readerId]!
+    : { actorId: ack.readerId };
   const state: MailboxRecipientState = { ...current };
   let didChange = false;
 

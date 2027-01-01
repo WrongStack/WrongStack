@@ -18,7 +18,7 @@ const FUNCTION_KEY_COMMANDS: Readonly<Record<string, string>> = {
 
 /** Where a function key goes, or undefined for a key without a view. */
 export function functionKeyTarget(key: string): DesktopNavigation | undefined {
-  const name = FUNCTION_KEY_COMMANDS[key];
+  const name = Object.hasOwn(FUNCTION_KEY_COMMANDS, key) ? FUNCTION_KEY_COMMANDS[key] : undefined;
   return name ? parseDesktopCommand(name)?.command?.opens : undefined;
 }
 
