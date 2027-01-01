@@ -354,15 +354,18 @@ export function lanIPv4Addresses(): string[] {
 
 export function truncateHqSummary(value: unknown, maxLength: number): string | undefined {
   if (typeof value !== 'string' || value.length === 0) return undefined;
-  if (value.length <= maxLength) return value;
+  if (!Number.isFinite(maxLength) || maxLength <= 0) return undefined;
+  const cap = Math.floor(maxLength);
+  if (cap <= 0) return undefined;
+  if (value.length <= cap) return value;
   // Reserve the suffix's length INSIDE the cap so the total never exceeds
   // maxLength — the old code appended "…[truncated:N]" on top of the capped
   // prefix, so a summary could come out longer than both the cap and the
   // original input. When the cap cannot even fit the suffix, emit a bare
   // ellipsis rather than overflow.
-  const suffix = `…[truncated:${value.length - maxLength}]`;
-  if (maxLength <= suffix.length) return '…';
-  let prefixLen = maxLength - suffix.length;
+  const suffix = `…[truncated:${value.length - cap}]`;
+  if (cap <= suffix.length) return '…';
+  let prefixLen = cap - suffix.length;
   // Never end the prefix on the high half of a surrogate pair: the summary goes out over the
   // HQ websocket as JSON, where a lone `\udXXX` escape is ill-formed.
   const last = value.charCodeAt(prefixLen - 1);

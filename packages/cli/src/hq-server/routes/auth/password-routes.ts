@@ -279,6 +279,8 @@ export async function handleApiPassword(
   const localOpenBootstrap =
     auth === undefined &&
     req.method === 'POST' &&
+    requireBrowserAuth !== true &&
+    mutableAuth.requireAuthFloor !== true &&
     mutableAuth.browserTokens.size === 0 &&
     mutableAuth.passwordHash === undefined &&
     isLoopbackRequest(req);

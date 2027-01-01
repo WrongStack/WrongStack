@@ -56,13 +56,27 @@ export function publishLeaderContext(
   reading: AgentContextUsage,
   fallbackMaxContext: number,
 ): void {
-  const maxContext = reading.size || fallbackMaxContext;
-  const rawLoad = maxContext > 0 ? reading.used / maxContext : 0;
+  const size =
+    typeof reading.size === 'number' && Number.isFinite(reading.size) && reading.size > 0
+      ? reading.size
+      : 0;
+  const fallback =
+    typeof fallbackMaxContext === 'number' &&
+    Number.isFinite(fallbackMaxContext) &&
+    fallbackMaxContext > 0
+      ? fallbackMaxContext
+      : 0;
+  const maxContext = size || fallback;
+  const used =
+    typeof reading.used === 'number' && Number.isFinite(reading.used) && reading.used > 0
+      ? reading.used
+      : 0;
+  const rawLoad = maxContext > 0 ? used / maxContext : 0;
   events?.emit('ctx.pct', {
     sessionId,
     load: Math.max(0, Math.min(1, rawLoad)),
     rawLoad,
-    tokens: reading.used,
+    tokens: used,
     maxContext,
   });
 }

@@ -176,7 +176,9 @@ export async function checkPluginUpdates(
   const cacheFresh = cached !== undefined && now - cached.timestamp < ttlMs;
 
   const latestByPackage: Record<string, string> = cacheFresh ? { ...cached.latestByPackage } : {};
-  const missing = installed.filter((item) => !latestByPackage[item.name]);
+  const missing = installed.filter(
+    (item) => !Object.hasOwn(latestByPackage, item.name) || !latestByPackage[item.name],
+  );
 
   if (missing.length > 0) {
     if (opts.signal?.aborted) return [];
@@ -195,7 +197,12 @@ export async function checkPluginUpdates(
       let fetchedAny = false;
       for (const r of results) {
         if (r.latest) {
-          latestByPackage[r.name] = r.latest;
+          Object.defineProperty(latestByPackage, r.name, {
+            value: r.latest,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
           fetchedAny = true;
         }
       }
@@ -210,7 +217,9 @@ export async function checkPluginUpdates(
 
   const updates: PluginUpdateAvailable[] = [];
   for (const item of installed) {
-    const latest = latestByPackage[item.name];
+    const latest = Object.hasOwn(latestByPackage, item.name)
+      ? latestByPackage[item.name]
+      : undefined;
     if (latest && isNewerSemver(latest, item.current)) {
       updates.push({ name: item.name, current: item.current, latest });
     }

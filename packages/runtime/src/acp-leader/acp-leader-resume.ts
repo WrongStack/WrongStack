@@ -63,7 +63,12 @@ export function writeLeaderSession(
     .catch(() => undefined)
     .then(async () => {
       const records = await readRecords(stateDir);
-      records[sessionId] = { ...record, updatedAt: new Date().toISOString() };
+      Object.defineProperty(records, sessionId, {
+        value: { ...record, updatedAt: new Date().toISOString() },
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
       const kept = Object.entries(records)
         .sort(([, a], [, b]) => b.updatedAt.localeCompare(a.updatedAt))
         .slice(0, MAX_RECORDS);

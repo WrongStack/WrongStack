@@ -259,7 +259,7 @@
       "relativeImports": 0
     },
     "packages/runtime/src/portable-commands/acp.ts": {
-      "lines": 800,
+      "lines": 803,
       "relativeImports": 8
     },
     "packages/sage/src/types.ts": {

@@ -275,7 +275,10 @@ async function nativeChildrenCommand(
     const byParent = Map.groupBy(children, (child) => child.parentId);
     const ids = new Set(children.map((child) => child.id));
     const lines: string[] = [];
+    const visited = new Set<string>();
     const visit = (child: AcpChildSession, level: number): void => {
+      if (visited.has(child.id)) return;
+      visited.add(child.id);
       lines.push(`${'  '.repeat(Math.min(level, 10))}${describeChild(child)}`);
       for (const nested of byParent.get(child.id) ?? []) visit(nested, level + 1);
     };

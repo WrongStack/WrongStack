@@ -637,7 +637,12 @@ export function buildPluginOptions(
 ): Record<string, Record<string, unknown>> {
   const options: Record<string, Record<string, unknown>> = {};
   for (const [name, value] of Object.entries(config.extensions ?? {})) {
-    options[name] = { ...value };
+    Object.defineProperty(options, name, {
+      value: { ...value },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   for (const plugin of plugins) {
     const resolved = resolvePluginConfig({
@@ -645,7 +650,14 @@ export function buildPluginOptions(
       aliases: plugin.configAliases,
       config,
     });
-    if (resolved.configured) options[plugin.name] = resolved.options;
+    if (resolved.configured) {
+      Object.defineProperty(options, plugin.name, {
+        value: resolved.options,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
   }
   return options;
 }

@@ -293,7 +293,7 @@ export function reviewerAttemptTimeoutMs(
   const effAttempt =
     typeof attemptTimeoutMs === 'number' &&
     Number.isFinite(attemptTimeoutMs) &&
-    attemptTimeoutMs > 0
+    Math.floor(attemptTimeoutMs) > 0
       ? Math.floor(attemptTimeoutMs)
       : REVIEWER_ATTEMPT_TIMEOUT_MS;
   return Math.min(effAttempt, Math.floor(remainingMs));

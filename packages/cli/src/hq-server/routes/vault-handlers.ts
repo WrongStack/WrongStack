@@ -220,7 +220,11 @@ export function isHqVaultSecureChannel(
 ): boolean {
   if (isLoopbackRequest(req)) return true;
   if ((req.socket as Partial<TLSSocket>).encrypted === true) return true;
-  if (trustedProxyHops > 0) {
+  const hops =
+    typeof trustedProxyHops === 'number' && Number.isFinite(trustedProxyHops)
+      ? Math.trunc(trustedProxyHops)
+      : 0;
+  if (hops > 0) {
     const raw = req.headers['x-forwarded-proto'];
     const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
       .flatMap((v) => v.split(','))
@@ -229,7 +233,7 @@ export function isHqVaultSecureChannel(
     // Only the last entries come from the declared proxies; a client can send
     // the ones before. Most proxies replace the header instead of adding to
     // it, so fewer entries than proxies are normal.
-    return parts.length > 0 && parts.slice(-trustedProxyHops).every((p) => p === 'https');
+    return parts.length > 0 && parts.slice(-hops).every((p) => p === 'https');
   }
   return false;
 }

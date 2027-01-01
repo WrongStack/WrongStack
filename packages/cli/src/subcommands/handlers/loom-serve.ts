@@ -56,7 +56,11 @@ export async function serveCommand(deps: SubcommandDeps, setup: LoomSetup): Prom
   if (flags['stop'] === true) return stopServe(setup, write);
   let webhookPort: number | undefined;
   if (flags['port'] !== undefined) {
-    webhookPort = Number(flags['port']);
+    const rawPort = flags['port'];
+    if (typeof rawPort !== 'string' || rawPort.trim() === '') {
+      throw new UsageError('--port is a TCP port number (0 picks a free one)');
+    }
+    webhookPort = Number(rawPort);
     if (!Number.isInteger(webhookPort) || webhookPort < 0 || webhookPort > 65_535) {
       throw new UsageError('--port is a TCP port number (0 picks a free one)');
     }

@@ -86,7 +86,7 @@ export function buildGitIdCommand(opts: GitIdCommandHost): SlashCommand {
       if (sub === 'help' || sub === '--help') return { message: this.help ?? '' };
       if (!sub) return { message: currentView() };
       const patchGlobalConfig = opts.patchProfileConfig;
-      if (!patchGlobalConfig) {
+      if (!sessionOnly && !patchGlobalConfig) {
         return { message: `${color.red('Error')} config paths not available.` };
       }
 
@@ -103,8 +103,7 @@ export function buildGitIdCommand(opts: GitIdCommandHost): SlashCommand {
             };
           }
           const identity = { ...(name ? { name } : {}), email };
-          configureChildEnvGitIdentity(identity);
-          if (!sessionOnly) {
+          if (!sessionOnly && patchGlobalConfig) {
             await patchGlobalConfig((cfg) => {
               const git = { ...((cfg.git as Record<string, unknown>) ?? {}) };
               git.identity = identity;
@@ -112,6 +111,7 @@ export function buildGitIdCommand(opts: GitIdCommandHost): SlashCommand {
             });
             opts.configStore?.update({ git: { ...opts.configStore?.get().git, identity } });
           }
+          configureChildEnvGitIdentity(identity);
           return {
             message:
               `${color.green('✓')} agent commits now use ` +
@@ -121,8 +121,7 @@ export function buildGitIdCommand(opts: GitIdCommandHost): SlashCommand {
         }
 
         if (sub === 'clear') {
-          configureChildEnvGitIdentity(null);
-          if (!sessionOnly) {
+          if (!sessionOnly && patchGlobalConfig) {
             await patchGlobalConfig((cfg) => {
               const git = { ...((cfg.git as Record<string, unknown>) ?? {}) };
               delete git.identity;
@@ -135,6 +134,7 @@ export function buildGitIdCommand(opts: GitIdCommandHost): SlashCommand {
               git: Object.keys(nextGit).length > 0 ? nextGit : undefined,
             });
           }
+          configureChildEnvGitIdentity(null);
           return {
             message:
               `${color.green('✓')} commit identity cleared — git's own config applies again` +
