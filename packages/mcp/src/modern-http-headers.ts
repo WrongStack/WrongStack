@@ -39,7 +39,8 @@ export function toolHeaderBindings(schema: unknown): Binding[] {
         typeof name !== 'string' ||
         !token.test(name) ||
         names.has(name.toLowerCase()) ||
-        !['string', 'integer', 'boolean'].includes(String(type))
+        typeof type !== 'string' ||
+        !['string', 'integer', 'boolean'].includes(type)
       )
         throw new Error('Invalid x-mcp-header annotation');
       names.add(name.toLowerCase());

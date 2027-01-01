@@ -198,6 +198,7 @@ export function wrapMCPTool(
         if (!Number.isFinite(thresholdMs) || thresholdMs <= 0) {
           return await runCall();
         }
+        const timerMs = Math.min(Math.floor(thresholdMs), 2_147_483_647);
         const registry = backgroundOpts?.registry ?? defaultMcpBackgroundCalls;
         const inFlight = runCall();
         let bgTimer: ReturnType<typeof setTimeout> | undefined;
@@ -231,7 +232,7 @@ export function wrapMCPTool(
                 resolve(
                   `MCP tool "${qualifiedName}" exceeded ${thresholdMs}ms and moved to background (callId: ${rec.id}). The call continues running in the background.`,
                 );
-              }, thresholdMs);
+              }, timerMs);
               bgTimer.unref?.();
             }),
           ]);

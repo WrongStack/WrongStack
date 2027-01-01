@@ -92,7 +92,8 @@ export function parseTask(value: unknown, expectedId?: string, detailed = false)
   const isoDate = (date: unknown) =>
     typeof date === 'string' && /^\d{4}-\d\d-\d\dT/.test(date) && Number.isFinite(Date.parse(date));
   if (
-    !['working', 'input_required', 'completed', 'cancelled', 'failed'].includes(String(status)) ||
+    typeof status !== 'string' ||
+    !['working', 'input_required', 'completed', 'cancelled', 'failed'].includes(status) ||
     !isoDate(task['createdAt']) ||
     !isoDate(task['lastUpdatedAt']) ||
     !(

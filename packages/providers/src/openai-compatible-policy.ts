@@ -167,7 +167,9 @@ function applyAlibaba(body: Record<string, unknown>, req: Request): void {
     // back. When it resolved to nothing, no budget is sent either: the value
     // would have to be invented, and the backend picks its own default.
     const cap = outputCapFrom(body, req);
-    if (cap !== undefined) body['thinking_budget'] = deriveBudget(cap, r.effort, 32_768);
+    if (cap !== undefined && Object.hasOwn(ALIBABA_EFFORT_BUDGET_FRACTION, r.effort)) {
+      body['thinking_budget'] = deriveBudget(cap, r.effort, 32_768);
+    }
   }
   if (body['enable_thinking'] === true) forceAutoToolChoice(body, req);
 }
@@ -288,6 +290,8 @@ const ALIBABA_EFFORT_BUDGET_FRACTION: Readonly<Record<ReasoningEffort, number>> 
 };
 
 function deriveBudget(maxTokens: number, effort: ReasoningEffort, cap: number): number {
-  const ratio = ALIBABA_EFFORT_BUDGET_FRACTION[effort];
+  const ratio = Object.hasOwn(ALIBABA_EFFORT_BUDGET_FRACTION, effort)
+    ? ALIBABA_EFFORT_BUDGET_FRACTION[effort]
+    : 0;
   return Math.max(1, Math.min(Math.floor(maxTokens * ratio), cap, Math.max(1, maxTokens - 1)));
 }

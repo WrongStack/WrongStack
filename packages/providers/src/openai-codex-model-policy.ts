@@ -39,6 +39,7 @@ export const CODEX_DEFAULT_EFFECTIVE_CONTEXT_PERCENT = 95;
  * make on top of it.
  */
 export function codexSendCeiling(contextWindow: number, effectivePercent: number): number {
+  if (!Number.isFinite(contextWindow) || contextWindow <= 0) return 1;
   const percent =
     Number.isFinite(effectivePercent) && effectivePercent > 0 && effectivePercent <= 100
       ? effectivePercent

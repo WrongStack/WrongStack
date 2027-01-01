@@ -251,7 +251,12 @@ export class MCPRefreshingAuthorizationProvider implements MCPAuthorizationProvi
 
   constructor(private readonly options: MCPRefreshingAuthorizationProviderOptions) {
     this.resource = canonicalMcpResource(options.resource);
-    this.refreshSkewMs = options.refreshSkewMs ?? DEFAULT_REFRESH_SKEW_MS;
+    this.refreshSkewMs =
+      typeof options.refreshSkewMs === 'number' &&
+      Number.isFinite(options.refreshSkewMs) &&
+      options.refreshSkewMs >= 0
+        ? options.refreshSkewMs
+        : DEFAULT_REFRESH_SKEW_MS;
   }
 
   async getTaskIdentity(): Promise<string> {

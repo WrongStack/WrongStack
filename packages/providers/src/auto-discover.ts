@@ -366,7 +366,11 @@ export async function discoverOpenAICompatibleModels(
   const modelPath = (opts.modelDiscoveryPath ?? 'models').replace(/^\/+/, '');
   const url =
     opts.modelsUrl ?? (/\/v\d+$/i.test(base) ? `${base}/${modelPath}` : `${base}/v1/${modelPath}`);
-  const timeoutMs = opts.timeoutMs ?? 8000;
+  const rawTimeoutMs = opts.timeoutMs ?? 8000;
+  const timeoutMs =
+    Number.isFinite(rawTimeoutMs) && rawTimeoutMs > 0
+      ? Math.min(Math.floor(rawTimeoutMs), 2_147_483_647)
+      : 0;
   const controller = new AbortController();
   const timer = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
   try {
@@ -415,7 +419,14 @@ export async function discoverOpenAICompatibleModels(
       const mapped = mapCompatibleModel(
         opts.accountCatalog && entry.type === 'model' ? { ...entry, type: undefined } : entry,
       );
-      if (mapped) models[mapped.id] = mapped;
+      if (mapped) {
+        Object.defineProperty(models, mapped.id, {
+          value: mapped,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
     }
     if (providerId === 'llamacpp' || providerId === 'llama-cpp') {
       const unloaded = await discoverLocalGgufModels(

@@ -129,9 +129,9 @@ export function resolveCodexModelsUrl(baseUrl: string | undefined): string {
 }
 
 export function positiveContextLimit(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? Math.floor(value)
-    : undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  const floored = Math.floor(value);
+  return floored > 0 ? floored : undefined;
 }
 
 export function mapToolChoice(

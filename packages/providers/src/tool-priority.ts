@@ -155,20 +155,24 @@ export function scoreTool(tool: Tool): number {
  *          relative order.
  */
 export function filterToolsByMaxCount(tools: readonly Tool[], maxTools: number): Tool[] {
-  if (tools.length <= maxTools) return [...tools];
+  if (!Number.isFinite(maxTools) || maxTools < 0) {
+    throw new Error(`Provider maxTools=${maxTools} must be a non-negative finite number.`);
+  }
+  const limit = Math.floor(maxTools);
+  if (tools.length <= limit) return [...tools];
 
   const lazyGatewayCount = tools.reduce(
     (count, tool) => count + (LAZY_TOOL_GATEWAYS.has(tool.name) ? 1 : 0),
     0,
   );
-  if (lazyGatewayCount > maxTools) {
+  if (lazyGatewayCount > limit) {
     throw new Error(
-      `Provider maxTools=${maxTools} cannot preserve ${lazyGatewayCount} lazy tool gateways; configure at least ${lazyGatewayCount}.`,
+      `Provider maxTools=${limit} cannot preserve ${lazyGatewayCount} lazy tool gateways; configure at least ${lazyGatewayCount}.`,
     );
   }
 
   const reserveLazyGateways = lazyGatewayCount === LAZY_TOOL_GATEWAYS.size;
-  const availableSlots = maxTools - (reserveLazyGateways ? lazyGatewayCount : 0);
+  const availableSlots = limit - (reserveLazyGateways ? lazyGatewayCount : 0);
 
   // Decorate with score + original index for stable sort.
   const scored = tools

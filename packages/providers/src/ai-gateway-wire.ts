@@ -414,7 +414,12 @@ function toProviderOptions(
   const out: Record<string, Record<string, unknown>> = {};
   for (const [key, value] of Object.entries(meta)) {
     if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-      out[key] = value as Record<string, unknown>;
+      Object.defineProperty(out, key, {
+        value: value as Record<string, unknown>,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;

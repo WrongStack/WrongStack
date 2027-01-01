@@ -207,7 +207,12 @@ export class OAuthRefreshCoordinator<TTokens, TPayload> {
 
   constructor(opts: OAuthRefreshCoordinatorOptions<TTokens, TPayload>) {
     this.hooks = opts.hooks;
-    this.refreshSkewMs = opts.refreshSkewMs ?? DEFAULT_REFRESH_SKEW_MS;
+    this.refreshSkewMs =
+      typeof opts.refreshSkewMs === 'number' &&
+      Number.isFinite(opts.refreshSkewMs) &&
+      opts.refreshSkewMs >= 0
+        ? opts.refreshSkewMs
+        : DEFAULT_REFRESH_SKEW_MS;
     this.label = opts.label;
     this.expiresAt = opts.initialExpiresAt;
     this.refreshKey = opts.initialRefreshKey;
