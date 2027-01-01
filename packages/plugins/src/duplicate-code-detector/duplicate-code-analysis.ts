@@ -260,16 +260,26 @@ export function extractFingerprintHashes(
   minLines: number,
   maxWindows: number,
 ): Set<number> {
+  if (
+    !Number.isFinite(minLines) ||
+    minLines < 1 ||
+    !Number.isFinite(maxWindows) ||
+    maxWindows < 1
+  ) {
+    return new Set();
+  }
+  const safeMinLines = Math.floor(minLines);
+  const safeMaxWindows = Math.floor(maxWindows);
   // Normalize once per source line. Normalizing every overlapping window
   // repeated this work roughly minLines times and created large transient
   // string heaps during project scans.
   const normalizedLines = codeLinesOf(content);
   const codeLines = codeLineIndexes(normalizedLines);
   const fingerprints = new Set<number>();
-  const windowCount = Math.min(Math.max(codeLines.length - minLines + 1, 0), maxWindows);
+  const windowCount = Math.min(Math.max(codeLines.length - safeMinLines + 1, 0), safeMaxWindows);
   for (let index = 0; index < windowCount; index += 1) {
     fingerprints.add(
-      hashFingerprint(windowFingerprint(normalizedLines, codeLines, index, minLines)),
+      hashFingerprint(windowFingerprint(normalizedLines, codeLines, index, safeMinLines)),
     );
   }
   return fingerprints;

@@ -702,7 +702,9 @@ export function isAdversaryPolicyTamperAttempt(
         cwd: dirOpt ? resolve(baseCwd, dirOpt) : baseCwd,
       };
       const strip =
-        typeof obj['strip'] === 'number' && obj['strip'] >= 0 ? Math.floor(obj['strip']) : 1;
+        typeof obj['strip'] === 'number' && Number.isFinite(obj['strip']) && obj['strip'] >= 0
+          ? Math.floor(obj['strip'])
+          : 1;
       for (const m of obj['patch'].matchAll(/(?:^|\n)[+-]{3}\s+([^\r\n]+)/g)) {
         const hdr = m[1]?.split('\t')[0]?.trim() ?? '';
         const p =

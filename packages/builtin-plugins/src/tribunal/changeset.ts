@@ -125,9 +125,14 @@ export function truncatePatch(
   patch: string,
   maxBytes: number,
 ): { patch: string; truncated: boolean } {
-  if (Buffer.byteLength(patch, 'utf8') <= maxBytes) return { patch, truncated: false };
-  let cut = patch.slice(0, maxBytes);
-  while (Buffer.byteLength(cut, 'utf8') > maxBytes) cut = cut.slice(0, -1);
+  const limit = Number.isFinite(maxBytes) ? Math.max(0, Math.floor(maxBytes)) : 0;
+  if (Buffer.byteLength(patch, 'utf8') <= limit) return { patch, truncated: false };
+  let cut = patch.slice(0, limit);
+  while (cut.length > 0 && Buffer.byteLength(cut, 'utf8') > limit) cut = cut.slice(0, -1);
+  if (cut.length > 0) {
+    const lastCode = cut.charCodeAt(cut.length - 1);
+    if (lastCode >= 0xd800 && lastCode <= 0xdbff) cut = cut.slice(0, -1);
+  }
   const lastHunk = cut.lastIndexOf('\n@@ ');
   const firstHunk = cut.indexOf('\n@@ ');
   if (lastHunk > firstHunk && firstHunk >= 0) cut = cut.slice(0, lastHunk + 1);

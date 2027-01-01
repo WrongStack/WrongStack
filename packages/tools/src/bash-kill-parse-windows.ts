@@ -43,7 +43,9 @@ export function parseWindowsKillCommand(command: string, input: string): KillCom
   // ── taskkill /PID 1234 or taskkill /F /PID 1234 ──────────────────
   // Locate the target independently of flag order/arguments (`/T`, `/FI ...`).
   // Shell control operators stay unparsed so the conservative pipeline path runs.
-  const isSimpleTaskkill = /^taskkill\s+/i.test(taskkillText) && !/[|&]/.test(taskkillText);
+  const isSimpleTaskkill =
+    /^(?:(?:[a-z]:)?[^\s"']*[\\/])?taskkill(?:\.exe)?\s+/i.test(taskkillText) &&
+    !/[|&]/.test(taskkillText);
   // `/PID:1234` (colon-attached) binds identically to `/PID 1234`.
   // taskkill accepts `/PID` more than once and kills every one; reading only
   // the first let `taskkill /PID <other> /PID <protected>` through.

@@ -172,7 +172,15 @@ export function analyzeEvidence(
           // double-count one logical finding.
           if (absStart < reportedEnd) continue;
           reportedEnd = absStart + match[0].length;
-          ruleCounts[rule.label] = (ruleCounts[rule.label] ?? 0) + 1;
+          const prevCount = Object.hasOwn(ruleCounts, rule.label)
+            ? (ruleCounts[rule.label] ?? 0)
+            : 0;
+          Object.defineProperty(ruleCounts, rule.label, {
+            value: prevCount + 1,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
           if (kept >= perRuleLimit) continue;
           kept += 1;
           const lineIndex = spansLines ? lineIndexOf(starts, absStart) : segment;

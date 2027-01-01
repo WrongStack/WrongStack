@@ -179,7 +179,7 @@
       "relativeImports": 5
     },
     "packages/plugins/src/adversary-mode/policy.ts": {
-      "lines": 763,
+      "lines": 765,
       "relativeImports": 2
     },
     "packages/plugins/src/audit/index.ts": {

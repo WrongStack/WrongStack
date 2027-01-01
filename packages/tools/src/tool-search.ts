@@ -504,7 +504,8 @@ function termAlternatives(term: string): string[] {
   const out = new Set<string>();
   for (const form of termForms(term)) {
     out.add(form);
-    for (const synonym of QUERY_SYNONYMS[form] ?? []) out.add(synonym);
+    const synonyms = Object.hasOwn(QUERY_SYNONYMS, form) ? QUERY_SYNONYMS[form] : undefined;
+    for (const synonym of synonyms ?? []) out.add(synonym);
   }
   return [...out].filter((alt) => alt.length > 1);
 }

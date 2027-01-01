@@ -178,11 +178,14 @@ function readConfig(raw: unknown): LoopBreakerConfig {
   }
   const r = raw as Record<string, unknown>;
   const rawWarn = r['warnAfter'] ?? r['warn_after'] ?? r['warnThreshold'] ?? r['warn_threshold'];
-  const warnAfter = typeof rawWarn === 'number' && rawWarn >= 2 ? rawWarn : DEFAULTS.warnAfter;
+  const warnAfter =
+    typeof rawWarn === 'number' && Number.isFinite(rawWarn) && rawWarn >= 2
+      ? rawWarn
+      : DEFAULTS.warnAfter;
   const rawBlock =
     r['blockAfter'] ?? r['block_after'] ?? r['blockThreshold'] ?? r['block_threshold'];
   const blockAfter =
-    typeof rawBlock === 'number' && rawBlock > warnAfter
+    typeof rawBlock === 'number' && Number.isFinite(rawBlock) && rawBlock > warnAfter
       ? rawBlock
       : Math.max(DEFAULTS.blockAfter, warnAfter + 1);
   const rawIgnore = r['ignoreTools'] ?? r['ignore_tools'] ?? r['ignore'] ?? r['ignoredTools'];
@@ -218,25 +221,35 @@ function readConfig(raw: unknown): LoopBreakerConfig {
     warnAfter,
     blockAfter,
     oscillationWindow:
-      typeof rawOsc === 'number' && rawOsc >= 4 ? rawOsc : DEFAULTS.oscillationWindow,
+      typeof rawOsc === 'number' && Number.isFinite(rawOsc) && rawOsc >= 4
+        ? rawOsc
+        : DEFAULTS.oscillationWindow,
     maxSteps:
-      typeof rawMaxSteps === 'number' && rawMaxSteps >= 0
+      typeof rawMaxSteps === 'number' && Number.isFinite(rawMaxSteps) && rawMaxSteps >= 0
         ? Math.floor(rawMaxSteps)
         : DEFAULTS.maxSteps,
     noDiffWarnAfter:
-      typeof r['noDiffWarnAfter'] === 'number' && r['noDiffWarnAfter'] >= 1
+      typeof r['noDiffWarnAfter'] === 'number' &&
+      Number.isFinite(r['noDiffWarnAfter']) &&
+      r['noDiffWarnAfter'] >= 1
         ? Math.floor(r['noDiffWarnAfter'])
         : DEFAULTS.noDiffWarnAfter,
     noDiffBlockAfter:
-      typeof r['noDiffBlockAfter'] === 'number' && r['noDiffBlockAfter'] >= 0
+      typeof r['noDiffBlockAfter'] === 'number' &&
+      Number.isFinite(r['noDiffBlockAfter']) &&
+      r['noDiffBlockAfter'] >= 0
         ? Math.floor(r['noDiffBlockAfter'])
         : DEFAULTS.noDiffBlockAfter,
     repeatedErrorWarnAfter:
-      typeof r['repeatedErrorWarnAfter'] === 'number' && r['repeatedErrorWarnAfter'] >= 1
+      typeof r['repeatedErrorWarnAfter'] === 'number' &&
+      Number.isFinite(r['repeatedErrorWarnAfter']) &&
+      r['repeatedErrorWarnAfter'] >= 1
         ? Math.floor(r['repeatedErrorWarnAfter'])
         : DEFAULTS.repeatedErrorWarnAfter,
     repeatedErrorBlockAfter:
-      typeof r['repeatedErrorBlockAfter'] === 'number' && r['repeatedErrorBlockAfter'] >= 0
+      typeof r['repeatedErrorBlockAfter'] === 'number' &&
+      Number.isFinite(r['repeatedErrorBlockAfter']) &&
+      r['repeatedErrorBlockAfter'] >= 0
         ? Math.floor(r['repeatedErrorBlockAfter'])
         : DEFAULTS.repeatedErrorBlockAfter,
     ignoreTools,

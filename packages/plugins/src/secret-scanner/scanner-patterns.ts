@@ -115,5 +115,6 @@ export function buildCombinedRegex(patterns: Pattern[]): RegExp {
     sources.push(inline ? `((?${inline}:${p.regex.source}))` : `(${p.regex.source})`);
   }
   scannerPatterns.groupIndexes = offsets;
+  if (flags.has('v') && flags.has('u')) flags.delete('u');
   return new RegExp(sources.join('|'), [...flags].join(''));
 }

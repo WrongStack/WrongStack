@@ -350,7 +350,7 @@ function normaliseLanguageHint(hint: string): string {
 }
 
 function lookup(name: string): ResolvedScanLanguage | undefined {
-  const jsTs = JS_TS_BY_NAME[name];
+  const jsTs = Object.hasOwn(JS_TS_BY_NAME, name) ? JS_TS_BY_NAME[name] : undefined;
   if (jsTs) return { id: jsTs, supported: true };
   const profile = LANGUAGE_PROFILES.find(
     (p) => p.id === name || p.extensions.includes(name) || p.aliases?.includes(name),

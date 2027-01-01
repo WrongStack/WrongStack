@@ -117,9 +117,10 @@ export class DesktopNotifier {
   notify(kind: string, title: string, body: string, now = Date.now()): boolean {
     const cmd = this.#command;
     if (!cmd) return false;
+    const effectiveNow = Number.isFinite(now) ? now : Date.now();
     const last = this.#lastSent.get(kind);
-    if (last !== undefined && now - last < this.#minIntervalMs) return false;
-    this.#lastSent.set(kind, now);
+    if (last !== undefined && effectiveNow - last < this.#minIntervalMs) return false;
+    this.#lastSent.set(kind, effectiveNow);
     const safeTitle = toastText(title, 80);
     const safeBody = toastText(body, 200);
     const args = cmd.file === 'notify-send' ? [...cmd.args, safeTitle, safeBody] : cmd.args;

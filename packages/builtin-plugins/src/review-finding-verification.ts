@@ -332,7 +332,12 @@ export async function verifyFindingsAgainstDisk(
   findings: ChimeraFinding[],
   opts: VerifyFindingsOptions,
 ): Promise<ChimeraFinding[]> {
-  const window = opts.anchorWindow ?? DEFAULT_ANCHOR_WINDOW;
+  const window =
+    typeof opts.anchorWindow === 'number' &&
+    Number.isFinite(opts.anchorWindow) &&
+    opts.anchorWindow >= 0
+      ? Math.floor(opts.anchorWindow)
+      : DEFAULT_ANCHOR_WINDOW;
   const relocWindow =
     opts.relocationWindow ?? (opts.anchorWindow !== undefined ? 0 : DEFAULT_RELOCATION_WINDOW);
   const cache = new Map<string, { lines: string[] } | { error: 'missing' | 'unreadable' }>();

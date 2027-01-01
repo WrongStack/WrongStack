@@ -17,7 +17,7 @@ function kb(bytes: number): string {
 
 function budget(options: Record<string, unknown>, key: string, fallback: number): number {
   const value = options[key];
-  return typeof value === 'number' && value > 0 ? value : fallback;
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
 interface Asset {
