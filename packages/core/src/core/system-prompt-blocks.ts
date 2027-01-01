@@ -97,7 +97,7 @@ export function instructionSection(
     template,
     tplCtx ? { ...tplCtx, vars: { ...tplCtx.vars, ...vars } } : undefined,
   ).replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (match, name: string) => {
-    const value = vars[name];
+    const value = Object.hasOwn(vars, name) ? vars[name] : undefined;
     return value === undefined ? match : String(value);
   });
   // H-8 (AT-01): when the sections came from the project (or a

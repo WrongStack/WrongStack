@@ -112,7 +112,14 @@ function canonicalize(value: unknown): unknown {
   if (value !== null && typeof value === 'object') {
     const source = value as Record<string, unknown>;
     const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(source).sort()) sorted[key] = canonicalize(source[key]);
+    for (const key of Object.keys(source).sort()) {
+      Object.defineProperty(sorted, key, {
+        value: canonicalize(source[key]),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
     return sorted;
   }
   return value;

@@ -158,6 +158,7 @@ export function buildFleetPulseBlock(
       parts[parts.length - 2] = `… +${hidden + extraHidden} more`;
     }
     text = parts.join('\n');
+    if (maxChars === 0) return null;
     if (text.length > maxChars) text = `${text.slice(0, maxChars - 1)}…`;
   }
   return { type: 'text', text };

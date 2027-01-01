@@ -17,10 +17,12 @@ const DEFAULT_HEALTH_TIMEOUT_MS = 5_000;
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 function normalizeTimeoutMs(value: number | undefined): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
     return DEFAULT_HEALTH_TIMEOUT_MS;
   }
-  return Math.min(Math.trunc(value), MAX_TIMEOUT_MS);
+  const truncated = Math.trunc(value);
+  if (truncated <= 0) return DEFAULT_HEALTH_TIMEOUT_MS;
+  return Math.min(truncated, MAX_TIMEOUT_MS);
 }
 
 /**

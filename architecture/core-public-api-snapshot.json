@@ -1096,7 +1096,7 @@
       "classification": "agent-domain contract",
       "intendedOwner": "Core",
       "sourceFiles": 85,
-      "sourceLines": 18110
+      "sourceLines": 18118
     },
     {
       "directory": "design",
@@ -1110,7 +1110,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime pilot candidate after R2/R3",
       "sourceFiles": 112,
-      "sourceLines": 31764
+      "sourceLines": 31777
     },
     {
       "directory": "extension",
@@ -1138,7 +1138,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "Runtime or Providers",
       "sourceFiles": 19,
-      "sourceLines": 4540
+      "sourceLines": 4542
     },
     {
       "directory": "notifications",
@@ -1152,7 +1152,7 @@
       "classification": "concrete runtime default",
       "intendedOwner": "preferred Runtime pilot",
       "sourceFiles": 14,
-      "sourceLines": 2207
+      "sourceLines": 2213
     },
     {
       "directory": "performance",

@@ -119,6 +119,7 @@ export class InMemoryMetricsSink implements MetricsSink {
   }
 
   histogram(name: string, value: number, labels?: MetricLabels): void {
+    if (!Number.isFinite(value)) return;
     if (this.maxSeriesPerMetric !== undefined) {
       const series = this.histograms.get(name) ?? new Map<string, HistogramState>();
       if (!series.has(labelKey(labels)) && series.size >= this.maxSeriesPerMetric) {
@@ -272,9 +273,12 @@ function parseLabelKey(key: string): MetricLabels {
   let sep = -1;
   const emit = (pairEnd: number): void => {
     if (sep === -1) return;
-    labels[unescapeLabelToken(key.slice(pairStart, sep))] = unescapeLabelToken(
-      key.slice(sep + 1, pairEnd),
-    );
+    Object.defineProperty(labels, unescapeLabelToken(key.slice(pairStart, sep)), {
+      value: unescapeLabelToken(key.slice(sep + 1, pairEnd)),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   };
   for (let i = 0; i < key.length; i++) {
     const ch = key[i];

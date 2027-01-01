@@ -206,12 +206,14 @@ export class ModelRouter {
   /** Look up the model matrix resolution for a role (role → phase → * → leader). */
   private resolveMatrix(role: string): ModelMatrixEntry | undefined {
     // Exact role match
-    if (this.matrix[role]) return this.matrix[role];
+    if (Object.hasOwn(this.matrix, role) && this.matrix[role]) return this.matrix[role];
     // Phase match
     const phase = this.roleToPhase(role);
-    if (phase && this.matrix[phase]) return this.matrix[phase];
+    if (phase && Object.hasOwn(this.matrix, phase) && this.matrix[phase]) {
+      return this.matrix[phase];
+    }
     // Wildcard
-    if (this.matrix['*']) return this.matrix['*'];
+    if (Object.hasOwn(this.matrix, '*') && this.matrix['*']) return this.matrix['*'];
     return undefined;
   }
 
@@ -326,7 +328,7 @@ export class ModelRouter {
       frontend: 'frontend',
       backend: 'backend',
     };
-    return roleMap[role] ?? 'general';
+    return Object.hasOwn(roleMap, role) ? roleMap[role]! : 'general';
   }
 
   /** Find the best available model for a task category. */

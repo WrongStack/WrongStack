@@ -46,7 +46,14 @@ export function canonicalize(value: unknown): unknown {
   if (value && typeof value === 'object') {
     const src = value as Record<string, unknown>;
     const out: Record<string, unknown> = {};
-    for (const k of Object.keys(src).sort()) out[k] = canonicalize(src[k]);
+    for (const k of Object.keys(src).sort()) {
+      Object.defineProperty(out, k, {
+        value: canonicalize(src[k]),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
     return out;
   }
   return value;

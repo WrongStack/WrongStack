@@ -64,8 +64,14 @@ export class BrainCircuitBreaker {
   private readonly now: () => number;
 
   constructor(opts: BrainCircuitOptions = {}) {
-    this.failureThreshold = opts.failureThreshold ?? 3;
-    this.cooldownMs = opts.cooldownMs ?? 60_000;
+    this.failureThreshold =
+      opts.failureThreshold !== undefined && Number.isFinite(opts.failureThreshold)
+        ? Math.floor(opts.failureThreshold)
+        : 3;
+    this.cooldownMs =
+      opts.cooldownMs !== undefined && Number.isFinite(opts.cooldownMs) && opts.cooldownMs >= 0
+        ? opts.cooldownMs
+        : 60_000;
     this.now = opts.now ?? Date.now;
   }
 
