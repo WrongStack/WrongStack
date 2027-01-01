@@ -82,14 +82,11 @@ export function parseForwardedEntry(entry: string): string | undefined {
 }
 
 /** Collect `X-Forwarded-For` values across repeated headers, left to right. */
-function forwardedChain(req: http.IncomingMessage): string[] {
+function forwardedChain(req: http.IncomingMessage): Array<string | undefined> {
   const header = req.headers['x-forwarded-for'];
   if (header === undefined) return [];
   const raw = Array.isArray(header) ? header.join(',') : header;
-  return raw
-    .split(',')
-    .map((entry) => parseForwardedEntry(entry))
-    .filter((entry): entry is string => entry !== undefined);
+  return raw.split(',').map((entry) => parseForwardedEntry(entry));
 }
 
 /**

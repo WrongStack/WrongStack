@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T20:13:18.321Z",
+  "generatedAt": "2027-01-01T20:20:30.779Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7615,
-    "sourceLines": 1477973,
+    "testFiles": 7617,
+    "sourceLines": 1478016,
     "workspaceEdges": 274,
     "moduleEdges": 21368,
     "nonCommandSlashImports": 0,
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 700,
-      "testFiles": 850,
+      "testFiles": 851,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 850
+          "testFiles": 851
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 528,
-      "testFiles": 554,
+      "testFiles": 555,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 554
+          "testFiles": 555
         }
       ]
     },
@@ -11291,6 +11291,12 @@
       },
       {
         "file": "packages/cli/tests/wave11-cli-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/wave15d-cli-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38717,6 +38723,12 @@
       },
       {
         "file": "packages/tui/tests/wave10-tui-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/tui/tests/wave15d-tui-regressions.test.ts",
         "projects": [
           "root-node"
         ]

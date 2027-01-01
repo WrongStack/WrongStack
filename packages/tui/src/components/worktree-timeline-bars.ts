@@ -111,12 +111,13 @@ export function worktreeBaseRuns(
   timeline: Pick<WorktreeTimeline, 'baseCommits' | 'start' | 'end'>,
   width: number,
 ): Array<{ text: string; commit: boolean }> {
-  if (width <= 0) return [];
+  if (!Number.isFinite(width) || width <= 0) return [];
+  const safeWidth = Math.floor(width);
   const span = Math.max(1, timeline.end - timeline.start);
   const commits = new Set(
-    timeline.baseCommits.map((c) => column(c.at, timeline.start, span, width)),
+    timeline.baseCommits.map((c) => column(c.at, timeline.start, span, safeWidth)),
   );
-  const cells = Array.from({ length: width }, (_, i) => commits.has(i));
+  const cells = Array.from({ length: safeWidth }, (_, i) => commits.has(i));
   return compress(
     cells,
     (c) => String(c),
@@ -132,15 +133,20 @@ export function worktreeAxisLine(
   width: number,
   format: (at: number) => string,
 ): string {
-  if (width <= 0) return '';
+  if (!Number.isFinite(width) || width <= 0) return '';
+  const safeWidth = Math.floor(width);
   const span = Math.max(1, end - start);
-  const line = Array.from({ length: width }, () => ' ');
+  const line = Array.from({ length: safeWidth }, () => ' ');
   let nextFree = 0;
   for (const at of ticks) {
+    if (!Number.isFinite(at)) continue;
     const label = format(at);
-    const center = Math.round(((at - start) / span) * (width - 1));
-    const from = Math.max(0, Math.min(width - label.length, center - Math.floor(label.length / 2)));
-    if (from < nextFree || label.length > width) continue;
+    const center = Math.round(((at - start) / span) * (safeWidth - 1));
+    const from = Math.max(
+      0,
+      Math.min(safeWidth - label.length, center - Math.floor(label.length / 2)),
+    );
+    if (from < nextFree || label.length > safeWidth) continue;
     for (let i = 0; i < label.length; i++) line[from + i] = label[i]!;
     nextFree = from + label.length + 1;
   }

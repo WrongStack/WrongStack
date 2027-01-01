@@ -3,7 +3,7 @@ import { displayWidth, sanitizeTerminalText } from '../terminal-width.js';
 /** Stop at a complete argument group instead of displaying half a flag. */
 export function commandArgsPreview(value: string, width: number): string {
   const hint = sanitizeTerminalText(value).replace(/\s+/gu, ' ').trim();
-  if (width <= 0) return '';
+  if (!Number.isFinite(width) || width <= 0) return '';
   if (displayWidth(hint) <= width) return hint;
   let prefix = '';
   for (const match of hint.matchAll(/\[[^\]]*\]|<[^>]*>|\S+/gu)) {

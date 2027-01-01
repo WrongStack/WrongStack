@@ -206,8 +206,15 @@ async function readConfigForRewrite(
   }
 
   try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return decryptConfigSecretsForRewrite(parsed, vault) as Record<string, unknown>;
+    const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+    const parsed: unknown = JSON.parse(text);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Config root must be a JSON object');
+    }
+    return decryptConfigSecretsForRewrite(parsed as Record<string, unknown>, vault) as Record<
+      string,
+      unknown
+    >;
   } catch (err) {
     if (fileExists) {
       throw new ConfigError({

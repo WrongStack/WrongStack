@@ -63,7 +63,9 @@ export function validateDraft(
   firstMissing?: UserInputQuestion | undefined;
 } {
   const missing = questions.filter(
-    (question) => question.required && !hasAnswer(question, draft[question.id]),
+    (question) =>
+      question.required &&
+      !hasAnswer(question, Object.hasOwn(draft, question.id) ? draft[question.id] : undefined),
   );
   return { valid: missing.length === 0, missingCount: missing.length, firstMissing: missing[0] };
 }

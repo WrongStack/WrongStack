@@ -152,7 +152,7 @@ export function feedPaste(accum: PasteAccumState, input: string): PasteFeedResul
     : working.replace(ANSI_RE, '');
   if (stripped.length > MAX_PASTE_CHARS) {
     return {
-      accum: closed ? null : overflowState(input),
+      accum: closed ? null : overflowState(working),
       complete: null,
       error: `Paste rejected: exceeds ${MAX_PASTE_CHARS.toLocaleString()} characters.`,
     };

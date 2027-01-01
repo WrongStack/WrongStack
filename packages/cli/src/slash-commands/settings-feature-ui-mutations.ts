@@ -251,6 +251,11 @@ export async function executeFeatureAndUiSettings(
         message: `${color.amber('Usage:')} /settings thinking-word <word>   ${color.dim('single short word, e.g. "thinking", "vibing", "cooking"')}`,
       };
     if (raw.length > 16) return { message: `${color.red('Word too long')}: max 16 characters.` };
+    if (!/^[\p{L}\p{N}_-]+$/u.test(raw)) {
+      return {
+        message: `${color.red('Invalid word')}: use a single word (letters, numbers, _ or -).`,
+      };
+    }
     await persistAutonomySetting(persistDeps, (autonomy) => {
       (autonomy as Record<string, unknown>).thinkingWord = raw;
     });

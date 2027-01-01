@@ -104,6 +104,23 @@ export function validatePasteContent(content: string): ValidationResult<string> 
         error: `paste: C0 control char 0x${code.toString(16)} at position ${i} is not allowed.`,
       };
     }
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < content.length ? content.charCodeAt(i + 1) : 0;
+      if (next < 0xdc00 || next > 0xdfff) {
+        return {
+          valid: false,
+          error: `paste: unbalanced high surrogate at position ${i}.`,
+        };
+      }
+      i++;
+      continue;
+    }
+    if (code >= 0xdc00 && code <= 0xdfff) {
+      return {
+        valid: false,
+        error: `paste: unbalanced low surrogate at position ${i}.`,
+      };
+    }
     if (code === 0x7f || (code >= 0x80 && code <= 0x9f)) nonPrintableCount++;
   }
 

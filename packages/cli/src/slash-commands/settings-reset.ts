@@ -19,6 +19,9 @@ import type { SlashCommandContext } from './command-context.js';
 // from settings-behavior-sections.ts (same list config-export/import transfer).
 const RESET_SECTIONS = BEHAVIOR_SECTION_KEYS;
 type ResetSection = (typeof RESET_SECTIONS)[number];
+const RESET_SECTION_BY_LOWER = new Map<string, ResetSection>(
+  RESET_SECTIONS.map((section) => [section.toLowerCase(), section]),
+);
 
 export async function executeSettingsReset(
   rest: string[],
@@ -40,7 +43,7 @@ export async function executeSettingsReset(
   }
 
   const wantsAll = args.includes('all');
-  const invalid = args.filter((a) => a !== 'all' && !RESET_SECTIONS.includes(a as ResetSection));
+  const invalid = args.filter((a) => a !== 'all' && !RESET_SECTION_BY_LOWER.has(a));
   if (invalid.length > 0) {
     return {
       message: `${color.red('Unknown section')}: ${invalid.join(', ')}.   Valid: ${color.cyan(RESET_SECTIONS.join(', '))}, all`,
@@ -49,7 +52,7 @@ export async function executeSettingsReset(
 
   const sections: ResetSection[] = wantsAll
     ? [...RESET_SECTIONS]
-    : ([...new Set(args)] as ResetSection[]);
+    : [...new Set(args.map((a) => RESET_SECTION_BY_LOWER.get(a)!))];
 
   if (!opts.confirm) {
     return {

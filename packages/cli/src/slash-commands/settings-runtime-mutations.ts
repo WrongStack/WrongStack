@@ -62,12 +62,12 @@ export async function executeBreakerSettings(
     }
     const value = raw.trim();
     const seconds = value ? Number(value) : Number.NaN;
-    if (!Number.isFinite(seconds) || seconds < 0) {
+    const ms = Math.round(seconds * 1000);
+    if (!Number.isFinite(seconds) || seconds < 0 || !Number.isSafeInteger(ms)) {
       return {
         message: `${color.red('Invalid number')}: "${raw}". Enter seconds, e.g. /settings breaker-timeout 60`,
       };
     }
-    const ms = Math.round(seconds * 1000);
     await persistConfigSetting(persistDeps, (cfg) => {
       const cb = (cfg as Record<string, unknown>).circuitBreaker as
         | Record<string, unknown>

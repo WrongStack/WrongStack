@@ -475,7 +475,11 @@ export async function restoreLast(
   try {
     const raw = await fs.readFile(last, 'utf8');
     // `.last` is a byte copy of the live config, editor BOM included.
-    lastCfg = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+    const parsed: unknown = JSON.parse(raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Backup config.json.last is not a valid JSON object' };
+    }
+    lastCfg = parsed as Record<string, unknown>;
   } catch {
     return { ok: false, error: 'No prior backup found' };
   }

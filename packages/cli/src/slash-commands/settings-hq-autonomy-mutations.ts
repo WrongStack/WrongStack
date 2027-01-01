@@ -96,12 +96,12 @@ export async function executeHqAndAutonomySettings(
     }
     const value = raw.trim();
     const seconds = value ? Number(value) : Number.NaN;
-    if (!Number.isFinite(seconds) || seconds < 0) {
+    const ms = Math.round(seconds * 1000);
+    if (!Number.isFinite(seconds) || seconds < 0 || !Number.isSafeInteger(ms)) {
       return {
         message: `${color.red('Invalid number')}: "${raw}". Enter seconds, e.g. /settings delay 30`,
       };
     }
-    const ms = Math.round(seconds * 1000);
     await persistAutonomySetting(persistDeps, (autonomy) => {
       autonomy.autoProceedDelayMs = ms;
     });
@@ -198,12 +198,12 @@ export async function executeHqAndAutonomySettings(
     }
     const value = raw.trim();
     const seconds = value ? Number(value) : Number.NaN;
-    if (!Number.isFinite(seconds) || seconds < 0) {
+    const ms = Math.round(seconds * 1000);
+    if (!Number.isFinite(seconds) || seconds < 0 || !Number.isSafeInteger(ms)) {
       return {
         message: `${color.red('Invalid number')}: "${raw}". Enter seconds, e.g. /settings refine-delay 30`,
       };
     }
-    const ms = Math.round(seconds * 1000);
     await persistAutonomySetting(persistDeps, (autonomy) => {
       (autonomy as Record<string, unknown>).enhanceDelayMs = ms;
     });

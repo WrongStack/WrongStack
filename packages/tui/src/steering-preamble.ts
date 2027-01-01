@@ -46,7 +46,9 @@ export function buildSteeringPreamble(
     );
   }
   if (snapshot?.partialAssistantText && snapshot.partialAssistantText.trim().length > 0) {
-    const tail = snapshot.partialAssistantText.trim().slice(-300);
+    let tail = snapshot.partialAssistantText.trim().slice(-300);
+    const firstCode = tail.charCodeAt(0);
+    if (firstCode >= 0xdc00 && firstCode <= 0xdfff) tail = tail.slice(1);
     ctx.push(`- your last partial output (truncated, for context only): "${tail}"`);
   }
   if (ctx.length > 0) {
