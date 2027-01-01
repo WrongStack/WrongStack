@@ -379,6 +379,7 @@ export function worstWindow(
   let best: { meter: QuotaSnapshot; window: QuotaWindow; reached: boolean } | undefined;
   for (const meter of meters) {
     for (const window of meter.windows) {
+      if (!Number.isFinite(window.usedPercent)) continue;
       if (!best || window.usedPercent > best.window.usedPercent) {
         best = { meter, window, reached: meter.reachedWindowId === window.id };
       }

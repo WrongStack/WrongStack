@@ -40,6 +40,7 @@ export interface ProtocolSessionContext {
   disposeFor?: ((sessionId: string) => void) | undefined;
   onSessionNew: (state: SessionState) => void;
   allocId: () => string;
+  isClosed?: () => boolean;
   /** Resolves false when the store could not write the session. Never rejects. */
   persist: (
     state: SessionState,
@@ -163,6 +164,7 @@ export async function handleSessionNewOp(
   const mcpServers = parseMcpServers(p.mcpServers, (reason) => skipped.push(reason));
   const systemPrompt = parseSystemPrompt(p.systemPrompt);
   const configOptions = await openSessionConfigOptions(ctx);
+  if (ctx.isClosed?.()) return false;
   // cwd validation yields; another request may have filled the last slot.
   if (ctx.sessions.size >= ctx.maxSessions) {
     await ctx.sendError(
@@ -189,6 +191,7 @@ export async function handleSessionNewOp(
   ctx.sessions.set(sessionId, state);
   ctx.onSessionNew(state);
   await ctx.persist(state);
+  if (ctx.isClosed?.()) return false;
 
   // The response carries the session's modes and config options, so no
   // current_mode_update / config_option_update is sent for them. Nothing may
@@ -218,6 +221,7 @@ export async function handleSessionLoadOp(
 
   if (!existing && sessionId && ctx.store) {
     const persisted = await ctx.store.load(sessionId, loadCwd);
+    if (ctx.isClosed?.()) return false;
     if (persisted) {
       // Another cold load may have published this id while the read waited.
       if (ctx.sessions.has(sessionId)) {
@@ -249,13 +253,16 @@ export async function handleSessionLoadOp(
       // may have changed since the session was saved. The saved selection
       // survives wherever it is still offered.
       const restoredConfig = await openSessionConfigOptions(ctx, persisted.configOptions);
+      if (ctx.isClosed?.()) return false;
       if (ctx.sessions.has(sessionId)) {
         return handleSessionLoadOp(ctx, id, params, replayHistory);
       }
       if ((await ctx.store.load(sessionId, loadCwd)) === null) {
+        if (ctx.isClosed?.()) return false;
         await sendSessionNotFound(ctx, id, sessionId);
         return false;
       }
+      if (ctx.isClosed?.()) return false;
       if (ctx.sessions.size >= ctx.maxSessions) {
         await ctx.sendError(
           id,
@@ -439,6 +446,7 @@ export async function handleSessionForkOp(
   const liveSource = sourceId ? ctx.sessions.get(sourceId) : undefined;
   const persistedSource =
     !liveSource && sourceId && ctx.store ? await ctx.store.load(sourceId, requestedCwd) : null;
+  if (ctx.isClosed?.()) return false;
   if (!sourceId || (!liveSource && !persistedSource)) {
     await sendSessionNotFound(ctx, id, sourceId);
     return false;
@@ -477,6 +485,7 @@ export async function handleSessionForkOp(
   const forkedConfigOptions = liveSource
     ? structuredClone(liveSource.configOptions ?? [...ctx.configOptions])
     : await openSessionConfigOptions(ctx, persistedSource?.configOptions);
+  if (ctx.isClosed?.()) return false;
 
   if (ctx.sessions.size >= ctx.maxSessions) {
     await ctx.sendError(
@@ -519,6 +528,7 @@ export async function handleSessionForkOp(
   ctx.seedFor?.(sessionId, history);
   ctx.onSessionNew(forked);
   await ctx.persist(forked, history);
+  if (ctx.isClosed?.()) return false;
 
   // As in session/new: the response carries the mode, and the client cannot
   // route an update for the forked id before it has received that id.

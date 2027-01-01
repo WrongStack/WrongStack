@@ -79,6 +79,7 @@ const sourceColumn = (value: unknown): number =>
 function coerceSymbols(value: unknown): RawParsedSymbol[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry): RawParsedSymbol[] => {
+    if (entry === null || typeof entry !== 'object') return [];
     const candidate = entry as Partial<RawParsedSymbol>;
     if (typeof candidate.name !== 'string' || typeof candidate.kind !== 'string') return [];
     return [
@@ -98,6 +99,7 @@ function coerceSymbols(value: unknown): RawParsedSymbol[] {
 function coerceRefs(value: unknown, lang: SymbolLang): Ref[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry): Ref[] => {
+    if (entry === null || typeof entry !== 'object') return [];
     const candidate = entry as {
       toName?: unknown;
       callType?: unknown;
@@ -135,6 +137,7 @@ export function parseParserOutput(stdout: string, lang: SymbolLang): ParsedParse
 
   // Legacy shape: a bare array of symbols, no refs.
   if (Array.isArray(parsed)) return { symbols: coerceSymbols(parsed), refs: [] };
+  if (parsed === null || typeof parsed !== 'object') return { symbols: [], refs: [] };
 
   const record = parsed as { symbols?: unknown; refs?: unknown };
   return {

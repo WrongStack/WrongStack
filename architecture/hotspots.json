@@ -3,7 +3,7 @@
   "thresholdLines": 701,
   "files": {
     "packages/acp/src/agent/protocol-session-management.ts": {
-      "lines": 893,
+      "lines": 903,
       "relativeImports": 3
     },
     "packages/acp/src/agent/server-agent-turn.ts": {
@@ -11,7 +11,7 @@
       "relativeImports": 8
     },
     "packages/acp/src/client/acp-session.ts": {
-      "lines": 1251,
+      "lines": 1256,
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {
@@ -163,7 +163,7 @@
       "relativeImports": 9
     },
     "packages/loom/src/engine/runner-core.ts": {
-      "lines": 737,
+      "lines": 738,
       "relativeImports": 17
     },
     "packages/mailbox-mcp/src/adapter.ts": {

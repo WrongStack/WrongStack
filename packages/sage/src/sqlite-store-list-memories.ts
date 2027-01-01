@@ -13,14 +13,17 @@ interface SqliteListMemoriesOptions {
   kind?: string;
   limit?: number;
   offset?: number;
+  /** Internal: bypass pagination cap for full-corpus maintenance passes (e.g. hygiene). */
+  unbounded?: boolean;
 }
 
 export function listSqliteMemories(
   ctx: SqliteListMemoriesContext,
   opts?: SqliteListMemoriesOptions,
 ): Sage[] {
-  const limit = boundedLimit(opts?.limit, 100, MAX_PAGE_LIMIT);
-  if (limit === 0) return [];
+  const unbounded = opts?.unbounded === true;
+  const limit = unbounded ? 0 : boundedLimit(opts?.limit, 100, MAX_PAGE_LIMIT);
+  if (!unbounded && limit === 0) return [];
   const offset = opts?.offset ?? 0;
   const status = opts?.status ?? 'all';
   const kind = opts?.kind;

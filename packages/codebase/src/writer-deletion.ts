@@ -62,6 +62,9 @@ export function deleteFileSymbols(host: IndexDeletionHost, file: string): void {
         .run(file);
     }
     host
+      .stmt('DELETE FROM refs WHERE from_id IN (SELECT id FROM symbols WHERE file = ?)')
+      .run(file);
+    host
       .stmt('DELETE FROM symbol_rank WHERE symbol_id IN (SELECT id FROM symbols WHERE file = ?)')
       .run(file);
     const deletedChanges = Number(

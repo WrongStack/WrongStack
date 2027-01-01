@@ -1,4 +1,6 @@
 import { ulid } from '@wrongstack/core/utils';
+import { validityKey } from './shared/memory-validity.js';
+import { normalizeAudience } from './store-helpers.js';
 import {
   DEFAULT_PERSISTENCE,
   type Sage,
@@ -58,7 +60,9 @@ function activeSuccessorHead(ctx: SqliteRecoveryContext, id: string): Sage | nul
 /** Identity of a memory's knowledge for duplicate detection within one owner scope. */
 function duplicateKey(memory: Sage): string {
   const text = memory.text.trim().replace(/\s+/g, ' ').toLowerCase();
-  return `${memory.scope}\u0000${memory.ownerSessionId ?? ''}\u0000${text}`;
+  const audience = JSON.stringify(normalizeAudience(memory.audience) ?? null);
+  const validity = validityKey(memory.validity);
+  return `${memory.scope}\u0000${memory.ownerSessionId ?? ''}\u0000${audience}\u0000${validity}\u0000${text}`;
 }
 
 function activeCopyOf(ctx: SqliteRecoveryContext, memory: Sage): Sage | undefined {

@@ -97,9 +97,16 @@ export function decideOperationAutonomy(
   envelope: AutonomyEnvelope,
   operation: GovernedOperation,
 ): OperationAutonomyDecision {
-  const minimumTier = Object.hasOwn(OPERATION_MINIMUM_TIER, operation)
-    ? OPERATION_MINIMUM_TIER[operation]
-    : 'A4';
+  if (!Object.hasOwn(OPERATION_MINIMUM_TIER, operation)) {
+    return {
+      allowed: false,
+      requiresHumanApproval: true,
+      operation,
+      minimumTier: 'A4',
+      reason: 'operation_not_allowed',
+    };
+  }
+  const minimumTier = OPERATION_MINIMUM_TIER[operation];
 
   if (!envelope.allowedOperations.includes(operation)) {
     return {

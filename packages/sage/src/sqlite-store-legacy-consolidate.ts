@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { MemoryScope } from '@wrongstack/contracts/types';
 
 import { sqliteRowToMemory } from './sqlite-store-codec.js';
-import { legacyScopeFilterClause, normalizeTextKey } from './store-helpers.js';
+import { legacyScopeFilterClause, normalizeAudience, normalizeTextKey } from './store-helpers.js';
 import type { Sage } from './types.js';
 import { DEFAULT_PERSISTENCE, sageToLegacyScope } from './types.js';
 
@@ -35,7 +35,8 @@ export function consolidateLegacySqliteMemory(
     }
     if (memory.validity || (memory.legacyScope ?? sageToLegacyScope(memory.scope)) !== scope)
       continue;
-    const key = normalizeTextKey(memory.text);
+    const audienceKey = JSON.stringify(normalizeAudience(memory.audience) ?? null);
+    const key = `${memory.scope}\u0000${memory.ownerSessionId ?? ''}\u0000${audienceKey}\u0000${normalizeTextKey(memory.text)}`;
     const group = groups.get(key);
     if (group) group.push(memory);
     else groups.set(key, [memory]);
@@ -47,7 +48,10 @@ export function consolidateLegacySqliteMemory(
     const mutable = group.filter((m) => (m.persistence ?? DEFAULT_PERSISTENCE) !== 'permanent');
     if (mutable.length < 2) continue;
     const [keeper, ...duplicates] = [...mutable].sort(
-      (a, b) => b.importance - a.importance || b.confidence - a.confidence,
+      (a, b) =>
+        (a.status === 'active' ? 0 : 1) - (b.status === 'active' ? 0 : 1) ||
+        b.importance - a.importance ||
+        b.confidence - a.confidence,
     );
     const selectedKeeper = keeper!;
     const updatedKeeper: Sage = {

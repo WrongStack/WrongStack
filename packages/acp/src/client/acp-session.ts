@@ -153,6 +153,7 @@ export class ACPSession {
   /** True after close() has been called. */
   private closed = false;
   private disposeLaunch: (() => Promise<void>) | undefined;
+  private closingPromise: Promise<void> | null = null;
   private configOptions: AcpRuntimeOption[] = [];
   private modeOptions: AcpRuntimeOption[] = [];
   private configRevision = 0;
@@ -807,39 +808,43 @@ export class ACPSession {
    * shutdown passes a short one so a slow answer cannot outlive the process.
    */
   async close(opts: { graceMs?: number } = {}): Promise<void> {
+    if (this.closingPromise) return this.closingPromise;
     if (this.closed) return;
     this.closed = true;
-    this.state = 'closed';
-    this.callbackAbort.abort();
-    this.promptCallbackAbort?.abort();
-    this.promptCallbackAbort = null;
-    this.terminalServer.dispose();
-    this.children?.close();
-    this.openingSession?.children?.close();
-    this.restoringChildren?.tree.close();
+    this.closingPromise = (async () => {
+      this.state = 'closed';
+      this.callbackAbort.abort();
+      this.promptCallbackAbort?.abort();
+      this.promptCallbackAbort = null;
+      this.terminalServer.dispose();
+      this.children?.close();
+      this.openingSession?.children?.close();
+      this.restoringChildren?.tree.close();
 
-    if (this.sessionId && this.agentCapabilities.sessionCapabilities?.close) {
-      try {
-        await this.closeSession(opts.graceMs);
-        /* v8 ignore next 3 - best-effort close on teardown */
-      } catch {
-        // best-effort
+      if (this.sessionId && this.agentCapabilities.sessionCapabilities?.close) {
+        try {
+          await this.closeSession(opts.graceMs);
+          /* v8 ignore next 3 - best-effort close on teardown */
+        } catch {
+          // best-effort
+        }
       }
-    }
 
-    rejectPendingRequests(this.pending);
-    this.transportOff?.();
-    this.transportOff = null;
-    this.transportCloseOff?.();
-    this.transportCloseOff = null;
-    try {
-      this.transport.stop();
-    } catch {
-      // best effort
-    }
-    const dispose = this.disposeLaunch;
-    this.disposeLaunch = undefined;
-    await dispose?.();
+      rejectPendingRequests(this.pending);
+      this.transportOff?.();
+      this.transportOff = null;
+      this.transportCloseOff?.();
+      this.transportCloseOff = null;
+      try {
+        this.transport.stop();
+      } catch {
+        // best effort
+      }
+      const dispose = this.disposeLaunch;
+      this.disposeLaunch = undefined;
+      await dispose?.();
+    })();
+    return this.closingPromise;
   }
 
   // ────────────────────────────────────────────────────────────────────

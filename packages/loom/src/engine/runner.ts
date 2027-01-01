@@ -199,7 +199,7 @@ export class LoomEngine extends LoomEngineCore {
         result: {
           ok: true,
           output,
-          attempt: (previous?.attempt ?? 0) + 1,
+          attempt: Math.max(state.attempts[target] ?? 0, previous?.attempt ?? 0) + 1,
           startedAt: at,
           finishedAt: at,
         },

@@ -142,6 +142,9 @@ export class ACPProtocolHandler {
     timeoutMs = 60_000,
     turnSignal?: AbortSignal,
   ): Promise<unknown> {
+    if (this.closed) {
+      return Promise.reject(new Error('protocol handler closed'));
+    }
     const id = `srv_${this.nextOutId++}`;
     const sessionId = (params as { sessionId?: string } | null)?.sessionId;
     // `terminal/release` runs from `runTerminal`'s `finally` block after a turn
@@ -203,6 +206,7 @@ export class ACPProtocolHandler {
    * user cancelled does not keep running on their machine.
    */
   private releaseLateTerminal(id: string, sessionId: string | undefined, timeoutMs: number): void {
+    if (this.closed) return;
     const timer = setTimeout(() => this.pendingOut.delete(id), timeoutMs);
     const settle = (value?: unknown): void => {
       clearTimeout(timer);
@@ -301,6 +305,7 @@ export class ACPProtocolHandler {
       disposeFor: this.disposeFor,
       onSessionNew: this.onSessionNew,
       allocId: () => this.allocId(),
+      isClosed: () => this.closed,
       persist: (state, history) => this.persist(state, history),
       sendNotification: (params) => this.sendNotification(params),
       sendError: (id, code, message, data) => this.sendError(id, code, message, data),

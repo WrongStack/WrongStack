@@ -210,22 +210,23 @@ export class LoomEngineCore {
         signal: control.signal,
         emitting: Promise.resolve(),
       };
-      // A cancel asked for while nobody drove the run applies now; a stale pause does not.
-      if (pending === 'cancel') return await this.cancelHeld(run, 'Cancelled on request');
-      let requested: RunControl | null = null;
-      const poll = setInterval(() => {
-        void this.opts.runs
-          .readControl(runId)
-          .then((action) => {
-            if (!action) return;
-            if (!requested || (action === 'cancel' && requested !== 'cancel')) {
-              requested = action;
-              control.abort();
-            }
-          })
-          .catch(() => undefined);
-      }, CONTROL_POLL_MS);
+      let poll: ReturnType<typeof setInterval> | undefined;
       try {
+        // A cancel asked for while nobody drove the run applies now; a stale pause does not.
+        if (pending === 'cancel') return await this.cancelHeld(run, 'Cancelled on request');
+        let requested: RunControl | null = null;
+        poll = setInterval(() => {
+          void this.opts.runs
+            .readControl(runId)
+            .then((action) => {
+              if (!action) return;
+              if (!requested || (action === 'cancel' && requested !== 'cancel')) {
+                requested = action;
+                control.abort();
+              }
+            })
+            .catch(() => undefined);
+        }, CONTROL_POLL_MS);
         const outcome = await this.driveHeld(run);
         clearInterval(poll);
         const latest = await this.opts.runs.readControl(runId).catch(() => null);
@@ -241,7 +242,7 @@ export class LoomEngineCore {
         }
         return outcome;
       } finally {
-        clearInterval(poll);
+        if (poll) clearInterval(poll);
         signal.removeEventListener('abort', onOuter);
       }
     } finally {

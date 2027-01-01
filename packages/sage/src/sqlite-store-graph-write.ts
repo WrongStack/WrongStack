@@ -150,7 +150,12 @@ export async function hygiene(
         stmt: (sql) => host.stmt(sql),
         now: () => host.now(),
         nowIso: () => host.nowIso(),
-        listMemories: (listOpts) => host.listMemories(listOpts),
+        listMemories: (listOpts) =>
+          host.listMemories(
+            listOpts?.limit === 0
+              ? ({ ...listOpts, unbounded: true } as Parameters<typeof host.listMemories>[0])
+              : listOpts,
+          ),
         listCandidates: (includeResolved) => host.listCandidates(includeResolved),
         addCandidate: (candidate) => host.addCandidate(candidate),
         runMutation: (work) => host.runMutation(work),

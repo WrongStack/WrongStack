@@ -340,6 +340,9 @@ function searchRankedFallbackWithStatement(
   const candidateById = new Map(candidates.map((c) => [c.id, c]));
   const bm25 = getOrBuildBm25();
   const scored = bm25.score(query, (id) => candidateById.has(id));
+  if (scored.length === 0) {
+    return { results: candidates.slice(0, limit), total };
+  }
   const q = query.trim().toLowerCase();
   const rank = (id: number): number => {
     const name = candidateById.get(id)?.name.toLowerCase() ?? '';

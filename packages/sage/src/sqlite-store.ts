@@ -14,9 +14,9 @@
  */
 import * as path from 'node:path';
 import type { MemoryEntry, MemoryScope, MemoryStore } from '@wrongstack/contracts/types';
-import { syncSageRecords } from './record-sync.js';
 import type { HqSageRecord } from '@wrongstack/hq';
 import type { SageDoctorOptions, SageDoctorReport } from './memory-doctor-types.js';
+import { syncSageRecords } from './record-sync.js';
 import type { VectorAugmentHit } from './retrieval/vector-augment.js';
 import type { SearchOptions, SearchQuery, SearchResult } from './service-contract.js';
 import {
@@ -270,6 +270,7 @@ export class SqliteSageStore extends SqliteSageStoreCore implements MemoryStore 
     kind?: string;
     limit?: number;
     offset?: number;
+    unbounded?: boolean;
   }): Promise<Sage[]> {
     await this.initialize();
     return listSqliteMemories({ stmt: (sql) => this.stmt(sql) }, opts);

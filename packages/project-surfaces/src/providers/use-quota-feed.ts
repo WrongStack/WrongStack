@@ -65,6 +65,7 @@ export function useQuotaFeed(): QuotaFeed {
       off();
       clearInterval(timer);
       clearTimeout(refreshTimeout.current);
+      setRefreshing(false);
     };
   }, [client, wsConnected]);
 

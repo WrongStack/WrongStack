@@ -208,6 +208,14 @@ function validateOperationEnvelope(
   }
 
   for (const operation of allowed) {
+    if (!Object.hasOwn(OPERATION_MINIMUM_TIER, operation)) {
+      issues.push({
+        code: 'operation_exceeds_tier',
+        path: 'autonomy.allowedOperations',
+        message: `Operation "${String(operation)}" is not a recognized governed operation.`,
+      });
+      continue;
+    }
     const minimumTier = OPERATION_MINIMUM_TIER[operation];
     if (compareAutonomyTiers(envelope.tier, minimumTier) < 0 && !requiresApproval.has(operation)) {
       issues.push({

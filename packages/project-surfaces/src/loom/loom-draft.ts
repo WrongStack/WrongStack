@@ -59,10 +59,22 @@ export function useItemDraft(
   const openKey = 'ref' in open ? open.ref : `new:${open.create.tier}:${open.create.id}`;
 
   useEffect(() => {
+    savingText.current = null;
+    setSaveToken(null);
+    setValidateToken(null);
+    setLoadError(null);
+    setResult(null);
     if ('ref' in open) {
       setText(null);
-      setResult(null);
       setLoadToken(requestLoom('loom.item.get', { kind, ref: open.ref }));
+    } else {
+      setLoadToken(null);
+      setText(open.create.text);
+      setSaved(null);
+      setTier(open.create.tier);
+      setId(open.create.id);
+      setBase('new');
+      setEditable(true);
     }
     // Reload only when another item is opened.
   }, [openKey, kind]);

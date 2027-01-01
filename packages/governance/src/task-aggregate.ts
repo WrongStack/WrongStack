@@ -244,6 +244,12 @@ export function decideGovernanceCommand(
           'The initial plan can only be attached while the task is scoped.',
         );
       }
+      if (command.plan.planVersion !== 1 || command.plan.parentPlanVersion !== null) {
+        return rejectCommand(
+          'plan_supersession_invalid',
+          'The initial plan version must be version 1 with no parent plan.',
+        );
+      }
     } else {
       if (
         aggregate.state !== 'replan_requested' ||

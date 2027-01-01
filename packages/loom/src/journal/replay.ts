@@ -130,6 +130,7 @@ export function applyEvent(state: RunState, event: LoomEvent): RunState {
       state.waiting = null;
       state.current = event.node;
       state.nodes[event.node] = event.result;
+      state.attempts[event.node] = Math.max(state.attempts[event.node] ?? 0, event.result.attempt);
       state.finishedLog.push({ node: event.node, seq: event.seq, result: event.result });
       state.pendingRoute = event.node;
       break;

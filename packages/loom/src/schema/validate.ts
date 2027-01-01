@@ -283,7 +283,17 @@ function checkS2Node(
 function unboundedCycles(pipeline: PipelineDef): string[][] {
   const adjacency = new Map<string, string[]>();
   for (const edge of pipeline.edges) {
-    if (edge.loop || isTerminal(edge.to)) continue;
+    if (edge.loop) {
+      for (const fallbackTarget of [edge.loop.onExhausted, edge.loop.onStall]) {
+        if (fallbackTarget && !isTerminal(fallbackTarget)) {
+          const list = adjacency.get(edge.from) ?? [];
+          list.push(fallbackTarget);
+          adjacency.set(edge.from, list);
+        }
+      }
+      continue;
+    }
+    if (isTerminal(edge.to)) continue;
     const list = adjacency.get(edge.from) ?? [];
     list.push(edge.to);
     adjacency.set(edge.from, list);
