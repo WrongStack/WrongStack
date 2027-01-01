@@ -307,10 +307,10 @@ export function samplesForMachines(
     let toolCalls = 0;
     for (const [key, entry] of Object.entries(sample.byMachine ?? {})) {
       if (!machineKeys.has(key)) continue;
-      costUsd += entry.costUsd;
-      inputTokens += entry.inputTokens;
-      outputTokens += entry.outputTokens;
-      toolCalls += entry.toolCalls ?? 0;
+      costUsd += finiteNum(entry.costUsd);
+      inputTokens += finiteNum(entry.inputTokens);
+      outputTokens += finiteNum(entry.outputTokens);
+      toolCalls += finiteNum(entry.toolCalls);
     }
     return { ts: sample.ts, costUsd, inputTokens, outputTokens, toolCalls };
   });

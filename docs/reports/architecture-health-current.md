@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2027-01-01T19:11:41.138Z
+**Generated:** 2027-01-01T19:59:20.188Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7138 |
-| Production source lines | 1477820 |
-| Test files | 7604 |
+| Production source lines | 1477895 |
+| Test files | 7608 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21368 |
 | Non-command slash imports | 0 |
@@ -45,7 +45,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/goal | 32 | 64 | @wrongstack/contracts, @wrongstack/core, @wrongstack/worktree |
 | @wrongstack/governance | 45 | 51 | @wrongstack/persistence |
 | @wrongstack/hq | 93 | 104 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/primitives |
-| @wrongstack/hq-next | 207 | 131 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/hq, @wrongstack/tools, @wrongstack/webui-protocol |
+| @wrongstack/hq-next | 207 | 132 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/hq, @wrongstack/tools, @wrongstack/webui-protocol |
 | @wrongstack/kanban | 115 | 155 | @wrongstack/persistence, @wrongstack/primitives |
 | @wrongstack/kanban-mcp | 6 | 10 | @wrongstack/contracts, @wrongstack/core, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/tools |
 | @wrongstack/loom | 59 | 35 | @wrongstack/primitives |
@@ -67,13 +67,13 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/security-scanner | 22 | 53 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/techstack | 73 | 129 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 62 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |
-| @wrongstack/toolflow | 7 | 9 | @wrongstack/contracts |
+| @wrongstack/toolflow | 7 | 10 | @wrongstack/contracts |
 | @wrongstack/tools | 336 | 439 | @wrongstack/agent-catalog, @wrongstack/browser-tools, @wrongstack/codebase, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/toolflow |
 | @wrongstack/tui | 528 | 554 | @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/tools |
 | @wrongstack/vector-memory | 18 | 36 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/sage |
-| @wrongstack/vibeui | 116 | 83 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
+| @wrongstack/vibeui | 116 | 84 | @wrongstack/project-surfaces, @wrongstack/webui-protocol |
 | @wrongstack/webui | 835 | 654 | @wrongstack/contracts, @wrongstack/core, @wrongstack/goal, @wrongstack/kanban, @wrongstack/plugins, @wrongstack/project-surfaces, @wrongstack/providers, @wrongstack/tools, @wrongstack/webui-protocol |
-| @wrongstack/webui-protocol | 37 | 33 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
+| @wrongstack/webui-protocol | 37 | 34 | @wrongstack/contracts, @wrongstack/core, @wrongstack/hq |
 | @wrongstack/webui-server | 401 | 519 | @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/goal, @wrongstack/hq, @wrongstack/kanban, @wrongstack/loom, @wrongstack/mcp, @wrongstack/primitives, @wrongstack/providers, @wrongstack/requirement-intake, @wrongstack/runtime, @wrongstack/sage, @wrongstack/sdd, @wrongstack/techstack, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/worktree, @wrongstack/wrongtrace |
 | @wrongstack/worktree | 17 | 30 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/wrongmemory-client | 6 | 6 | — |
@@ -116,8 +116,8 @@ None.
 | 839 | `apps/desktop-v2/src/ProjectMailbox.tsx` |
 | 838 | `packages/client/src/client.ts` |
 | 836 | `packages/runtime/src/acp-leader/acp-leader-provider.ts` |
+| 835 | `packages/webui-protocol/src/loom.ts` |
 | 831 | `packages/core/src/execution/design-draw.ts` |
-| 822 | `packages/webui-protocol/src/loom.ts` |
 | 805 | `packages/webui-server/src/server/provider-routes.ts` |
 | 803 | `packages/runtime/src/portable-commands/acp.ts` |
 | 800 | `apps/desktop-v2/src/EngineWorkspace.tsx` |

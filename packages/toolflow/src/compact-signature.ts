@@ -132,7 +132,7 @@ export function schemaToCompactType(
       }
       return 'Record<string, unknown>';
     }
-    const requiredSet = new Set(schema.required ?? []);
+    const requiredSet = new Set(Array.isArray(schema.required) ? schema.required : []);
     // Put required properties first so they are never truncated.
     const sorted = [...entries].sort(([a], [b]) => {
       const aReq = requiredSet.has(a) ? 0 : 1;
@@ -239,8 +239,12 @@ export function formatToolSignature(
   const flowOpts = resolveToolFlowOptions(tool);
   const effectiveSchema = flowOpts?.inputSchema ?? tool.inputSchema;
   const hasProps =
-    effectiveSchema?.properties !== undefined && Object.keys(effectiveSchema.properties).length > 0;
-  const hasRequired = (effectiveSchema?.required?.length ?? 0) > 0;
+    effectiveSchema?.properties !== null &&
+    effectiveSchema?.properties !== undefined &&
+    typeof effectiveSchema.properties === 'object' &&
+    Object.keys(effectiveSchema.properties).length > 0;
+  const hasRequired =
+    Array.isArray(effectiveSchema?.required) && effectiveSchema.required.length > 0;
   const inputType = schemaToCompactType(effectiveSchema, 0, maxDepth, maxProperties);
   const param = hasProps
     ? `input${hasRequired ? '' : '?'}: ${inputType}`
@@ -284,8 +288,12 @@ function formatParam(
 ): string {
   const effectiveSchema = resolveToolFlowOptions(tool)?.inputSchema ?? tool.inputSchema;
   const hasProps =
-    effectiveSchema?.properties !== undefined && Object.keys(effectiveSchema.properties).length > 0;
-  const hasRequired = (effectiveSchema?.required?.length ?? 0) > 0;
+    effectiveSchema?.properties !== null &&
+    effectiveSchema?.properties !== undefined &&
+    typeof effectiveSchema.properties === 'object' &&
+    Object.keys(effectiveSchema.properties).length > 0;
+  const hasRequired =
+    Array.isArray(effectiveSchema?.required) && effectiveSchema.required.length > 0;
   const inputType = schemaToCompactType(effectiveSchema, 0, maxDepth, maxProperties);
   return hasProps
     ? `input${hasRequired ? '' : '?'}: ${inputType}`

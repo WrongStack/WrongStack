@@ -267,7 +267,7 @@
       "relativeImports": 12
     },
     "packages/toolflow/src/compact-signature.ts": {
-      "lines": 748,
+      "lines": 756,
       "relativeImports": 0
     },
     "packages/toolflow/src/tool-script.ts": {
@@ -379,7 +379,7 @@
       "relativeImports": 14
     },
     "packages/webui-protocol/src/loom.ts": {
-      "lines": 822,
+      "lines": 835,
       "relativeImports": 0
     },
     "packages/webui-server/src/server/agent-roster-handlers.ts": {

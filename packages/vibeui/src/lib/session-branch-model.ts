@@ -115,6 +115,12 @@ export function flattenVibeBranchRows(tree: VibeSessionTreeSnapshot): VibeBranch
     }
   };
   walk(root, 0);
+  const remaining = all
+    .filter((branch) => !visited.has(branch.id))
+    .sort((a, b) => a.forkSeq - b.forkSeq || a.createdAt.localeCompare(b.createdAt));
+  for (const branch of remaining) {
+    if (!visited.has(branch.id)) walk(branch, 0);
+  }
   return rows;
 }
 

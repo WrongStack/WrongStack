@@ -37,7 +37,16 @@ export function fleetHealthRows(
   const rows = machines.map((machine): FleetHealthRow => {
     const points = byKey.get(machine.key) ?? [];
     const trend = healthTrend(points);
-    const newest = points.at(-1);
+    let newest: HqHealthPoint | undefined;
+    let newestTs = Number.NEGATIVE_INFINITY;
+    for (const point of points) {
+      const ts = Date.parse(point.at);
+      if (Number.isFinite(ts) && ts >= newestTs) {
+        newestTs = ts;
+        newest = point;
+      }
+    }
+    newest ??= points.at(-1);
     const freeBytes = machine.health?.diskFreeBytes ?? newest?.diskFreeBytes;
     const totalBytes = machine.health?.diskTotalBytes ?? newest?.diskTotalBytes;
     const memoryValues = trend.memory.map((point) => point.value);

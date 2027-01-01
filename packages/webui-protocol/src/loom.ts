@@ -304,7 +304,10 @@ function parseRun(raw: unknown): LoomRunSummary | null {
     trigger: { kind: str(trigger['kind']) ?? 'manual', detail: str(trigger['detail']) },
     createdAt: str(raw['createdAt']) ?? '',
     updatedAt: str(raw['updatedAt']) ?? '',
-    costUsd: typeof raw['costUsd'] === 'number' ? raw['costUsd'] : undefined,
+    costUsd:
+      typeof raw['costUsd'] === 'number' && Number.isFinite(raw['costUsd']) && raw['costUsd'] >= 0
+        ? raw['costUsd']
+        : undefined,
     error: error
       ? { kind: str(error['kind']) ?? 'error', message: str(error['message']) ?? '' }
       : undefined,
@@ -701,7 +704,12 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
       if (node) {
         const n = nodeOf(view, node);
         n.state = 'running';
-        n.attempt = typeof event['attempt'] === 'number' ? event['attempt'] : n.attempt + 1;
+        n.attempt =
+          typeof event['attempt'] === 'number' &&
+          Number.isSafeInteger(event['attempt']) &&
+          event['attempt'] >= 0
+            ? event['attempt']
+            : n.attempt + 1;
         n.error = undefined;
       }
       break;
@@ -713,7 +721,12 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
       break;
     case 'node.child': {
       if (!node) break;
-      const index = typeof event['index'] === 'number' ? event['index'] : undefined;
+      const index =
+        typeof event['index'] === 'number' &&
+        Number.isSafeInteger(event['index']) &&
+        event['index'] >= 0
+          ? event['index']
+          : undefined;
       const childRunId = str(event['childRunId']);
       if (index === undefined || !childRunId) break;
       const n = nodeOf(view, node);

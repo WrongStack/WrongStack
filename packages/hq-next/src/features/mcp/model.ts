@@ -91,7 +91,10 @@ export function serverSentence(server: HqMcpServerHealth): string {
       if (server.lastFailureKind !== undefined) {
         const streak =
           server.consecutiveFailures > 1 ? ` (${server.consecutiveFailures} times in a row)` : '';
-        reasons.push(`Last error: ${FAILURE_KIND[server.lastFailureKind]}${streak}.`);
+        const failureText = Object.hasOwn(FAILURE_KIND, server.lastFailureKind)
+          ? FAILURE_KIND[server.lastFailureKind]
+          : 'an unknown error';
+        reasons.push(`Last error: ${failureText}${streak}.`);
       }
       if (failedChecks.length > 0)
         reasons.push(`Over its limit: ${failedChecks.map((c) => checkLabel(c.name)).join(', ')}.`);
@@ -183,11 +186,13 @@ export function mcpGroups(
     if (list === undefined) byProject.set(server.projectId, [row]);
     else list.push(row);
   }
+  const rankOf = (state: HqMcpServerHealth['healthState']): number =>
+    Object.hasOwn(RANK, state) ? RANK[state] : 99;
   const groups: McpProjectGroup[] = [];
   for (const [projectId, rows] of byProject) {
     rows.sort(
       (a, b) =>
-        RANK[a.server.healthState] - RANK[b.server.healthState] ||
+        rankOf(a.server.healthState) - rankOf(b.server.healthState) ||
         a.server.name.localeCompare(b.server.name) ||
         a.where.localeCompare(b.where),
     );
@@ -202,7 +207,7 @@ export function mcpGroups(
     });
   }
   // Rows are sorted, so a group's first row is its worst server.
-  const worst = (group: McpProjectGroup): number => RANK[group.rows[0]!.server.healthState];
+  const worst = (group: McpProjectGroup): number => rankOf(group.rows[0]!.server.healthState);
   return groups.sort(
     (a, b) =>
       worst(a) - worst(b) ||

@@ -135,7 +135,7 @@ function resolveTag(
   if (tag.clientId !== undefined && (machineKey === undefined || projectId === undefined)) {
     const client = snapshot?.clients.find((entry) => entry.clientId === tag.clientId);
     if (client !== undefined) {
-      machineKey ??= machineKeyOf(client.hostname, client.machineId);
+      machineKey ??= machineKeyResolver(snapshot)(client.hostname, client.machineId);
       projectId ??= client.projectId;
     }
   }

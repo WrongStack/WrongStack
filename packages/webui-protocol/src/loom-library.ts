@@ -387,7 +387,14 @@ export function parseLoomTriggers(payload: unknown): LoomTriggersView | null {
     if (!isRecord(raw) || !str(raw['ref'])) continue;
     const triggers: LoomTriggerView[] = [];
     for (const t of Array.isArray(raw['triggers']) ? raw['triggers'] : []) {
-      if (!isRecord(t) || typeof t['index'] !== 'number' || !str(t['kind'])) continue;
+      if (
+        !isRecord(t) ||
+        typeof t['index'] !== 'number' ||
+        !Number.isSafeInteger(t['index']) ||
+        t['index'] < 0 ||
+        !str(t['kind'])
+      )
+        continue;
       triggers.push({
         index: t['index'],
         kind: t['kind'] as string,
@@ -403,7 +410,12 @@ export function parseLoomTriggers(payload: unknown): LoomTriggersView | null {
     token: str(payload['token']),
     serve: {
       running: serveRaw['running'] === true,
-      pid: typeof serveRaw['pid'] === 'number' ? serveRaw['pid'] : undefined,
+      pid:
+        typeof serveRaw['pid'] === 'number' &&
+        Number.isSafeInteger(serveRaw['pid']) &&
+        serveRaw['pid'] > 0
+          ? serveRaw['pid']
+          : undefined,
       since: str(serveRaw['since']),
     },
     pipelines,

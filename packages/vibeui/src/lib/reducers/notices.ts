@@ -3,6 +3,8 @@ import { text } from '../session-coercion';
 import { MAX_MESSAGES, type SessionState } from '../session-state';
 import type { FrameReducerTable } from './types';
 
+let noticeSequence = 0;
+
 /** A warning about the journal: the notice bar for now, a transcript note for later. */
 const journalNotice = (state: SessionState, id: string, message: string): SessionState => ({
   ...state,
@@ -28,7 +30,7 @@ export const noticeReducers: FrameReducerTable = {
     if (typeof p.degraded !== 'boolean') return state;
     return journalNotice(
       state,
-      `session.persistence-${state.messages.length}-${p.degraded}`,
+      `session.persistence-${++noticeSequence}-${p.degraded}`,
       p.degraded
         ? 'This conversation could not be saved. Check the free disk space. Recent messages may be missing when you open it again.'
         : 'This conversation is being saved again. Its earlier history may be incomplete.',
@@ -56,7 +58,7 @@ export const noticeReducers: FrameReducerTable = {
       messages: [
         ...state.messages,
         {
-          id: `watch-${notice.source}-${notice.handle}-${notice.ts}-${state.messages.length}`,
+          id: `watch-${notice.source}-${notice.handle}-${notice.ts}-${++noticeSequence}`,
           role: 'system' as const,
           text: notice.title,
           final: true,
