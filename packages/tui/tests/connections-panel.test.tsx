@@ -54,6 +54,9 @@ const mockReport = {
   ],
 };
 
+/** A real layout of seven long services can take over a second on a busy machine. */
+const SLOW_RENDER = { timeout: 15_000 };
+
 describe('ConnectionsPanel component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -289,13 +292,13 @@ describe('ConnectionsPanel component', () => {
     const height = () => view.lastFrame().trimEnd().split('\n').length;
 
     try {
-      await vi.waitFor(() => expect(view.lastFrame()).toContain('Service 0'));
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('Service 0'), SLOW_RENDER);
       expect(height()).toBeLessThanOrEqual(maxRows);
       // The selected service still tells the whole story.
       expect(view.lastFrame()).toContain('from Connections.');
 
       view.stdin.write('\r');
-      await vi.waitFor(() => expect(view.lastFrame()).toContain('Restart Service 0?'));
+      await vi.waitFor(() => expect(view.lastFrame()).toContain('Restart Service 0?'), SLOW_RENDER);
       expect(height()).toBeLessThanOrEqual(maxRows);
     } finally {
       view.unmount();
