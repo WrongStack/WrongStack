@@ -50,6 +50,10 @@ export const SIDEBAR_TWIN_HEIGHT_BY_PANEL: Readonly<Record<PanelId, number>> = O
  */
 export function sumSidebarTwinRowCount(panels: Iterable<PanelId>): number {
   let total = 0;
-  for (const id of panels) total += SIDEBAR_TWIN_HEIGHT_BY_PANEL[id];
+  for (const id of panels) {
+    if (Object.hasOwn(SIDEBAR_TWIN_HEIGHT_BY_PANEL, id)) {
+      total += SIDEBAR_TWIN_HEIGHT_BY_PANEL[id];
+    }
+  }
   return total;
 }

@@ -178,9 +178,9 @@ export function computeImageCellBox(
   maxCols: number,
   maxRows: number,
 ): ImageCellBox {
-  const safeMaxCols = Math.max(4, Math.floor(maxCols));
-  const safeMaxRows = Math.max(2, Math.floor(maxRows));
-  if (widthPx <= 0 || heightPx <= 0) {
+  const safeMaxCols = Number.isFinite(maxCols) ? Math.max(4, Math.floor(maxCols)) : 40;
+  const safeMaxRows = Number.isFinite(maxRows) ? Math.max(2, Math.floor(maxRows)) : 12;
+  if (!Number.isFinite(widthPx) || !Number.isFinite(heightPx) || widthPx <= 0 || heightPx <= 0) {
     return { cols: Math.min(16, safeMaxCols), rows: Math.min(8, safeMaxRows) };
   }
   // Each terminal cell is ~2x taller than wide, so 1 row covers ~2x the pixel

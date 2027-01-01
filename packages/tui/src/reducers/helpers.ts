@@ -181,7 +181,12 @@ export function pruneToolInput(value: unknown, depth = 0): unknown {
       out['…'] = '[pruned: more keys]';
       break;
     }
-    out[k] = pruneToolInput(v, depth + 1);
+    Object.defineProperty(out, k, {
+      value: pruneToolInput(v, depth + 1),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return out;
 }

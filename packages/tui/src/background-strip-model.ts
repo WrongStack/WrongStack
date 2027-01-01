@@ -104,9 +104,13 @@ export function layoutStripChips(
   now: number,
   spinner: string,
 ): { chips: StripChip[]; hidden: number } {
+  const safeSelected =
+    items.length > 0 && Number.isFinite(selected)
+      ? Math.max(0, Math.min(items.length - 1, Math.floor(selected)))
+      : 0;
   const all = items.map((item, i) => ({
     item,
-    selected: i === selected,
+    selected: i === safeSelected,
     text: `${item.kind === 'shell' ? '$' : spinner} ${truncateDisplay(item.label, LABEL_MAX)} ${formatElapsed(now - item.startedAt)}`,
   }));
   const safeWidth = Number.isFinite(width) ? Math.max(0, width) : 0;
@@ -122,10 +126,6 @@ export function layoutStripChips(
     }
     return out;
   };
-  const safeSelected =
-    all.length > 0 && Number.isFinite(selected)
-      ? Math.max(0, Math.min(all.length - 1, Math.floor(selected)))
-      : 0;
   let start = 0;
   let chips = fits(0);
   while (safeSelected >= start + chips.length && start < all.length - 1) {

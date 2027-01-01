@@ -136,7 +136,10 @@ export class EntryHeightCache {
         }
       }
     }
-    if (!changed) return false;
+    if (!changed) {
+      this.synced = true;
+      return false;
+    }
     this.ids = [...entryIds];
     this.prefixDirty = true;
     this.synced = true;
@@ -187,12 +190,13 @@ export class EntryHeightCache {
    * `entryIndex > ids.length`. O(1) via prefix-sum lookup.
    */
   accumulatedHeight(entryIndex: number): number {
-    if (entryIndex <= 0) return 0;
+    if (!Number.isFinite(entryIndex) || entryIndex <= 0) return 0;
+    const idx = Math.floor(entryIndex);
     this.ensurePrefix();
-    if (entryIndex >= this.prefix.length) {
+    if (idx >= this.prefix.length) {
       return this.prefix[this.prefix.length - 1] ?? 0;
     }
-    return this.prefix[entryIndex] ?? 0;
+    return this.prefix[idx] ?? 0;
   }
 
   /**

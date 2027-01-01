@@ -38,10 +38,13 @@ export function deleteTokenBackward(
   buffer: string,
   cursor: number,
 ): { buffer: string; cursor: number } | null {
-  const m = buffer.slice(0, cursor).match(AT_END);
+  const pos = Number.isFinite(cursor)
+    ? Math.max(0, Math.min(buffer.length, Math.floor(cursor)))
+    : 0;
+  const m = buffer.slice(0, pos).match(AT_END);
   if (!m) return null;
-  const start = cursor - m[0].length;
-  return { buffer: buffer.slice(0, start) + buffer.slice(cursor), cursor: start };
+  const start = pos - m[0].length;
+  return { buffer: buffer.slice(0, start) + buffer.slice(pos), cursor: start };
 }
 
 /**
@@ -253,9 +256,10 @@ export function inputIndexAtRowCol(
   }
 
   const clamp = (n: number) => Math.max(0, Math.min(value.length, n));
-  if (row < 0) return 0;
-  if (row >= rows.length) return value.length;
-  const r = rows[row] as { buf: number; ch: string }[];
+  if (!Number.isFinite(row) || row < 0) return 0;
+  const rowIdx = Math.floor(row);
+  if (rowIdx >= rows.length) return value.length;
+  const r = rows[rowIdx] as { buf: number; ch: string }[];
   const c = Math.max(0, col);
   let visual = 0;
   for (const cell of r) {

@@ -202,7 +202,8 @@ export function splitDisplay(value: string, maxWidth: number): [head: string, ta
 }
 
 export function padDisplayEnd(value: string, width: number): string {
-  return `${value}${' '.repeat(Math.max(0, width - displayWidth(value)))}`;
+  if (!Number.isFinite(width)) return value;
+  return `${value}${' '.repeat(Math.max(0, Math.floor(width) - displayWidth(value)))}`;
 }
 
 /**
@@ -219,7 +220,12 @@ export function frameRule(
   const leftCorner = edge === 'top' ? '╭' : '╰';
   const rightCorner = edge === 'top' ? '╮' : '╯';
   // Degenerate: below 6 columns no labeled rule fits (`╭─ x ─╮` needs 6).
-  if (width < 6) return `${leftCorner}${rightCorner}`.slice(0, Math.max(0, width));
+  if (!Number.isFinite(width) || width < 6) {
+    return `${leftCorner}${rightCorner}`.slice(
+      0,
+      Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0,
+    );
+  }
 
   const available = width - 2;
   const leftTrimmed = leftLabel.trim();
@@ -278,8 +284,14 @@ export function frameRuleParts(
   const leftCorner = edge === 'top' ? '╭' : '╰';
   const rightCorner = edge === 'top' ? '╮' : '╯';
   // Degenerate: below 6 columns no labeled rule fits — bare corners, no slot.
-  if (width < 6) {
-    return { head: `${leftCorner}${rightCorner}`.slice(0, Math.max(0, width)), tail: '' };
+  if (!Number.isFinite(width) || width < 6) {
+    return {
+      head: `${leftCorner}${rightCorner}`.slice(
+        0,
+        Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0,
+      ),
+      tail: '',
+    };
   }
 
   const available = width - 2;

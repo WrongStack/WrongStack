@@ -94,12 +94,12 @@ export function softColorWithTheme(
     const role = color.slice(SYNTAX_PREFIX.length) as SyntaxRole;
     return Object.hasOwn(SYNTAX_TOKEN, role) ? resolveSyntaxColor(role, currentTheme) : color;
   }
-  const token = ANSI_TOKEN[color];
+  const token = Object.hasOwn(ANSI_TOKEN, color) ? ANSI_TOKEN[color] : undefined;
   if (token !== undefined) {
     const resolved = currentTheme[token];
     if (typeof resolved === 'string') return resolved;
   }
-  return (pastel as Record<string, string>)[color] ?? color;
+  return Object.hasOwn(pastel, color) ? (pastel as Record<string, string>)[color] : color;
 }
 
 /**
@@ -113,7 +113,7 @@ export function mixHexColors(colorA: string, colorB: string, weight: number): st
   const a = parseHexColor(colorA);
   const b = parseHexColor(colorB);
   if (!a || !b) return colorA;
-  const t = Math.max(0, Math.min(1, weight));
+  const t = Number.isFinite(weight) ? Math.max(0, Math.min(1, weight)) : 0.5;
   const r = Math.round(a[0] * t + b[0] * (1 - t));
   const g = Math.round(a[1] * t + b[1] * (1 - t));
   const bl = Math.round(a[2] * t + b[2] * (1 - t));
