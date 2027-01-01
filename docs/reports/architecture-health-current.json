@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:20:51.374Z",
+  "generatedAt": "2027-01-01T18:23:37.976Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7585,
-    "sourceLines": 1477535,
+    "testFiles": 7588,
+    "sourceLines": 1477614,
     "workspaceEdges": 274,
     "moduleEdges": 21366,
     "nonCommandSlashImports": 0,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 115,
-      "testFiles": 154,
+      "testFiles": 155,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 154
+          "testFiles": 155
         }
       ]
     },
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 53,
-      "testFiles": 88,
+      "testFiles": 89,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 88
+          "testFiles": 89
         }
       ]
     },
@@ -1045,7 +1045,7 @@
       "name": "@wrongstack/techstack",
       "dir": "packages/techstack",
       "sourceFiles": 73,
-      "testFiles": 128,
+      "testFiles": 129,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1061,7 +1061,7 @@
         {
           "path": "packages/techstack/tsconfig.test.json",
           "error": null,
-          "testFiles": 128
+          "testFiles": 129
         }
       ]
     },
@@ -22942,6 +22942,12 @@
         ]
       },
       {
+        "file": "packages/kanban/tests/wave12-kanban-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/wave4-kanban-regressions.test.ts",
         "projects": [
           "root-node"
@@ -31168,6 +31174,12 @@
         ]
       },
       {
+        "file": "packages/sdd/tests/wave12-sdd-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sdd/tests/wave4-sdd-regressions.test.ts",
         "projects": [
           "root-node"
@@ -32255,6 +32267,12 @@
       },
       {
         "file": "packages/techstack/tests/vulnerability-finding-severity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/techstack/tests/wave12-techstack-regressions.test.ts",
         "projects": [
           "root-node"
         ]

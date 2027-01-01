@@ -42,10 +42,15 @@ export function retryAfterMs(headers: IncomingHttpHeaders, now = Date.now()): nu
   const value = Array.isArray(headers['retry-after'])
     ? headers['retry-after'][0]
     : headers['retry-after'];
-  if (!value) return undefined;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
-  const date = Date.parse(value);
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    const ms = seconds * 1_000;
+    return Number.isFinite(ms) ? ms : undefined;
+  }
+  if (!Number.isFinite(now)) return undefined;
+  const date = Date.parse(trimmed);
   return Number.isFinite(date) ? Math.max(0, date - now) : undefined;
 }
 

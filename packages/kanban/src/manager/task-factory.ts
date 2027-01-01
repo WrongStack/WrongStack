@@ -38,10 +38,14 @@ export function createTaskObject(board: KanbanBoard, input: CreateKanbanTaskInpu
   const now = nowIso();
   const columnId = existingColumnId(board, input.columnId) ?? board.columns[0]?.id ?? 'backlog';
   const order =
-    input.order ??
-    board.tasks
-      .filter((task) => task.columnId === columnId)
-      .reduce((max, task) => Math.max(max, task.order), -1) + 1;
+    typeof input.order === 'number' && Number.isFinite(input.order)
+      ? input.order
+      : board.tasks
+          .filter((task) => task.columnId === columnId)
+          .reduce(
+            (max, task) => (Number.isFinite(task.order) ? Math.max(max, task.order) : max),
+            -1,
+          ) + 1;
   const taskId = input.id?.trim() ? input.id.trim() : randomUUID();
   const task: KanbanTask = {
     id: taskId,
@@ -116,10 +120,14 @@ export function cloneTaskForBoard(
     board.columns[0]?.id ??
     'backlog';
   const order =
-    options.targetOrder ??
-    board.tasks
-      .filter((task) => task.columnId === columnId)
-      .reduce((max, task) => Math.max(max, task.order), -1) + 1;
+    typeof options.targetOrder === 'number' && Number.isFinite(options.targetOrder)
+      ? options.targetOrder
+      : board.tasks
+          .filter((task) => task.columnId === columnId)
+          .reduce(
+            (max, task) => (Number.isFinite(task.order) ? Math.max(max, task.order) : max),
+            -1,
+          ) + 1;
   const task: KanbanTask = {
     id: randomUUID(),
     title: source.title,

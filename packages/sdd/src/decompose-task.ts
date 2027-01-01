@@ -29,16 +29,46 @@ export interface SubtaskGeneratorOptions {
   maxSubtasks?: number;
 }
 
-/** Extract a JSON array from model output (```json fence or first bare `[...]`). */
+/** Extract a JSON array from model output (```json fence or first valid bare `[...]`). */
 function extractJsonArray(text: string): string | null {
   const fence = text.match(/```(?:json)?\s*(\[[\s\S]*?\])\s*```/);
   if (fence?.[1]) return fence[1].trim();
-  const bare = text.match(/(\[[\s\S]*\])/);
-  if (bare?.[1]) {
-    try {
-      if (Array.isArray(JSON.parse(bare[1]))) return bare[1];
-    } catch {
-      // not valid JSON — fall through
+  for (let start = text.indexOf('['); start !== -1; start = text.indexOf('[', start + 1)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === '[') {
+        depth++;
+      } else if (ch === ']') {
+        depth--;
+        if (depth === 0) {
+          const candidate = text.slice(start, i + 1);
+          try {
+            const parsed: unknown = JSON.parse(candidate);
+            if (
+              Array.isArray(parsed) &&
+              parsed.some(
+                (item) => item !== null && typeof item === 'object' && !Array.isArray(item),
+              )
+            ) {
+              return candidate;
+            }
+          } catch {
+            // keep scanning
+          }
+          break;
+        }
+      }
     }
   }
   return null;

@@ -53,8 +53,14 @@ function classifyQueueBucket(
   const reasons: string[] = [];
   const assignment = task.assignment;
   const managedStage = managedLifecycleStage(board, task);
-  const now = options.now ?? new Date().toISOString();
-  const heartbeatIntervalMs = options.heartbeatIntervalMs ?? 60_000;
+  const rawNow = options.now ?? new Date().toISOString();
+  const now = Number.isFinite(Date.parse(rawNow)) ? rawNow : new Date().toISOString();
+  const heartbeatIntervalMs =
+    typeof options.heartbeatIntervalMs === 'number' &&
+    Number.isFinite(options.heartbeatIntervalMs) &&
+    options.heartbeatIntervalMs >= 0
+      ? options.heartbeatIntervalMs
+      : 60_000;
 
   if (task.status === 'archived') {
     return classification('archived', reasons, { claimable: false, managedStage });

@@ -170,7 +170,7 @@ function validateParentChildGate(
     });
   }
   const incompleteChildren = task.childTaskIds
-    .map((childId) => findTask(board, childId))
+    .map((childId) => board.tasks.find((child) => child.id === childId))
     .filter((child): child is KanbanTask => Boolean(child))
     .filter((child) => child.status !== 'completed');
   if (incompleteChildren.length) {

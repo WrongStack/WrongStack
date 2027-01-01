@@ -68,7 +68,7 @@ export function parseSpecificationJSON(
         : 'overview') as SpecSection['type'],
       title: String(s.title ?? ''),
       content: String(s.content ?? ''),
-      level: Number(s.level) || 1,
+      level: Number.isInteger(Number(s.level)) && Number(s.level) >= 1 ? Number(s.level) : 1,
     }));
 
   const rawReqs = Array.isArray(raw.requirements) ? raw.requirements : [];

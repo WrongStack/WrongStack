@@ -360,7 +360,7 @@ export async function isNativeAuditAvailable(
   ecosystem: EcosystemId,
   runner: AuditCommandRunner = defaultAuditCommandRunner,
 ): Promise<boolean> {
-  const result = await runner(
+  const command =
     ecosystem === 'npm'
       ? 'npm'
       : ecosystem === 'python'
@@ -373,10 +373,9 @@ export async function isNativeAuditAvailable(
               ? 'composer'
               : ecosystem === 'dotnet'
                 ? 'dotnet'
-                : '',
-    ['--version'],
-    process.cwd(),
-  );
+                : undefined;
+  if (!command) return false;
+  const result = await runner(command, ['--version'], process.cwd());
 
   return result.status === 0;
 }

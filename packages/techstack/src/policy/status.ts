@@ -479,7 +479,7 @@ export function classifyStatus(
           return breaking ? 'update_available_breaking' : 'update_available_safe';
         }
         // A missing or unparsed range is not evidence of compatibility.
-        return crossesCompatibilityAxis(locked, latestStable)
+        return crossesCompatibilityAxis(locked.replace(/^v/i, ''), latestStable.replace(/^v/i, ''))
           ? 'update_available_breaking'
           : 'unknown';
       }

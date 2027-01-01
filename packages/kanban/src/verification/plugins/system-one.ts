@@ -120,8 +120,18 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
   private readonly failAt: number;
 
   constructor(opts: SystemOneVerifierOptions = {}) {
-    this.passAt = opts.passAt ?? 0.92;
-    this.failAt = opts.failAt ?? 0.08;
+    const rawPass = opts.passAt ?? 0.92;
+    const rawFail = opts.failAt ?? 0.08;
+    const validPair =
+      Number.isFinite(rawPass) &&
+      Number.isFinite(rawFail) &&
+      rawPass > 0 &&
+      rawPass <= 1 &&
+      rawFail >= 0 &&
+      rawFail < 1 &&
+      rawFail < rawPass;
+    this.passAt = validPair ? rawPass : 0.92;
+    this.failAt = validPair ? rawFail : 0.08;
   }
 
   canHandle(checkType: string): boolean {
@@ -169,7 +179,12 @@ export class SystemOneVerifierPlugin implements VerifierPlugin {
       return undecided('No changed files to judge the criterion against.');
     }
     const changedFiles = allChanged.slice(0, MAX_FILES);
-    const fullDiff = await context.gitDiffForFiles(changedFiles);
+    let fullDiff: string;
+    try {
+      fullDiff = await context.gitDiffForFiles(changedFiles);
+    } catch {
+      return undecided('The changes could not be diffed; dispatch an agent.');
+    }
     if (!fullDiff.trim()) return undecided('The changes have no readable diff; dispatch an agent.');
     const diff = fullDiff.slice(0, MAX_DIFF_CHARS);
     const partial = changedFiles.length < allChanged.length || diff.length < fullDiff.length;

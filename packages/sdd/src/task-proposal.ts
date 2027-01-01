@@ -159,7 +159,10 @@ function addTaskToTracker(tracker: TaskTracker, task: Record<string, unknown>): 
       ? (String(task.priority) as (typeof TASK_PRIORITIES)[number])
       : 'medium',
     status: 'pending',
-    estimateHours: Number(task.estimateHours) || 2,
+    estimateHours:
+      Number.isFinite(Number(task.estimateHours)) && Number(task.estimateHours) > 0
+        ? Number(task.estimateHours)
+        : 2,
     tags: Array.isArray(task.tags) ? task.tags.map(String) : [],
     ...(specRequirementId ? { specRequirementId } : {}),
   });

@@ -7,7 +7,13 @@ export class BoundedProcessOutput {
   private bytes = 0;
   private truncated = false;
 
-  constructor(private readonly maxBytes = MAX_PROCESS_OUTPUT_BYTES) {}
+  private readonly maxBytes: number;
+
+  constructor(maxBytes = MAX_PROCESS_OUTPUT_BYTES) {
+    this.maxBytes = Number.isFinite(maxBytes)
+      ? Math.max(0, Math.floor(maxBytes))
+      : MAX_PROCESS_OUTPUT_BYTES;
+  }
 
   append(chunk: Buffer | string): void {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);

@@ -28,7 +28,14 @@ export function parentEvidence(
           continue;
         for (const release of catalogs.get(parentId) ?? []) {
           const pin = release.dependencies?.[child.name];
-          if (!pin || !published.has(pin) || compareVersions(pin, floor) < 0) continue;
+          if (!pin || !published.has(pin)) continue;
+          let cmp: number;
+          try {
+            cmp = compareVersions(pin, floor);
+          } catch {
+            continue;
+          }
+          if (cmp < 0) continue;
           if (!selectCorrection(parent, [release.version], [release.version])) continue;
           fixes.push({ parentId, parentVersion: release.version, childVersion: pin });
         }
