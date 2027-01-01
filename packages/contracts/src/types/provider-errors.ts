@@ -234,7 +234,8 @@ export function parseResetHintMs(message: string, now: number = Date.now()): num
       // is deterministic across JS engines.
       const normalized = iso[1]!
         .replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/, '$1T$2')
-        .replace(/\s*(UTC|GMT)$/i, 'Z');
+        .replace(/\s*(UTC|GMT)$/i, 'Z')
+        .replace(/\s+(Z|[+-]\d{2}:?\d{2})$/, '$1');
       const ts = Date.parse(normalized);
       if (Number.isFinite(ts) && ts > now) {
         return Math.min(ts - now, MAX_RESET_HINT_MS);

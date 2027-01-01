@@ -375,7 +375,10 @@ export function projectWorktreeTimeline(
     }
   }
 
-  const max = opts.maxLanes ?? DEFAULT_WORKTREE_TIMELINE_LANES;
+  const max =
+    opts.maxLanes !== undefined && Number.isFinite(opts.maxLanes)
+      ? opts.maxLanes
+      : DEFAULT_WORKTREE_TIMELINE_LANES;
   const lanes = [...states.values()]
     .sort((a, b) => a.lane.start - b.lane.start || a.order - b.order)
     .slice(max >= 1 ? -Math.floor(max) : states.size)

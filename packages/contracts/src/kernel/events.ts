@@ -415,7 +415,7 @@ export class ScopedEventBus extends EventBus {
   // fn from EventBus but we still need to call our unsub during teardown).
   private readonly registrations = new Map<
     number,
-    { event?: EventName; fn?: unknown; unsub: () => void }
+    { event?: EventName; fn?: unknown; isOnce?: boolean; unsub: () => void }
   >();
   private nextKey = 0;
 
@@ -428,7 +428,7 @@ export class ScopedEventBus extends EventBus {
       return super.on(event, fn);
     }
     for (const [existingKey, entry] of this.registrations) {
-      if (entry.event === event && entry.fn === fn) {
+      if (!entry.isOnce && entry.event === event && entry.fn === fn) {
         return () => {
           if (!this.registrations.delete(existingKey)) return;
           super.off(event, fn);
@@ -437,7 +437,7 @@ export class ScopedEventBus extends EventBus {
     }
     const key = this.nextKey++;
     const unsub = super.on(event, fn);
-    this.registrations.set(key, { event, fn, unsub });
+    this.registrations.set(key, { event, fn, isOnce: true, unsub });
     return () => {
       if (!this.registrations.delete(key)) return;
       super.off(event, fn);
@@ -499,7 +499,7 @@ export class ScopedEventBus extends EventBus {
       this.registrations.delete(key);
       EventBus.prototype.off.call(this, event, wrapper as Listener<EventName>);
     };
-    this.registrations.set(key, { event, fn, unsub });
+    this.registrations.set(key, { event, fn, isOnce: true, unsub });
     return unsub;
   }
 

@@ -119,8 +119,12 @@ export async function handleGitHistory(
     return;
   }
   const cwd = projectRoot || undefined;
-  const limit = Math.max(1, Math.min(300, Math.trunc(options.limit ?? 120)));
-  const skip = Math.max(0, Math.min(5_000, Math.trunc(options.skip ?? 0)));
+  const rawLimit =
+    typeof options.limit === 'number' && Number.isFinite(options.limit) ? options.limit : 120;
+  const rawSkip =
+    typeof options.skip === 'number' && Number.isFinite(options.skip) ? options.skip : 0;
+  const limit = Math.max(1, Math.min(300, Math.trunc(rawLimit)));
+  const skip = Math.max(0, Math.min(5_000, Math.trunc(rawSkip)));
   const requestedRef = typeof options.ref === 'string' ? options.ref.trim() : '';
   const safeRef =
     requestedRef && !requestedRef.startsWith('-') && !requestedRef.includes('\0')

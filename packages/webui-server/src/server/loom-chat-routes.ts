@@ -140,7 +140,11 @@ export async function handleLoomChatRoute(
         fail(args);
         return true;
       }
-      if (!(await readChatFile(file)).sessions[sessionId]?.some((r) => r.runId === runId)) {
+      const chatSessions = (await readChatFile(file)).sessions;
+      const sessionRecords = Object.hasOwn(chatSessions, sessionId)
+        ? chatSessions[sessionId]
+        : undefined;
+      if (!sessionRecords?.some((r) => r.runId === runId)) {
         fail(`Run ${runId} is not part of this chat`);
         return true;
       }
@@ -189,7 +193,9 @@ async function startChatRun(
   serializedInputs: string,
 ): Promise<LoomChatState> {
   const content = await readChatFile(file);
-  const records = content.sessions[sessionId] ?? [];
+  const records = Object.hasOwn(content.sessions, sessionId)
+    ? (content.sessions[sessionId] ?? [])
+    : [];
   // A retried start (reconnect, double click) dedupes to the first run.
   if (records.some((r) => r.requestId === requestId)) {
     return chatStateFor(host, sessionId, token, file);

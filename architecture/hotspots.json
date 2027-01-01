@@ -51,7 +51,7 @@
       "relativeImports": 7
     },
     "packages/client/src/client.ts": {
-      "lines": 838,
+      "lines": 846,
       "relativeImports": 4
     },
     "packages/codebase/src/background-indexer.ts": {

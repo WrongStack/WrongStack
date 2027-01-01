@@ -506,7 +506,7 @@ export function projectSessionTimeline(input: ProjectSessionTimelineInput): Sess
     if (images) {
       // Attach to the prompt's own text entry when it has one; otherwise the
       // images ARE the message and get a bubble of their own.
-      const last = backbone[backbone.length - 1];
+      const last = backbone.length > startIndex ? backbone[backbone.length - 1] : undefined;
       if (last?.kind === 'user' && last.ts === ts) last.images = images;
       else backbone.push({ kind: 'user', ts, text: '', images });
     }

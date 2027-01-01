@@ -211,6 +211,7 @@ export class WrongStackClient {
   }
 
   private rememberConfirm(id: string): void {
+    if (this.answeredConfirms.has(id)) return;
     // Bounded: an id matters only while its request can still be re-sent.
     // Evict the oldest entry (FIFO) instead of wiping all recent ids.
     const [oldest] = this.answeredConfirms;
@@ -225,10 +226,17 @@ export class WrongStackClient {
     // to reject unobserved at its timeout. The answer is a later event.
     this.post({ type: 'sessions.list', payload: { limit, sessionId: this.current.sessionId } });
     const answer = this.next((frame) => frame.type === 'sessions.list');
-    const payload = (await answer).payload as WSSessionsList['payload'];
+    const payload = (await answer).payload as WSSessionsList['payload'] | null | undefined;
+    if (!payload || typeof payload !== 'object') {
+      throw new WrongStackError({
+        kind: 'protocol',
+        code: 'sessions.list',
+        detail: 'Malformed sessions.list payload',
+      });
+    }
     if (payload.error)
       throw new WrongStackError({ kind: 'server', code: 'sessions.list', detail: payload.error });
-    return payload.sessions;
+    return Array.isArray(payload.sessions) ? payload.sessions : [];
   }
 
   /** Open a new session and make it current. */

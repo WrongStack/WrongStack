@@ -182,6 +182,9 @@ export function limitValueError(
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
     return 'must be a whole number';
   }
+  if (!Object.hasOwn(LIMIT_BOUNDS, key)) {
+    return 'unknown limit key';
+  }
   const bound = LIMIT_BOUNDS[key];
   if (value < bound.min || (bound.max !== undefined && value > bound.max)) {
     return `must be ${formatLimitRange(key)}`;
@@ -196,6 +199,7 @@ export function clampLimit(
 ): number | undefined {
   const n = positiveLimit(value);
   if (n === undefined) return undefined;
+  if (!Object.hasOwn(LIMIT_BOUNDS, key)) return undefined;
   const bound = LIMIT_BOUNDS[key];
   return Math.min(Math.max(n, bound.min), bound.max ?? Number.MAX_SAFE_INTEGER);
 }

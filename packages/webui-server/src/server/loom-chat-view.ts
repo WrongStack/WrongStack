@@ -29,7 +29,8 @@ export async function chatStateFor(
   token: string,
   file: string,
 ): Promise<LoomChatState> {
-  const records = (await readChatFile(file)).sessions[sessionId] ?? [];
+  const sessions = (await readChatFile(file)).sessions;
+  const records = Object.hasOwn(sessions, sessionId) ? (sessions[sessionId] ?? []) : [];
   const runs: LoomChatRunView[] = [];
   for (const record of records) runs.push(await chatRunView(host, record));
   // The store keeps the newest runs; say so instead of letting old ones vanish.

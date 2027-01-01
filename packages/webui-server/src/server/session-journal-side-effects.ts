@@ -78,8 +78,8 @@ export async function projectSideEffectsSummary(
       : SIDE_EFFECT_SCAN_DEFAULT;
   const risk = typeof options.risk === 'string' && options.risk ? options.risk : undefined;
   const summaries = await store.list(scan);
-  const byRisk: Record<string, number> = {};
-  const byTool: Record<string, number> = {};
+  const byRisk: Record<string, number> = Object.create(null) as Record<string, number>;
+  const byTool: Record<string, number> = Object.create(null) as Record<string, number>;
   const records: Array<{
     sessionId: string;
     sessionTitle: string;

@@ -56,6 +56,7 @@ export class SpecsWebSocketHandler {
   private specStore: SpecStore;
   private graphStore: TaskGraphStore;
   private clients = new Set<WSClient>();
+  private clientCleanups = new Map<WSClient, () => void>();
 
   constructor(specsDir: string, taskGraphsDir: string) {
     this.specStore = new SpecStore({ baseDir: specsDir });
@@ -65,8 +66,15 @@ export class SpecsWebSocketHandler {
   addClient(ws: WebSocket): void {
     const client: WSClient = { ws, id: crypto.randomUUID() };
     this.clients.add(client);
-    ws.on('close', () => this.clients.delete(client));
-    ws.on('error', () => this.clients.delete(client));
+    const cleanup = () => {
+      this.clients.delete(client);
+      this.clientCleanups.delete(client);
+      ws.off?.('close', cleanup);
+      ws.off?.('error', cleanup);
+    };
+    this.clientCleanups.set(client, cleanup);
+    ws.on('close', cleanup);
+    ws.on('error', cleanup);
     // Best-effort: `sendList` reads and parses the on-disk spec + graph
     // stores, so one truncated/corrupt file turned the next browser refresh
     // into an unhandled rejection — and under Node 22 that kills the server.
@@ -84,6 +92,10 @@ export class SpecsWebSocketHandler {
   }
 
   dispose(): void {
+    for (const cleanup of [...this.clientCleanups.values()]) {
+      cleanup();
+    }
+    this.clientCleanups.clear();
     this.clients.clear();
   }
 
