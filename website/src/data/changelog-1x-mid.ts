@@ -1,4 +1,4 @@
-// Changelog — middle 1.x era (1.7.5 → 1.1.0); 1.7.6 and later live in changelog-1x.ts and
+// Changelog — middle 1.x era (1.7.6 → 1.1.0); 1.7.7 and later live in changelog-1x.ts and
 // 1.0.x in changelog-1x-early.ts. Historical entries mirror CHANGELOG.md release
 // notes. 1.1.0 absorbs the 1.0.38 bump, which was never published.
 // The 1.1.5 entry summarizes the commits in v1.1.4..v1.1.5, the 1.1.6 entry
@@ -10,6 +10,19 @@
 import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1xMid: ChangelogEntry[] = [
+  {
+    version: '1.7.6',
+    date: '2026-11-16',
+    tagline: 'Steadier TUI input and manifests that parse',
+    highlights: [
+      "TUI editing keys go through Ink's parser: Home/End fire once and editing survives split escape sequences",
+      'Pastes stay data in browser terminals, and newline-only pastes no longer submit the draft',
+      'A headless Chromium/xterm.js suite and a real-PTY App scenario cover browser terminals',
+      'BOM-prefixed locks, registries, prompts, caches, manifests and Kanban history load; malformed JSON roots are reported',
+      'Dependency audits parse Cargo virtual workspaces, wheel and sdist names, PEP 508 ranges and pubspec blocks',
+      'A failing format check reports the formatter exit code',
+    ],
+  },
   {
     version: '1.7.5',
     date: '2026-11-16',

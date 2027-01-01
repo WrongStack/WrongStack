@@ -1,27 +1,27 @@
 /** Curated public release copy; the version guard requires a refresh on every release. */
 export const releaseHighlights = {
-  version: '1.8.33',
-  title: 'Rewind without surprises',
+  version: '1.8.34',
+  title: 'Runs that listen and hold',
   summary:
-    'Rewind never writes redacted text over your files, and a project config cannot drop your protected settings.',
+    'A running agent reads your notes before it ends, and a live SDD run cannot be started twice or cleaned up.',
   socialDescription:
-    'WrongStack 1.8.33 keeps redacted text out of rewound files, protects your settings from project configs and makes HQ sign-in safer.',
+    'WrongStack 1.8.34 delivers your notes to a running agent, protects live SDD runs and tightens checks on sensitive files and HQ.',
   cards: [
     {
-      title: 'Rewind protects your files',
-      body: 'A file whose saved copy held a secret is reported, not overwritten.',
-      href: '/checkpoints',
-      linkLabel: 'Read about checkpoints',
+      title: 'Protected SDD runs',
+      body: 'A live run stays live, and your review decisions reach it.',
+      href: '/sdd',
+      linkLabel: 'Read about SDD',
     },
     {
-      title: 'Settings that stay yours',
-      body: 'A project config cannot remove the settings you protected.',
+      title: 'Stricter access checks',
+      body: 'More command forms that read sensitive files are recognized.',
       href: '/security',
       linkLabel: 'See how trust works',
     },
     {
-      title: 'A more precise editor',
-      body: 'The desktop editor handles empty lines, file ends and emoji correctly.',
+      title: 'Notes that arrive',
+      body: 'The agent reads a by-the-way note before the run ends.',
       href: '/interfaces',
       linkLabel: 'See the interfaces',
     },

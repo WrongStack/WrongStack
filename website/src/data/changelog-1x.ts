@@ -1,4 +1,4 @@
-// Changelog — recent 1.x era (1.8.33 → 1.7.6); 1.7.5 → 1.1.0 lives in
+// Changelog — recent 1.x era (1.8.34 → 1.7.7); 1.7.6 → 1.1.0 lives in
 // changelog-1x-mid.ts and 1.0.x in changelog-1x-early.ts.
 // Historical entries mirror CHANGELOG.md release notes; 1.7.8 and 1.7.10 were
 // never tagged.
@@ -7,10 +7,23 @@ import type { ChangelogEntry } from './changelog-types';
 
 export const changelog1x: ChangelogEntry[] = [
   {
+    version: '1.8.34',
+    date: '2027-01-01',
+    tagline: 'Runs that listen and hold',
+    latest: true,
+    highlights: [
+      'A note sent during a run is read before the run ends; Agora sessions never open the send picker',
+      'A live SDD run is protected, and review decisions reach it',
+      'More command forms that read sensitive files are recognized',
+      'HQ refuses expired browser tokens and limits restricted sessions',
+      'Wrapped MCP calls from ACP agents are checked under their real tool name',
+      'SAGE keeps memories of different scopes, sessions and audiences apart',
+    ],
+  },
+  {
     version: '1.8.33',
     date: '2027-01-01',
     tagline: 'Rewind without surprises',
-    latest: true,
     highlights: [
       'Rewind never writes redacted text over your files',
       'A project config cannot drop your protected settings',
@@ -776,19 +789,6 @@ export const changelog1x: ChangelogEntry[] = [
       'Command redaction covers empty colon values and single-quoted PowerShell values without hiding later arguments',
       'Error sanitizing and token comparison avoid object conversion hooks; malformed Kanban tokens are rejected',
       'Piped stdin that ends on its cap is complete; one byte past it is reported as truncated',
-    ],
-  },
-  {
-    version: '1.7.6',
-    date: '2026-11-16',
-    tagline: 'Steadier TUI input and manifests that parse',
-    highlights: [
-      "TUI editing keys go through Ink's parser: Home/End fire once and editing survives split escape sequences",
-      'Pastes stay data in browser terminals, and newline-only pastes no longer submit the draft',
-      'A headless Chromium/xterm.js suite and a real-PTY App scenario cover browser terminals',
-      'BOM-prefixed locks, registries, prompts, caches, manifests and Kanban history load; malformed JSON roots are reported',
-      'Dependency audits parse Cargo virtual workspaces, wheel and sdist names, PEP 508 ranges and pubspec blocks',
-      'A failing format check reports the formatter exit code',
     ],
   },
 ];

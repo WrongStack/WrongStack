@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.34] — 2027-01-01
+
+### Changed
+
+- Agora: a message typed in the terminal while the agent is busy is delivered as a by-the-way note. The send mode picker no longer opens in host mode.
+- Kanban: ready child tasks start before standalone tasks, and parent tasks start last. Priority decides within each group.
+
+### Fixed
+
+- TUI: a note sent during a run is read before the run ends. A message with an image, or one too many notes, is queued instead. A message is dropped when the session changed while a prompt was open.
+- SDD: a live run is no longer treated as abandoned, and the same task graph cannot be started twice. Review decisions reach the live run, and the board shows pause, resume and crashed runs correctly.
+- SDD: a change requested in review is applied with the full spec, plan and tasks. Split tasks keep their requirements, and plain sentences are not run as commands.
+- Security: reads of sensitive files are recognized in more command forms, such as `true;cat .env` and `cat.exe .env`, and wildcard paths are checked against folder rules.
+- Security: HQ refuses an expired browser token at dashboard start, applies the enqueue permission to restricted sessions and rejects an old password that changed during the check.
+- Security: HQ removes secrets from path arguments, and an approval with an invalid lifetime expires at once.
+- Security: an operation that governance does not know is always refused.
+- Security: names such as `__proto__` in settings, servers, models, headers and stored records are kept as plain data.
+- ACP: wrapped MCP tool calls are checked under their real tool name, and malformed or contradictory ones are refused. Closing a session waits for running work and leaves nothing behind.
+- SAGE: recovery and consolidation keep memories with a different scope, session or audience apart.
+- HQ dashboard: every health problem of a machine is shown, failed tools stay failed, and invalid usage numbers are left out of totals.
+- Worktrees: a project opened through a symlink or junction finds its worktrees and holds.
+- Atlas: the canvas keeps updating during a steady stream of events, links of collapsed groups are counted, and filters and selection stay valid.
+- Code index: deleting the symbols of a file also removes their references, and a search without usable words still returns matches.
+- Loom: a loop that could run without end through its exhausted or stalled step is rejected, and pruning needs a valid cutoff.
+- Goals: a failed phase reopens when its work is unblocked, and an empty goal is not reported as complete.
+- Tech stack: `~> 0.8` in Ruby projects allows 0.9, releases without an SDK constraint are kept, and Kotlin Gradle settings files are detected.
+- MCP servers: an empty repeated `--token` counts as missing, and an invalid `--port` is rejected.
+- Sessions: cleanup deletes nothing when the retention age is not a valid number.
+- Providers: token counts stay correct when a provider sends empty usage fields.
+- Mailbox: a message to one specific agent, such as `worker#1234`, is matched to that agent.
+- Web UI: slash commands from plugins are found in uppercase too.
+- Settings: more limits, timeouts and counters that are not usable numbers fall back to safe values.
+
 ## [1.8.33] — 2027-01-01
 
 ### Fixed
