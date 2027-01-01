@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import type { SlashCommand } from '@wrongstack/contracts/types';
-import { pendingBtwCount, setBtwNote } from '@wrongstack/core/agent';
+import { pendingBtwCount, setUserBtwInstruction } from '@wrongstack/core/agent';
+import { toErrorMessage } from '@wrongstack/core/utils';
 import type { SlashCommandContext } from './command-context.js';
 
 /**
@@ -42,9 +44,14 @@ export function buildBtwCommand(opts: SlashCommandContext): SlashCommand {
         };
       }
 
-      const pending = setBtwNote(ctx, text);
+      // The user's own words, not an ambient note: a run may not end over one it has not read.
+      try {
+        setUserBtwInstruction(ctx, `btw:${randomUUID()}`, text);
+      } catch (error) {
+        return { message: toErrorMessage(error) };
+      }
       return {
-        message: `↯ Noted (${pending} pending) — the agent will fold this in at its next step:\n  ${text}`,
+        message: `↯ Noted (${pendingBtwCount(ctx)} pending) — the agent will fold this in at its next step:\n  ${text}`,
       };
     },
   };

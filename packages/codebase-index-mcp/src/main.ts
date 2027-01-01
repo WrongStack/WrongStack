@@ -203,8 +203,10 @@ export function parseArgs(
         if (v === undefined) break;
         const port = Number(v);
         if (Number.isInteger(port) && port >= 0 && port <= 65_535) parsed.httpPort = port;
-        else
+        else {
+          parsed.httpPort = 0;
           warn('mcp_cli_invalid_port', `--port ${v} is not a valid port; using an ephemeral port.`);
+        }
         break;
       }
       case '--host': {
@@ -217,7 +219,8 @@ export function parseArgs(
         if (v !== undefined) {
           parsed.httpToken = v;
           parsed.tokenMissing = false;
-        } else if (parsed.httpToken === undefined) {
+        } else {
+          parsed.httpToken = undefined;
           parsed.tokenMissing = true;
         }
         break;

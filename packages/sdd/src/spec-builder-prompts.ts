@@ -197,6 +197,64 @@ export function buildTaskReviewPrompt(session: AISpecSession): string {
     '',
     '---',
     'Ready to execute these tasks? Say "execute" to begin, or describe changes needed.',
+    'After a change, output the complete updated task list as JSON: it replaces the current one.',
+  ].join('\n');
+}
+
+/** A task of the current list, in the shape a proposal uses. */
+export interface RevisableTask {
+  id: string;
+  title: string;
+  description: string;
+  type: string;
+  priority: string;
+  status: string;
+  dependsOn: string[];
+  specRequirementId?: string | undefined;
+}
+
+/**
+ * The turn that applies a change the user asked for while reviewing. The turn
+ * runs on its own, so it gets the whole current state and not only the request.
+ */
+export function buildRevisionPrompt(
+  session: AISpecSession,
+  request: string,
+  tasks: readonly RevisableTask[],
+): string {
+  const { spec } = session;
+  if (!spec) return 'No spec generated yet.';
+  const change = ['', '**Change requested by the user:**', request, '', '---'];
+  if (session.phase === 'spec_review') {
+    const { title, overview, sections, requirements } = spec;
+    return [
+      `═══ Spec Revision ═══`,
+      `Feature: "${title}"`,
+      '',
+      '**Current specification:**',
+      '```json',
+      JSON.stringify({ title, overview, sections, requirements }, null, 2),
+      '```',
+      ...change,
+      'Apply the change and return the complete updated specification as JSON inside a ```json',
+      'code block with the same structure. Keep everything the change does not touch, and keep the',
+      'requirement ids. This is a PLANNING step: do NOT create or edit files and do NOT run',
+      'shell/terminal commands.',
+    ].join('\n');
+  }
+  return [
+    buildImplementationPrompt(session),
+    '',
+    '**Current plan:**',
+    session.implementation ?? 'No implementation plan yet.',
+    '',
+    '**Current tasks:**',
+    '```json',
+    JSON.stringify(tasks, null, 2),
+    '```',
+    ...change,
+    'Apply the change and return the complete updated plan, followed by the complete task list as',
+    'JSON. It replaces the current list, so repeat the tasks that stay.',
   ].join('\n');
 }
 

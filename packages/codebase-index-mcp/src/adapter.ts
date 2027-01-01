@@ -296,13 +296,16 @@ function validateArgs(
     if (args['force'] !== undefined && typeof args['force'] !== 'boolean') {
       return 'codebase_index "force" must be a boolean';
     }
-    if (
-      args['langs'] !== undefined &&
-      (!Array.isArray(args['langs']) ||
-        args['langs'].length === 0 ||
-        !args['langs'].every((lang) => nonEmptyString(lang)))
-    ) {
-      return 'codebase_index "langs" must be an array of language strings';
+    if (args['langs'] !== undefined) {
+      const langs = args['langs'];
+      if (!Array.isArray(langs) || langs.length === 0) {
+        return 'codebase_index "langs" must be an array of language strings';
+      }
+      for (let i = 0; i < langs.length; i++) {
+        if (!(i in langs) || !nonEmptyString(langs[i])) {
+          return 'codebase_index "langs" must be an array of language strings';
+        }
+      }
     }
   }
   return null;

@@ -403,13 +403,13 @@ export class SddWizardWebSocketHandler {
   private async onMessage(text: string): Promise<void> {
     if (!this.driver) return;
     // In the questioning phase, the user's message answers the agent's last
-    // question. In review phases a free-form message is fed back as context.
-    if (this.driver.phase() === 'questioning' && this.lastAgentText) {
-      this.driver.submitAnswer(this.lastAgentText, text);
-    } else {
-      this.driver.submitAnswer(this.lastAgentText || '(feedback)', text);
-    }
-    await this.runTurn(this.driver.currentPrompt());
+    // question. In review phases it asks for a change, and only the questioning
+    // prompt carries the answers, so the request goes into the prompt itself.
+    const questioning = this.driver.phase() === 'questioning';
+    this.driver.submitAnswer(this.lastAgentText || '(feedback)', text);
+    await this.runTurn(
+      questioning ? this.driver.currentPrompt() : this.driver.revisionPrompt(text),
+    );
   }
 
   private async onApprove(): Promise<void> {

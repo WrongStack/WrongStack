@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:54:09.807Z",
+  "generatedAt": "2027-01-01T16:56:15.706Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,10 +13,10 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7561,
-    "sourceLines": 1477034,
+    "testFiles": 7566,
+    "sourceLines": 1477209,
     "workspaceEdges": 274,
-    "moduleEdges": 21365,
+    "moduleEdges": 21366,
     "nonCommandSlashImports": 0,
     "runtimeModuleCycles": 0,
     "typeModuleCycles": 1,
@@ -332,7 +332,7 @@
       "name": "@wrongstack/codebase-index-mcp",
       "dir": "packages/codebase-index-mcp",
       "sourceFiles": 6,
-      "testFiles": 7,
+      "testFiles": 8,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -348,7 +348,7 @@
         {
           "path": "packages/codebase-index-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 7
+          "testFiles": 8
         }
       ]
     },
@@ -858,7 +858,7 @@
       "name": "@wrongstack/requirement-intake",
       "dir": "packages/requirement-intake",
       "sourceFiles": 19,
-      "testFiles": 29,
+      "testFiles": 30,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -871,7 +871,7 @@
         {
           "path": "packages/requirement-intake/tsconfig.test.json",
           "error": null,
-          "testFiles": 29
+          "testFiles": 30
         }
       ]
     },
@@ -902,7 +902,7 @@
       "name": "@wrongstack/runtime",
       "dir": "packages/runtime",
       "sourceFiles": 152,
-      "testFiles": 131,
+      "testFiles": 132,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -936,7 +936,7 @@
         {
           "path": "packages/runtime/tsconfig.test.json",
           "error": null,
-          "testFiles": 131
+          "testFiles": 132
         }
       ]
     },
@@ -972,7 +972,7 @@
       "name": "@wrongstack/sage-mcp",
       "dir": "packages/sage-mcp",
       "sourceFiles": 7,
-      "testFiles": 9,
+      "testFiles": 10,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -988,7 +988,7 @@
         {
           "path": "packages/sage-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 9
+          "testFiles": 10
         }
       ]
     },
@@ -1260,7 +1260,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 37,
-      "testFiles": 32,
+      "testFiles": 33,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1275,7 +1275,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 32
+          "testFiles": 33
         }
       ]
     },
@@ -11783,6 +11783,12 @@
       },
       {
         "file": "packages/codebase-index-mcp/tests/policy.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/codebase-index-mcp/tests/wave7-codebase-index-mcp-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -28372,6 +28378,12 @@
         ]
       },
       {
+        "file": "packages/requirement-intake/tests/wave7-req-intake-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/acp-agent-list-terminal-escape.test.ts",
         "projects": [
           "root-node"
@@ -29122,6 +29134,12 @@
         ]
       },
       {
+        "file": "packages/runtime/tests/wave7-runtime-commands-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/runtime/tests/wrongforge-leader-close-race.test.ts",
         "projects": [
           "root-node"
@@ -29207,6 +29225,12 @@
       },
       {
         "file": "packages/sage-mcp/tests/proposal-policy-and-cli-errors.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sage-mcp/tests/wave7-sage-mcp-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -39412,6 +39436,12 @@
         ]
       },
       {
+        "file": "packages/webui-protocol/tests/wave7-webui-protocol-decoder-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/webui-protocol/tests/workflow-tags.test.ts",
         "projects": [
           "root-node"
@@ -48355,7 +48385,7 @@
     },
     {
       "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1245,
+      "lines": 1251,
       "relativeImports": 27
     },
     {
@@ -48987,7 +49017,7 @@
     },
     {
       "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1245,
+      "lines": 1251,
       "relativeImports": 27
     },
     {

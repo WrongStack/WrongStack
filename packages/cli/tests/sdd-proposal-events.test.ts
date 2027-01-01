@@ -101,8 +101,9 @@ it.each(['executing', 'done'] as const)(
       expect(builder.getPhase()).toBe(phase);
       expect(results).toEqual([true, false]);
       expect(writes).toHaveBeenCalledTimes(1);
-      expect(observed).toEqual(['First']);
-      expect(graph.nodes.size).toBe(2);
+      // The new list takes the place of the one nobody started.
+      expect(observed).toEqual(['First', 'Existing']);
+      expect([...graph.nodes.values()].map((node) => node.title)).toEqual(['First']);
       expect(await store.loadGraph(graph.id)).toEqual(graph);
     } finally {
       release.resolve();
@@ -148,16 +149,20 @@ it('publishes only committed proposal nodes to the original graph and its subscr
       saveTaskGraph([{ title: 'Ship' }]),
     ]);
     expect(results).toEqual([true, true]);
-    expect((await store.loadGraph(graph.id))?.nodes.size).toBe(4);
+    expect((await store.loadGraph(graph.id))?.nodes.size).toBe(1);
+    // Each list replaces the one before it; listeners only ever see a finished graph.
     expect(observed).toEqual([
-      ['node_added', 'Build', 3, 1, 3],
-      ['node_added', 'Test', 3, 1, 3],
-      ['node_added', 'Ship', 4, 1, 4],
+      ['node_added', 'Build', 2, 1, 2],
+      ['node_added', 'Test', 2, 1, 2],
+      ['node_removed', 'Existing', 2, 1, 2],
+      ['node_added', 'Ship', 1, 0, 1],
+      ['node_removed', 'Build', 1, 0, 1],
+      ['node_removed', 'Test', 1, 0, 1],
     ]);
     expect(sddState.getTaskGraph()).toBe(graph);
     unsubscribe();
     expect(await saveTaskGraph([{ title: 'Follow-up' }])).toBe(true);
-    expect(observed).toHaveLength(3);
+    expect(observed).toHaveLength(6);
   } finally {
     vi.restoreAllMocks();
     sddState.clearTaskState();

@@ -36,23 +36,36 @@ function inspectValue(
   value: unknown,
   depth: number,
   limits: InspectionLimits,
-  visited = new WeakSet<object>(),
+  inStack = new WeakSet<object>(),
+  deepestVerified = new WeakMap<object, number>(),
 ): PathedIssue | null {
   if (depth > limits.maxDepth) {
     return { code: 'too_deep', message: 'Protocol payload exceeds the nesting limit', path: '' };
   }
   if (value === null || typeof value !== 'object') return null;
-  if (visited.has(value)) return null;
-  visited.add(value);
-
-  for (const key of Object.keys(value)) {
-    if (limits.forbiddenKeys.has(key)) {
-      return { code: 'unsafe_key', message: `Unsafe protocol key: ${key}`, path: `.${key}` };
+  if (inStack.has(value)) return null;
+  const prevDepth = deepestVerified.get(value);
+  if (prevDepth !== undefined && depth <= prevDepth) return null;
+  inStack.add(value);
+  try {
+    for (const key of Object.keys(value)) {
+      if (limits.forbiddenKeys.has(key)) {
+        return { code: 'unsafe_key', message: `Unsafe protocol key: ${key}`, path: `.${key}` };
+      }
+      const issue = inspectValue(
+        (value as Record<string, unknown>)[key],
+        depth + 1,
+        limits,
+        inStack,
+        deepestVerified,
+      );
+      if (issue) return { ...issue, path: `.${key}${issue.path}` };
     }
-    const issue = inspectValue((value as Record<string, unknown>)[key], depth + 1, limits, visited);
-    if (issue) return { ...issue, path: `.${key}${issue.path}` };
+    deepestVerified.set(value, depth);
+    return null;
+  } finally {
+    inStack.delete(value);
   }
-  return null;
 }
 
 export function decodeProtocolMessage(

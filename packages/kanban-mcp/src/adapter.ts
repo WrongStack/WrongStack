@@ -387,7 +387,8 @@ export const MCP_LIST_DEFAULT_LIMITS = { list_boards: 20, search_tasks: 10 } as 
 function withListDefaults(action: string, args: Record<string, unknown>): Record<string, unknown> {
   if (action !== 'list_boards' && action !== 'search_tasks') return args;
   const rawLimit = args['limit'];
-  const validLimit = typeof rawLimit === 'number' && Number.isFinite(rawLimit) && rawLimit > 0;
+  const validLimit =
+    typeof rawLimit === 'number' && Number.isFinite(rawLimit) && Math.floor(rawLimit) >= 1;
   return {
     ...args,
     ...(validLimit ? {} : { limit: MCP_LIST_DEFAULT_LIMITS[action] }),

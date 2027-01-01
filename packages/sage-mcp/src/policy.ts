@@ -68,6 +68,9 @@ export function proposalOnlyCandidatesTool(tool: Tool, origin?: string | undefin
     };
   }
   const validateProposal = (input: Record<string, unknown>): string[] => {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return ['input must be a plain object.'];
+    }
     const action = input['action'];
     if (!(PROPOSAL_ACTIONS as readonly unknown[]).includes(action)) {
       return [`action "${String(action)}" is not available over MCP; use list or propose.`];

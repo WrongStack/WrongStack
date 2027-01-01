@@ -11,7 +11,7 @@
       "relativeImports": 8
     },
     "packages/acp/src/client/acp-session.ts": {
-      "lines": 1245,
+      "lines": 1251,
       "relativeImports": 27
     },
     "packages/browser-tools/src/manager.ts": {

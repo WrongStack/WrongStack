@@ -387,23 +387,6 @@ export function markQuestionAnswered(
 export function reopenQuestionIfEmpty(record: RequirementIntakeRecord, field: string): void {
   const question = record.questions.find((candidate) => candidate.field === field);
   if (!question) return;
-  const latestAnswer = [...record.answers].reverse().find((candidate) => candidate.field === field);
-  if (latestAnswer) {
-    if (field === 'priority') {
-      const normalized = latestAnswer.answer.trim().toLowerCase();
-      if (
-        !(INTAKE_PRIORITIES as readonly string[]).includes(normalized) ||
-        normalized === 'unspecified'
-      ) {
-        question.status = 'unanswered';
-        delete question.answer;
-        return;
-      }
-    }
-    question.status = 'answered';
-    question.answer = latestAnswer.answer;
-    return;
-  }
   question.status = 'unanswered';
   delete question.answer;
 }

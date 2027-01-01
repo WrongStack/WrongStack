@@ -2,7 +2,7 @@ import type { TaskProgress } from '@wrongstack/contracts/types';
 import { expectDefined } from '@wrongstack/core/utils';
 import {
   type AISpecPhase,
-  appendTaskProposal,
+  applyTaskProposal,
   DefaultTaskStore,
   decideReviewedTask,
   parseTaskProposal,
@@ -129,7 +129,7 @@ async function persistTaskGraph(tasks?: Record<string, unknown>[]): Promise<bool
             graph = await draft.createGraph(spec.id, spec.title);
           }
           draft.subscribe((change) => changes.push(change));
-          appendTaskProposal(spec, draft, graph, tasks);
+          applyTaskProposal(spec, draft, graph, tasks);
           await draft.flushPersistence();
           if (!isCurrent() || !acceptsTaskProposals(builder.getPhase())) return false;
           if (edited || liveGraph?.edges.length !== edgeCount) continue;

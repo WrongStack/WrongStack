@@ -153,7 +153,10 @@ export function speedLabel(tier: string): string {
 }
 
 export function scoreBar(score: number, max: number): string {
-  const pct = Math.min(1, Math.max(0, score / max));
+  const pct =
+    Number.isFinite(score) && Number.isFinite(max) && max > 0
+      ? Math.min(1, Math.max(0, score / max))
+      : 0;
   const filled = Math.round(pct * 10);
   const bar = color.green('█'.repeat(filled)) + color.dim('░'.repeat(10 - filled));
   return `${bar} ${score}/${max}`;

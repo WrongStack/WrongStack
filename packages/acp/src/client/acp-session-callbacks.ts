@@ -417,8 +417,9 @@ function isAbortLikeError(err: unknown): boolean {
 function resolvePermissionDeadline(value: number | undefined): number | null {
   if (value === Number.POSITIVE_INFINITY) return null;
   // Node clamps setTimeout delays above 2^31-1 ms to 1 ms; cap instead.
-  if (value !== undefined && Number.isFinite(value) && value > 0) {
-    return Math.min(Math.trunc(value), 2_147_483_647);
+  if (value !== undefined && Number.isFinite(value)) {
+    const truncated = Math.trunc(value);
+    if (truncated > 0) return Math.min(truncated, 2_147_483_647);
   }
   return DEFAULT_PERMISSION_TIMEOUT_MS;
 }

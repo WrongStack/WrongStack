@@ -35,7 +35,7 @@ export async function acpNativeCommand(
       ].join('\n'),
     };
   }
-  const runText = input.startsWith('/') ? input : `/${input}`;
+  const runText = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   const command = advertisedNativeCommand(runText, commands);
   if (!command) return { message: 'The agent did not advertise that command. See /acp commands.' };
   return { message: `Running /${command.name} on ${ctx.model}.`, runText };

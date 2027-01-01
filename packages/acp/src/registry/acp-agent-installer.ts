@@ -96,7 +96,11 @@ export async function installAcpAgent(
   }
 
   const args = [...(spec.args ?? [])];
-  const timeoutMs = opts.timeoutMs ?? DEFAULT_INSTALL_TIMEOUT_MS;
+  const rawTimeout = opts.timeoutMs;
+  const timeoutMs =
+    typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && Math.floor(rawTimeout) > 0
+      ? Math.min(Math.floor(rawTimeout), 2_147_483_647)
+      : DEFAULT_INSTALL_TIMEOUT_MS;
   const spawnProcess = opts.spawnProcess ?? spawn;
   const runResult = await new Promise<{ code: number | null; output: string; error?: string }>(
     (resolve) => {

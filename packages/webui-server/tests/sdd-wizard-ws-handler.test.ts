@@ -167,6 +167,34 @@ describe('SddWizardWebSocketHandler (end-to-end message flow)', () => {
     expect(JSON.stringify(ws)).toContain('reqi_gone');
   });
 
+  it('gives the model a requested change together with what it has to change', async () => {
+    const revisedTasks = JSON.stringify([{ title: 'One task', specRequirementId: 'REQ-1' }]);
+    const { handler, turnPrompts } = makeHandler([
+      QUESTION,
+      SPEC_OUTPUT,
+      SPEC_OUTPUT.replace('Verify tokens', 'Verify tokens twice'),
+      TASKS_OUTPUT,
+      `\`\`\`json\n${revisedTasks}\n\`\`\``,
+    ]);
+    const ws = fakeWs();
+    handler.addClient(ws);
+    const say = (type: string, text = '') =>
+      handler.handleMessage({ type: `sdd.spec.${type}`, payload: { text, goal: text } });
+    const snap = () => requireLastOfType(ws, 'sdd.spec.snapshot').payload;
+    await say('start', 'OAuth login');
+    await say('message', 'Google');
+    await say('message', 'Check the token twice');
+    expect(turnPrompts[2]).toContain('Check the token twice');
+    expect(turnPrompts[2]).toContain('"id": "REQ-1"');
+    expect(JSON.stringify(snap().spec)).toContain('Verify tokens twice');
+    await say('approve');
+    expect(snap()).toMatchObject({ phase: 'task_review', taskCount: 3 });
+    await say('message', 'Make it a single task');
+    expect(turnPrompts[4]).toContain('Make it a single task');
+    expect(turnPrompts[4]).toContain('"title": "Write auth tests"');
+    expect(snap()).toMatchObject({ phase: 'task_review', taskCount: 1 });
+  });
+
   it('drives goal → question → spec → tasks → run.start over WS', async () => {
     const { handler, startRunCalls } = makeHandler();
     const ws = fakeWs();

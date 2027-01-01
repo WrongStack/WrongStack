@@ -3,9 +3,9 @@ import type { SlashCommandContext } from './command-context.js';
 import {
   chatCommand,
   flagArgs,
+  type LoomChatDeps,
   launchLoomBackground,
   startRun,
-  type LoomChatDeps,
 } from './loom-chat.js';
 
 /** Verbs that read and answer at once. */
@@ -33,10 +33,15 @@ export function parseSlashArgs(text: string): {
 } {
   const tokens = tokenize(text);
   const positional: string[] = [];
-  const flags: Record<string, string | boolean> = {};
+  const flags: Record<string, string | boolean> = Object.create(null);
+  let endOfFlags = false;
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i] as string;
-    if (!token.startsWith('--')) {
+    if (!endOfFlags && token === '--') {
+      endOfFlags = true;
+      continue;
+    }
+    if (endOfFlags || !token.startsWith('--')) {
       positional.push(token);
       continue;
     }

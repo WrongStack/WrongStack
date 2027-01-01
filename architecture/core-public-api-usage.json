@@ -5,8 +5,8 @@
   "bySpecifier": {
     "@wrongstack/core/agent": {
       "files": 592,
-      "typeOnly": 419,
-      "runtimeOrMixed": 205
+      "typeOnly": 418,
+      "runtimeOrMixed": 206
     },
     "@wrongstack/core/boot": {
       "files": 6,
@@ -164,9 +164,9 @@
       "runtimeOrMixed": 25
     },
     "@wrongstack/core/utils": {
-      "files": 1120,
+      "files": 1121,
       "typeOnly": 84,
-      "runtimeOrMixed": 1072
+      "runtimeOrMixed": 1073
     },
     "@wrongstack/core/utils/child-env": {
       "files": 1,
@@ -1170,8 +1170,8 @@
     {
       "specifier": "@wrongstack/core/agent",
       "file": "packages/cli/tests/slash-btw.test.ts",
-      "typeOnly": 1,
-      "runtimeOrMixed": 0
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/agent",
@@ -14256,6 +14256,12 @@
     {
       "specifier": "@wrongstack/core/utils",
       "file": "packages/cli/src/slash-commands/brain.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
+    },
+    {
+      "specifier": "@wrongstack/core/utils",
+      "file": "packages/cli/src/slash-commands/btw.ts",
       "typeOnly": 0,
       "runtimeOrMixed": 1
     },

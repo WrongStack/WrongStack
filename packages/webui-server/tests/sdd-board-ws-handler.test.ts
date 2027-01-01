@@ -168,6 +168,43 @@ describe('SddBoardWebSocketHandler — lifecycle', () => {
     handler.dispose();
   });
 
+  it('shows the board of a crashed run as stopped and lets it be cleaned', async () => {
+    const root = await tmpDir();
+    const boardsDir = path.join(root, 'sdd-boards');
+    const host = os.hostname();
+    const store = new SddBoardStore({ baseDir: boardsDir });
+    await store.saveSnapshot(
+      snapshot({ status: 'running', updatedAt: 1, owner: { pid: 2_000_000_000, host } }),
+    );
+    const handler = new SddBoardWebSocketHandler(
+      boardsDir,
+      undefined,
+      lifecyclePaths(root, boardsDir),
+    );
+    const ws = fakeWs() as unknown as WebSocket & {
+      sent: Array<{ type: string; payload: Record<string, unknown> }>;
+    };
+    handler.addClient(ws);
+    const last = (type: string) => ws.sent.findLast((message) => message.type === type)?.payload;
+    await handler.handleMessage({ type: 'sdd.board.get' });
+    expect(last('sdd.board.snapshot')).toMatchObject({ runId: 'r1', status: 'stopped' });
+    await handler.handleMessage({ type: 'sdd.board.get', payload: { runId: 'r1' } }, ws);
+    expect(last('sdd.board.snapshot')).toMatchObject({ status: 'stopped' });
+    await handler.handleMessage({ type: 'sdd.board.list' });
+    expect(last('sdd.board.list')).toMatchObject({ boards: [{ status: 'stopped' }] });
+    await handler.handleMessage({ type: 'sdd.board.cleanup_worktrees' });
+    expect(last('sdd.board.lifecycle_result')).toMatchObject({ ok: true });
+    // A run whose process is alive keeps its status and its protection.
+    await store.saveSnapshot(
+      snapshot({ status: 'paused', updatedAt: 2, owner: { pid: process.pid, host } }),
+    );
+    await handler.handleMessage({ type: 'sdd.board.list' });
+    expect(last('sdd.board.list')).toMatchObject({ boards: [{ status: 'paused' }] });
+    await handler.handleMessage({ type: 'sdd.board.cleanup_worktrees' });
+    expect(last('sdd.board.lifecycle_result')).toMatchObject({ ok: false });
+    handler.dispose();
+  });
+
   it('refuses a lifecycle op while the run is still active', async () => {
     const root = await tmpDir();
     const boardsDir = path.join(root, 'sdd-boards');

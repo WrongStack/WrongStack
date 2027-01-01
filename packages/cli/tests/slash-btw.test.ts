@@ -1,4 +1,4 @@
-import type { Context } from '@wrongstack/core/agent';
+import { type Context, pendingUserBtwInstructions } from '@wrongstack/core/agent';
 import { describe, expect, it } from 'vitest';
 import { buildBtwCommand } from '../src/slash-commands/btw.js';
 import type { SlashCommandContext } from '../src/slash-commands/index.js';
@@ -18,7 +18,10 @@ describe('buildBtwCommand', () => {
     const res = await build(ctx).run('check the auth module', {} as Context);
     expect(res?.message).toContain('check the auth module');
     expect(res?.message).toMatch(/1 pending/);
-    expect((ctx.meta as Record<string, unknown>)._btwNotes).toEqual(['check the auth module']);
+    // Tracked as the user's own words: a run does not end over one that waits.
+    expect(pendingUserBtwInstructions(ctx).map((note) => note.text)).toEqual([
+      'check the auth module',
+    ]);
   });
 
   it('accumulates multiple notes', async () => {
@@ -26,7 +29,15 @@ describe('buildBtwCommand', () => {
     await build(ctx).run('first', {} as Context);
     const res = await build(ctx).run('second', {} as Context);
     expect(res?.message).toMatch(/2 pending/);
-    expect((ctx.meta as Record<string, unknown>)._btwNotes).toEqual(['first', 'second']);
+    expect(pendingUserBtwInstructions(ctx).map((note) => note.text)).toEqual(['first', 'second']);
+  });
+
+  it('says so when too many notes wait, and drops none', async () => {
+    const ctx = { meta: {} } as never as Context;
+    for (let i = 0; i < 20; i++) await build(ctx).run(`note ${i}`, {} as Context);
+    const res = await build(ctx).run('one more', {} as Context);
+    expect(res?.message).toMatch(/Too many pending/);
+    expect(pendingUserBtwInstructions(ctx)).toHaveLength(20);
   });
 
   it('with no args reports pending count', async () => {

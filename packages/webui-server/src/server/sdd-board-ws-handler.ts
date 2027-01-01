@@ -11,6 +11,7 @@ import {
   applySddLifecycle,
   applySddReviewDecision,
   extractVerificationCommand,
+  isRunOrphaned,
   type SddBoardIndexEntry,
   type SddBoardSnapshot,
   SddBoardStore,
@@ -341,10 +342,9 @@ export class SddBoardWebSocketHandler {
     // `latest` is only a cache (null until the first event/poll, blind to a run
     // another process drives), so the durable board index is consulted too; an
     // unreadable index cannot prove nothing is live.
-    const live = (s: { status: string } | null | undefined) =>
-      s?.status === 'running' || s?.status === 'paused';
+    const latest = this.latest && endedIfCrashed(this.latest);
     const entries = await this.listBoardEntries().catch(() => null);
-    if (live(this.latest) || entries === null || entries.some(live)) {
+    if ((latest && isActive(latest)) || entries === null || entries.some(isActive)) {
       this.broadcast({
         type: 'sdd.board.lifecycle_result',
         payload: {
@@ -411,13 +411,16 @@ export class SddBoardWebSocketHandler {
       // Cheap freshness probe first: an unchanged board costs one small index
       // read instead of a full snapshot load + parse per tick.
       if (!(await this.hasNewerSnapshot())) return;
-      const snap = await this.loadLatestSnapshot();
+      const loaded = await this.loadLatestSnapshot();
       if (this.disposed) return;
-      if (!snap) return;
+      if (!loaded) return;
+      const snap = endedIfCrashed(loaded);
       if (
         this.latest &&
-        this.latest.updatedAt >= snap.updatedAt &&
-        this.latest.runId === snap.runId
+        this.latest.runId === snap.runId &&
+        (this.latest.updatedAt > snap.updatedAt ||
+          // The same board reads differently once the process of its run is gone.
+          (this.latest.updatedAt === snap.updatedAt && this.latest.status === snap.status))
       ) {
         return; // nothing newer
       }
@@ -474,13 +477,13 @@ export class SddBoardWebSocketHandler {
   private async sendCurrent(client: WSClient): Promise<void> {
     const snap = this.latest ?? (await this.loadLatestSnapshot());
     if (this.disposed || !this.clients.has(client)) return;
-    if (snap) this.send(client, { type: 'sdd.board.snapshot', payload: snap });
+    if (snap) this.send(client, { type: 'sdd.board.snapshot', payload: endedIfCrashed(snap) });
   }
 
   private async broadcastCurrent(): Promise<void> {
     const snap = this.latest ?? (await this.loadLatestSnapshot());
     if (this.disposed) return;
-    if (snap) this.broadcast({ type: 'sdd.board.snapshot', payload: snap });
+    if (snap) this.broadcast({ type: 'sdd.board.snapshot', payload: endedIfCrashed(snap) });
   }
 
   /**
@@ -490,7 +493,7 @@ export class SddBoardWebSocketHandler {
   private async sendRun(ws: WebSocket, runId: string): Promise<void> {
     const snapshot = this.latest?.runId === runId ? this.latest : await this.loadRunSnapshot(runId);
     const answer = snapshot
-      ? { type: 'sdd.board.snapshot', payload: snapshot }
+      ? { type: 'sdd.board.snapshot', payload: endedIfCrashed(snapshot) }
       : { type: 'sdd.board.list', payload: { boards: await this.listBoardEntries() } };
     sendSerialized(ws, JSON.stringify(answer));
   }
@@ -524,11 +527,19 @@ export class SddBoardWebSocketHandler {
   }
 
   private async listBoardEntries(): Promise<SddBoardIndexEntry[]> {
-    if (!this.usesKanbanState()) return this.store.list();
+    if (!this.usesKanbanState()) {
+      return Promise.all(
+        (await this.store.list()).map(async (entry) => {
+          // The index does not say which process runs it; the board does.
+          const board = isActive(entry) ? await this.store.load(entry.runId) : null;
+          return board ? { ...entry, status: endedIfCrashed(board).status } : entry;
+        }),
+      );
+    }
     const states = await listKanbanWorkflowStates(this.lifecycle!.projectRoot, 'sdd:');
     return states.flatMap((state) => {
       if (!isSddBoardSnapshot(state.value)) return [];
-      const snapshot = state.value;
+      const snapshot = endedIfCrashed(state.value);
       return [
         {
           runId: snapshot.runId,
@@ -558,6 +569,19 @@ export class SddBoardWebSocketHandler {
   private send(client: WSClient, msg: { type: string; payload: unknown }): void {
     sendSerialized(client.ws, JSON.stringify(msg));
   }
+}
+
+function isActive(board: { status: string }): boolean {
+  return board.status === 'running' || board.status === 'paused';
+}
+
+/**
+ * A crashed run leaves "running" behind and nobody reads its queue any more:
+ * every surface would offer Stop, which does nothing, in place of Clean,
+ * Rollback and Run again.
+ */
+function endedIfCrashed(board: SddBoardSnapshot): SddBoardSnapshot {
+  return isActive(board) && isRunOrphaned(board) ? { ...board, status: 'stopped' } : board;
 }
 
 function isSddBoardSnapshot(value: unknown): value is SddBoardSnapshot {

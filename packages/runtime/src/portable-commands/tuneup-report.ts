@@ -235,7 +235,7 @@ export function checkHooks(input: TuneupInput): TuneupFinding[] {
     list.forEach((hook, index) => {
       const timeoutMs = hook.timeoutMs;
       const target = hook.type === 'http' ? hook.url : hook.command;
-      if (typeof timeoutMs === 'number' && timeoutMs >= SLOW_HOOK_TIMEOUT_MS) {
+      if (typeof timeoutMs === 'number' && timeoutMs > SLOW_HOOK_TIMEOUT_MS) {
         findings.push({
           category: 'hooks',
           severity: 'warning',

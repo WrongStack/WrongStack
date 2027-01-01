@@ -18,10 +18,11 @@ import type { Specification, TaskGraph } from '@wrongstack/contracts/types';
 import { TaskTracker } from '@wrongstack/core/tasking';
 import { buildBoardTasks, type SddBoardColumn, type SddBoardTask } from './board-types.js';
 import { AISpecBuilder, type AISpecPhase, type AISpecSessionPersistence } from './spec-builder.js';
+import { buildRevisionPrompt } from './spec-builder-prompts.js';
 import type { SpecStore } from './spec-store.js';
 import { TaskGenerator } from './task-generator.js';
 import type { TaskGraphStore } from './task-graph-store.js';
-import { appendTaskProposal, parseTaskProposal } from './task-proposal.js';
+import { applyTaskProposal, parseTaskProposal } from './task-proposal.js';
 import { verificationFromAcceptanceEnabled } from './verification-source.js';
 
 export interface SddInterviewDriverOptions {
@@ -173,6 +174,32 @@ export class SddInterviewDriver {
 
   currentPrompt(): string {
     return this.builder.getAIPrompt();
+  }
+
+  /** The prompt that applies a change the user asked for while reviewing. */
+  revisionPrompt(request: string): string {
+    const session = this.builder.getSession();
+    const reviewing =
+      session.phase === 'spec_review' ||
+      session.phase === 'implementation' ||
+      session.phase === 'task_review';
+    if (!reviewing || !session.spec || !request.trim()) return this.currentPrompt();
+    const nodes = this.tracker?.getAllNodes() ?? [];
+    const ref = new Map(nodes.map((node, i) => [node.id, `t${i + 1}`]));
+    return buildRevisionPrompt(
+      session,
+      request.trim(),
+      nodes.map((node) => ({
+        id: ref.get(node.id)!,
+        title: node.title,
+        description: node.description,
+        type: node.type,
+        priority: node.priority,
+        status: node.status,
+        dependsOn: this.tracker!.getBlockers(node.id).flatMap((id) => ref.get(id) ?? []),
+        specRequirementId: node.specRequirementId,
+      })),
+    );
   }
 
   getTracker(): TaskTracker | null {
@@ -413,7 +440,7 @@ export class SddInterviewDriver {
       this.tracker = tracker;
     }
     const graph = this.graph;
-    appendTaskProposal(spec, this.tracker, graph, tasks);
+    applyTaskProposal(spec, this.tracker, graph, tasks);
     await this.persistGraph(graph);
     await this.builder.setTaskGraphId(graph.id);
     return graph.id;

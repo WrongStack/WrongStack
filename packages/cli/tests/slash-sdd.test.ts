@@ -731,7 +731,7 @@ describe('buildSddCommand with an active spec/tasks session', () => {
     expect(getTaskProgress()).toMatchObject({ total: 1, completed: 0 });
 
     // A resumed graph stays readable at its last committed version throughout
-    // an append. No intermediate node or dependency writes should reach disk.
+    // a replacement. No intermediate node or dependency writes should reach disk.
     const store = sddState.getTaskStore();
     if (!store || !graphId) throw new Error('Expected the resumed task store and graph');
     const save = store.saveGraph.bind(store);
@@ -747,11 +747,11 @@ describe('buildSddCommand with an active spec/tasks session', () => {
         trySaveTasksFromAIOutput('[{"title":"Publish"}]'),
       ]);
       expect(results).toEqual([true, true]);
-      expect(visibleDuringSave).toEqual([1, 3]);
-      expect(getTaskProgress()?.total).toBe(4);
+      expect(visibleDuringSave).toEqual([1, 2]);
+      expect(getTaskProgress()?.total).toBe(1);
       const persisted = await store.loadGraph(graphId);
-      expect(persisted?.nodes.size).toBe(4);
-      expect(persisted?.edges).toHaveLength(1);
+      expect([...(persisted?.nodes.values() ?? [])].map((node) => node.title)).toEqual(['Publish']);
+      expect(persisted?.edges).toEqual([]);
     } finally {
       store.saveGraph = save;
     }

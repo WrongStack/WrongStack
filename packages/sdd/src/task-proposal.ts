@@ -24,8 +24,14 @@ export function parseTaskProposal(text: string): Record<string, unknown>[] {
   }
 }
 
-/** Shared by terminal and wizard. The caller owns persistence and the session link. */
-export function appendTaskProposal(
+/**
+ * Shared by terminal and wizard. The caller owns persistence and the session link.
+ *
+ * A proposal is the whole task list: it takes the place of every task nobody
+ * started. Started and finished work stays, and a proposed task with the title
+ * of one of those means that task.
+ */
+export function applyTaskProposal(
   spec: Specification,
   tracker: TaskTracker,
   graph: TaskGraph,
@@ -38,17 +44,29 @@ export function appendTaskProposal(
   // is what turns a flat task list into a true dependency DAG — the scheduler
   // then runs independent tasks in parallel and dependent ones in order.
   const refMap = new Map<string, string>();
+  const replaced = unstartedTasks(graph);
+  const kept = new Map(
+    [...graph.nodes.values()]
+      .filter((node) => !replaced.has(node.id))
+      .map((node) => [normalizeTaskRef(node.title), node.id]),
+  );
   const created: Array<{ nodeId: string; task: Record<string, unknown> }> = [];
-  valid.forEach((task, i) => {
-    const node = addTaskToTracker(tracker, task);
-    created.push({ nodeId: node.id, task });
-    refMap.set(`t${i + 1}`, node.id);
-    refMap.set(String(i + 1), node.id);
-    refMap.set(normalizeTaskRef(String(task.title)), node.id);
+  const proposed = valid.map((task, i) => {
+    let nodeId = kept.get(normalizeTaskRef(String(task.title)));
+    if (nodeId === undefined) {
+      nodeId = addTaskToTracker(tracker, task).id;
+      created.push({ nodeId, task });
+    }
+    refMap.set(`t${i + 1}`, nodeId);
+    refMap.set(String(i + 1), nodeId);
+    refMap.set(normalizeTaskRef(String(task.title)), nodeId);
+    return { nodeId, task };
   });
+  // After the new ones exist: the last task of a requirement cannot be removed.
+  for (const id of replaced) tracker.removeNode(id);
   // Declared ids are what `dependsOn` names; registered last so a later
   // task's positional or title alias can never shadow one.
-  for (const { nodeId, task } of created) {
+  for (const { nodeId, task } of proposed) {
     if (typeof task.id === 'string' && task.id.trim()) {
       refMap.set(task.id.trim().toLowerCase(), nodeId);
     }
@@ -69,6 +87,21 @@ export function appendTaskProposal(
     verificationFromAcceptance: verificationFromAcceptanceEnabled(),
   }).ensureRequirementCoverage(spec, graph);
   for (const { nodeId } of created) attachCriteria(spec, tracker, graph, nodeId);
+}
+
+/** Tasks with no work in them yet. A split task counts by its parts. */
+function unstartedTasks(graph: TaskGraph): Set<string> {
+  const parts = new Map<string, TaskNode[]>();
+  for (const node of graph.nodes.values()) {
+    if (!node.parentId) continue;
+    const siblings = parts.get(node.parentId);
+    if (siblings) siblings.push(node);
+    else parts.set(node.parentId, [node]);
+  }
+  const unstarted = (node: TaskNode): boolean =>
+    parts.get(node.id)?.every(unstarted) ??
+    (node.status === 'pending' || node.status === 'blocked');
+  return new Set([...graph.nodes.values()].filter(unstarted).map((node) => node.id));
 }
 
 /**

@@ -53,7 +53,7 @@ export function createHostTreeFoldHooks(
     return { provider, model };
   };
 
-  const synthesizeSummary: SessionTreeCoordinatorOptions['synthesizeSummary'] = hasLiveProvider()
+  const synthesizeSummary: SessionTreeCoordinatorOptions['synthesizeSummary'] = input.getProvider
     ? async (prompt: string) => {
         const resolved = hasLiveProvider();
         if (!resolved) return '';

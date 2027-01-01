@@ -119,9 +119,9 @@ export type {
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 function sessionTimerDelay(value: number | undefined, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? Math.min(Math.floor(value), MAX_TIMER_DELAY_MS)
-    : fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  const floored = Math.floor(value);
+  return floored > 0 ? Math.min(floored, MAX_TIMER_DELAY_MS) : fallback;
 }
 
 export class ACPSession {
@@ -133,6 +133,7 @@ export class ACPSession {
   private readonly promptIdleTimeoutMs: number;
   private readonly opts: ACPSessionOptions;
   private transportOff: (() => void) | null = null;
+  private transportCloseOff: (() => void) | null = null;
   private readonly callbackAbort = new AbortController();
   private promptCallbackAbort: AbortController | null = null;
 
@@ -458,16 +459,19 @@ export class ACPSession {
 
     const session = new ACPSession(opts, transport);
     session.transportOff = transport.onMessage((msg) => session.handleMessage(msg));
-    transport.onClose?.((reason) => {
-      rejectPendingRequests(session.pending, reason);
-      void session.close();
-    });
+    session.transportCloseOff =
+      transport.onClose?.((reason) => {
+        rejectPendingRequests(session.pending, reason);
+        void session.close();
+      }) ?? null;
 
     try {
       await session.initialize();
     } catch (err) {
       session.transportOff?.();
       session.transportOff = null;
+      session.transportCloseOff?.();
+      session.transportCloseOff = null;
       try {
         transport.stop();
         /* v8 ignore next 3 - defensive catch around stop */
@@ -826,6 +830,8 @@ export class ACPSession {
     rejectPendingRequests(this.pending);
     this.transportOff?.();
     this.transportOff = null;
+    this.transportCloseOff?.();
+    this.transportCloseOff = null;
     try {
       this.transport.stop();
     } catch {

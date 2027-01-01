@@ -200,7 +200,8 @@ export function parseArgs(
         if (next !== undefined) {
           out.httpToken = next;
           out.tokenMissing = false;
-        } else if (out.httpToken === undefined) {
+        } else {
+          out.httpToken = undefined;
           out.tokenMissing = true;
         }
         break;
