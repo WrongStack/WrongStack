@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T11:04:56.687Z",
+  "generatedAt": "2027-01-01T13:28:55.345Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -14,7 +14,7 @@
     "packages": 52,
     "sourceFiles": 7138,
     "testFiles": 7516,
-    "sourceLines": 1476419,
+    "sourceLines": 1476416,
     "workspaceEdges": 274,
     "moduleEdges": 21364,
     "nonCommandSlashImports": 0,
@@ -46893,19 +46893,9 @@
   },
   "unresolvedRelativeImports": [
     {
-      "from": "packages/hq-next/src/app/layout.tsx",
-      "specifier": "./globals.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/core/src/utils/index.ts",
-      "specifier": "./dispatcher-types.js",
-      "syntax": "export"
-    },
-    {
-      "from": "packages/core/src/boot-project-state.ts",
+      "from": "packages/acp/src/version.ts",
       "specifier": "../package.json",
-      "syntax": "import"
+      "syntax": "require"
     },
     {
       "from": "packages/cli/src/standalone-migration.ts",
@@ -46918,79 +46908,24 @@
       "syntax": "import"
     },
     {
-      "from": "packages/primitives/src/runtime-version.ts",
+      "from": "packages/core/src/boot-project-state.ts",
       "specifier": "../package.json",
       "syntax": "import"
     },
     {
-      "from": "packages/project-surfaces/src/ui/empty-state.tsx",
-      "specifier": "./terminal-motifs.css",
+      "from": "packages/core/src/utils/index.ts",
+      "specifier": "./dispatcher-types.js",
+      "syntax": "export"
+    },
+    {
+      "from": "packages/hq-next/src/app/layout.tsx",
+      "specifier": "./globals.css",
       "syntax": "import"
     },
     {
-      "from": "packages/project-surfaces/src/office/AgentOfficeView.tsx",
-      "specifier": "./AgentOfficeView.css",
+      "from": "packages/primitives/src/runtime-version.ts",
+      "specifier": "../package.json",
       "syntax": "import"
-    },
-    {
-      "from": "packages/project-surfaces/src/office/OfficeMapPanel.tsx",
-      "specifier": "./OfficeMapPanel.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/project-surfaces/src/office/OfficeMapCanvas.tsx",
-      "specifier": "./OfficeMapCanvas.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/project-surfaces/src/office/campus/CampusView.tsx",
-      "specifier": "./campus.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/supervision-types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/supervision-types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/task-policy-types.js",
-      "syntax": "dynamic-import"
-    },
-    {
-      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
-      "specifier": "../../../kanban/dist/task-policy-types.js",
-      "syntax": "dynamic-import"
     },
     {
       "from": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
@@ -47003,8 +46938,68 @@
       "syntax": "import"
     },
     {
-      "from": "packages/project-surfaces/src/story/SessionStoryView.tsx",
-      "specifier": "./story-motion.css",
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/supervision-types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/supervision-types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/task-policy-types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/kanban/KanbanTaskExecution.tsx",
+      "specifier": "../../../kanban/dist/task-policy-types.js",
+      "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/AgentOfficeView.tsx",
+      "specifier": "./AgentOfficeView.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/campus/CampusView.tsx",
+      "specifier": "./campus.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/OfficeMapCanvas.tsx",
+      "specifier": "./OfficeMapCanvas.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/office/OfficeMapPanel.tsx",
+      "specifier": "./OfficeMapPanel.css",
       "syntax": "import"
     },
     {
@@ -47013,8 +47008,23 @@
       "syntax": "import"
     },
     {
+      "from": "packages/project-surfaces/src/story/SessionStoryView.tsx",
+      "specifier": "./story-motion.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/project-surfaces/src/ui/empty-state.tsx",
+      "specifier": "./terminal-motifs.css",
+      "syntax": "import"
+    },
+    {
       "from": "packages/vibeui/src/app/layout.tsx",
       "specifier": "./globals.css",
+      "syntax": "import"
+    },
+    {
+      "from": "packages/vibeui/src/components/agent-watches.tsx",
+      "specifier": "./agent-watches.css",
       "syntax": "import"
     },
     {
@@ -47025,11 +47035,6 @@
     {
       "from": "packages/vibeui/src/components/prompt-rail.tsx",
       "specifier": "./prompt-rail.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/vibeui/src/components/agent-watches.tsx",
-      "specifier": "./agent-watches.css",
       "syntax": "import"
     },
     {
@@ -47053,13 +47058,8 @@
       "syntax": "import"
     },
     {
-      "from": "packages/webui/src/main.tsx",
-      "specifier": "./index.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/webui/src/main.tsx",
-      "specifier": "./syntax-highlight.css",
+      "from": "packages/webui/src/components/AutomationView.tsx",
+      "specifier": "./automation.css",
       "syntax": "import"
     },
     {
@@ -47078,19 +47078,14 @@
       "syntax": "import"
     },
     {
-      "from": "packages/webui/src/components/StreamMeter/index.tsx",
-      "specifier": "./stream-meter.css",
-      "syntax": "import"
-    },
-    {
-      "from": "packages/webui/src/components/AutomationView.tsx",
-      "specifier": "./automation.css",
-      "syntax": "import"
-    },
-    {
       "from": "packages/webui/src/components/SettingsPanel/ProviderSavedProfiles.tsx",
       "specifier": "../../../../providers/dist/provider-definitions.js",
       "syntax": "dynamic-import"
+    },
+    {
+      "from": "packages/webui/src/components/StreamMeter/index.tsx",
+      "specifier": "./stream-meter.css",
+      "syntax": "import"
     },
     {
       "from": "packages/webui/src/i18n/index.ts",
@@ -47118,13 +47113,28 @@
       "syntax": "import"
     },
     {
-      "from": "packages/acp/src/version.ts",
-      "specifier": "../package.json",
-      "syntax": "require"
+      "from": "packages/webui/src/main.tsx",
+      "specifier": "./index.css",
+      "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionContextPanel.tsx",
-      "specifier": "./composer-dialog.css",
+      "from": "packages/webui/src/main.tsx",
+      "specifier": "./syntax-highlight.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/AgentTranscripts.tsx",
+      "specifier": "./agent-transcripts.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/AgentWatches.tsx",
+      "specifier": "./agent-watches.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/appearance-status.ts",
+      "specifier": "./status-chips.css",
       "syntax": "import"
     },
     {
@@ -47138,18 +47148,18 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionActivity.tsx",
-      "specifier": "./session-activity.css",
+      "from": "apps/desktop-v2/src/AtlasBoundaryMap.tsx",
+      "specifier": "./atlas-boundaries.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/MarkdownContent.tsx",
-      "specifier": "./syntax-highlight.css",
+      "from": "apps/desktop-v2/src/AutoContinue.tsx",
+      "specifier": "./next-steps.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/WorkbenchTerminals.tsx",
-      "specifier": "./terminal-dock.css",
+      "from": "apps/desktop-v2/src/AutomationWorkspace.tsx",
+      "specifier": "./automation-workspace.css",
       "syntax": "import"
     },
     {
@@ -47158,18 +47168,113 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/PromptWorkspace.tsx",
-      "specifier": "./composer-dialog.css",
+      "from": "apps/desktop-v2/src/BinaryChange.tsx",
+      "specifier": "./image-diff.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/PromptWorkspace.tsx",
-      "specifier": "./composer-resources.css",
+      "from": "apps/desktop-v2/src/BrainDecisions.tsx",
+      "specifier": "./brain-policy.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/WorkspacePalette.tsx",
-      "specifier": "./dialog-search.css",
+      "from": "apps/desktop-v2/src/BrainPolicySettings.tsx",
+      "specifier": "./brain-policy.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/BrainTargetEditor.tsx",
+      "specifier": "./brain-targets.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/BrowserNetworkPolicy.tsx",
+      "specifier": "./brain-policy.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/CatalogCombobox.tsx",
+      "specifier": "./catalog-combobox.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ChatEventCard.tsx",
+      "specifier": "./chat-cards.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ChatSteps.tsx",
+      "specifier": "./session-activity.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ChatSteps.tsx",
+      "specifier": "./chat-steps.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ChatSteps.tsx",
+      "specifier": "./chat-chrome.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ChatSteps.tsx",
+      "specifier": "./chat-steps-timeline.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ChronicleInsights.tsx",
+      "specifier": "./chronicle-insights.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ComposerAccessChip.tsx",
+      "specifier": "./composer-access.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ComposerAttachments.tsx",
+      "specifier": "./composer-attachments.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ComposerFoldControls.tsx",
+      "specifier": "./conversation-appearance.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ConnectionDiagnostics.tsx",
+      "specifier": "./reconnect.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ContextUsageSummary.tsx",
+      "specifier": "./session-status.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/conversation-notices.ts",
+      "specifier": "./locales/en/desktop.json",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ConversationAppearanceSettings.tsx",
+      "specifier": "./conversation-appearance.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ConversationReconnect.tsx",
+      "specifier": "./reconnect.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ConversationWelcome.tsx",
+      "specifier": "./conversation-welcome.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ConversationWelcome.tsx",
+      "specifier": "./project-design-studio.css",
       "syntax": "import"
     },
     {
@@ -47178,23 +47283,43 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionAgentPlan.tsx",
-      "specifier": "./session-agent-plan.css",
+      "from": "apps/desktop-v2/src/DesignExtractForm.tsx",
+      "specifier": "./conversation-welcome.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProjectKit.tsx",
-      "specifier": "./project-kit.css",
+      "from": "apps/desktop-v2/src/DesignExtractForm.tsx",
+      "specifier": "./design-flow.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/PluginInstaller.tsx",
-      "specifier": "./plugin-installer.css",
+      "from": "apps/desktop-v2/src/DesignExtractionCard.tsx",
+      "specifier": "./conversation-welcome.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/FailedRunContinue.tsx",
-      "specifier": "./failed-run.css",
+      "from": "apps/desktop-v2/src/DesignExtractionCard.tsx",
+      "specifier": "./design-flow.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/DesignReviewCard.tsx",
+      "specifier": "./design-flow.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/desktop-atlas-host.tsx",
+      "specifier": "./atlas-views.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/desktop-text.ts",
+      "specifier": "./locales/en/desktop.json",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/DesktopCommandHelp.tsx",
+      "specifier": "./composer-dialog.css",
       "syntax": "import"
     },
     {
@@ -47203,23 +47328,108 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionToolStats.tsx",
-      "specifier": "./tool-stats.css",
+      "from": "apps/desktop-v2/src/DesktopStatusBar.tsx",
+      "specifier": "./desktop-chrome.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/McpAuthorization.tsx",
-      "specifier": "./mcp-connection.css",
+      "from": "apps/desktop-v2/src/DraftCounter.tsx",
+      "specifier": "./draft-counter.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ShortcutsOverlay.tsx",
-      "specifier": "./composer-dialog.css",
+      "from": "apps/desktop-v2/src/EngineCleanup.tsx",
+      "specifier": "./engine-cleanup.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ShortcutsOverlay.tsx",
-      "specifier": "./shortcuts.css",
+      "from": "apps/desktop-v2/src/EngineWorkspace.tsx",
+      "specifier": "./input-recovery.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ExecutionPolicySettings.tsx",
+      "specifier": "./execution-policy.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/FailedRunContinue.tsx",
+      "specifier": "./failed-run.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/FallbackPicker.tsx",
+      "specifier": "./session-todos.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/FileContentSearch.tsx",
+      "specifier": "./file-content-search.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/FileWorkspace.tsx",
+      "specifier": "./file-draft.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/FileWorkspace.tsx",
+      "specifier": "./file-tree-collapse.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/FleetPolicySettings.tsx",
+      "specifier": "./fleet-policy.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/GeneratedImages.tsx",
+      "specifier": "./generated-images.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/github-hand-off.tsx",
+      "specifier": "./project-kit.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/GitHunkReview.tsx",
+      "specifier": "./git-hunk-review.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/GoalReview.tsx",
+      "specifier": "./surfaces.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/HostBuildNotice.tsx",
+      "specifier": "./update-notice.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/HuntRounds.tsx",
+      "specifier": "./hunt.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/JevSettings.tsx",
+      "specifier": "./brain-policy.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/KanbanCompanionSettings.tsx",
+      "specifier": "./fleet-policy.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/KanbanContractMap.tsx",
+      "specifier": "./kanban-contract-map.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/LoomChatPanel.tsx",
+      "specifier": "./surfaces.css",
       "syntax": "import"
     },
     {
@@ -47323,163 +47533,28 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/KanbanContractMap.tsx",
-      "specifier": "./kanban-contract-map.css",
+      "from": "apps/desktop-v2/src/MarkdownContent.tsx",
+      "specifier": "./syntax-highlight.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/WorkbenchMenu.tsx",
-      "specifier": "./workbench-menu.css",
+      "from": "apps/desktop-v2/src/McpAuthorization.tsx",
+      "specifier": "./mcp-connection.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionComposer.tsx",
-      "specifier": "./composer.css",
+      "from": "apps/desktop-v2/src/McpComposerPicker.tsx",
+      "specifier": "./composer-dialog.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionComposer.tsx",
-      "specifier": "./composer-resources.css",
+      "from": "apps/desktop-v2/src/McpConnectionEditor.tsx",
+      "specifier": "./mcp-connection.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/PaneSplitter.tsx",
-      "specifier": "./pane-splitter.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionProcesses.tsx",
-      "specifier": "./session-processes.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/FleetPolicySettings.tsx",
-      "specifier": "./fleet-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/JevSettings.tsx",
-      "specifier": "./brain-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectWorktrees.tsx",
-      "specifier": "./worktrees.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/PdfFrame.tsx",
-      "specifier": "./pdf-frame.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/EngineWorkspace.tsx",
-      "specifier": "./input-recovery.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/desktop-text.ts",
-      "specifier": "./locales/en/desktop.json",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ComposerAttachments.tsx",
-      "specifier": "./composer-attachments.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionUsage.tsx",
-      "specifier": "./session-usage.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionSideEffects.tsx",
-      "specifier": "./session-side-effects.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionMcpTasks.tsx",
-      "specifier": "./session-mcp-tasks.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/desktop-atlas-host.tsx",
-      "specifier": "./atlas-views.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ModelVisibilitySettings.tsx",
-      "specifier": "./model-visibility.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/DesignReviewCard.tsx",
-      "specifier": "./design-flow.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectHistorySearch.tsx",
-      "specifier": "./project-history-search.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ChatSteps.tsx",
-      "specifier": "./session-activity.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ChatSteps.tsx",
-      "specifier": "./chat-steps.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ChatSteps.tsx",
-      "specifier": "./chat-chrome.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ChatSteps.tsx",
-      "specifier": "./chat-steps-timeline.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProviderOAuth.tsx",
-      "specifier": "./provider-oauth.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectAtlas.tsx",
-      "specifier": "./atlas-tools.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/BinaryChange.tsx",
-      "specifier": "./image-diff.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/FallbackPicker.tsx",
-      "specifier": "./session-todos.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/KanbanCompanionSettings.tsx",
-      "specifier": "./fleet-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/DraftCounter.tsx",
-      "specifier": "./draft-counter.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProviderHealth.tsx",
-      "specifier": "./provider-health.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/GitHunkReview.tsx",
-      "specifier": "./git-hunk-review.css",
+      "from": "apps/desktop-v2/src/McpContentBrowser.tsx",
+      "specifier": "./mcp-content.css",
       "syntax": "import"
     },
     {
@@ -47488,28 +47563,148 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionCard.tsx",
-      "specifier": "./stat-tiles.css",
+      "from": "apps/desktop-v2/src/MergeConflictReview.tsx",
+      "specifier": "./merge-conflict-review.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/conversation-notices.ts",
-      "specifier": "./locales/en/desktop.json",
+      "from": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
+      "specifier": "./model-catalog.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProviderMark.tsx",
-      "specifier": "./provider-mark.css",
+      "from": "apps/desktop-v2/src/ModelDraftNotice.tsx",
+      "specifier": "./draft-conflict.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/github-hand-off.tsx",
+      "from": "apps/desktop-v2/src/ModelQuickSwitcher.tsx",
+      "specifier": "./model-switcher.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ModelVisibilitySettings.tsx",
+      "specifier": "./model-visibility.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/MonacoDiffEditor.tsx",
+      "specifier": "./monaco-diff.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/NextStepsPanel.tsx",
+      "specifier": "./next-steps.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/NotificationMenu.tsx",
+      "specifier": "./notification-center.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/OfficeShortcut.tsx",
+      "specifier": "./office-shortcut.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PaneLayoutDialog.tsx",
+      "specifier": "./pane-layout-dialog.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PaneSplitter.tsx",
+      "specifier": "./pane-splitter.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PdfFrame.tsx",
+      "specifier": "./pdf-frame.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PluginInstaller.tsx",
+      "specifier": "./plugin-installer.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProfileModelPicker.tsx",
+      "specifier": "./composer-dialog.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProfileModelPicker.tsx",
+      "specifier": "./dialog-search.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProfileModelPicker.tsx",
+      "specifier": "./profile-model-picker.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectAgentRoster.tsx",
+      "specifier": "./project-agent-roster.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectAtlas.tsx",
+      "specifier": "./atlas-tools.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectBreadcrumb.tsx",
+      "specifier": "./project-tools.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectChimera.tsx",
+      "specifier": "./project-chimera.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectCommitActivity.tsx",
+      "specifier": "./project-commit-activity.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
+      "specifier": "./project-design-studio.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectGoals.tsx",
+      "specifier": "./project-goals.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectHistorySearch.tsx",
+      "specifier": "./project-history-search.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectKanban.tsx",
+      "specifier": "./kanban.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectKanban.tsx",
+      "specifier": "./kanban-tools.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectKit.tsx",
       "specifier": "./project-kit.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ComposerAccessChip.tsx",
-      "specifier": "./composer-access.css",
+      "from": "apps/desktop-v2/src/ProjectLiveFleet.tsx",
+      "specifier": "./project-live-fleet.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectMailbox.tsx",
+      "specifier": "./project-mailbox.css",
       "syntax": "import"
     },
     {
@@ -47518,23 +47713,88 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionWorkbench.tsx",
-      "specifier": "./draft-conflict.css",
+      "from": "apps/desktop-v2/src/ProjectSdd.tsx",
+      "specifier": "./project-sdd.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/TranscriptMessage.tsx",
-      "specifier": "./transcript-message.css",
+      "from": "apps/desktop-v2/src/ProjectSessionHistory.tsx",
+      "specifier": "./project-session-history.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/DesktopStatusBar.tsx",
-      "specifier": "./desktop-chrome.css",
+      "from": "apps/desktop-v2/src/ProjectTechStack.tsx",
+      "specifier": "./project-techstack.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectToolsMenu.tsx",
+      "specifier": "./project-tools.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectWorkspace.tsx",
+      "specifier": "./project-overview.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProjectWorktrees.tsx",
+      "specifier": "./worktrees.css",
       "syntax": "import"
     },
     {
       "from": "apps/desktop-v2/src/PromptRail.tsx",
       "specifier": "./prompt-rail.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PromptRefinement.tsx",
+      "specifier": "./composer-dialog.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PromptWorkspace.tsx",
+      "specifier": "./composer-dialog.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/PromptWorkspace.tsx",
+      "specifier": "./composer-resources.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProviderHealth.tsx",
+      "specifier": "./provider-health.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProviderMark.tsx",
+      "specifier": "./provider-mark.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProviderOAuth.tsx",
+      "specifier": "./provider-oauth.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProviderSettings.tsx",
+      "specifier": "./provider-management.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProviderSurfaces.tsx",
+      "specifier": "./provider-surfaces.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ProviderWaitingRoom.tsx",
+      "specifier": "./provider-waiting-room.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/RefinementPolicySettings.tsx",
+      "specifier": "./refinement-policy.css",
       "syntax": "import"
     },
     {
@@ -47548,118 +47808,18 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/AtlasBoundaryMap.tsx",
-      "specifier": "./atlas-boundaries.css",
+      "from": "apps/desktop-v2/src/ScheduledJobs.tsx",
+      "specifier": "./scheduled-jobs.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ContextUsageSummary.tsx",
-      "specifier": "./session-status.css",
+      "from": "apps/desktop-v2/src/SessionActivity.tsx",
+      "specifier": "./session-activity.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "specifier": "./project-sdd.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SidebarSessionRow.tsx",
-      "specifier": "./sidebar-sessions.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectMailbox.tsx",
-      "specifier": "./project-mailbox.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/BrainDecisions.tsx",
-      "specifier": "./brain-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SystemPromptPresets.tsx",
-      "specifier": "./system-prompt-presets.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectTechStack.tsx",
-      "specifier": "./project-techstack.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/AutomationWorkspace.tsx",
-      "specifier": "./automation-workspace.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ModelQuickSwitcher.tsx",
-      "specifier": "./model-switcher.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/MonacoDiffEditor.tsx",
-      "specifier": "./monaco-diff.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/McpComposerPicker.tsx",
-      "specifier": "./composer-dialog.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/GeneratedImages.tsx",
-      "specifier": "./generated-images.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SidebarProjects.tsx",
-      "specifier": "./sidebar-projects.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionStatusBar.tsx",
-      "specifier": "./session-status.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/CatalogCombobox.tsx",
-      "specifier": "./catalog-combobox.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/BrowserNetworkPolicy.tsx",
-      "specifier": "./brain-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionContextDashboard.tsx",
-      "specifier": "./session-story.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionStory.tsx",
-      "specifier": "./session-story.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/McpContentBrowser.tsx",
-      "specifier": "./mcp-content.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/AgentWatches.tsx",
-      "specifier": "./agent-watches.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/DesignExtractForm.tsx",
-      "specifier": "./conversation-welcome.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/DesignExtractForm.tsx",
-      "specifier": "./design-flow.css",
+      "from": "apps/desktop-v2/src/SessionAgentPlan.tsx",
+      "specifier": "./session-agent-plan.css",
       "syntax": "import"
     },
     {
@@ -47668,73 +47828,33 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProjectAgentRoster.tsx",
-      "specifier": "./project-agent-roster.css",
+      "from": "apps/desktop-v2/src/SessionCard.tsx",
+      "specifier": "./stat-tiles.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/AgentTranscripts.tsx",
-      "specifier": "./agent-transcripts.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/MergeConflictReview.tsx",
-      "specifier": "./merge-conflict-review.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/PromptRefinement.tsx",
-      "specifier": "./composer-dialog.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ScheduledJobs.tsx",
-      "specifier": "./scheduled-jobs.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/WindowsTitleBar.tsx",
-      "specifier": "./windows-title-bar.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SurfaceFrame.tsx",
+      "from": "apps/desktop-v2/src/SessionCollab.tsx",
       "specifier": "./surfaces.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionInspector.tsx",
-      "specifier": "./session-inspector.css",
+      "from": "apps/desktop-v2/src/SessionComposer.tsx",
+      "specifier": "./composer.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ExecutionPolicySettings.tsx",
-      "specifier": "./execution-policy.css",
+      "from": "apps/desktop-v2/src/SessionComposer.tsx",
+      "specifier": "./composer-resources.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/DesktopCommandHelp.tsx",
+      "from": "apps/desktop-v2/src/SessionContextDashboard.tsx",
+      "specifier": "./session-story.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionContextPanel.tsx",
       "specifier": "./composer-dialog.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
-      "specifier": "./project-design-studio.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProviderSettings.tsx",
-      "specifier": "./provider-management.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/PaneLayoutDialog.tsx",
-      "specifier": "./pane-layout-dialog.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/LoomChatPanel.tsx",
-      "specifier": "./surfaces.css",
       "syntax": "import"
     },
     {
@@ -47743,28 +47863,8 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProviderSurfaces.tsx",
-      "specifier": "./provider-surfaces.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionTodos.tsx",
-      "specifier": "./session-todos.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/WorkspaceDialogs.tsx",
-      "specifier": "./workspace-dialogs.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/GoalReview.tsx",
-      "specifier": "./surfaces.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ChatEventCard.tsx",
-      "specifier": "./chat-cards.css",
+      "from": "apps/desktop-v2/src/SessionInspector.tsx",
+      "specifier": "./session-inspector.css",
       "syntax": "import"
     },
     {
@@ -47773,18 +47873,93 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/BrainTargetEditor.tsx",
-      "specifier": "./brain-targets.css",
+      "from": "apps/desktop-v2/src/SessionMcpTasks.tsx",
+      "specifier": "./session-mcp-tasks.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProjectChimera.tsx",
-      "specifier": "./project-chimera.css",
+      "from": "apps/desktop-v2/src/SessionPermissionRules.tsx",
+      "specifier": "./session-permissions.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
-      "specifier": "./model-catalog.css",
+      "from": "apps/desktop-v2/src/SessionPlanTemplates.tsx",
+      "specifier": "./session-usage.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionPlanTemplates.tsx",
+      "specifier": "./session-plan-templates.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionProcesses.tsx",
+      "specifier": "./session-processes.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionRecovery.tsx",
+      "specifier": "./session-recovery.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionSideEffects.tsx",
+      "specifier": "./session-side-effects.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionStatusBar.tsx",
+      "specifier": "./session-status.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionStory.tsx",
+      "specifier": "./session-story.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionTodos.tsx",
+      "specifier": "./session-todos.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionToolStats.tsx",
+      "specifier": "./tool-stats.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionUsage.tsx",
+      "specifier": "./session-usage.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionWorkbench.tsx",
+      "specifier": "./draft-conflict.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SessionWorklist.tsx",
+      "specifier": "./session-todos.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ShortcutsOverlay.tsx",
+      "specifier": "./composer-dialog.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/ShortcutsOverlay.tsx",
+      "specifier": "./shortcuts.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SidebarProjects.tsx",
+      "specifier": "./sidebar-projects.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/SidebarSessionRow.tsx",
+      "specifier": "./sidebar-sessions.css",
       "syntax": "import"
     },
     {
@@ -47808,18 +47983,68 @@
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/ProjectCommitActivity.tsx",
-      "specifier": "./project-commit-activity.css",
+      "from": "apps/desktop-v2/src/SurfaceFrame.tsx",
+      "specifier": "./surfaces.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/SessionRecovery.tsx",
-      "specifier": "./session-recovery.css",
+      "from": "apps/desktop-v2/src/SystemPromptPresets.tsx",
+      "specifier": "./system-prompt-presets.css",
       "syntax": "import"
     },
     {
-      "from": "apps/desktop-v2/src/EngineCleanup.tsx",
-      "specifier": "./engine-cleanup.css",
+      "from": "apps/desktop-v2/src/ToolApprovalCard.tsx",
+      "specifier": "./tool-approval.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/TranscriptMessage.tsx",
+      "specifier": "./transcript-message.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/TranscriptTimestamp.tsx",
+      "specifier": "./transcript-timestamp.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/TurnTools.tsx",
+      "specifier": "./session-status.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/UpdateNotice.tsx",
+      "specifier": "./update-notice.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/WindowsTitleBar.tsx",
+      "specifier": "./windows-title-bar.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/WorkbenchMenu.tsx",
+      "specifier": "./workbench-menu.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/WorkbenchTerminals.tsx",
+      "specifier": "./terminal-dock.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/WorkspaceDialogs.tsx",
+      "specifier": "./workspace-dialogs.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/WorkspacePalette.tsx",
+      "specifier": "./dialog-search.css",
+      "syntax": "import"
+    },
+    {
+      "from": "apps/desktop-v2/src/WorktreeHistory.tsx",
+      "specifier": "./worktree-history.css",
       "syntax": "import"
     },
     {
@@ -47836,290 +48061,140 @@
       "from": "apps/desktop-v2/src/WrongStackSettings.tsx",
       "specifier": "./review-policy.css",
       "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/TranscriptTimestamp.tsx",
-      "specifier": "./transcript-timestamp.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/BrainPolicySettings.tsx",
-      "specifier": "./brain-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ToolApprovalCard.tsx",
-      "specifier": "./tool-approval.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ConnectionDiagnostics.tsx",
-      "specifier": "./reconnect.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ConversationAppearanceSettings.tsx",
-      "specifier": "./conversation-appearance.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectKanban.tsx",
-      "specifier": "./kanban.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectKanban.tsx",
-      "specifier": "./kanban-tools.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectBreadcrumb.tsx",
-      "specifier": "./project-tools.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "specifier": "./project-goals.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/RefinementPolicySettings.tsx",
-      "specifier": "./refinement-policy.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/UpdateNotice.tsx",
-      "specifier": "./update-notice.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ComposerFoldControls.tsx",
-      "specifier": "./conversation-appearance.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionCollab.tsx",
-      "specifier": "./surfaces.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionPermissionRules.tsx",
-      "specifier": "./session-permissions.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/FileWorkspace.tsx",
-      "specifier": "./file-draft.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/FileWorkspace.tsx",
-      "specifier": "./file-tree-collapse.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/AutoContinue.tsx",
-      "specifier": "./next-steps.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/NextStepsPanel.tsx",
-      "specifier": "./next-steps.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectToolsMenu.tsx",
-      "specifier": "./project-tools.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/appearance-status.ts",
-      "specifier": "./status-chips.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/DesignExtractionCard.tsx",
-      "specifier": "./conversation-welcome.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/DesignExtractionCard.tsx",
-      "specifier": "./design-flow.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionPlanTemplates.tsx",
-      "specifier": "./session-usage.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionPlanTemplates.tsx",
-      "specifier": "./session-plan-templates.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/HostBuildNotice.tsx",
-      "specifier": "./update-notice.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ConversationReconnect.tsx",
-      "specifier": "./reconnect.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/SessionWorklist.tsx",
-      "specifier": "./session-todos.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/OfficeShortcut.tsx",
-      "specifier": "./office-shortcut.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/McpConnectionEditor.tsx",
-      "specifier": "./mcp-connection.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/NotificationMenu.tsx",
-      "specifier": "./notification-center.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/HuntRounds.tsx",
-      "specifier": "./hunt.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ChronicleInsights.tsx",
-      "specifier": "./chronicle-insights.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/TurnTools.tsx",
-      "specifier": "./session-status.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectSessionHistory.tsx",
-      "specifier": "./project-session-history.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/WorktreeHistory.tsx",
-      "specifier": "./worktree-history.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/FileContentSearch.tsx",
-      "specifier": "./file-content-search.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectWorkspace.tsx",
-      "specifier": "./project-overview.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ModelDraftNotice.tsx",
-      "specifier": "./draft-conflict.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ConversationWelcome.tsx",
-      "specifier": "./conversation-welcome.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ConversationWelcome.tsx",
-      "specifier": "./project-design-studio.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProfileModelPicker.tsx",
-      "specifier": "./composer-dialog.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProfileModelPicker.tsx",
-      "specifier": "./dialog-search.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProfileModelPicker.tsx",
-      "specifier": "./profile-model-picker.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProviderWaitingRoom.tsx",
-      "specifier": "./provider-waiting-room.css",
-      "syntax": "import"
-    },
-    {
-      "from": "apps/desktop-v2/src/ProjectLiveFleet.tsx",
-      "specifier": "./project-live-fleet.css",
-      "syntax": "import"
     }
   ],
   "selfImports": [],
   "nonCommandSlashImports": [],
   "hotspotCandidates": [
     {
-      "file": "packages/webui-protocol/src/loom.ts",
-      "lines": 821,
-      "relativeImports": 0
-    },
-    {
-      "file": "packages/tools/src/read.ts",
-      "lines": 763,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/tools/src/process-registry.ts",
-      "lines": 758,
+      "file": "packages/acp/src/agent/protocol-session-management.ts",
+      "lines": 893,
       "relativeImports": 3
     },
     {
-      "file": "packages/tools/src/design-reference.ts",
-      "lines": 858,
-      "relativeImports": 1
+      "file": "packages/acp/src/agent/server-agent-turn.ts",
+      "lines": 882,
+      "relativeImports": 8
     },
     {
-      "file": "packages/tools/src/_util.ts",
-      "lines": 744,
+      "file": "packages/acp/src/client/acp-session.ts",
+      "lines": 1245,
+      "relativeImports": 27
+    },
+    {
+      "file": "packages/browser-tools/src/manager.ts",
+      "lines": 718,
+      "relativeImports": 11
+    },
+    {
+      "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
+      "lines": 782,
+      "relativeImports": 9
+    },
+    {
+      "file": "packages/builtin-plugins/src/review-claim-registry.ts",
+      "lines": 872,
+      "relativeImports": 4
+    },
+    {
+      "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
+      "lines": 882,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/chronicle/src/project-server-client.ts",
+      "lines": 737,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/chronicle/src/project-server.ts",
+      "lines": 726,
+      "relativeImports": 17
+    },
+    {
+      "file": "packages/cli/src/boot/tui-session-resume.ts",
+      "lines": 713,
       "relativeImports": 3
     },
     {
-      "file": "packages/tools/src/bash-kill-guard.ts",
-      "lines": 740,
-      "relativeImports": 5
+      "file": "packages/cli/src/hq-server.ts",
+      "lines": 711,
+      "relativeImports": 22
     },
     {
-      "file": "packages/tools/src/design.ts",
-      "lines": 785,
-      "relativeImports": 1
+      "file": "packages/cli/src/subcommands/handlers/bench.ts",
+      "lines": 708,
+      "relativeImports": 7
     },
     {
-      "file": "packages/tools/src/bash-stream.ts",
-      "lines": 701,
-      "relativeImports": 12
+      "file": "packages/client/src/client.ts",
+      "lines": 838,
+      "relativeImports": 4
     },
     {
-      "file": "packages/tools/src/pwsh-stream.ts",
-      "lines": 703,
-      "relativeImports": 14
+      "file": "packages/codebase/src/background-indexer.ts",
+      "lines": 778,
+      "relativeImports": 18
     },
     {
-      "file": "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts",
-      "lines": 742,
+      "file": "packages/codebase/src/infra-parser.ts",
+      "lines": 910,
+      "relativeImports": 2
+    },
+    {
+      "file": "packages/codebase/src/project-server-frames-support.ts",
+      "lines": 717,
       "relativeImports": 10
     },
     {
-      "file": "packages/tools/src/patch.ts",
-      "lines": 735,
+      "file": "packages/codebase/src/project-server.ts",
+      "lines": 713,
+      "relativeImports": 13
+    },
+    {
+      "file": "packages/contracts/src/types/index.ts",
+      "lines": 731,
+      "relativeImports": 79
+    },
+    {
+      "file": "packages/coordination/src/agent-monitor.ts",
+      "lines": 748,
+      "relativeImports": 5
+    },
+    {
+      "file": "packages/coordination/src/multi-agent-coordinator.ts",
+      "lines": 771,
+      "relativeImports": 13
+    },
+    {
+      "file": "packages/coordination/src/parallel-eternal-engine.ts",
+      "lines": 717,
+      "relativeImports": 5
+    },
+    {
+      "file": "packages/coordination/src/provider-status-tracker.ts",
+      "lines": 701,
+      "relativeImports": 4
+    },
+    {
+      "file": "packages/coordination/src/sqlite-mailbox.ts",
+      "lines": 778,
+      "relativeImports": 14
+    },
+    {
+      "file": "packages/coordination/src/subagent-budget.ts",
+      "lines": 709,
       "relativeImports": 2
+    },
+    {
+      "file": "packages/coordination/src/task-auctioneer.ts",
+      "lines": 710,
+      "relativeImports": 8
+    },
+    {
+      "file": "packages/core/src/core/agent-loop.ts",
+      "lines": 744,
+      "relativeImports": 35
     },
     {
       "file": "packages/core/src/core/agent-tools.ts",
@@ -48127,9 +48202,29 @@
       "relativeImports": 13
     },
     {
-      "file": "packages/core/src/core/agent-loop.ts",
-      "lines": 744,
-      "relativeImports": 35
+      "file": "packages/core/src/execution/auto-compaction-middleware.ts",
+      "lines": 732,
+      "relativeImports": 19
+    },
+    {
+      "file": "packages/core/src/execution/design-dna.ts",
+      "lines": 1519,
+      "relativeImports": 2
+    },
+    {
+      "file": "packages/core/src/execution/design-draw.ts",
+      "lines": 831,
+      "relativeImports": 1
+    },
+    {
+      "file": "packages/core/src/execution/design-md.ts",
+      "lines": 1162,
+      "relativeImports": 2
+    },
+    {
+      "file": "packages/core/src/execution/eternal-autonomy.ts",
+      "lines": 728,
+      "relativeImports": 13
     },
     {
       "file": "packages/core/src/plugin/loader.ts",
@@ -48147,64 +48242,19 @@
       "relativeImports": 8
     },
     {
-      "file": "packages/core/src/execution/design-draw.ts",
-      "lines": 831,
-      "relativeImports": 1
+      "file": "packages/fleet/src/host-skill-companion.ts",
+      "lines": 796,
+      "relativeImports": 3
     },
     {
-      "file": "packages/core/src/execution/design-md.ts",
-      "lines": 1162,
-      "relativeImports": 2
+      "file": "packages/goal/src/phase-orchestrator.ts",
+      "lines": 756,
+      "relativeImports": 11
     },
     {
-      "file": "packages/core/src/execution/auto-compaction-middleware.ts",
-      "lines": 732,
-      "relativeImports": 19
-    },
-    {
-      "file": "packages/core/src/execution/eternal-autonomy.ts",
-      "lines": 728,
-      "relativeImports": 13
-    },
-    {
-      "file": "packages/core/src/execution/design-dna.ts",
-      "lines": 1519,
-      "relativeImports": 2
-    },
-    {
-      "file": "packages/coordination/src/provider-status-tracker.ts",
-      "lines": 701,
-      "relativeImports": 4
-    },
-    {
-      "file": "packages/coordination/src/sqlite-mailbox.ts",
-      "lines": 778,
-      "relativeImports": 14
-    },
-    {
-      "file": "packages/coordination/src/multi-agent-coordinator.ts",
-      "lines": 771,
-      "relativeImports": 13
-    },
-    {
-      "file": "packages/coordination/src/subagent-budget.ts",
-      "lines": 709,
-      "relativeImports": 2
-    },
-    {
-      "file": "packages/coordination/src/agent-monitor.ts",
-      "lines": 748,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/coordination/src/task-auctioneer.ts",
-      "lines": 710,
+      "file": "packages/governance/src/event-store.ts",
+      "lines": 733,
       "relativeImports": 8
-    },
-    {
-      "file": "packages/coordination/src/parallel-eternal-engine.ts",
-      "lines": 717,
-      "relativeImports": 5
     },
     {
       "file": "packages/hq/src/commands.ts",
@@ -48212,53 +48262,23 @@
       "relativeImports": 4
     },
     {
-      "file": "packages/builtin-plugins/src/review-followup-briefing.ts",
-      "lines": 882,
-      "relativeImports": 6
-    },
-    {
-      "file": "packages/builtin-plugins/src/review-claim-registry.ts",
-      "lines": 872,
-      "relativeImports": 4
-    },
-    {
-      "file": "packages/builtin-plugins/src/auto-review-plugin.ts",
-      "lines": 782,
+      "file": "packages/kanban/src/server/sqlite-storage.ts",
+      "lines": 735,
       "relativeImports": 9
     },
     {
-      "file": "packages/tui/src/app-view-prompts.tsx",
-      "lines": 717,
-      "relativeImports": 30
+      "file": "packages/loom/src/engine/runner-core.ts",
+      "lines": 737,
+      "relativeImports": 17
     },
     {
-      "file": "packages/tui/src/hooks/use-provider-event-bridge.ts",
-      "lines": 712,
-      "relativeImports": 11
-    },
-    {
-      "file": "packages/tui/src/reducers/settings-value-cycle.ts",
-      "lines": 708,
-      "relativeImports": 6
-    },
-    {
-      "file": "packages/tui/src/reducers/panel-pickers.ts",
-      "lines": 762,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/plugins/src/audit/index.ts",
-      "lines": 724,
-      "relativeImports": 0
+      "file": "packages/mailbox-mcp/src/adapter.ts",
+      "lines": 789,
+      "relativeImports": 3
     },
     {
       "file": "packages/plugins/src/adversary-mode/evaluator.ts",
       "lines": 859,
-      "relativeImports": 2
-    },
-    {
-      "file": "packages/plugins/src/adversary-mode/policy.ts",
-      "lines": 763,
       "relativeImports": 2
     },
     {
@@ -48267,9 +48287,14 @@
       "relativeImports": 5
     },
     {
-      "file": "packages/plugins/src/template-engine/index.ts",
-      "lines": 782,
-      "relativeImports": 1
+      "file": "packages/plugins/src/adversary-mode/policy.ts",
+      "lines": 763,
+      "relativeImports": 2
+    },
+    {
+      "file": "packages/plugins/src/audit/index.ts",
+      "lines": 724,
+      "relativeImports": 0
     },
     {
       "file": "packages/plugins/src/branch-guard/index.ts",
@@ -48277,79 +48302,54 @@
       "relativeImports": 1
     },
     {
-      "file": "packages/webui-server/src/server/prefs-handlers.ts",
-      "lines": 709,
-      "relativeImports": 7
-    },
-    {
-      "file": "packages/webui-server/src/server/pref-helpers.ts",
-      "lines": 714,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/webui-server/src/server/completion-handlers.ts",
-      "lines": 744,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/webui-server/src/server/http-server/api-router.ts",
-      "lines": 724,
-      "relativeImports": 16
-    },
-    {
-      "file": "packages/webui-server/src/server/kanban-supervisor.ts",
-      "lines": 723,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/webui-server/src/server/pre-context-services.ts",
-      "lines": 729,
-      "relativeImports": 13
-    },
-    {
-      "file": "packages/webui-server/src/server/worktree-ws-handler.ts",
-      "lines": 714,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/webui-server/src/server/provider-routes.ts",
-      "lines": 805,
-      "relativeImports": 6
-    },
-    {
-      "file": "packages/webui-server/src/server/agent-roster-handlers.ts",
-      "lines": 720,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/webui-server/src/server/memory-handlers.ts",
-      "lines": 790,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/webui-server/src/server/http-server.ts",
-      "lines": 745,
-      "relativeImports": 15
-    },
-    {
-      "file": "packages/webui-server/src/server/file-handlers.ts",
-      "lines": 716,
-      "relativeImports": 6
-    },
-    {
-      "file": "packages/webui-server/src/server/design-handlers.ts",
-      "lines": 704,
+      "file": "packages/plugins/src/template-engine/index.ts",
+      "lines": 782,
       "relativeImports": 1
     },
     {
-      "file": "packages/webui-server/src/server/message-dispatcher.ts",
-      "lines": 709,
-      "relativeImports": 32
+      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
+      "lines": 719,
+      "relativeImports": 5
     },
     {
-      "file": "packages/contracts/src/types/index.ts",
+      "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
+      "lines": 763,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
+      "lines": 720,
+      "relativeImports": 4
+    },
+    {
+      "file": "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx",
+      "lines": 707,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/project-surfaces/src/kanban/KanbanTaskInspector.tsx",
+      "lines": 706,
+      "relativeImports": 18
+    },
+    {
+      "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
+      "lines": 764,
+      "relativeImports": 8
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/CampusStationContent.tsx",
       "lines": 731,
-      "relativeImports": 79
+      "relativeImports": 10
+    },
+    {
+      "file": "packages/project-surfaces/src/office/campus/three/campus-scene.ts",
+      "lines": 1020,
+      "relativeImports": 17
+    },
+    {
+      "file": "packages/project-surfaces/src/sage/useMemoryManagerState.ts",
+      "lines": 719,
+      "relativeImports": 14
     },
     {
       "file": "packages/providers/src/openai.ts",
@@ -48357,14 +48357,9 @@
       "relativeImports": 14
     },
     {
-      "file": "packages/runtime/src/hq-host/kanban-hq-sync.ts",
-      "lines": 721,
-      "relativeImports": 0
-    },
-    {
-      "file": "packages/runtime/src/hq-host/command-controller.ts",
-      "lines": 701,
-      "relativeImports": 1
+      "file": "packages/requirement-intake/src/service.ts",
+      "lines": 716,
+      "relativeImports": 17
     },
     {
       "file": "packages/runtime/src/acp-leader/acp-leader-provider.ts",
@@ -48382,83 +48377,108 @@
       "relativeImports": 4
     },
     {
+      "file": "packages/runtime/src/hq-host/command-controller.ts",
+      "lines": 701,
+      "relativeImports": 1
+    },
+    {
+      "file": "packages/runtime/src/hq-host/kanban-hq-sync.ts",
+      "lines": 721,
+      "relativeImports": 0
+    },
+    {
       "file": "packages/runtime/src/portable-commands/acp.ts",
       "lines": 800,
       "relativeImports": 8
     },
     {
-      "file": "packages/cli/src/boot/tui-session-resume.ts",
-      "lines": 713,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/cli/src/subcommands/handlers/bench.ts",
+      "file": "packages/sage/src/types.ts",
       "lines": 708,
-      "relativeImports": 7
-    },
-    {
-      "file": "packages/cli/src/hq-server.ts",
-      "lines": 711,
-      "relativeImports": 22
-    },
-    {
-      "file": "packages/requirement-intake/src/service.ts",
-      "lines": 716,
-      "relativeImports": 17
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/three/campus-scene.ts",
-      "lines": 1020,
-      "relativeImports": 17
-    },
-    {
-      "file": "packages/project-surfaces/src/office/campus/CampusStationContent.tsx",
-      "lines": 731,
-      "relativeImports": 10
-    },
-    {
-      "file": "packages/project-surfaces/src/kanban/KanbanTaskInspector.tsx",
-      "lines": 706,
-      "relativeImports": 18
-    },
-    {
-      "file": "packages/project-surfaces/src/diagnostics/DebugDashboard.tsx",
-      "lines": 707,
-      "relativeImports": 6
-    },
-    {
-      "file": "packages/project-surfaces/src/atlas/codemap-model.ts",
-      "lines": 720,
-      "relativeImports": 4
-    },
-    {
-      "file": "packages/project-surfaces/src/acp/AcpClientsPage.tsx",
-      "lines": 719,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/project-surfaces/src/loom/LoomChat.tsx",
-      "lines": 764,
-      "relativeImports": 8
-    },
-    {
-      "file": "packages/project-surfaces/src/sage/useMemoryManagerState.ts",
-      "lines": 719,
-      "relativeImports": 14
-    },
-    {
-      "file": "packages/project-surfaces/src/analytics/AnalyticsDashboard.tsx",
-      "lines": 763,
-      "relativeImports": 6
-    },
-    {
-      "file": "packages/vibeui/src/components/resource-hub.tsx",
-      "lines": 800,
       "relativeImports": 12
     },
     {
-      "file": "packages/vibeui/src/components/provider-manager.tsx",
+      "file": "packages/toolflow/src/compact-signature.ts",
+      "lines": 744,
+      "relativeImports": 0
+    },
+    {
+      "file": "packages/toolflow/src/tool-script.ts",
+      "lines": 702,
+      "relativeImports": 4
+    },
+    {
+      "file": "packages/tools/src/bash-kill-guard.ts",
+      "lines": 740,
+      "relativeImports": 5
+    },
+    {
+      "file": "packages/tools/src/bash-stream.ts",
+      "lines": 701,
+      "relativeImports": 12
+    },
+    {
+      "file": "packages/tools/src/codebase-index/codebase-diff-impact-tool.ts",
+      "lines": 742,
+      "relativeImports": 10
+    },
+    {
+      "file": "packages/tools/src/design-reference.ts",
+      "lines": 858,
+      "relativeImports": 1
+    },
+    {
+      "file": "packages/tools/src/design.ts",
+      "lines": 785,
+      "relativeImports": 1
+    },
+    {
+      "file": "packages/tools/src/patch.ts",
+      "lines": 735,
+      "relativeImports": 2
+    },
+    {
+      "file": "packages/tools/src/process-registry.ts",
       "lines": 758,
+      "relativeImports": 3
+    },
+    {
+      "file": "packages/tools/src/pwsh-stream.ts",
+      "lines": 703,
+      "relativeImports": 14
+    },
+    {
+      "file": "packages/tools/src/read.ts",
+      "lines": 763,
+      "relativeImports": 5
+    },
+    {
+      "file": "packages/tools/src/_util.ts",
+      "lines": 744,
+      "relativeImports": 3
+    },
+    {
+      "file": "packages/tui/src/app-view-prompts.tsx",
+      "lines": 717,
+      "relativeImports": 30
+    },
+    {
+      "file": "packages/tui/src/hooks/use-provider-event-bridge.ts",
+      "lines": 712,
+      "relativeImports": 11
+    },
+    {
+      "file": "packages/tui/src/reducers/panel-pickers.ts",
+      "lines": 762,
+      "relativeImports": 5
+    },
+    {
+      "file": "packages/tui/src/reducers/settings-value-cycle.ts",
+      "lines": 708,
+      "relativeImports": 6
+    },
+    {
+      "file": "packages/vector-memory/src/store.ts",
+      "lines": 761,
       "relativeImports": 8
     },
     {
@@ -48467,68 +48487,28 @@
       "relativeImports": 12
     },
     {
+      "file": "packages/vibeui/src/components/provider-manager.tsx",
+      "lines": 758,
+      "relativeImports": 8
+    },
+    {
+      "file": "packages/vibeui/src/components/resource-hub.tsx",
+      "lines": 800,
+      "relativeImports": 12
+    },
+    {
       "file": "packages/vibeui/src/lib/use-session.ts",
       "lines": 758,
       "relativeImports": 11
     },
     {
-      "file": "packages/kanban/src/server/sqlite-storage.ts",
-      "lines": 735,
-      "relativeImports": 9
-    },
-    {
-      "file": "packages/toolflow/src/tool-script.ts",
-      "lines": 702,
-      "relativeImports": 4
-    },
-    {
-      "file": "packages/toolflow/src/compact-signature.ts",
-      "lines": 744,
-      "relativeImports": 0
-    },
-    {
-      "file": "packages/mailbox-mcp/src/adapter.ts",
-      "lines": 789,
-      "relativeImports": 3
-    },
-    {
-      "file": "packages/governance/src/event-store.ts",
-      "lines": 733,
-      "relativeImports": 8
-    },
-    {
-      "file": "packages/codebase/src/infra-parser.ts",
-      "lines": 910,
-      "relativeImports": 2
-    },
-    {
-      "file": "packages/codebase/src/project-server.ts",
-      "lines": 713,
-      "relativeImports": 13
-    },
-    {
-      "file": "packages/codebase/src/background-indexer.ts",
-      "lines": 778,
-      "relativeImports": 18
-    },
-    {
-      "file": "packages/codebase/src/project-server-frames-support.ts",
-      "lines": 717,
-      "relativeImports": 10
-    },
-    {
-      "file": "packages/webui/src/components/ToolResult.tsx",
-      "lines": 1133,
-      "relativeImports": 3
+      "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
+      "lines": 715,
+      "relativeImports": 5
     },
     {
       "file": "packages/webui/src/components/ChronicleDashboard.tsx",
       "lines": 705,
-      "relativeImports": 5
-    },
-    {
-      "file": "packages/webui/src/components/ChimeraReviewsView.tsx",
-      "lines": 715,
       "relativeImports": 5
     },
     {
@@ -48542,109 +48522,89 @@
       "relativeImports": 25
     },
     {
+      "file": "packages/webui/src/components/ToolResult.tsx",
+      "lines": 1133,
+      "relativeImports": 3
+    },
+    {
       "file": "packages/webui/src/lib/ws-client.ts",
       "lines": 748,
       "relativeImports": 14
     },
     {
-      "file": "packages/fleet/src/host-skill-companion.ts",
-      "lines": 796,
+      "file": "packages/webui-protocol/src/loom.ts",
+      "lines": 821,
+      "relativeImports": 0
+    },
+    {
+      "file": "packages/webui-server/src/server/agent-roster-handlers.ts",
+      "lines": 720,
       "relativeImports": 3
     },
     {
-      "file": "packages/chronicle/src/project-server.ts",
-      "lines": 726,
-      "relativeImports": 17
+      "file": "packages/webui-server/src/server/completion-handlers.ts",
+      "lines": 744,
+      "relativeImports": 3
     },
     {
-      "file": "packages/chronicle/src/project-server-client.ts",
-      "lines": 737,
+      "file": "packages/webui-server/src/server/design-handlers.ts",
+      "lines": 704,
+      "relativeImports": 1
+    },
+    {
+      "file": "packages/webui-server/src/server/file-handlers.ts",
+      "lines": 716,
       "relativeImports": 6
     },
     {
-      "file": "packages/acp/src/agent/protocol-session-management.ts",
-      "lines": 893,
+      "file": "packages/webui-server/src/server/http-server/api-router.ts",
+      "lines": 724,
+      "relativeImports": 16
+    },
+    {
+      "file": "packages/webui-server/src/server/http-server.ts",
+      "lines": 745,
+      "relativeImports": 15
+    },
+    {
+      "file": "packages/webui-server/src/server/kanban-supervisor.ts",
+      "lines": 723,
       "relativeImports": 3
     },
     {
-      "file": "packages/acp/src/agent/server-agent-turn.ts",
-      "lines": 882,
-      "relativeImports": 8
+      "file": "packages/webui-server/src/server/memory-handlers.ts",
+      "lines": 790,
+      "relativeImports": 5
     },
     {
-      "file": "packages/acp/src/client/acp-session.ts",
-      "lines": 1245,
-      "relativeImports": 27
+      "file": "packages/webui-server/src/server/message-dispatcher.ts",
+      "lines": 709,
+      "relativeImports": 32
     },
     {
-      "file": "packages/client/src/client.ts",
-      "lines": 838,
-      "relativeImports": 4
+      "file": "packages/webui-server/src/server/pre-context-services.ts",
+      "lines": 729,
+      "relativeImports": 13
     },
     {
-      "file": "packages/loom/src/engine/runner-core.ts",
-      "lines": 737,
-      "relativeImports": 17
+      "file": "packages/webui-server/src/server/pref-helpers.ts",
+      "lines": 714,
+      "relativeImports": 3
     },
     {
-      "file": "packages/vector-memory/src/store.ts",
-      "lines": 761,
-      "relativeImports": 8
+      "file": "packages/webui-server/src/server/prefs-handlers.ts",
+      "lines": 709,
+      "relativeImports": 7
     },
     {
-      "file": "packages/sage/src/types.ts",
-      "lines": 708,
-      "relativeImports": 12
+      "file": "packages/webui-server/src/server/provider-routes.ts",
+      "lines": 805,
+      "relativeImports": 6
     },
     {
-      "file": "packages/goal/src/phase-orchestrator.ts",
-      "lines": 756,
-      "relativeImports": 11
-    },
-    {
-      "file": "packages/browser-tools/src/manager.ts",
-      "lines": 718,
-      "relativeImports": 11
-    },
-    {
-      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
-      "lines": 793,
-      "relativeImports": 12
-    },
-    {
-      "file": "apps/desktop-v2/src/useDesktop.ts",
-      "lines": 761,
-      "relativeImports": 17
-    },
-    {
-      "file": "apps/desktop-v2/src/SessionComposer.tsx",
-      "lines": 1060,
-      "relativeImports": 39
-    },
-    {
-      "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
-      "lines": 800,
-      "relativeImports": 63
-    },
-    {
-      "file": "apps/desktop-v2/src/useFileWorkspace.ts",
-      "lines": 767,
-      "relativeImports": 19
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
-      "lines": 963,
-      "relativeImports": 15
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
-      "lines": 744,
-      "relativeImports": 15
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectMailbox.tsx",
-      "lines": 839,
-      "relativeImports": 12
+      "file": "packages/webui-server/src/server/worktree-ws-handler.ts",
+      "lines": 714,
+      "relativeImports": 3
     },
     {
       "file": "apps/desktop-v2/src/AutomationWorkspace.tsx",
@@ -48657,14 +48617,9 @@
       "relativeImports": 22
     },
     {
-      "file": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
-      "lines": 878,
-      "relativeImports": 12
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectChimera.tsx",
-      "lines": 965,
-      "relativeImports": 11
+      "file": "apps/desktop-v2/src/EngineWorkspace.tsx",
+      "lines": 800,
+      "relativeImports": 63
     },
     {
       "file": "apps/desktop-v2/src/ModelCatalogSettings.tsx",
@@ -48672,19 +48627,9 @@
       "relativeImports": 21
     },
     {
-      "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
-      "lines": 759,
-      "relativeImports": 56
-    },
-    {
-      "file": "apps/desktop-v2/src/ProjectGoals.tsx",
-      "lines": 778,
-      "relativeImports": 14
-    },
-    {
-      "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
-      "lines": 711,
-      "relativeImports": 12
+      "file": "apps/desktop-v2/src/ProjectChimera.tsx",
+      "lines": 965,
+      "relativeImports": 11
     },
     {
       "file": "apps/desktop-v2/src/ProjectChronicle.tsx",
@@ -48692,9 +48637,64 @@
       "relativeImports": 11
     },
     {
+      "file": "apps/desktop-v2/src/ProjectDesignStudio.tsx",
+      "lines": 878,
+      "relativeImports": 12
+    },
+    {
+      "file": "apps/desktop-v2/src/ProjectGoals.tsx",
+      "lines": 778,
+      "relativeImports": 14
+    },
+    {
+      "file": "apps/desktop-v2/src/ProjectMailbox.tsx",
+      "lines": 839,
+      "relativeImports": 12
+    },
+    {
+      "file": "apps/desktop-v2/src/ProjectRequirements.tsx",
+      "lines": 963,
+      "relativeImports": 15
+    },
+    {
+      "file": "apps/desktop-v2/src/ProjectSdd.tsx",
+      "lines": 744,
+      "relativeImports": 15
+    },
+    {
       "file": "apps/desktop-v2/src/ProjectSessionHistory.tsx",
       "lines": 754,
       "relativeImports": 16
+    },
+    {
+      "file": "apps/desktop-v2/src/RosterRuntimeEditor.tsx",
+      "lines": 711,
+      "relativeImports": 12
+    },
+    {
+      "file": "apps/desktop-v2/src/SessionComposer.tsx",
+      "lines": 1060,
+      "relativeImports": 39
+    },
+    {
+      "file": "apps/desktop-v2/src/SkillLibrary.tsx",
+      "lines": 793,
+      "relativeImports": 12
+    },
+    {
+      "file": "apps/desktop-v2/src/useDesktop.ts",
+      "lines": 761,
+      "relativeImports": 17
+    },
+    {
+      "file": "apps/desktop-v2/src/useFileWorkspace.ts",
+      "lines": 767,
+      "relativeImports": 19
+    },
+    {
+      "file": "apps/desktop-v2/src/WrongStackSettings.tsx",
+      "lines": 759,
+      "relativeImports": 56
     }
   ],
   "hotspots": [

@@ -40,6 +40,22 @@ async function effects(title: string, rawInput: Record<string, unknown>, text?: 
 }
 
 describe('ACP execute policy parity', () => {
+  it.each(['Arguments', 'ServerName', 'ToolName'])(
+    'preserves an ordinary MCP parameter named %s',
+    async (key) => {
+      const name = 'mcp__example__inspect';
+      const input = { [key]: 'value' };
+      expect(await effects(name, input)).toEqual([
+        [name, input],
+        ['mcp.tool.call', 'resource', name, 'high'],
+      ]);
+    },
+  );
+
+  it('still refuses an explicitly marked MCP call missing its identity', async () => {
+    expect(await effects('MCP Tool inspect', { Arguments: {} })).toEqual([]);
+  });
+
   it('resolves MCP identity before interpreting tool arguments as paths', async () => {
     const name = 'mcp__wrongstack-index__codebase_repo_map';
     const input = { path: '/repo' };

@@ -99,11 +99,8 @@ function sameJsonValue(left: unknown, right: unknown): boolean {
 }
 
 function hasStructuredMcpKeys(record: Record<string, unknown>): boolean {
-  return (
-    Object.hasOwn(record, 'ServerName') ||
-    Object.hasOwn(record, 'ToolName') ||
-    Object.hasOwn(record, 'Arguments')
-  );
+  // A single field such as Arguments can be an ordinary parameter of another MCP tool.
+  return Object.hasOwn(record, 'ServerName') && Object.hasOwn(record, 'ToolName');
 }
 
 interface AntigravityMcpTarget {
