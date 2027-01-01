@@ -446,6 +446,10 @@ export function applyAnswerToRecord(
   if (mapping) {
     const before = mapping.list?.(record).slice();
     mapping.set(record, validated.answer);
+    if (validated.field === 'priority' && record.priority === 'unspecified' && matchingQuestion) {
+      matchingQuestion.status = 'unanswered';
+      delete matchingQuestion.answer;
+    }
     if (before) {
       // Record what this answer introduced so a later update withdraws only
       // its own contribution, never items the create input already supplied.

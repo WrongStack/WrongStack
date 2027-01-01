@@ -81,7 +81,8 @@ export async function generateSuggestions(
     throw new IntakeSuggestionError('LLM suggestion output contained no usable proposals');
   }
 
-  const hadQuestions = proposals.some((proposal) => proposal.kind === 'question');
+  const effectiveProposals = proposals.slice(0, MAX_SUGGESTIONS);
+  const hadQuestions = effectiveProposals.some((proposal) => proposal.kind === 'question');
   let previousStatus: IntakeStatus = record.status;
   const updateOptions: StoreUpdateOptions = {
     actorId: ctx.id,

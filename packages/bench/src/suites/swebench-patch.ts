@@ -93,7 +93,8 @@ function isHarnessArtifact(p: string): boolean {
  */
 export function extractPatchPaths(patch: string): Set<string> {
   const paths = new Set<string>();
-  for (const line of patch.split('\n')) {
+  for (const rawLine of patch.split('\n')) {
+    const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
     const git = gitHeaderPaths(line);
     if (git) {
       paths.add(git[0]);

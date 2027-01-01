@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T19:59:20.188Z",
+  "generatedAt": "2027-01-01T20:06:36.739Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7608,
-    "sourceLines": 1477895,
+    "testFiles": 7612,
+    "sourceLines": 1477934,
     "workspaceEdges": 274,
     "moduleEdges": 21368,
     "nonCommandSlashImports": 0,
@@ -140,7 +140,7 @@
       "name": "@wrongstack/bench",
       "dir": "packages/bench",
       "sourceFiles": 34,
-      "testFiles": 76,
+      "testFiles": 77,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -153,7 +153,7 @@
         {
           "path": "packages/bench/tsconfig.test.json",
           "error": null,
-          "testFiles": 76
+          "testFiles": 77
         }
       ]
     },
@@ -560,7 +560,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 207,
-      "testFiles": 132,
+      "testFiles": 133,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -577,7 +577,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 132
+          "testFiles": 133
         }
       ]
     },
@@ -858,7 +858,7 @@
       "name": "@wrongstack/requirement-intake",
       "dir": "packages/requirement-intake",
       "sourceFiles": 19,
-      "testFiles": 30,
+      "testFiles": 31,
       "workspaceDependencies": [
         "@wrongstack/core"
       ],
@@ -871,7 +871,7 @@
         {
           "path": "packages/requirement-intake/tsconfig.test.json",
           "error": null,
-          "testFiles": 30
+          "testFiles": 31
         }
       ]
     },
@@ -1180,7 +1180,7 @@
       "name": "@wrongstack/vector-memory",
       "dir": "packages/vector-memory",
       "sourceFiles": 18,
-      "testFiles": 36,
+      "testFiles": 37,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1196,7 +1196,7 @@
         {
           "path": "packages/vector-memory/tsconfig.test.json",
           "error": null,
-          "testFiles": 36
+          "testFiles": 37
         }
       ]
     },
@@ -5495,6 +5495,12 @@
       },
       {
         "file": "packages/bench/tests/transcript-mine.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/bench/tests/wave15b-bench-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21376,6 +21382,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/wave15b-hq-next-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/wave2-hqnext-regressions.test.ts",
         "projects": [
           "root-node"
@@ -28529,6 +28541,12 @@
       },
       {
         "file": "packages/requirement-intake/tests/vibe.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/requirement-intake/tests/wave15b-intake-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -38969,6 +38987,12 @@
       },
       {
         "file": "packages/vector-memory/tests/vector-recall-survives-ipc.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/vector-memory/tests/wave15b-vector-memory-regressions.test.ts",
         "projects": [
           "root-node"
         ]

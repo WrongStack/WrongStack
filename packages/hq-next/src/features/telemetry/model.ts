@@ -68,6 +68,7 @@ export function trendWindow(
   const inside: HqTimeseriesSample[] = [];
   let lastActivity: number | undefined;
   for (const sample of samples) {
+    if (!Number.isFinite(sample.ts)) continue;
     if (lastActivity === undefined || sample.ts > lastActivity) lastActivity = sample.ts;
     if (sample.ts < start || sample.ts >= end) continue;
     inside.push(sample);

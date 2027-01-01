@@ -44,10 +44,13 @@ export const prioritySchema = z.enum(INTAKE_PRIORITIES);
 export const intakeQuestionStatusSchema = z.enum(INTAKE_QUESTION_STATUSES);
 export const fieldSourceSchema = z.enum(['user', 'llm', 'deterministic', 'system']);
 
+const noNullBytes = (value: string) => !value.includes('\0');
+
 const httpUrlSchema = z
   .string()
   .trim()
   .max(MAX_REFERENCE_LENGTH)
+  .refine(noNullBytes, 'must not contain NUL bytes')
   .refine((value) => {
     try {
       const url = new URL(value);
@@ -57,7 +60,6 @@ const httpUrlSchema = z
     }
   }, 'must be a valid http(s) URL');
 
-const noNullBytes = (value: string) => !value.includes('\0');
 const idSchema = z
   .string()
   .trim()

@@ -101,20 +101,28 @@ export interface HealthFact {
 export function healthFacts(health: MachineHealth, verdict: HealthVerdict): HealthFact[] {
   const problems = new Set(verdict ?? []);
   const memUsed = health.memTotalBytes - health.memAvailableBytes;
+  const memShare =
+    Number.isFinite(memUsed) && Number.isFinite(health.memTotalBytes) && health.memTotalBytes > 0
+      ? Math.min(1, Math.max(0, memUsed / health.memTotalBytes))
+      : 0;
   const facts: HealthFact[] = [
     {
       label: 'Memory in use',
       value: `${formatBytes(Math.max(0, memUsed))} of ${formatBytes(health.memTotalBytes)}`,
-      used: health.memTotalBytes > 0 ? Math.min(1, Math.max(0, memUsed / health.memTotalBytes)) : 0,
+      used: memShare,
       warn: problems.has('memory'),
     },
   ];
   if (health.diskTotalBytes !== undefined && health.diskFreeBytes !== undefined) {
     const used = health.diskTotalBytes - health.diskFreeBytes;
+    const diskShare =
+      Number.isFinite(used) && Number.isFinite(health.diskTotalBytes) && health.diskTotalBytes > 0
+        ? Math.min(1, Math.max(0, used / health.diskTotalBytes))
+        : 0;
     facts.push({
       label: 'Project disk',
       value: `${formatBytes(health.diskFreeBytes)} free of ${formatBytes(health.diskTotalBytes)}`,
-      used: health.diskTotalBytes > 0 ? Math.min(1, Math.max(0, used / health.diskTotalBytes)) : 0,
+      used: diskShare,
       warn: problems.has('disk'),
     });
   }

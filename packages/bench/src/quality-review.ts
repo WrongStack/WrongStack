@@ -121,7 +121,11 @@ export function reviewTranscript(
           });
       }
     } else if (type === 'tool_call_end' || type === 'tool_result') {
-      const callKey = `${agent}:${String(event['id'])}`;
+      const rawId = event['id'];
+      const callKey =
+        typeof rawId === 'string' && rawId.length > 0
+          ? `${agent}:${rawId}`
+          : `${agent}:__idx_${index}`;
       const call = calls.get(callKey);
       const alreadySettled = settled.has(callKey);
       settled.add(callKey);

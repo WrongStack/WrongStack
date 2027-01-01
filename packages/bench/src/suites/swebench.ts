@@ -70,11 +70,15 @@ async function resolveDefaultSubset(): Promise<string> {
 export async function loadSubset(subsetFile?: string): Promise<string[]> {
   const file = subsetFile ?? (await resolveDefaultSubset());
   const raw = await fs.readFile(file, 'utf8');
-  const parsed = JSON.parse(raw) as { instances?: unknown };
-  if (!Array.isArray(parsed.instances)) {
+  const parsed: unknown = JSON.parse(raw);
+  const instances =
+    parsed !== null && typeof parsed === 'object'
+      ? (parsed as { instances?: unknown }).instances
+      : undefined;
+  if (!Array.isArray(instances)) {
     throw new Error(`subset file ${file} is missing an "instances" array`);
   }
-  return parsed.instances.filter((x): x is string => typeof x === 'string');
+  return instances.filter((x): x is string => typeof x === 'string');
 }
 
 export function createSwebenchSuite(opts: SwebenchOptions = {}): BenchSuite {
@@ -104,7 +108,13 @@ export function createSwebenchSuite(opts: SwebenchOptions = {}): BenchSuite {
         const instanceDir = path.join(opts.datasetDir, id);
         let meta: { problem_statement?: string } & Record<string, unknown>;
         try {
-          meta = JSON.parse(await fs.readFile(path.join(instanceDir, 'instance.json'), 'utf8'));
+          const parsedMeta: unknown = JSON.parse(
+            await fs.readFile(path.join(instanceDir, 'instance.json'), 'utf8'),
+          );
+          if (parsedMeta === null || typeof parsedMeta !== 'object' || Array.isArray(parsedMeta)) {
+            continue;
+          }
+          meta = parsedMeta as { problem_statement?: string } & Record<string, unknown>;
         } catch {
           continue; // instance not materialized — skip
         }

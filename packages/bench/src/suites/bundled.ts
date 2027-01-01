@@ -37,7 +37,7 @@ export async function loadSubsetIds(arg: string, cwd: string): Promise<string[]>
   }
   if (!file) throw new Error(`subset not found: ${arg} (neither a file nor a bundled subset name)`);
   const raw: unknown = JSON.parse(await readFile(file, 'utf8'));
-  const ids = (raw as { ids?: unknown }).ids;
+  const ids = raw !== null && typeof raw === 'object' ? (raw as { ids?: unknown }).ids : undefined;
   if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => typeof id === 'string')) {
     throw new Error(`subset ${file} must contain a non-empty "ids" string array`);
   }

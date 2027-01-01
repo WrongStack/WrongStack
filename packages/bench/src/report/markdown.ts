@@ -188,7 +188,9 @@ function renderCostQuality(cells: CellResult[]): string[] {
     const passCell = c.gradedCount === 0 ? '—' : pct(c.passRate);
     const finiteCost = Number.isFinite(c.avgCostUsd);
     const efficiency =
-      finiteCost && c.avgCostUsd > 0 && c.gradedCount > 0 ? passPerDollar(c).toFixed(1) : '—';
+      finiteCost && Number.isFinite(c.passRate) && c.avgCostUsd > 0 && c.gradedCount > 0
+        ? passPerDollar(c).toFixed(1)
+        : '—';
     lines.push(
       `| ${markdownCell(c.cell.label)} | ${passCell} | $${usd(c.avgCostUsd)} | ${efficiency} | ${c.tokensPerSolve === undefined ? '—' : fmtK(c.tokensPerSolve)} |`,
     );
@@ -202,7 +204,13 @@ function renderCostQuality(cells: CellResult[]): string[] {
 }
 
 function passPerDollar(c: CellResult): number {
-  if (c.avgCostUsd <= 0 || c.gradedCount === 0) return 0;
+  if (
+    !Number.isFinite(c.passRate) ||
+    !Number.isFinite(c.avgCostUsd) ||
+    c.avgCostUsd <= 0 ||
+    c.gradedCount === 0
+  )
+    return 0;
   return c.passRate / c.avgCostUsd;
 }
 
