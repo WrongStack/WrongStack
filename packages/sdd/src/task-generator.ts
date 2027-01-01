@@ -276,7 +276,7 @@ export class TaskGenerator {
       missing.push(requirement);
       covered.add(requirement.id);
     }
-    this.linkRequirements(missing, graph);
+    this.linkRequirements(spec.requirements ?? [], graph);
     return added;
   }
 

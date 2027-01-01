@@ -72,23 +72,31 @@ export function parseSpecificationJSON(
     }));
 
   const rawReqs = Array.isArray(raw.requirements) ? raw.requirements : [];
-  const requirements: SpecRequirement[] = rawReqs
-    .filter((r: unknown) => r && typeof r === 'object')
-    .map((r: Record<string, unknown>, i: number) => ({
-      id: String(r.id ?? `REQ-${i + 1}`),
-      type: (['functional', 'non-functional', 'security', 'performance', 'ux'].includes(
-        String(r.type),
-      )
-        ? String(r.type)
-        : 'functional') as SpecRequirement['type'],
-      priority: (['critical', 'high', 'medium', 'low'].includes(String(r.priority))
-        ? String(r.priority)
-        : 'medium') as SpecRequirement['priority'],
-      description: String(r.description ?? ''),
-      acceptanceCriteria: Array.isArray(r.acceptanceCriteria)
-        ? r.acceptanceCriteria.map(String)
-        : [],
-    }));
+  const objects = rawReqs.filter((r: unknown) => r && typeof r === 'object');
+  // A task is planned per id, so a missing or repeated one gets the next free number.
+  const given = objects.map((r: Record<string, unknown>) => String(r.id ?? '').trim());
+  const taken = new Set(given);
+  const idOf = (i: number): string => {
+    const id = given[i]!;
+    if (id && given.indexOf(id) === i) return id;
+    let n = 1;
+    while (taken.has(`REQ-${n}`)) n++;
+    taken.add(`REQ-${n}`);
+    return `REQ-${n}`;
+  };
+  const requirements: SpecRequirement[] = objects.map((r: Record<string, unknown>, i: number) => ({
+    id: idOf(i),
+    type: (['functional', 'non-functional', 'security', 'performance', 'ux'].includes(
+      String(r.type),
+    )
+      ? String(r.type)
+      : 'functional') as SpecRequirement['type'],
+    priority: (['critical', 'high', 'medium', 'low'].includes(String(r.priority))
+      ? String(r.priority)
+      : 'medium') as SpecRequirement['priority'],
+    description: String(r.description ?? ''),
+    acceptanceCriteria: Array.isArray(r.acceptanceCriteria) ? r.acceptanceCriteria.map(String) : [],
+  }));
 
   const spec: Specification = {
     id: crypto.randomUUID(),

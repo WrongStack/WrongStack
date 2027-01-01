@@ -186,10 +186,30 @@ it('starts a worker for a command and not for a sentence', async () => {
     });
     return factory.mock.calls.length > 0;
   };
-  for (const yes of ['node -v', 'CI=1 node -v', 'cd packages/a', './check.sh']) {
+  for (const yes of [
+    'node -v',
+    'CI=1 node -v',
+    'cd packages/a',
+    './check.sh',
+    'test -f dist/index.js',
+    'test "$(wc -l < a)" = 3',
+    'test ! -e tmp',
+    'set -e; node -v',
+    'export CI=1 && node -v',
+  ]) {
     expect(await starts(yes), yes).toBe(true);
   }
-  for (const no of ['the-page opens', 'make sure it works', './missing.sh', "it's", 'A=1', '']) {
+  for (const no of [
+    'the-page opens',
+    'make sure it works',
+    './missing.sh',
+    "it's",
+    'A=1',
+    '',
+    'test the login page with a wrong password',
+    'set a long password and log in',
+    'export the report as PDF',
+  ]) {
     expect(await starts(no), no).toBe(false);
   }
   vi.stubEnv('PATH', undefined);

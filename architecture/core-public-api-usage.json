@@ -154,9 +154,9 @@
       "runtimeOrMixed": 221
     },
     "@wrongstack/core/tasking": {
-      "files": 62,
+      "files": 63,
       "typeOnly": 22,
-      "runtimeOrMixed": 42
+      "runtimeOrMixed": 43
     },
     "@wrongstack/core/typesafe": {
       "files": 33,
@@ -12692,6 +12692,12 @@
       "file": "packages/sdd/tests/sdd-parallel-run.test.ts",
       "typeOnly": 1,
       "runtimeOrMixed": 0
+    },
+    {
+      "specifier": "@wrongstack/core/tasking",
+      "file": "packages/sdd/tests/sdd-run-integrity.test.ts",
+      "typeOnly": 0,
+      "runtimeOrMixed": 1
     },
     {
       "specifier": "@wrongstack/core/tasking",

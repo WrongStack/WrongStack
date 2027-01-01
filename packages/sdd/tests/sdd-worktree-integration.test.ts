@@ -144,6 +144,7 @@ describe('sdd-worktree-integration', () => {
         worktrees,
         verifyTask,
         conflictResolver: async () => true,
+        context: 'Constraint: no new dependency',
         projectRoot: '/root',
         tracker: { getNode: () => task, patchMetadata },
       } as unknown as SddParallelRunOptions,
@@ -156,7 +157,7 @@ describe('sdd-worktree-integration', () => {
     expect(result.ok).toBe(true);
     expect(patchMetadata).toHaveBeenCalledWith(task.id, { mergedShas: ['verified-tip'] });
     expect(verifyTask).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ cwd: '/candidate' }),
+      expect.objectContaining({ cwd: '/candidate', context: 'Constraint: no new dependency' }),
     );
     expect(revertBaseTo).not.toHaveBeenCalled();
     expect(state.mergedCommits.map((c) => c.sha)).toEqual(['verified-tip']);

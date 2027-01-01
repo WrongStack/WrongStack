@@ -10,6 +10,7 @@
 // the run already settled, or `/sdd destroy` to wipe the project).
 
 import * as fsp from 'node:fs/promises';
+import { hostname } from 'node:os';
 import * as path from 'node:path';
 import type { TaskGraph } from '@wrongstack/contracts/types';
 import { computeTaskProgress } from '@wrongstack/contracts/types/task-graph';
@@ -17,6 +18,7 @@ import { TaskTracker } from '@wrongstack/core/tasking';
 import { toErrorMessage } from '@wrongstack/core/utils';
 import {
   deleteKanbanWorkflowState,
+  enqueueKanbanWorkflowCommand,
   kanbanWorkflowId,
   listBoards,
   listKanbanWorkflowStates,
@@ -160,10 +162,11 @@ export interface CleanupStaleSddResult {
  * Liveness-guarded stale-worktree sweep for boot + run-start. Worktrees live
  * under `<projectRoot>/.wrongstack/worktrees` and a sweep force-removes ALL of
  * them — so it must NEVER run under a genuinely live run (possibly in another
- * process). The guard reads the latest board: a `running` board updated within
- * `runningLiveMs`, or a `paused` one within `pausedLiveMs`, is treated as live
- * and the sweep is skipped. A crashed run leaves its board frozen as `running`
- * → once it ages past the window it is correctly swept. Any other status
+ * process). The guard reads every `running` or `paused` board. A run of this
+ * machine is live exactly as long as its process is, however long it is silent.
+ * Without that proof (no owner on record, or another machine) a board updated
+ * within `runningLiveMs` / `pausedLiveMs` is treated as live. A crashed run
+ * leaves its board frozen as `running` and is correctly swept. Any other status
  * (completed / failed / stopped / deadlocked / idle) is always sweepable.
  * Never throws — best-effort cleanup.
  */
@@ -183,7 +186,7 @@ export async function cleanupStaleSddWorktrees(
 
 /**
  * Why managed worktrees must not be touched right now — a run in ANY process
- * appears live or paused per the latest board — or `undefined` when they may
+ * appears live or paused per its board — or `undefined` when they may
  * be. Fails closed when the board state cannot be read. Shared by the bulk
  * stale sweep and per-worktree remove/merge so both honour the same guard.
  */
@@ -194,21 +197,20 @@ export async function sddRunLiveReason(
   >,
 ): Promise<string | undefined> {
   const now = opts.now?.() ?? Date.now();
-  let latest: SddBoardSnapshot | undefined;
+  let boards: SddBoardSnapshot[];
   try {
-    latest = (await listSddSnapshots(opts.projectRoot, opts.boardsDir, opts.stateTransport))[0];
+    boards = await listSddSnapshots(opts.projectRoot, opts.boardsDir, opts.stateTransport);
   } catch {
     // A failed authoritative-state read cannot prove that no run is live.
     // Fail closed instead of force-removing another process's worktrees.
     return 'SDD workflow state is unavailable';
   }
-  if (!latest) return undefined;
-  const age = now - latest.updatedAt;
-  if (latest.status === 'running' && age < (opts.runningLiveMs ?? 120_000)) {
-    return 'a run appears live (running)';
-  }
-  if (latest.status === 'paused' && age < (opts.pausedLiveMs ?? 1_800_000)) {
-    return 'a run is paused';
+  for (const board of boards) {
+    if (!isLive(board)) continue;
+    const paused = board.status === 'paused';
+    const window = paused ? (opts.pausedLiveMs ?? 1_800_000) : (opts.runningLiveMs ?? 120_000);
+    if (board.owner?.host !== hostname() && now - board.updatedAt >= window) continue;
+    return paused ? 'a run is paused' : 'a run appears live (running)';
   }
   return undefined;
 }
@@ -501,7 +503,8 @@ export interface SddReviewResult {
  * A person's answer to a task in review of a run that ENDED. Nothing drains the
  * run's command queue any more, so the stored graph and board are changed here.
  * A live run must get the command through its queue instead: it holds the graph
- * in memory and would overwrite this. Never throws.
+ * in memory and would overwrite this. That also holds for a newer live run of
+ * the same graph ("run again"), so its queue gets the decision. Never throws.
  */
 export async function applySddReviewDecision(opts: SddReviewOptions): Promise<SddReviewResult> {
   const { taskId, decision } = opts;
@@ -513,6 +516,13 @@ export async function applySddReviewDecision(opts: SddReviewOptions): Promise<Sd
       : (await listSddSnapshots(opts.projectRoot, boardsDir, opts.stateTransport))[0];
     if (!board) return refuse('The board of this run was not found.');
     if (isLive(board)) return { ...refuse('The run is still active.'), live: true };
+    const newer = (await listSddSnapshots(opts.projectRoot, boardsDir, opts.stateTransport)).find(
+      (other) => other.graphId === board.graphId && other.owner && isLive(other),
+    );
+    if (newer) {
+      await enqueueReview(opts, newer.runId);
+      return { ok: true, taskId, decision };
+    }
     const store = new TaskGraphStore({ baseDir: opts.paths.projectTaskGraphs });
     let saveError: unknown;
     const tracker = new TaskTracker({
@@ -536,6 +546,20 @@ export async function applySddReviewDecision(opts: SddReviewOptions): Promise<Sd
     return { ok: true, taskId, decision, needsRun: decision === 'send_back', snapshot };
   } catch (error) {
     return refuse(toErrorMessage(error));
+  }
+}
+
+async function enqueueReview(opts: SddReviewOptions, runId: string): Promise<void> {
+  const type = opts.decision === 'accept' ? 'accept_task' : 'send_back_task';
+  const payload = { taskId: opts.taskId, note: opts.note };
+  if (opts.stateTransport === 'kanban') {
+    await enqueueKanbanWorkflowCommand(opts.projectRoot, kanbanWorkflowId('sdd', runId), {
+      type,
+      payload,
+    });
+  } else {
+    const store = new SddBoardStore({ baseDir: opts.paths.projectSddBoards });
+    await store.appendControl(runId, { ts: Date.now(), type, payload });
   }
 }
 

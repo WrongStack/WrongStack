@@ -36,8 +36,17 @@ const PROVES_NOTHING = new Set(['true', ':', 'echo', 'printf', 'exit']);
  */
 function looksRunnable(command: string, cwd: string): boolean {
   if (/^make (?:sure|certain)\b/i.test(command)) return false;
-  const program = tokenizeCommand(command)?.find((token) => !/^\w+=/.test(token));
+  const tokens = tokenizeCommand(command)?.filter((token) => !/^\w+=/.test(token)) ?? [];
+  const program = tokens[0];
   if (!program || PROVES_NOTHING.has(program)) return false;
+  // Also plain English verbs ("test the login page", "set a password"). As commands they come
+  // with an operator, or with something to run after them.
+  if (
+    program === 'test' &&
+    !tokens.slice(1).some((token) => /^(?:-\w{1,2}|[!=<>]=?|\$.*)$/.test(token))
+  )
+    return false;
+  if ((program === 'set' || program === 'export') && !/[;&|\n]/.test(command)) return false;
   if (SHELL_BUILTINS.has(program)) return true;
   const dirs = /[\\/]/.test(program)
     ? [cwd]

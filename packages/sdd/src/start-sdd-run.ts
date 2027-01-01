@@ -100,6 +100,9 @@ interface SddControlCommand {
 
 const FINAL_DRAIN_MS = 2_000;
 
+/** Graphs a run of this process works on, from its start until its teardown is done. */
+const activeGraphs = new Set<string>();
+
 /** Commands that count even when the run has just ended. */
 const REVIEW_COMMANDS = new Set(['accept_task', 'send_back_task']);
 
@@ -152,6 +155,12 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
   // cannot start after a requirement task was omitted or deleted.
   if (opts.graph.requiredRequirementIds !== undefined) {
     assertTaskGraphRequirementCoverage(opts.graph);
+  }
+  // Its tasks in progress have live workers: resetting them would start a second one on each.
+  if (activeGraphs.has(opts.graph.id)) {
+    throw new Error(
+      'A run is already working on this task graph. Stop it first, then start again.',
+    );
   }
   // Resume safety: orphaned in_progress tasks (from a prior crash, no agent
   // running them) are reset to pending so the run re-executes them.
@@ -215,6 +224,7 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
     defaultModel: opts.defaultModel,
     defaultProvider: opts.defaultProvider,
     fallbackModels: opts.fallbackModels,
+    isPaused: () => run.isPaused() && run.isRunning(),
     secretScrubber: opts.agent.container?.safeResolve(TOKENS.SecretScrubber) as
       | SecretScrubber
       | undefined,
@@ -223,8 +233,14 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
   opts.registry?.register({
     runId: run.runId,
     specId: opts.graph.specId,
-    pause: () => run.pause(),
-    resume: () => run.resume(),
+    pause: () => {
+      run.pause();
+      projector.refresh();
+    },
+    resume: () => {
+      run.resume();
+      projector.refresh();
+    },
     stop: () => run.stop(),
     retryTask: (id) => run.retryTask(id),
     retryAllFailed: () => run.retryAllFailed(),
@@ -277,6 +293,8 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
           if (runEnded && !REVIEW_COMMANDS.has(command.type)) continue;
           applySddControlCommand(run, command);
           reviewedAfterEnd ||= runEnded;
+          // No task event follows a pause: publish it, or no surface offers to resume.
+          if (command.type === 'pause' || command.type === 'resume') projector.refresh();
         }
       } while (controlDrainPending && !controlDisposed);
     } catch (error) {
@@ -358,6 +376,7 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
   // Best-effort: don't keep the event loop alive solely for the drain timer.
   (controlTimer as { unref?: () => void }).unref?.();
 
+  activeGraphs.add(opts.graph.id);
   const completion = (async (): Promise<RunResult> => {
     try {
       return await run.run();
@@ -380,6 +399,7 @@ export function startSddRun(opts: StartSddRunOptions): SddRunHandle {
       await projector.drain().catch(() => {});
       projector.dispose();
       opts.registry?.clear(run.runId);
+      activeGraphs.delete(opts.graph.id);
     }
   })();
 

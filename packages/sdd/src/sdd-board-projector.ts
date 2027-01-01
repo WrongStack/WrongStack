@@ -78,6 +78,8 @@ export interface SddBoardProjectorOptions {
   baseBranch?: string | undefined;
   /** Snapshot coalescing window in ms (default 250). */
   throttleMs?: number | undefined;
+  /** Whether the live run is paused now; its board then says "paused". */
+  isPaused?: (() => boolean) | undefined;
   /** Clock injection for tests; defaults to Date.now. */
   now?: (() => number) | undefined;
   /** Scrubber used before worker telemetry becomes durable or user-visible. */
@@ -487,7 +489,9 @@ export class SddBoardProjector {
   }
 
   private resolveStatus(progress: TaskProgress): SddBoardStatus {
-    if (!this.finished) return this.status;
+    if (!this.finished) {
+      return this.status === 'running' && this.o.isPaused?.() ? 'paused' : this.status;
+    }
     if (this.runDeadlocked) return 'deadlocked';
     const settled = settledStatus(progress, 'failed');
     if (settled !== 'failed') return settled;

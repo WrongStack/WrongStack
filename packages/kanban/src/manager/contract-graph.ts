@@ -410,6 +410,7 @@ export function cloneContractGraphForBoard(
     if (!from || !to) continue;
     edges.push({ ...edge, id: randomUUID(), from, to, createdAt: now });
   }
+  if (nodes.length === 0 && edges.length === 0) return;
   const existing = target.contractGraph;
   target.contractGraph = {
     version: 1,

@@ -207,6 +207,7 @@ export class SpecParser {
     for (const line of lines) {
       let visible = line;
       let hadComment = false;
+      const startedInComment = inComment;
 
       if (inComment) {
         // Every line of an HTML comment is comment content: nothing in it can
@@ -233,12 +234,14 @@ export class SpecParser {
 
       // The heading match keeps the ORIGINAL line, so a heading that is only
       // partly commented out is not newly promoted to document structure;
-      // only the requirement text itself is read from `visible`.
-      if (/^##\s+Requirements/i.test(headingText(line))) {
-        inRequirements = true;
-        continue;
+      // lines that started inside a multi-line HTML comment cannot be headings.
+      if (!startedInComment) {
+        if (/^##\s+Requirements/i.test(headingText(line))) {
+          inRequirements = true;
+          continue;
+        }
+        if (inRequirements && /^##\s+/.test(headingText(line))) break;
       }
-      if (inRequirements && /^##\s+/.test(headingText(line))) break;
 
       if (inRequirements) {
         // A line that carried only a comment — the `<!-- ... -->` form, or

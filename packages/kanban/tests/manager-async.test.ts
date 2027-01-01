@@ -180,6 +180,26 @@ describe('createBoardFromTaskGraph', () => {
     expect(taskIdMap.get('c')).toBe(child.id);
   });
 
+  it('keeps the kind of work and the boundary of a node, as a sync does', async () => {
+    const boundary = {
+      enabled: true,
+      enforcement: 'block' as const,
+      shellAccess: 'allow' as const,
+      allow: [],
+      deny: [{ kind: 'directory' as const, path: 'secrets', access: 'write' as const }],
+    };
+    const source = graph();
+    const node = source.nodes.get('n1')!;
+    source.nodes.set('n1', { ...node, type: 'chore', metadata: { kanban: { boundary } } });
+    const { board } = await createBoardFromTaskGraph(tmpDir, source);
+    expect(board.tasks[0]).toMatchObject({ type: 'chore', boundary });
+
+    source.nodes.set('n1', { ...node, type: 'chore' });
+    const plain = (await createBoardFromTaskGraph(tmpDir, source)).board.tasks[0]!;
+    expect(plain.type).toBe('chore');
+    expect(plain.boundary).toBeUndefined();
+  });
+
   it('applies custom title/tags/generatedBy/description options', async () => {
     const { board } = await createBoardFromTaskGraph(tmpDir, graph(), {
       title: 'Custom',

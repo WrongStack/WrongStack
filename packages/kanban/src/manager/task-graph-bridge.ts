@@ -28,11 +28,9 @@ import { archiveManagedTask } from './lifecycle.js';
 import {
   applyGraphNodeToTask,
   applyTaskGraphRelationships,
-  columnIdForTaskGraphStatus,
   findTaskByOrigin,
   isTaskFromGraph,
   taskGraphEdgesFromBoard,
-  taskGraphStatusToKanbanStatus,
   taskInputFromGraphNode,
   taskToTaskGraphNode,
 } from './task-graph-internal.js';
@@ -59,32 +57,7 @@ export async function createBoardFromTaskGraph(
     .filter((node) => options.includeCompletedTasks !== false || node.status !== 'completed')
     .sort((a, b) => a.createdAt - b.createdAt || a.title.localeCompare(b.title));
   for (const node of nodes) {
-    const task = createTaskObject(board, {
-      title: node.title,
-      description: node.description,
-      columnId: columnIdForTaskGraphStatus(board, node.status),
-      priority: node.priority,
-      status: taskGraphStatusToKanbanStatus(node.status),
-      assignee: node.assignee,
-      estimatedHours: node.estimateHours,
-      actualHours: node.actualHours,
-      labels: node.tags,
-      parentTaskId: node.parentId,
-      childTaskIds: node.children,
-      origin: {
-        system: options.sourceSystem ?? 'task-graph',
-        sourceDescription: node.description,
-        sourcePriority: node.priority,
-        sourceDependencyTaskIds: [],
-        graphId: graph.id,
-        taskId: node.id,
-        specId: graph.specId,
-        ...(node.specRequirementId !== undefined
-          ? { specRequirementId: node.specRequirementId }
-          : {}),
-        ...(options.phaseId !== undefined ? { phaseId: options.phaseId } : {}),
-      },
-    });
+    const task = createTaskObject(board, taskInputFromGraphNode(board, graph, node, options));
     board.tasks.push(task);
     taskIdMap.set(node.id, task.id);
   }

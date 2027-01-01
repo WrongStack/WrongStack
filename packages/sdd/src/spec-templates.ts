@@ -178,7 +178,7 @@ export function templateToMarkdown(template: SpecTemplate, title?: string): stri
   lines.push('');
 
   for (const section of template.sections) {
-    lines.push(`${'#'.repeat(section.level + 1)} ${section.title}`);
+    lines.push(`${'#'.repeat(Math.max(2, section.level))} ${section.title}`);
     lines.push(`_<!-- ${section.type} section content -->_`);
     lines.push('');
   }

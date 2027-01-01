@@ -107,7 +107,8 @@ export function setTaskModel(
   if (!host.opts.tracker.getNode(taskId)) return false;
   host.opts.tracker.patchMetadata(taskId, {
     model,
-    ...(provider !== undefined ? { provider } : {}),
+    // A bare model keeps the provider; going back to the default model drops both.
+    ...(provider !== undefined || model === undefined ? { provider } : {}),
   });
   return true;
 }

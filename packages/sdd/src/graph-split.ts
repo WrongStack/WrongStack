@@ -9,7 +9,7 @@
  *   - every existing dependent is rewired to depend on ALL leaves, so
  *     downstream work waits for the whole split;
  *   - the parent becomes a `completed` container (its real work lives in the
- *     leaves).
+ *     leaves), so the requirement it implements moves to the leaves too.
  */
 
 import type { TaskTracker } from '@wrongstack/core/tasking';
@@ -52,8 +52,10 @@ export function splitGraphNode(
       priority: s.priority ?? node.priority,
       status: 'pending',
       parentId: taskId,
+      ...(node.specRequirementId ? { specRequirementId: node.specRequirementId } : {}),
     } as never).id;
   });
+  delete node.specRequirementId;
 
   for (const leaf of leafIds) {
     // Each leaf inherits the parent's dependencies…

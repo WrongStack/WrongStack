@@ -143,12 +143,15 @@ export abstract class SddParallelRunState {
     this.runId = opts.runId ?? `sdd-${randomUUID().slice(0, 8)}`;
     this.events = opts.events;
     this.sessionIdSource = opts.sessionId;
-    // Backstop: even with retries + recovery the loop must terminate. Derive a
-    // generous ceiling from the graph size unless the caller pins one.
-    const defaultMaxWaves = opts.graph.nodes.size * (this.maxRetries + 2) + 10;
-    this.maxTotalWaves = Math.max(1, finiteInt(opts.maxTotalWaves, defaultMaxWaves));
     this.maxWallClockMs = opts.maxWallClockMs;
     this.maxRecoveryRounds = Math.max(0, finiteInt(opts.maxRecoveryRounds, 0));
+    // Backstop: even with retries + recovery the loop must terminate. Derive a
+    // generous ceiling from the graph size unless the caller pins one. Every sweep,
+    // rescue and recovery round gives a task its retries again.
+    const budgets =
+      1 + this.maxFailedSweeps + this.maxSupervisorEscalations + this.maxRecoveryRounds;
+    const defaultMaxWaves = opts.graph.nodes.size * (this.maxRetries + 2) * budgets + 10;
+    this.maxTotalWaves = Math.max(1, finiteInt(opts.maxTotalWaves, defaultMaxWaves));
     this.decomposer = new SddTaskDecomposer(opts.tracker, opts.graph, {
       parallelSlots: this.slots,
     });

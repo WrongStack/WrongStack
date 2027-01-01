@@ -331,13 +331,15 @@ export function compareTasksForWork(a: KanbanTask, b: KanbanTask): number {
     medium: 2,
     low: 3,
   };
-  const aIsChild = a.parentTaskId !== undefined;
-  const bIsChild = b.parentTaskId !== undefined;
-  const aIsParent = (a.childTaskIds?.length ?? 0) > 0;
-  const bIsParent = (b.childTaskIds?.length ?? 0) > 0;
-  if (aIsChild && bIsParent) return -1;
-  if (aIsParent && bIsChild) return 1;
+  const roleRank = (task: KanbanTask): number => {
+    const isChild = task.parentTaskId !== undefined;
+    const isParent = (task.childTaskIds?.length ?? 0) > 0;
+    if (isChild && !isParent) return 0;
+    if (isParent && !isChild) return 2;
+    return 1;
+  };
   return (
+    roleRank(a) - roleRank(b) ||
     priorityRank[a.priority] - priorityRank[b.priority] ||
     a.columnId.localeCompare(b.columnId) ||
     a.order - b.order ||

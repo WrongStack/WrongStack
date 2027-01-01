@@ -175,6 +175,7 @@ async function integrateNow(params: {
                 cwd,
                 // The base may have moved since: then this is another one.
                 baseline: base ? { ref: base } : baseline,
+                context: opts.context,
               });
               review = verdict.review;
               return verdict;
@@ -203,6 +204,7 @@ async function integrateNow(params: {
             result: result ?? ({} as TaskResult),
             cwd: opts.projectRoot,
             baseline,
+            context: opts.context,
           });
           if (!verdict.ok)
             regressed = verdict.reason ?? 'verification failed after conflict resolution';

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:43:10.384Z",
+  "generatedAt": "2027-01-01T16:45:12.558Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7517,
-    "sourceLines": 1476264,
+    "testFiles": 7521,
+    "sourceLines": 1476317,
     "workspaceEdges": 274,
     "moduleEdges": 21364,
     "nonCommandSlashImports": 0,
@@ -585,7 +585,7 @@
       "name": "@wrongstack/kanban",
       "dir": "packages/kanban",
       "sourceFiles": 115,
-      "testFiles": 153,
+      "testFiles": 154,
       "workspaceDependencies": [
         "@wrongstack/persistence",
         "@wrongstack/primitives"
@@ -599,7 +599,7 @@
         {
           "path": "packages/kanban/tsconfig.test.json",
           "error": null,
-          "testFiles": 153
+          "testFiles": 154
         }
       ]
     },
@@ -607,7 +607,7 @@
       "name": "@wrongstack/kanban-mcp",
       "dir": "packages/kanban-mcp",
       "sourceFiles": 6,
-      "testFiles": 9,
+      "testFiles": 10,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -625,7 +625,7 @@
         {
           "path": "packages/kanban-mcp/tsconfig.test.json",
           "error": null,
-          "testFiles": 9
+          "testFiles": 10
         }
       ]
     },
@@ -996,7 +996,7 @@
       "name": "@wrongstack/sdd",
       "dir": "packages/sdd",
       "sourceFiles": 53,
-      "testFiles": 86,
+      "testFiles": 88,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -1015,7 +1015,7 @@
         {
           "path": "packages/sdd/tsconfig.test.json",
           "error": null,
-          "testFiles": 86
+          "testFiles": 88
         }
       ]
     },
@@ -21868,6 +21868,12 @@
         ]
       },
       {
+        "file": "packages/kanban-mcp/tests/wave6-kanban-mcp-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/kanban/tests/architecture/kanban-ipc-boundary.test.ts",
         "projects": [
           "root-node"
@@ -22775,6 +22781,12 @@
       },
       {
         "file": "packages/kanban/tests/verification/verifier-registry-coverage.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/kanban/tests/wave4-kanban-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -30610,6 +30622,12 @@
         ]
       },
       {
+        "file": "packages/sdd/tests/sdd-run-integrity.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/sdd/tests/sdd-session-answer-validation.test.ts",
         "projects": [
           "root-node"
@@ -30851,6 +30869,12 @@
       },
       {
         "file": "packages/sdd/tests/vibe-protocol.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/sdd/tests/wave4-sdd-regressions.test.ts",
         "projects": [
           "root-node"
         ]
