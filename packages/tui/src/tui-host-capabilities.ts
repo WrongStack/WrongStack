@@ -8,6 +8,7 @@ import type { Agent } from '@wrongstack/core/agent';
 import type { SlashCommandRegistry } from '@wrongstack/core/registry';
 import type { VisionAdapters } from '@wrongstack/runtime/vision';
 import type { Action, Settings } from './app-reducer.js';
+import type { SendMode } from './components/send-mode-model.js';
 
 interface PickableProviderCapability {
   id: string;
@@ -97,6 +98,13 @@ export interface SubmitCapabilities extends PromptRefinementCapabilities {
   switchAutonomy?:
     | ((mode: 'off' | 'suggest' | 'auto' | 'eternal' | 'eternal-parallel') => string | null)
     | undefined;
+  /**
+   * When set, a plain message submitted while the agent is busy is delivered
+   * this way and the mid-run send-mode picker never opens, whatever
+   * `midRunSendPicker` says. An Agora launch pins `btw`; undefined keeps the
+   * picker.
+   */
+  midRunSendMode?: SendMode | undefined;
 }
 
 export interface SettingsCapabilities {

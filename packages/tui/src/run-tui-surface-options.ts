@@ -15,6 +15,7 @@ import type {
 import type { AgentTranscriptReader } from './components/agents-monitor.js';
 import type { McpPickerItem } from './components/mcp-picker.js';
 import type { PluginPickerItem } from './components/plugin-picker.js';
+import type { SendMode } from './components/send-mode-model.js';
 import type { StatuslineItem } from './components/statusline-picker.js';
 import type { ToolPickerItem } from './components/tools-picker.js';
 
@@ -98,6 +99,14 @@ export interface RunTuiSurfaceOptions {
         setEnabled: (enabled: boolean) => void;
       }
     | undefined;
+  /**
+   * When set, a plain message submitted while the agent is busy is delivered
+   * this way and the mid-run send-mode picker (queue / by-the-way / steer)
+   * never opens, whatever `midRunSendPicker` says. A host whose person is not
+   * at this terminal pins it (an Agora launch pins `btw`); undefined keeps the
+   * picker.
+   */
+  midRunSendMode?: SendMode | undefined;
   /** Capability-gated low-effort reasoning hint for the prompt refiner. */
   getEnhancerReasoning?:
     | ((

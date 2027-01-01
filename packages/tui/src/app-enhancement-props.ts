@@ -1,3 +1,5 @@
+import type { SendMode } from './components/send-mode-model.js';
+
 export interface TuiEnhancementProps {
   /**
    * When true, free-text prompts are run through the prompt refiner
@@ -23,6 +25,13 @@ export interface TuiEnhancementProps {
    * `autonomy.midRunSendPicker`.
    */
   midRunSendPicker?: boolean | undefined;
+  /**
+   * When set, a plain message submitted while the agent is busy is delivered
+   * this way and the send-mode picker never opens, whatever `midRunSendPicker`
+   * says. Pinned by a host whose person is not at this terminal (an Agora
+   * launch pins `btw`); undefined keeps the picker.
+   */
+  midRunSendMode?: SendMode | undefined;
   /** Auto-send countdown (ms) for the refinement preview panel. Default 4000. */
   enhanceDelayMs?: number | undefined;
   /**

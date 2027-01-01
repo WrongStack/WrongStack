@@ -63,6 +63,7 @@ export function createSubmitController(host: SubmitControllerHost) {
       getEnhanceFallbackRef,
       getConfiguredRefinerRef,
       getPickableProviders,
+      midRunSendMode,
     },
     state,
     live: {
@@ -579,8 +580,13 @@ export function createSubmitController(host: SubmitControllerHost) {
       //   steer  — abort now, drop the queue, redirect to this
       // The picker is on by default; `/queue picker off` reverts to silent
       // queue. Esc restores the draft to the composer — nothing is sent.
+      // A host that pins `midRunSendMode` (an Agora launch pins `btw`, since
+      // its person is at Agora's screen, not this terminal) delivers the
+      // message that way and never opens the picker, whatever the setting.
       let mode: SendMode | 'cancel' = 'queue';
-      if (midRunSendPickerRef.current) {
+      if (midRunSendMode) {
+        mode = midRunSendMode;
+      } else if (midRunSendPickerRef.current) {
         mode = await new Promise<SendMode | 'cancel'>((resolve) => {
           dispatch({
             type: 'sendModePickerOpen',

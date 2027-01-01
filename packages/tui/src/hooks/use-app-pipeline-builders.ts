@@ -346,6 +346,7 @@ export function buildAppPipelineArgs(params: {
         getEnhanceFallbackRef: props.getEnhanceFallbackRef,
         getConfiguredRefinerRef: props.getConfiguredRefinerRef,
         getPickableProviders: props.getPickableProviders,
+        midRunSendMode: props.midRunSendMode,
       },
       state,
       live: {

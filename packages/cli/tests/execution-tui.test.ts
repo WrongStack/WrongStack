@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { EventBus } from '@wrongstack/contracts/kernel';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetAgoraHostForTests } from '../src/agora/host-protocol.js';
 import type { ExecuteDeps } from '../src/execute-deps.js';
 import { type ExecutionTuiLocals, runExecutionTui } from '../src/execution-tui.js';
 import { switchInPlace } from '../src/services/in-place-project-switch.js';
@@ -31,6 +32,8 @@ beforeEach(() => {
   terminal.run.mockReset();
   terminal.inPlace.mockResolvedValue(null);
   terminal.leave.mockResolvedValue({ restart: true });
+  // Host mode is process-wide captured state; never leak it between tests.
+  resetAgoraHostForTests();
 });
 
 function fixture() {
@@ -48,8 +51,21 @@ function fixture() {
   };
   const renderer = { setTuiActive: vi.fn() };
   const deps = {
-    core: { agent, events, config, configStore: { get: () => config }, flags: {} },
-    session: { session: { id: 'boot' }, context, attachments: { clear: async () => {} } },
+    core: {
+      agent,
+      events,
+      config,
+      configStore: { get: () => config, update: vi.fn() },
+      flags: {},
+    },
+    session: {
+      session: { id: 'boot' },
+      context,
+      attachments: { clear: async () => {} },
+      // Host mode adopts the default mesh server name and subscribes to its
+      // notifications even when none is configured.
+      mcpRegistry: { describe: () => [], subscribeServerNotifications: () => () => {} },
+    },
     provider: {},
     ui: { renderer },
     fleet: {},
@@ -169,5 +185,22 @@ describe('interactive execution host', () => {
     await expect(runExecutionTui(deps, local)).rejects.toBe(error);
     expect(renderer.setTuiActive.mock.calls).toEqual([[true], [false]]);
     expect(events.listenerCount()).toBe(initialListeners);
+  });
+
+  it('pins mid-run messages to btw so the send-mode picker never opens when started by Agora', async () => {
+    const { deps, local } = fixture();
+    resetAgoraHostForTests({ source: 'flag' });
+    terminal.run.mockResolvedValue(0);
+    await runExecutionTui(deps, local);
+    expect(terminal.run).toHaveBeenCalledOnce();
+    expect(terminal.run.mock.calls[0]?.[0]).toMatchObject({ midRunSendMode: 'btw' });
+  });
+
+  it('leaves the mid-run send mode to the picker outside host mode', async () => {
+    const { deps, local } = fixture();
+    terminal.run.mockResolvedValue(0);
+    await runExecutionTui(deps, local);
+    expect(terminal.run).toHaveBeenCalledOnce();
+    expect(terminal.run.mock.calls[0]?.[0]).toMatchObject({ midRunSendMode: undefined });
   });
 });

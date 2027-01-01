@@ -510,6 +510,9 @@ export async function runExecutionTui(
       fleetStreamController,
       interruptController,
       enhanceController,
+      // Agora's person is at Agora's screen, not this terminal: a message
+      // typed during a run is a by-the-way note, never a picker to answer.
+      midRunSendMode: isLaunchedByAgora() ? 'btw' : undefined,
       getEnhancerReasoning,
       getActiveModelReasoningEffortLevels,
       buildEnhancerProvider,

@@ -343,6 +343,7 @@ export async function runTui(opts: RunTuiOptions): Promise<number> {
         getEnhanceFallbackRef: opts.getEnhanceFallbackRef,
         getConfiguredRefinerRef: opts.getConfiguredRefinerRef,
         midRunSendPicker: opts.getSettings?.().midRunSendPicker ?? true,
+        midRunSendMode: opts.midRunSendMode,
         statuslineHiddenItems: opts.statuslineHiddenItems,
         setStatuslineHiddenItems: opts.setStatuslineHiddenItems,
         saveStatuslineHiddenItems: opts.saveStatuslineHiddenItems,
