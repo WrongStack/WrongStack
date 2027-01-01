@@ -146,7 +146,7 @@ const FLEET_STATUS_MAP: Record<string, HqSubagentSummary['status']> = {
 };
 
 function normalizeSubagentStatus(raw: string): HqSubagentSummary['status'] {
-  return FLEET_STATUS_MAP[raw] ?? 'idle';
+  return Object.hasOwn(FLEET_STATUS_MAP, raw) ? FLEET_STATUS_MAP[raw]! : 'idle';
 }
 
 /** Re-export for type-only consumers. */

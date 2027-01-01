@@ -438,7 +438,7 @@ export function summarizeHqToolArgs(value: unknown, options: HqRedactOptions = {
       put(
         key,
         isPathKey(key)
-          ? redactPath(item, options.projectRoot, policy)
+          ? defaultScrubber.scrub(redactPath(item, options.projectRoot, policy))
           : summarizeString(item, 120, true),
       );
     } else if (Array.isArray(item)) {

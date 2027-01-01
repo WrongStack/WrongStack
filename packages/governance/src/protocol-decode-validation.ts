@@ -95,6 +95,7 @@ export function plainRecord(
   const record = value as JsonRecord;
   if (Object.keys(record).length > MAX_OBJECT_KEYS) {
     issue(issues, 'resource_limit', path, `${path} exceeds the ${MAX_OBJECT_KEYS}-field limit.`);
+    return undefined;
   }
   return record;
 }

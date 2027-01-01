@@ -155,7 +155,7 @@
       "relativeImports": 8
     },
     "packages/hq/src/commands.ts": {
-      "lines": 708,
+      "lines": 711,
       "relativeImports": 4
     },
     "packages/kanban/src/server/sqlite-storage.ts": {

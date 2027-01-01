@@ -58,6 +58,7 @@ import {
   formatHqVaultEnrollmentToken,
   HQ_VAULT_FILE,
   type HqVaultChangedNotice,
+  HqVaultCryptoError,
   HqVaultError,
   type HqVaultRefresher,
   HqVaultStore,
@@ -579,12 +580,18 @@ async function handleElevate(
   // burst must not all pass the block test. A confirmed proof clears it.
   recordVerifyFailure(deps.loginAttempts, clientIp);
   const password = typeof body.password === 'string' ? body.password : '';
-  const passwordHash = deps.mutableAuth.passwordHash;
-  const passwordOk =
-    passwordHash !== undefined &&
-    password.length > 0 &&
-    (await verifyHqPassword(password, passwordHash));
-  if (!passwordOk) {
+  // The password can change while a check below waits. Only one that matches
+  // the hash in force afterwards steps up (the same rule as `/api/login`).
+  let checkedHash: string | undefined;
+  const matchesCurrentHash = async (): Promise<boolean> => {
+    while (checkedHash !== deps.mutableAuth.passwordHash) {
+      const current = deps.mutableAuth.passwordHash;
+      if (current === undefined || !(await verifyHqPassword(password, current))) return false;
+      checkedHash = current;
+    }
+    return checkedHash !== undefined;
+  };
+  if (password.length === 0 || !(await matchesCurrentHash())) {
     writeError(res, 403, 'INVALID_CREDENTIALS', 'Password or authenticator code is wrong.');
     return;
   }
@@ -601,6 +608,10 @@ async function handleElevate(
           ? 'That authenticator code has already been used. Wait for the next one.'
           : 'Password or authenticator code is wrong.',
       );
+      return;
+    }
+    if (!(await matchesCurrentHash())) {
+      writeError(res, 403, 'INVALID_CREDENTIALS', 'Password or authenticator code is wrong.');
       return;
     }
   }
@@ -637,8 +648,10 @@ async function handleUnseal(
   const passphrase = typeof body.passphrase === 'string' ? body.passphrase : '';
   try {
     await store.unseal(passphrase, actor);
-  } catch {
-    writeError(res, 403, 'VAULT_WRONG_PASSPHRASE', 'Wrong vault passphrase.');
+  } catch (error) {
+    if (error instanceof HqVaultCryptoError)
+      writeError(res, 403, 'VAULT_WRONG_PASSPHRASE', 'Wrong vault passphrase.');
+    else writeVaultFailure(res, error);
     return;
   }
   deps.loginAttempts.delete(clientIp);

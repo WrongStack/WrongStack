@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type * as http from 'node:http';
+import { isTokenExpired } from '@wrongstack/hq';
 import {
   authenticateBrowserRequest,
   isCookieAuth,
@@ -56,7 +57,7 @@ export async function handleApiBootstrap(
   }
 
   const tokenLive = [...mutableAuth.browserTokenObjs.values()].some(
-    (obj) => obj.id === entry.tokenId,
+    (obj) => obj.id === entry.tokenId && !isTokenExpired(obj),
   );
   if (!tokenLive) {
     res.writeHead(401, { 'Content-Type': 'application/json' });

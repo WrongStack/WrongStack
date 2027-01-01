@@ -19,7 +19,7 @@ export class CommandTracker {
     this.maxTrackedCommands =
       typeof maxTrackedCommands === 'number' &&
       Number.isFinite(maxTrackedCommands) &&
-      maxTrackedCommands > 0
+      Math.floor(maxTrackedCommands) > 0
         ? Math.floor(maxTrackedCommands)
         : 500;
   }

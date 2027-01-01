@@ -326,8 +326,9 @@ export class TerminalRenderer implements Renderer {
     const firstLine = `${icon} ${lines[0] ?? summary}`;
     const body = lines.slice(1);
 
-    // Compute width: min 44, max terminal width (fallback 80).
-    const maxWidth = Math.min(process.stdout.columns ?? 80, 120);
+    // Compute width: min 44, max terminal width (fallback 80, floor 4).
+    const cols = process.stdout.columns;
+    const maxWidth = Math.max(4, Math.min(typeof cols === 'number' && cols > 0 ? cols : 80, 120));
     const contentWidth = Math.max(
       firstLine.length,
       body.reduce((a, l) => Math.max(a, l.length), 0),

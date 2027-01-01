@@ -270,8 +270,6 @@ export class FleetStatusLine {
   }
 
   private deactivate(): void {
-    if (!this.active) return;
-    this.active = false;
     if (this.tickTimer) {
       clearInterval(this.tickTimer);
       this.tickTimer = null;
@@ -284,6 +282,8 @@ export class FleetStatusLine {
       clearTimeout(this.deactivateTimer);
       this.deactivateTimer = null;
     }
+    if (!this.active) return;
+    this.active = false;
     this.resizeCleanup?.();
     this.resizeCleanup = null;
     if (this.isTty()) {

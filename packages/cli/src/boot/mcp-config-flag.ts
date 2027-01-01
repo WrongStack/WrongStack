@@ -121,7 +121,12 @@ export function parseLaunchMcpServers(text: string, source: string): LaunchMcpSe
     if (name === '$schema' && typeof raw === 'string') continue;
     try {
       // Named on the command line: the operator asked for it to run.
-      out[name] = { ...normalizeMcpServerEntry(name, raw), enabled: true };
+      Object.defineProperty(out, name, {
+        value: { ...normalizeMcpServerEntry(name, raw), enabled: true },
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     } catch (err) {
       throw new Error(`--mcp-config: ${source}: ${(err as Error).message}`);
     }

@@ -168,11 +168,13 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 function loadFromStorage(): HqLocalPrefs {
-  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+  if (typeof window === 'undefined') {
     return deepClone(DEFAULT_PREFS);
   }
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const storage = window.localStorage;
+    if (typeof storage === 'undefined') return deepClone(DEFAULT_PREFS);
+    const raw = storage.getItem(STORAGE_KEY);
     if (raw === null) return deepClone(DEFAULT_PREFS);
     const parsed = JSON.parse(raw) as unknown;
     return mergeWithDefaults(parsed);
@@ -277,9 +279,11 @@ function ensureLoaded(): HqLocalPrefs {
 }
 
 function writeToStorage(prefs: HqLocalPrefs): void {
-  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return;
+  if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    const storage = window.localStorage;
+    if (typeof storage === 'undefined') return;
+    storage.setItem(STORAGE_KEY, JSON.stringify(prefs));
   } catch {
     /* best-effort: quota / private mode */
   }

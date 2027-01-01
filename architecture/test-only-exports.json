@@ -1002,6 +1002,9 @@
       "isGovernanceProjectDaemonEntrypoint",
       "parseGovernanceDaemonArguments"
     ],
+    "packages/governance/src/protocol-decode-validation.ts": [
+      "jsonValue"
+    ],
     "packages/governance/src/runtime-compatibility.ts": [
       "prepareGovernanceCompatibilityRuntimeWithAdapters"
     ],

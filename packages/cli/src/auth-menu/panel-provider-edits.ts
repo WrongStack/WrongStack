@@ -108,7 +108,7 @@ export function createProviderEdits({ deps, mutate, loadProviders }: CreateProvi
       const models = list(edit.models);
       const envVars = list(edit.envVars);
       return mutate((all) => {
-        const provider = all[providerId];
+        const provider = Object.hasOwn(all, providerId) ? all[providerId] : undefined;
         if (!provider) return `Provider "${providerId}" no longer in config.`;
         provider.family = family;
         if (baseUrl) provider.baseUrl = baseUrl;

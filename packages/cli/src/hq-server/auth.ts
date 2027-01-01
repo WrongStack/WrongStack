@@ -272,7 +272,7 @@ export function parseHqSessionCookie(value: string, secret: string): string | un
 }
 
 export function parseCookieHeader(cookieHeader: string | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
   if (typeof cookieHeader !== 'string') return out;
   for (const part of cookieHeader.split(';')) {
     const idx = part.indexOf('=');

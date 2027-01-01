@@ -37,11 +37,10 @@ export function callerCanEnqueue(
   mutableAuth: HqRouterMutableAuth,
 ): boolean {
   if (isCookieAuth(auth)) {
-    return (
-      auth.tokenId === undefined ||
-      auth.capabilities === undefined ||
-      auth.capabilities.includes('control.enqueue')
-    );
+    if (auth.capabilities !== undefined) {
+      return auth.capabilities.includes('control.enqueue');
+    }
+    return true;
   }
   if (isTokenAuth(auth)) {
     return auth.capabilities === undefined || auth.capabilities.includes('control.enqueue');

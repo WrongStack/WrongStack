@@ -67,8 +67,8 @@ function parseScryptParams(segment: string): ScryptParams | null {
   }
   const { N, r, p } = out;
   if (N === undefined || r === undefined || p === undefined) return null;
-  // N must be a power of two (scrypt requires it) and within sane bounds.
-  if ((N & (N - 1)) !== 0 || N > 1 << 20) return null;
+  // N must be a power of two >= 2 (scrypt requires N > 1) and within sane bounds.
+  if (N < 2 || (N & (N - 1)) !== 0 || N > 1 << 20) return null;
   if (r > 32 || p > 16) return null;
   // The per-parameter ceilings above bound each factor but not their PRODUCT:
   // `N=1048576,r=32,p=16` satisfies all three and asks for 68 GiB per login

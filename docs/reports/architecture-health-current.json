@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:47:21.109Z",
+  "generatedAt": "2027-01-01T16:49:34.365Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7531,
-    "sourceLines": 1476494,
+    "testFiles": 7537,
+    "sourceLines": 1476542,
     "workspaceEdges": 274,
     "moduleEdges": 21364,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 48,
     "testsWithMultipleTypechecks": 2,
-    "testOnlyExports": 1139
+    "testOnlyExports": 1140
   },
   "errors": [],
   "packageCycles": [],
@@ -232,7 +232,7 @@
       "name": "@wrongstack/cli",
       "dir": "packages/cli",
       "sourceFiles": 700,
-      "testFiles": 846,
+      "testFiles": 848,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -285,7 +285,7 @@
         {
           "path": "packages/cli/tsconfig.test.json",
           "error": null,
-          "testFiles": 846
+          "testFiles": 848
         }
       ]
     },
@@ -515,7 +515,7 @@
       "name": "@wrongstack/governance",
       "dir": "packages/governance",
       "sourceFiles": 45,
-      "testFiles": 49,
+      "testFiles": 50,
       "workspaceDependencies": [
         "@wrongstack/persistence"
       ],
@@ -528,7 +528,7 @@
         {
           "path": "packages/governance/tsconfig.test.json",
           "error": null,
-          "testFiles": 49
+          "testFiles": 50
         }
       ]
     },
@@ -536,7 +536,7 @@
       "name": "@wrongstack/hq",
       "dir": "packages/hq",
       "sourceFiles": 93,
-      "testFiles": 101,
+      "testFiles": 103,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -552,7 +552,7 @@
         {
           "path": "packages/hq/tsconfig.test.json",
           "error": null,
-          "testFiles": 101
+          "testFiles": 103
         }
       ]
     },
@@ -560,7 +560,7 @@
       "name": "@wrongstack/hq-next",
       "dir": "packages/hq-next",
       "sourceFiles": 207,
-      "testFiles": 129,
+      "testFiles": 130,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/coordination",
@@ -577,7 +577,7 @@
         {
           "path": "packages/hq-next/tsconfig.test.json",
           "error": null,
-          "testFiles": 129
+          "testFiles": 130
         }
       ]
     },
@@ -8770,6 +8770,12 @@
         ]
       },
       {
+        "file": "packages/cli/tests/hq-vault-step-up-failures.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/cli/tests/hq-vault-upload.test.ts",
         "projects": [
           "root-node"
@@ -11219,6 +11225,12 @@
       },
       {
         "file": "packages/cli/tests/vibeui.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/cli/tests/wave6-cli-security-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -20440,6 +20452,12 @@
         ]
       },
       {
+        "file": "packages/governance/tests/wave6-governance-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/src/hq/components/hq/__tests__/token-gate-revoked.test.tsx",
         "projects": [
           "root-node"
@@ -21208,6 +21226,12 @@
         ]
       },
       {
+        "file": "packages/hq-next/tests/wave2-hqnext-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq-next/tests/worktrees-stage-proto.test.ts",
         "projects": [
           "root-node"
@@ -21803,6 +21827,18 @@
       },
       {
         "file": "packages/hq/tests/vault-uploads-expiry.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq/tests/wave4-hq-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/hq/tests/wave6-hq-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -48348,7 +48384,7 @@
     },
     {
       "file": "packages/hq/src/commands.ts",
-      "lines": 708,
+      "lines": 711,
       "relativeImports": 4
     },
     {
@@ -50840,6 +50876,10 @@
     {
       "file": "packages/governance/src/project-daemon.ts",
       "name": "parseGovernanceDaemonArguments"
+    },
+    {
+      "file": "packages/governance/src/protocol-decode-validation.ts",
+      "name": "jsonValue"
     },
     {
       "file": "packages/governance/src/runtime-compatibility.ts",

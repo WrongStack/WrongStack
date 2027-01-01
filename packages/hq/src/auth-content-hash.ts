@@ -170,7 +170,11 @@ const _HQ_AUTH_HASH_CACHE_MAX = 256;
 
 export function hqAuthContentHash(file: HqAuthFile): string | undefined {
   const REDACTED = HQ_AUTH_CONTENT_HASH_REDACTED;
-  const redactToken = (t: HqToken): HqToken => ({ ...t, token: REDACTED });
+  const redactToken = (t: HqToken): HqToken => ({
+    ...t,
+    token: REDACTED,
+    ...(t.verifier !== undefined ? { verifier: REDACTED } : {}),
+  });
   let projection: HqAuthFile;
   try {
     // `exactOptionalPropertyTypes: true` means optional fields can't be

@@ -222,7 +222,8 @@ async function autoProceedCooldown(
   suggestion: string,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (delayMs <= 0) return true; // immediate — no wait at all
+  if (signal.aborted) return false;
+  if (!Number.isFinite(delayMs) || delayMs <= 0) return true; // immediate — no wait at all
 
   const truncated = suggestion.length > 100 ? `${suggestion.slice(0, 97)}…` : suggestion;
   const sec = Math.ceil(delayMs / 1000);

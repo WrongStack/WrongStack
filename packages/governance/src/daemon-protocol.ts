@@ -283,7 +283,13 @@ export function decodeGovernanceDaemonBootstrapMessage(
     requiredString(record, 'projectRoot', '$', issues, 32_768);
     requiredString(record, 'projectId', '$', issues, 512);
     requiredString(record, 'grantId', '$', issues, 128);
+    if (typeof record.grantId === 'string' && !/^[A-Za-z0-9_-]{1,128}$/.test(record.grantId)) {
+      issues.push({ path: '$.grantId', message: '$.grantId must be a token-safe identifier.' });
+    }
     requiredString(record, 'expiresAt', '$', issues, 64);
+    if (typeof record.expiresAt === 'string' && !Number.isFinite(Date.parse(record.expiresAt))) {
+      issues.push({ path: '$.expiresAt', message: '$.expiresAt must be a valid timestamp.' });
+    }
     if (!Number.isSafeInteger(record.pid) || (record.pid as number) <= 0) {
       issues.push({ path: '$.pid', message: '$.pid must be a positive safe integer.' });
     }

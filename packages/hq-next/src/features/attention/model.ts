@@ -258,13 +258,14 @@ export function buildAttentionItems(sources: AttentionSources): AttentionItem[] 
   }
 
   // Live machines whose newest (fresh) health sample is low on disk or memory.
-  const healthChecked = new Set<string>();
+  const healthEmitted = new Set<string>();
   for (const machine of snapshot?.machines ?? []) {
     const key = machineKeyOf(machine.hostname, machine.machineId);
-    if (healthChecked.has(key)) continue;
-    healthChecked.add(key);
     const hostname = machine.hostname || machine.machineId;
     for (const problem of healthProblems(machine.health, machine.healthProblems)) {
+      const problemKey = `${problem.kind}:${key}`;
+      if (healthEmitted.has(problemKey)) continue;
+      healthEmitted.add(problemKey);
       items.push({
         id: `host-${problem.kind}:${key}`,
         kind: 'host',

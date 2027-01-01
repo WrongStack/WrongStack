@@ -229,7 +229,12 @@ export class HqSocket {
 
   onStateChange(handler: StateHandler): () => void {
     this.stateHandlers.add(handler);
-    handler(this.currentState); // immediate emit with the current state
+    try {
+      handler(this.currentState); // immediate emit with the current state
+    } catch (err) {
+      this.stateHandlers.delete(handler);
+      throw err;
+    }
     return () => {
       this.stateHandlers.delete(handler);
     };

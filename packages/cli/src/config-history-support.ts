@@ -212,7 +212,7 @@ export function reviveSecrets(masked: unknown, current: unknown): unknown {
       : {};
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(masked as Record<string, unknown>)) {
-    const revived = reviveSecrets(v, curObj[k]);
+    const revived = reviveSecrets(v, Object.hasOwn(curObj, k) ? curObj[k] : undefined);
     // A secret with no counterpart in the live config: omit it entirely.
     if (revived === undefined) continue;
     out[k] = revived;

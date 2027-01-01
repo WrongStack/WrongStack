@@ -94,7 +94,7 @@ export function derivePendingApprovals(
     // Past its deadline the Brain arbiter already owns the decision, so the
     // card would offer an answer that cannot land. This is also what bounds
     // staleness to the deadline rather than to how far back the log was read.
-    if (remainingMs <= 0) continue;
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) continue;
     open.set(payload.toolUseId, {
       ...payload,
       clientId: event.clientId,

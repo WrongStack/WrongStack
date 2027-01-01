@@ -82,7 +82,8 @@ export function approvalGrantExpiry(
   ttlMs?: number | undefined,
 ): number | undefined {
   if (!isPersistentApproval(decision)) return undefined;
-  if (ttlMs === undefined || !Number.isFinite(ttlMs)) return undefined;
+  if (ttlMs === undefined || ttlMs === Number.POSITIVE_INFINITY) return undefined;
+  if (!Number.isFinite(ttlMs) || ttlMs <= 0) return nowMs;
   return nowMs + ttlMs;
 }
 

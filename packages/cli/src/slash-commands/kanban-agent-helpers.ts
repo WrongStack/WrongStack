@@ -17,13 +17,15 @@ export function parseKanbanAgentFlags(args: string[]): {
 } {
   const flags: KanbanAgentFlags = {};
   const positional: string[] = [];
+  const isFlag = (token: string): boolean =>
+    token.startsWith('--') || /^-[a-zA-Z](?:=|$)/.test(token);
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (!arg) continue;
     const readValue = (prefix: string): string | undefined => {
       if (arg.startsWith(`${prefix}=`)) return arg.slice(prefix.length + 1);
       const next = args[i + 1];
-      if (arg === prefix && next && !next.startsWith('--')) {
+      if (arg === prefix && next && !isFlag(next)) {
         i += 1;
         return next;
       }
@@ -52,14 +54,14 @@ export function parseKanbanAgentFlags(args: string[]): {
                 else {
                   const caps = readValue('--capabilities') ?? readValue('--caps');
                   if (caps) flags.allowedCapabilities = splitCsv(caps);
-                  else if (!arg.startsWith('--')) positional.push(arg);
+                  else if (!isFlag(arg)) positional.push(arg);
                   else {
-                    // An unrecognised long flag's value belongs to that flag, not
+                    // An unrecognised flag's value belongs to that flag, not
                     // to the positional target. Without consuming it here, a typo
                     // like `--provier anthropic` silently assigns the task to
                     // "anthropic" instead of showing the usage error.
                     const next = args[i + 1];
-                    if (!arg.includes('=') && next && !next.startsWith('--')) i += 1;
+                    if (!arg.includes('=') && next && !isFlag(next)) i += 1;
                   }
                 }
               }

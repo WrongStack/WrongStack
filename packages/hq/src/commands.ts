@@ -611,7 +611,10 @@ export class HqCommandAuditLog {
   private readonly onPersist?: ((entry: HqCommandAuditEntry) => void) | undefined;
 
   constructor(max = 1000, onPersist?: ((entry: HqCommandAuditEntry) => void) | undefined) {
-    this.max = max;
+    this.max =
+      typeof max === 'number' && Number.isFinite(max) && Math.floor(max) > 0
+        ? Math.floor(max)
+        : 1000;
     this.onPersist = onPersist;
   }
 

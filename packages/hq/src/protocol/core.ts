@@ -274,7 +274,8 @@ function isHqClientEventPollMessage(x: unknown): x is HqClientEventPollMessage {
     typeof v.projectId === 'string' &&
     Number.isSafeInteger(v.afterSeq) &&
     (v.afterSeq as number) >= 0 &&
-    (v.limit === undefined || typeof v.limit === 'number')
+    (v.limit === undefined ||
+      (Number.isSafeInteger(v.limit) && (v.limit as number) > 0 && (v.limit as number) <= 200))
   );
 }
 

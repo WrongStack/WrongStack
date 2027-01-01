@@ -96,7 +96,7 @@ function foldEntry(next: TranscriptState, src: HqTranscriptEntry, isFromFetch: b
       const tgt = { ...next.entries[idx]! };
       tgt.text = e.text || '';
       if (e.durationMs !== undefined) tgt.durationMs = e.durationMs;
-      if (e.isError) {
+      if (e.isError || e.role === 'error') {
         tgt.role = 'error';
         tgt.isError = true;
       }
