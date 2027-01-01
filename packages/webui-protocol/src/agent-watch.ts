@@ -128,6 +128,7 @@ export function agentWatchesForSession(
 
 /** `45s`, `3m`, `1h4m` until `until`; `0s` once it has passed. */
 export function formatAgentWatchRemaining(until: number, now: number): string {
+  if (!Number.isFinite(until) || !Number.isFinite(now)) return '0s';
   const s = Math.max(0, Math.round((until - now) / 1000));
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);

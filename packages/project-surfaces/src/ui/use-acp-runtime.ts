@@ -121,8 +121,10 @@ export function useAcpRuntime({
   const [pendingValues, setPendingValues] = useState<AcpRuntimeValues | undefined>();
   const [error, setError] = useState('');
   const sequence = useRef(0);
+  const modeSequence = useRef(0);
   useEffect(() => {
     sequence.current++;
+    modeSequence.current++;
     setResult(undefined);
     setModeSelectors(undefined);
     setModeBusy(false);
@@ -132,22 +134,23 @@ export function useAcpRuntime({
     setSaving(false);
     return () => {
       sequence.current++;
+      modeSequence.current++;
     };
   }, [agentId, scopeId]);
 
   const loadModes = async (choice?: AcpNativeModeChoice) => {
     if (!modeRequest) return;
-    const version = sequence.current;
+    const version = ++modeSequence.current;
     setModeBusy(true);
     if (choice) setError('');
     try {
       const response = await modeRequest(agentId, choice);
-      if (sequence.current !== version) return;
+      if (modeSequence.current !== version) return;
       setModeSelectors(response.modes);
     } catch (e) {
-      if (sequence.current === version && choice) setError(toErrorMessage(e));
+      if (modeSequence.current === version && choice) setError(toErrorMessage(e));
     } finally {
-      if (sequence.current === version) setModeBusy(false);
+      if (modeSequence.current === version) setModeBusy(false);
     }
   };
 

@@ -1,7 +1,11 @@
 import { toErrorMessage } from '@wrongstack/core/utils/error';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { useAppTranslation } from '../lib/i18n';
-import { resolveSymbolForActivity, touchClientGraphCache } from './CodeMapActivityHelpers';
+import {
+  packageResolver,
+  resolveSymbolForActivity,
+  touchClientGraphCache,
+} from './CodeMapActivityHelpers';
 import { EMPTY_GRAPH, MAX_CLIENT_GRAPH_CACHE, MAX_SYMBOL_RESOLVE_INFLIGHT } from './CodeMapConfig';
 import type { FileActivity, useCodemapActivityStore } from './codemap-activity-store';
 import { useCodemapIndexStore } from './codemap-index-store';
@@ -48,6 +52,10 @@ export function useCodeMapGraphLoader({
   // Scopes cached before the last index update: still shown, refetched on their next request.
   const stale = useRef(new Set<string>());
   const symbolResolveInflight = useRef(new Set<string>());
+  /** Operations already looked up since the operation list last changed. */
+  const symbolLookups = useRef({ operations: activeOperations, done: new Set<string>() });
+  const symbolLookupWaiting = useRef(false);
+  const [symbolSlotFreed, setSymbolSlotFreed] = useState(0);
 
   const lastSeenIndexGeneration = useRef(0);
 
@@ -89,7 +97,10 @@ export function useCodeMapGraphLoader({
     [t],
   );
 
-  /** Refresh the loaded packages' file lists in place; a package that is gone drops out. */
+  /**
+   * Refresh the loaded packages' file lists in place. One that cannot be read right now (the
+   * index answers 503 while it is rebuilt) keeps its list and stays marked for the next request.
+   */
   const refreshStalePackages = useCallback(
     async (cancelled: () => boolean): Promise<void> => {
       for (const key of [...stale.current]) {
@@ -99,12 +110,7 @@ export function useCodeMapGraphLoader({
           { level: 'files', package: key.slice('files:'.length) },
           true,
           cancelled,
-        ).catch(() => {
-          if (cancelled()) return;
-          cache.current.delete(key);
-          stale.current.delete(key);
-          setCacheRevision((revision) => revision + 1);
-        });
+        ).catch(() => undefined);
       }
     },
     [fetchGraph],
@@ -251,14 +257,23 @@ export function useCodeMapGraphLoader({
     // A lookup outlives this effect run: another tool starting must not cancel it, because the
     // in-flight set below keeps the file from being asked for again. The answer names its own
     // tool use, so the store files it correctly even when that use has finished by then.
-    let started = 0;
+    if (symbolLookups.current.operations !== activeOperations)
+      symbolLookups.current = { operations: activeOperations, done: new Set() };
+    const { done } = symbolLookups.current;
+    symbolLookupWaiting.current = false;
     for (const activity of activeOperations) {
-      if (started >= MAX_SYMBOL_RESOLVE_INFLIGHT) break;
       if (activity.symbol || !activity.toolUseId || activity.filePath.startsWith('(')) continue;
       const filePath = activity.filePath;
-      if (symbolResolveInflight.current.has(filePath)) continue;
+      const lookup = `${activity.toolUseId}\u0000${filePath}`;
+      if (done.has(lookup)) continue;
+      if (
+        symbolResolveInflight.current.has(filePath) ||
+        symbolResolveInflight.current.size >= MAX_SYMBOL_RESOLVE_INFLIGHT
+      ) {
+        symbolLookupWaiting.current = true;
+        continue;
+      }
       symbolResolveInflight.current.add(filePath);
-      started += 1;
       void fetchGraph({ level: 'symbols', file: filePath }, false, () => !mountedRef.current)
         .then((symbolGraph) => {
           if (!mountedRef.current) return;
@@ -274,9 +289,12 @@ export function useCodeMapGraphLoader({
         .catch(() => undefined)
         .finally(() => {
           symbolResolveInflight.current.delete(filePath);
+          symbolLookups.current.done.add(lookup);
+          if (mountedRef.current && symbolLookupWaiting.current)
+            setSymbolSlotFreed((count) => count + 1);
         });
     }
-  }, [activeOperations, fetchGraph, resolveActivitySymbol]);
+  }, [activeOperations, fetchGraph, resolveActivitySymbol, symbolSlotFreed]);
 
   const rootGraph =
     cache.current.get('packages') ?? (scope.level === 'packages' ? graph : EMPTY_GRAPH);
@@ -285,6 +303,7 @@ export function useCodeMapGraphLoader({
       cache.current.get(scopeKey({ level: 'files', package: packageName })),
     [cacheRevision],
   );
+  const packageOf = useMemo(() => packageResolver(cache.current.values()), [cacheRevision]);
   const graphForFile = useCallback(
     (filePath: string): CodeMapGraphResponse | undefined =>
       cache.current.get(scopeKey({ level: 'symbols', file: filePath })),
@@ -302,6 +321,7 @@ export function useCodeMapGraphLoader({
     ensureBranch,
     rootGraph,
     packageGraph,
+    packageOf,
     graphForFile,
   };
 }

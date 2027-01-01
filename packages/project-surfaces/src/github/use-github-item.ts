@@ -23,7 +23,10 @@ export function useGitHubItem(selection: GitHubSelection | null) {
   const [error, setError] = useState<{ key: string; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
-    if (!selection) return;
+    if (!selection) {
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setError(null);
     setLoading(true);

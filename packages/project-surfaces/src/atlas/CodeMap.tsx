@@ -29,12 +29,7 @@ import { useAppTranslation } from '../lib/i18n';
 import { AtlasViewTabs } from './AtlasViewTabs';
 import type { AtlasContext } from './atlas-host';
 import { CodeMapActivityDrawer } from './CodeMapActivityDrawer';
-import {
-  activityFingerprint,
-  activityMatchesNode,
-  packageForFile,
-  sameFile,
-} from './CodeMapActivityHelpers';
+import { activityFingerprint, activityMatchesNode, sameFile } from './CodeMapActivityHelpers';
 import { CodeMapCanvasSurface, CodeMapLoadProblem, isRefreshing } from './CodeMapCanvasSurface';
 import { CodeMapCanvasToolbar } from './CodeMapCanvasToolbar';
 import { SEARCH_DEBOUNCE_MS } from './CodeMapConfig';
@@ -90,6 +85,8 @@ function CodeMapInner(): React.ReactElement {
     pausedOperations,
     setPausedOperations,
     setPausedRecent,
+    setPausedPulses,
+    pulseActivities,
     activityTotalCount,
     resolveActivitySymbol,
     getActivityForFile,
@@ -126,6 +123,7 @@ function CodeMapInner(): React.ReactElement {
     ensureBranch,
     rootGraph,
     packageGraph,
+    packageOf,
     graphForFile,
   } = useCodeMapGraphLoader({
     scope,
@@ -142,12 +140,13 @@ function CodeMapInner(): React.ReactElement {
       pendingSelection.current = preferredSelection ?? null;
       if (scopeKey(nextScope) === currentScopeKey) {
         setSelectedId(preferredSelection ?? null);
-        pendingSelection.current = null;
+        // While this scope still loads, its answer applies the pending pick.
+        if (!loading) pendingSelection.current = null;
         return;
       }
       setScope(nextScope);
     },
-    [currentScopeKey],
+    [currentScopeKey, loading],
   );
   const {
     filteredGraph,
@@ -293,6 +292,7 @@ function CodeMapInner(): React.ReactElement {
     activityFlowKey,
     highlightedPath,
     blastOverlayMode,
+    packageOf,
   });
 
   // Expire activity pulses without requiring another WebSocket event.
@@ -306,7 +306,7 @@ function CodeMapInner(): React.ReactElement {
   const locateActivity = useCallback(
     (activity: FileActivity): void => {
       let indexedFile = activity.filePath;
-      let indexedPackage = packageForFile(activity.filePath);
+      let indexedPackage = packageOf(activity.filePath);
       let fileId = `file:${activity.filePath}`;
       for (const cachedGraph of cache.current.values()) {
         const match = cachedGraph.nodes.find(
@@ -328,7 +328,7 @@ function CodeMapInner(): React.ReactElement {
       }
       navigate({ level: 'files', package: indexedPackage }, fileId);
     },
-    [navigate],
+    [navigate, packageOf],
   );
 
   useEffect(() => {
@@ -347,11 +347,13 @@ function CodeMapInner(): React.ReactElement {
     if (pausedOperations) {
       setPausedOperations(null);
       setPausedRecent(null);
+      setPausedPulses(null);
       return;
     }
     setPausedOperations([...activeOperations]);
     setPausedRecent([...recentActivities]);
-  }, [activeOperations, pausedOperations, recentActivities]);
+    setPausedPulses(pulseActivities);
+  }, [activeOperations, pausedOperations, pulseActivities, recentActivities]);
   const {
     expandedPackages,
     expandedDirectories,
@@ -370,7 +372,9 @@ function CodeMapInner(): React.ReactElement {
   } = useCodeMapTree({ cache, cacheRevision, ensureBranch, navigate, search, treeScrollRef });
 
   const selectedActivities = selectedNode
-    ? displayedActiveOperations.filter((activity) => activityMatchesNode(activity, selectedNode))
+    ? displayedActiveOperations.filter((activity) =>
+        activityMatchesNode(activity, selectedNode, packageOf),
+      )
     : [];
   const fileHistory: FileActivity[] = historyFile ? getActivityForFile(historyFile) : [];
 

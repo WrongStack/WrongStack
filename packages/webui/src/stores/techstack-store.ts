@@ -439,13 +439,13 @@ export const useTechStackStore = create<TechStackState>()((set) => ({
       };
     }),
   jobCancelled: (jobId) =>
-    set((state) => ({
-      activeJob:
-        state.activeJob?.id === jobId
-          ? { ...state.activeJob, status: 'cancelled', error: null }
-          : state.activeJob,
-      loading: false,
-    })),
+    set((state) => {
+      if (state.activeJob?.id !== jobId) return state;
+      return {
+        activeJob: { ...state.activeJob, status: 'cancelled', error: null },
+        loading: false,
+      };
+    }),
   workspaceCompleted: (workspaceId) => set({ lastWorkspaceId: workspaceId }),
   reportReady: (reportId) => set({ reportId }),
   setSelectedDepth: (depth) => set({ selectedDepth: depth }),

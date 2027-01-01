@@ -15,12 +15,14 @@ export interface CodeMapActivity {
   pausedOperations: FileActivity[] | null;
   setPausedOperations: Dispatch<SetStateAction<FileActivity[] | null>>;
   setPausedRecent: Dispatch<SetStateAction<FileActivity[] | null>>;
+  setPausedPulses: Dispatch<SetStateAction<FileActivity[] | null>>;
   activityTotalCount: ActivityState['totalCount'];
   resolveActivitySymbol: ActivityState['resolveActivitySymbol'];
   getActivityForFile: ActivityState['getActivityForFile'];
   sweepActivity: ActivityState['_sweep'];
   activeOperations: FileActivity[];
   recentActivities: FileActivity[];
+  pulseActivities: FileActivity[];
   allKnownAgents: ReturnType<typeof groupAgentPresences>;
   displayedActiveOperations: FileActivity[];
   displayedRecentActivities: FileActivity[];
@@ -39,6 +41,7 @@ export function useCodeMapActivity(): CodeMapActivity {
   const [agentFilter, setAgentFilter] = useState('all');
   const [pausedOperations, setPausedOperations] = useState<FileActivity[] | null>(null);
   const [pausedRecent, setPausedRecent] = useState<FileActivity[] | null>(null);
+  const [pausedPulses, setPausedPulses] = useState<FileActivity[] | null>(null);
   // Selective store slice — bare useCodemapActivityStore() re-renders on every
   // method-stable set(); selectors keep App-style isolation for telemetry maps.
   const {
@@ -97,11 +100,17 @@ export function useCodeMapActivity(): CodeMapActivity {
       ? source
       : source.filter((activity) => activityAgentKey(activity) === agentFilter);
   }, [agentFilter, pausedRecent, recentActivities]);
+  const displayedPulses = useMemo(() => {
+    const source = pausedPulses ?? pulseActivities;
+    return agentFilter === 'all'
+      ? source
+      : source.filter((activity) => activityAgentKey(activity) === agentFilter);
+  }, [agentFilter, pausedPulses, pulseActivities]);
   // Defer telemetry-driven canvas work under React concurrent rendering so
   // selection / navigation stays snappy while agents spam tools.
   const deferredActiveOperations = useDeferredValue(displayedActiveOperations);
   const deferredRecentActivities = useDeferredValue(displayedRecentActivities);
-  const deferredPulseActivities = useDeferredValue(pulseActivities);
+  const deferredPulseActivities = useDeferredValue(displayedPulses);
   const agentPresences = useMemo(
     () => groupAgentPresences(displayedActiveOperations),
     [displayedActiveOperations],
@@ -112,12 +121,14 @@ export function useCodeMapActivity(): CodeMapActivity {
     pausedOperations,
     setPausedOperations,
     setPausedRecent,
+    setPausedPulses,
     activityTotalCount,
     resolveActivitySymbol,
     getActivityForFile,
     sweepActivity,
     activeOperations,
     recentActivities,
+    pulseActivities,
     allKnownAgents,
     displayedActiveOperations,
     displayedRecentActivities,

@@ -75,7 +75,7 @@ export function CodeMapRelationInspector({
   extras,
 }: CodeMapRelationInspectorProps): React.ReactElement {
   const { t } = useAppTranslation();
-  const [pathTargetId, setPathTargetId] = useState<string>('');
+  const [chosenTargetId, setPathTargetId] = useState<string>('');
   const [tourIndex, setTourIndex] = useState<number | null>(null);
   const [tourPersona, setTourPersona] = useState<CanvasTourPersona>('experienced');
   const [traceFlowActive, setTraceFlowActive] = useState<boolean>(false);
@@ -111,6 +111,8 @@ export function CodeMapRelationInspector({
         : [],
     [filteredGraph.nodes, selectedNode],
   );
+  // A target chosen in another scope is no choice here.
+  const pathTargetId = otherNodes.some((n) => n.id === chosenTargetId) ? chosenTargetId : '';
 
   const shortestPath = useMemo(() => {
     if (!selectedNode) return null;

@@ -40,7 +40,7 @@ export function useSendWithAck({
       send: (requestId: string) => void,
       onResponse: (payload: { error?: string | undefined; memory?: SageEntry | undefined }) => void,
     ): Promise<void> =>
-      new Promise<void>((resolve) => {
+      new Promise<void>((resolve, reject) => {
         const generation = ++mutationGenerationRef.current;
         mutationCleanupRef.current?.();
         setMutationError(null);
@@ -50,16 +50,17 @@ export function useSendWithAck({
         let off = () => {};
         let timeout: ReturnType<typeof setTimeout> | null = null;
         let settled = false;
-        const cleanup = () => {
+        const cleanup = (error?: unknown) => {
           if (settled) return;
           settled = true;
           if (timeout !== null) clearTimeout(timeout);
           off();
           if (mutationCleanupRef.current === cleanup) mutationCleanupRef.current = null;
           // Every path out of this operation ends here, so the promise is
-          // resolved exactly once - the caller's in-flight state ends with
-          // the operation, never before it.
-          resolve();
+          // resolved or rejected exactly once - the caller's in-flight state
+          // ends with the operation, never before it.
+          if (error !== undefined) reject(error);
+          else resolve();
         };
 
         off = client.on(type, (message) => {
@@ -83,7 +84,11 @@ export function useSendWithAck({
         }, 20_000);
 
         mutationCleanupRef.current = cleanup;
-        send(requestId);
+        try {
+          send(requestId);
+        } catch (err) {
+          cleanup(err);
+        }
       }),
     [client, mountedRef, mutationCleanupRef, mutationGenerationRef, setMutationError],
   );

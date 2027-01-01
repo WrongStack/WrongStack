@@ -60,26 +60,34 @@ export function useCodeMapGraphView({
     [graph, edgeFilter],
   );
   const selectedNode = graph.nodes.find((node) => node.id === selectedId);
-  const canvasGraph = useMemo(() => {
-    const base =
+  // What the canvas draws before its size limit: a collapsed cluster is one card with its own links.
+  const projectedGraph = useMemo(
+    () =>
       layout === 'subsystems' && collapsedClusters && collapsedClusters.size > 0
         ? collapseGraphClusters(filteredGraph, collapsedClusters)
-        : filteredGraph;
-    return smartCanvasGraph(base, selectedId, canvasMode);
-  }, [canvasMode, collapsedClusters, filteredGraph, layout, selectedId]);
-  const connected = useMemo(
-    () => (selectedId ? connectedNodeIds(filteredGraph, selectedId) : new Set<string>()),
-    [filteredGraph, selectedId],
+        : filteredGraph,
+    [collapsedClusters, filteredGraph, layout],
   );
+  const canvasGraph = useMemo(
+    () => smartCanvasGraph(projectedGraph, selectedId, canvasMode),
+    [canvasMode, projectedGraph, selectedId],
+  );
+  const connected = useMemo(() => {
+    if (!selectedId) return new Set<string>();
+    const ids = connectedNodeIds(projectedGraph, selectedId);
+    // The selection can sit inside a collapsed cluster; its own links still count.
+    for (const id of connectedNodeIds(filteredGraph, selectedId)) ids.add(id);
+    return ids;
+  }, [filteredGraph, projectedGraph, selectedId]);
   const { incomingCounts, outgoingCounts } = useMemo(() => {
     const incoming = new Map<string, number>();
     const outgoing = new Map<string, number>();
-    for (const edge of filteredGraph.edges) {
+    for (const edge of projectedGraph.edges) {
       outgoing.set(edge.source, (outgoing.get(edge.source) ?? 0) + 1);
       incoming.set(edge.target, (incoming.get(edge.target) ?? 0) + 1);
     }
     return { incomingCounts: incoming, outgoingCounts: outgoing };
-  }, [filteredGraph]);
+  }, [projectedGraph]);
   const layoutFocusId = layout === 'orbit' ? (selectedId ?? undefined) : undefined;
   const positionedNodes = useMemo(
     () => layoutGraph(canvasGraph, layout, layoutFocusId),

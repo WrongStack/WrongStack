@@ -2037,7 +2037,8 @@
       "strWidth"
     ],
     "packages/tui/src/memory-slash-render.ts": [
-      "renderLegacyEntry"
+      "renderLegacyEntry",
+      "sparkbar"
     ],
     "packages/tui/src/motion.ts": [
       "isMotionStatic",

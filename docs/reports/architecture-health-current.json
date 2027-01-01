@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T16:45:12.558Z",
+  "generatedAt": "2027-01-01T16:47:21.109Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7521,
-    "sourceLines": 1476317,
+    "testFiles": 7531,
+    "sourceLines": 1476494,
     "workspaceEdges": 274,
     "moduleEdges": 21364,
     "nonCommandSlashImports": 0,
@@ -22,7 +22,7 @@
     "typeModuleCycles": 1,
     "testsWithoutTypecheck": 48,
     "testsWithMultipleTypechecks": 2,
-    "testOnlyExports": 1138
+    "testOnlyExports": 1139
   },
   "errors": [],
   "packageCycles": [],
@@ -293,7 +293,7 @@
       "name": "@wrongstack/client",
       "dir": "packages/client",
       "sourceFiles": 7,
-      "testFiles": 18,
+      "testFiles": 19,
       "workspaceDependencies": [
         "@wrongstack/webui-protocol"
       ],
@@ -306,7 +306,7 @@
         {
           "path": "packages/client/tsconfig.test.json",
           "error": null,
-          "testFiles": 18
+          "testFiles": 19
         }
       ]
     },
@@ -809,7 +809,7 @@
       "name": "@wrongstack/project-surfaces",
       "dir": "packages/project-surfaces",
       "sourceFiles": 357,
-      "testFiles": 86,
+      "testFiles": 90,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -828,7 +828,7 @@
         {
           "path": "packages/project-surfaces/tsconfig.test.json",
           "error": null,
-          "testFiles": 86
+          "testFiles": 90
         }
       ]
     },
@@ -1143,7 +1143,7 @@
       "name": "@wrongstack/tui",
       "dir": "packages/tui",
       "sourceFiles": 528,
-      "testFiles": 552,
+      "testFiles": 553,
       "workspaceDependencies": [
         "@wrongstack/chronicle",
         "@wrongstack/contracts",
@@ -1172,7 +1172,7 @@
         {
           "path": "packages/tui/tsconfig.test.json",
           "error": null,
-          "testFiles": 552
+          "testFiles": 553
         }
       ]
     },
@@ -1204,7 +1204,7 @@
       "name": "@wrongstack/vibeui",
       "dir": "packages/vibeui",
       "sourceFiles": 116,
-      "testFiles": 81,
+      "testFiles": 82,
       "workspaceDependencies": [
         "@wrongstack/project-surfaces",
         "@wrongstack/webui-protocol"
@@ -1218,7 +1218,7 @@
         {
           "path": "packages/vibeui/tsconfig.test.json",
           "error": null,
-          "testFiles": 81
+          "testFiles": 82
         }
       ]
     },
@@ -1226,7 +1226,7 @@
       "name": "@wrongstack/webui",
       "dir": "packages/webui",
       "sourceFiles": 835,
-      "testFiles": 652,
+      "testFiles": 653,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1252,7 +1252,7 @@
         {
           "path": "packages/webui/tsconfig.test.json",
           "error": null,
-          "testFiles": 652
+          "testFiles": 653
         }
       ]
     },
@@ -1260,7 +1260,7 @@
       "name": "@wrongstack/webui-protocol",
       "dir": "packages/webui-protocol",
       "sourceFiles": 37,
-      "testFiles": 31,
+      "testFiles": 32,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1275,7 +1275,7 @@
         {
           "path": "packages/webui-protocol/tsconfig.test.json",
           "error": null,
-          "testFiles": 31
+          "testFiles": 32
         }
       ]
     },
@@ -1283,7 +1283,7 @@
       "name": "@wrongstack/webui-server",
       "dir": "packages/webui-server",
       "sourceFiles": 401,
-      "testFiles": 517,
+      "testFiles": 518,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/builtin-plugins",
@@ -1319,7 +1319,7 @@
         {
           "path": "packages/webui-server/tsconfig.test.json",
           "error": null,
-          "testFiles": 517
+          "testFiles": 518
         }
       ]
     },
@@ -11591,6 +11591,12 @@
       },
       {
         "file": "packages/cli/tests/zero-statement-cli-modules.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/client/tests/answered-confirm-bound.test.ts",
         "projects": [
           "root-node"
         ]
@@ -26434,6 +26440,18 @@
         ]
       },
       {
+        "file": "packages/project-surfaces/tests/codemap-live-canvas.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/codemap-loader-recovery.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/project-surfaces/tests/codemap-nan-steps.test.ts",
         "projects": [
           "root-node"
@@ -26447,6 +26465,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/codemap-relative-pkg.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/codemap-screen-state.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -26747,6 +26771,12 @@
       },
       {
         "file": "packages/project-surfaces/tests/review-queue-unmount-and-sync-throw.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/project-surfaces/tests/runtime-and-ack-regressions.test.tsx",
         "projects": [
           "root-node"
         ]
@@ -38248,6 +38278,12 @@
         ]
       },
       {
+        "file": "packages/tui/tests/wave5-tui-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/tui/tests/workbench-slash.test.ts",
         "projects": [
           "root-node"
@@ -38794,6 +38830,12 @@
         ]
       },
       {
+        "file": "packages/vibeui/tests/restore-disconnect-and-yoloplus.test.tsx",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/vibeui/tests/roaming-mascot.test.ts",
         "projects": [
           "root-node"
@@ -39185,6 +39227,12 @@
       },
       {
         "file": "packages/webui-protocol/tests/version.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-protocol/tests/wave6-webui-protocol-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -42143,6 +42191,12 @@
       },
       {
         "file": "packages/webui-server/tests/vector-memory-reindex.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/webui-server/tests/wave2-ws-dispose-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -46162,6 +46216,12 @@
         ]
       },
       {
+        "file": "packages/webui/tests/wave2-store-lifecycle-regressions.test.ts",
+        "projects": [
+          "webui-jsdom"
+        ]
+      },
+      {
         "file": "packages/webui/tests/webui-agent-session-blank.test.ts",
         "projects": [
           "webui-jsdom"
@@ -48568,7 +48628,7 @@
     },
     {
       "file": "packages/webui-protocol/src/loom.ts",
-      "lines": 821,
+      "lines": 822,
       "relativeImports": 0
     },
     {
@@ -48850,7 +48910,7 @@
     },
     {
       "file": "packages/webui-protocol/src/loom.ts",
-      "lines": 821,
+      "lines": 822,
       "relativeImports": 0
     },
     {
@@ -52648,6 +52708,10 @@
     {
       "file": "packages/tui/src/memory-slash-render.ts",
       "name": "renderLegacyEntry"
+    },
+    {
+      "file": "packages/tui/src/memory-slash-render.ts",
+      "name": "sparkbar"
     },
     {
       "file": "packages/tui/src/motion.ts",

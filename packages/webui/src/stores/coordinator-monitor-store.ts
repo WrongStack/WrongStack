@@ -161,6 +161,24 @@ function buildEventMessage(type: string, payload: Record<string, unknown>): stri
   }
 }
 
+function transitionTaskCounts(
+  counts: { pending: number; running: number; completed: number; failed: number },
+  prevStatus: TaskEntry['status'] | undefined,
+  nextStatus: TaskEntry['status'],
+) {
+  if (prevStatus === nextStatus) return counts;
+  const next = { ...counts };
+  if (prevStatus === 'pending') next.pending = Math.max(0, next.pending - 1);
+  else if (prevStatus === 'running') next.running = Math.max(0, next.running - 1);
+  else if (prevStatus === 'completed') next.completed = Math.max(0, next.completed - 1);
+  else if (prevStatus === 'failed') next.failed = Math.max(0, next.failed - 1);
+  if (nextStatus === 'pending') next.pending += 1;
+  else if (nextStatus === 'running') next.running += 1;
+  else if (nextStatus === 'completed') next.completed += 1;
+  else if (nextStatus === 'failed') next.failed += 1;
+  return next;
+}
+
 // ── Store ───────────────────────────────────────────────────────────────────
 
 interface CoordinatorMonitorState {
@@ -422,6 +440,7 @@ const coordinatorMonitorState: StateCreator<CoordinatorMonitorState, [], []> = (
 
   pushTaskPending: (taskId, description, priority) =>
     set((s) => {
+      const prevStatus = s.tasks.get(taskId)?.status;
       const tasks = new Map(s.tasks);
       tasks.set(taskId, {
         id: taskId,
@@ -433,13 +452,14 @@ const coordinatorMonitorState: StateCreator<CoordinatorMonitorState, [], []> = (
       capMap(tasks, MAX_TASKS, (t) => t.status === 'completed' || t.status === 'failed');
       return {
         tasks,
-        taskCounts: { ...s.taskCounts, pending: s.taskCounts.pending + 1 },
+        taskCounts: transitionTaskCounts(s.taskCounts, prevStatus, 'pending'),
         lastUpdated: Date.now(),
       };
     }),
 
   startTask: (taskId, subagentId) =>
     set((s) => {
+      const prevStatus = s.tasks.get(taskId)?.status;
       const tasks = new Map(s.tasks);
       const task = tasks.get(taskId);
       if (!task) {
@@ -455,52 +475,42 @@ const coordinatorMonitorState: StateCreator<CoordinatorMonitorState, [], []> = (
       }
       return {
         tasks,
-        taskCounts: {
-          ...s.taskCounts,
-          pending: Math.max(0, s.taskCounts.pending - 1),
-          running: s.taskCounts.running + 1,
-        },
+        taskCounts: transitionTaskCounts(s.taskCounts, prevStatus, 'running'),
         lastUpdated: Date.now(),
       };
     }),
 
   completeTask: (taskId, status, durationMs) =>
     set((s) => {
+      const prevStatus = s.tasks.get(taskId)?.status;
       const tasks = new Map(s.tasks);
       const task = tasks.get(taskId);
+      const nextStatus = status as TaskEntry['status'];
       if (task)
         tasks.set(taskId, {
           ...task,
-          status: status as TaskEntry['status'],
+          status: nextStatus,
           completedAt: Date.now(),
           durationMs,
         });
       capMap(tasks, MAX_TASKS, (t) => t.status === 'completed' || t.status === 'failed');
       return {
         tasks,
-        taskCounts: {
-          ...s.taskCounts,
-          running: Math.max(0, s.taskCounts.running - 1),
-          completed: status === 'completed' ? s.taskCounts.completed + 1 : s.taskCounts.completed,
-          failed: status === 'failed' ? s.taskCounts.failed + 1 : s.taskCounts.failed,
-        },
+        taskCounts: transitionTaskCounts(s.taskCounts, prevStatus, nextStatus),
         lastUpdated: Date.now(),
       };
     }),
 
   failTask: (taskId, error) =>
     set((s) => {
+      const prevStatus = s.tasks.get(taskId)?.status;
       const tasks = new Map(s.tasks);
       const task = tasks.get(taskId);
       if (task) tasks.set(taskId, { ...task, status: 'failed', error, completedAt: Date.now() });
       capMap(tasks, MAX_TASKS, (t) => t.status === 'completed' || t.status === 'failed');
       return {
         tasks,
-        taskCounts: {
-          ...s.taskCounts,
-          running: Math.max(0, s.taskCounts.running - 1),
-          failed: s.taskCounts.failed + 1,
-        },
+        taskCounts: transitionTaskCounts(s.taskCounts, prevStatus, 'failed'),
         lastUpdated: Date.now(),
       };
     }),

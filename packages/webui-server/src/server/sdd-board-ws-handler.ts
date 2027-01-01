@@ -137,14 +137,28 @@ export class SddBoardWebSocketHandler {
     }
   }
 
+  private readonly socketOffs = new Map<WSClient, () => void>();
+
   addClient(ws: WebSocket): void {
     if (this.disposed) return;
     const client: WSClient = { ws, id: crypto.randomUUID() };
     this.clients.add(client);
     const remove = () => {
+      detach();
       this.clients.delete(client);
       if (this.clients.size === 0) this.stopPolling();
     };
+    const detach = () => {
+      if (!this.socketOffs.delete(client)) return;
+      if (typeof ws.off === 'function') {
+        ws.off('close', remove);
+        ws.off('error', remove);
+      } else if (typeof ws.removeListener === 'function') {
+        ws.removeListener('close', remove);
+        ws.removeListener('error', remove);
+      }
+    };
+    this.socketOffs.set(client, detach);
     ws.on('close', remove);
     ws.on('error', remove);
     this.startPolling();
@@ -162,6 +176,7 @@ export class SddBoardWebSocketHandler {
   }
 
   async handleMessage(msg: SddBoardWSMessage, ws?: WebSocket): Promise<void> {
+    if (this.disposed) return;
     if (msg.type === 'sdd.board.get') {
       const runId = msg.payload?.['runId'];
       if (ws && typeof runId === 'string' && runId) await this.sendRun(ws, runId);
@@ -381,6 +396,8 @@ export class SddBoardWebSocketHandler {
     this.stopPolling();
     this.unsub?.();
     this.unsub = null;
+    for (const detach of this.socketOffs.values()) detach();
+    this.socketOffs.clear();
     this.clients.clear();
     this.latest = null;
   }
@@ -456,11 +473,13 @@ export class SddBoardWebSocketHandler {
 
   private async sendCurrent(client: WSClient): Promise<void> {
     const snap = this.latest ?? (await this.loadLatestSnapshot());
+    if (this.disposed || !this.clients.has(client)) return;
     if (snap) this.send(client, { type: 'sdd.board.snapshot', payload: snap });
   }
 
   private async broadcastCurrent(): Promise<void> {
     const snap = this.latest ?? (await this.loadLatestSnapshot());
+    if (this.disposed) return;
     if (snap) this.broadcast({ type: 'sdd.board.snapshot', payload: snap });
   }
 

@@ -207,12 +207,15 @@ export class WrongStackClient {
       type: 'tool.confirm_result',
       payload: { id, decision, ...(sessionId ? { sessionId } : {}) },
     });
+    this.rememberConfirm(id);
+  }
+
+  private rememberConfirm(id: string): void {
     // Bounded: an id matters only while its request can still be re-sent.
     // Evict the oldest entry (FIFO) instead of wiping all recent ids.
-    if (this.answeredConfirms.size >= 1_000) {
-      const oldest = this.answeredConfirms.values().next().value;
-      if (oldest !== undefined) this.answeredConfirms.delete(oldest);
-    }
+    const [oldest] = this.answeredConfirms;
+    if (oldest !== undefined && this.answeredConfirms.size >= 1_000)
+      this.answeredConfirms.delete(oldest);
     this.answeredConfirms.add(id);
   }
 
@@ -571,10 +574,7 @@ export class WrongStackClient {
         this.autoConfirm(frame.payload as ConfirmRequest, sessionId);
       else if (frame.type === 'tool.confirm_resolved') {
         const resolved = frame.payload as ServerPayload<'tool.confirm_resolved'>;
-        if (resolved?.id) {
-          if (this.answeredConfirms.size >= 1_000) this.answeredConfirms.clear();
-          this.answeredConfirms.add(resolved.id);
-        }
+        if (resolved?.id) this.rememberConfirm(resolved.id);
       }
     }
 

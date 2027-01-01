@@ -148,12 +148,24 @@ export function inputValue(input: LoomInputView, raw: string): unknown {
         throw new Error(`${input.name} is true or false`);
       return textValue === 'true';
     case 'array':
-    case 'object':
+    case 'object': {
+      let parsed: unknown;
       try {
-        return JSON.parse(textValue);
+        parsed = JSON.parse(textValue);
       } catch {
         throw new Error(`${input.name} must be JSON`);
       }
+      if (input.type === 'array' && !Array.isArray(parsed)) {
+        throw new Error(`${input.name} must be a JSON array`);
+      }
+      if (
+        input.type === 'object' &&
+        (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+      ) {
+        throw new Error(`${input.name} must be a JSON object`);
+      }
+      return parsed;
+    }
     default:
       return raw;
   }

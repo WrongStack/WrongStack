@@ -148,7 +148,9 @@ function computeMaxSidebarScroll(
   // Focus indicator: 1 row + marginBottom (1)
   if (state.sidebarFocused) contentHeight += 2;
 
-  return Math.max(0, contentHeight - viewportHeight);
+  const safeViewportHeight =
+    Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight : 20;
+  return Math.max(0, contentHeight - safeViewportHeight);
 }
 
 /**
@@ -325,21 +327,24 @@ export function reduceWorkspacePanels(state: State, action: WorkspacePanelAction
       //     provided, overrides the picker-draft-only swarmMode read inside
       //     computeMaxSidebarScroll so a config-only 'sidebar' swarm mode
       //     (no recent picker open) gets the mission-queue reservation.
-      const adjustedViewportHeight =
-        (action.viewportHeight ?? 20) - (action.sidebarTwinRowCount ?? 0);
-      const maxScroll =
+      const rawViewport = action.viewportHeight ?? 20;
+      const safeViewport = Number.isFinite(rawViewport) ? rawViewport : 20;
+      const rawTwin = action.sidebarTwinRowCount ?? 0;
+      const safeTwin = Number.isFinite(rawTwin) ? rawTwin : 0;
+      const adjustedViewportHeight = safeViewport - safeTwin;
+      const rawMaxScroll =
         state.sidebarMaxScroll ??
         computeMaxSidebarScroll(
           state,
           Math.max(1, adjustedViewportHeight),
           action.effectiveSwarmOnSidebar,
         );
+      const maxScroll = Number.isFinite(rawMaxScroll) ? Math.max(0, rawMaxScroll) : 0;
+      const delta = Number.isFinite(action.delta) ? action.delta : 0;
+      const baseOffset = Number.isFinite(state.sidebarScrollOffset) ? state.sidebarScrollOffset : 0;
       return {
         ...state,
-        sidebarScrollOffset: Math.min(
-          maxScroll,
-          Math.max(0, state.sidebarScrollOffset + action.delta),
-        ),
+        sidebarScrollOffset: Math.min(maxScroll, Math.max(0, baseOffset + delta)),
       };
     }
     case 'sidebarScrollReset':

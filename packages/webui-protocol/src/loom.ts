@@ -733,12 +733,13 @@ export function applyLoomEvent(previous: LoomRunView, event: LoomEventView): Loo
       const sessionId = str(result['sessionId']);
       if (sessionId) n.sessionId = sessionId;
       const usage = isRecord(result['usage']) ? result['usage'] : {};
-      n.costUsd = typeof usage['costUsd'] === 'number' ? usage['costUsd'] : undefined;
-      n.elapsedMs = typeof usage['elapsedMs'] === 'number' ? usage['elapsedMs'] : undefined;
-      n.inputTokens = typeof usage['inputTokens'] === 'number' ? usage['inputTokens'] : undefined;
-      n.outputTokens =
-        typeof usage['outputTokens'] === 'number' ? usage['outputTokens'] : undefined;
-      n.iterations = typeof usage['iterations'] === 'number' ? usage['iterations'] : undefined;
+      const finiteNonNeg = (v: unknown): number | undefined =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
+      n.costUsd = finiteNonNeg(usage['costUsd']);
+      n.elapsedMs = finiteNonNeg(usage['elapsedMs']);
+      n.inputTokens = finiteNonNeg(usage['inputTokens']);
+      n.outputTokens = finiteNonNeg(usage['outputTokens']);
+      n.iterations = finiteNonNeg(usage['iterations']);
       view.costUsd += n.costUsd ?? 0;
       break;
     }

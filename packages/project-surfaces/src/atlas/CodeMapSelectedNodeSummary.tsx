@@ -116,7 +116,13 @@ export function CodeMapSelectedNodeSummary({
           className="border-r text-primary"
         />
         <Metric
-          value={node.symbolCount ?? node.fileCount ?? node.line ?? '—'}
+          value={
+            (node.kind === 'package'
+              ? node.fileCount
+              : node.kind === 'file'
+                ? node.symbolCount
+                : node.line) ?? '—'
+          }
           label={node.kind === 'package' ? 'files' : node.kind === 'file' ? 'symbols' : 'line'}
         />
       </div>

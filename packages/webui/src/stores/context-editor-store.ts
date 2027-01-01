@@ -290,6 +290,8 @@ export const useContextEditorStore = createSessionScopedStore<ContextEditorStore
     if (
       removal.start === undefined ||
       removal.end === undefined ||
+      !Number.isInteger(removal.start) ||
+      !Number.isInteger(removal.end) ||
       removal.start < 0 ||
       removal.end <= removal.start
     ) {

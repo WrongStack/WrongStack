@@ -31,10 +31,13 @@ export function touchClientGraphCache(
   const limit = Number.isFinite(maxEntries) ? Math.max(1, Math.floor(maxEntries)) : 48;
   if (cache.has(key)) cache.delete(key);
   cache.set(key, graph);
+  // The explorer reads the package list and the opened packages from here, so symbol graphs
+  // (one per file an agent touches) leave first and the package list stays.
   while (cache.size > limit) {
-    const oldest = cache.keys().next().value;
-    if (oldest === undefined) break;
-    cache.delete(oldest);
+    const evictable = [...cache.keys()].filter((entry) => entry !== key && entry !== 'packages');
+    const victim = evictable.find((entry) => entry.startsWith('symbols:')) ?? evictable[0];
+    if (victim === undefined) break;
+    cache.delete(victim);
   }
 }
 
@@ -54,9 +57,39 @@ export function packageForFile(filePath: string): string {
   return '(root)';
 }
 
-export function activityMatchesNode(activity: FileActivity, node: GraphNodeData): boolean {
+/**
+ * The package the index gives a file (its manifest name), read from the loaded graphs.
+ * `packageForFile` only guesses from the path, for a file no loaded graph holds.
+ */
+export function packageResolver(
+  graphs: Iterable<CodeMapGraphResponse>,
+): (filePath: string) => string {
+  const byFile = new Map<string, string>();
+  for (const graph of graphs) {
+    for (const node of graph.nodes) {
+      if (node.file && node.package && !node.external)
+        byFile.set(normalizedPath(node.file), node.package);
+    }
+  }
+  const answers = new Map<string, string>();
+  return (filePath) => {
+    let answer = answers.get(filePath) ?? byFile.get(normalizedPath(filePath));
+    if (answer === undefined) {
+      const entry = [...byFile].find(([file]) => sameFile(file, filePath));
+      answer = entry?.[1] ?? packageForFile(filePath);
+    }
+    answers.set(filePath, answer);
+    return answer;
+  };
+}
+
+export function activityMatchesNode(
+  activity: FileActivity,
+  node: GraphNodeData,
+  packageOf: (filePath: string) => string = packageForFile,
+): boolean {
   if (node.kind === 'package') {
-    return packageForFile(activity.filePath) === (node.package ?? node.label);
+    return packageOf(activity.filePath) === (node.package ?? node.label);
   }
   if (!sameFile(activity.filePath, node.file)) return false;
   if (node.kind !== 'symbol') return true;
@@ -82,6 +115,7 @@ function groupActivitiesByNormalizedPath(activities: FileActivity[]): Map<string
 export function indexActivitiesByNode(
   nodes: GraphNodeData[],
   activities: FileActivity[],
+  packageOf: (filePath: string) => string = packageForFile,
 ): Map<string, FileActivity[]> {
   const result = new Map<string, FileActivity[]>();
   if (activities.length === 0 || nodes.length === 0) return result;
@@ -95,7 +129,7 @@ export function indexActivitiesByNode(
       const pkg = node.package ?? node.label;
       let cached = packageCache.get(pkg);
       if (!cached) {
-        cached = activities.filter((activity) => packageForFile(activity.filePath) === pkg);
+        cached = activities.filter((activity) => packageOf(activity.filePath) === pkg);
         packageCache.set(pkg, cached);
       }
       matched = cached;

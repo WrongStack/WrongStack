@@ -26,6 +26,10 @@ function isPlaceholderName(name: string, id: string): boolean {
   );
 }
 
+function fleetEntry(fleet: Record<string, FleetEntry>, id: string): FleetEntry | undefined {
+  return Object.hasOwn(fleet, id) ? fleet[id] : undefined;
+}
+
 export function reduceFleetState(state: State, action: Action): State | null {
   switch (action.type) {
     // ── Fleet ────────────────────────────────────────────────────────────
@@ -42,7 +46,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetSpawn': {
-      const existing = state.fleet[action.id];
+      const existing = fleetEntry(state.fleet, action.id);
       const incomingName = action.name ?? action.id.slice(0, 8);
       if (existing) {
         if (
@@ -80,7 +84,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetToolStart': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       return {
         ...state,
@@ -96,7 +100,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetToolEnd': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur || cur.currentTool === undefined) return state;
       return {
         ...state,
@@ -108,7 +112,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetStart': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       const task = action.task?.trim() || cur.task;
       if (
@@ -138,7 +142,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetDelta': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       const appended = (cur.streamingText + action.text).slice(-500);
       if (appended === cur.streamingText) return state;
@@ -152,7 +156,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetMessage': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       const text = action.text.trim().replace(/\s+/g, ' ');
       if (!cur || !text) return state;
       const now = Date.now();
@@ -167,7 +171,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetTool': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       const now = Date.now();
       const recentTools =
@@ -199,7 +203,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetUsage': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       // Usage heartbeats are diagnostic only. Updating the timestamp more
       // than once per second creates a new fleet/App tree without changing
@@ -212,7 +216,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetDone': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       return {
         ...state,
@@ -243,7 +247,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetBudgetWarning': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       return {
         ...state,
@@ -264,7 +268,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetBudgetExtended': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       return {
         ...state,
@@ -280,7 +284,7 @@ export function reduceFleetState(state: State, action: Action): State | null {
     }
 
     case 'fleetCtxPct': {
-      const cur = state.fleet[action.id];
+      const cur = fleetEntry(state.fleet, action.id);
       if (!cur) return state;
       const ctxPct = clampContextLoad(action.load);
       if (

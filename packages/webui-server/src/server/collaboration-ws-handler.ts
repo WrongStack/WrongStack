@@ -80,10 +80,12 @@ export class CollaborationWebSocketHandler {
     if (offInjection) this.offs.push(offInjection);
   }
 
+  private disposed = false;
+
   // ── Public API (called by server/index.ts per WS connection) ───────────
 
   addClient(ws: WebSocket): void {
-    if (this.registry.clients.has(ws)) return;
+    if (this.disposed || this.registry.clients.has(ws)) return;
     this.registry.clients.add(ws);
     this.scheduler.ensure();
     const onDisconnect = (): void => this.removeSocket(ws);
@@ -113,6 +115,7 @@ export class CollaborationWebSocketHandler {
   }
 
   dispose(): void {
+    this.disposed = true;
     for (const off of this.offs) off();
     this.offs.length = 0;
     this.scheduler.stop();
@@ -132,6 +135,7 @@ export class CollaborationWebSocketHandler {
    * the upstream router can dispatch non-collab messages.
    */
   handleMessage(ws: WebSocket, msg: CollabInboundMessage): boolean {
+    if (this.disposed) return false;
     return this.dispatcher.dispatch(this.ctx, ws, msg);
   }
 

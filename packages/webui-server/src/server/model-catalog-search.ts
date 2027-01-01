@@ -72,7 +72,7 @@ export async function searchCatalogModels(
 ): Promise<CatalogModelMatch[]> {
   const query = normalize(rawQuery);
   if (!query) return [];
-  const boundedLimit = Math.max(1, Math.min(Math.trunc(limit), 20));
+  const boundedLimit = Number.isFinite(limit) ? Math.max(1, Math.min(Math.trunc(limit), 20)) : 8;
   const ranked: RankedMatch[] = [];
   for (const provider of await registry.listProviders()) {
     for (const model of provider.models) {

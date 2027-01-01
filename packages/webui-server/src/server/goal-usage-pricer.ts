@@ -66,15 +66,19 @@ export function createGoalUsagePricer(
     const cost = (metadata as { cost?: unknown } | undefined)?.cost;
     if (!metadata || !cost || typeof cost !== 'object') return null;
     // One response is one request: its context selects the catalog's context price tier.
-    const context = usage.input + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0);
+    const context = consumed(usage.input) + consumed(usage.cacheRead) + consumed(usage.cacheWrite);
     const rates = cost as Record<string, unknown>;
     const tier = contextTier(rates, context);
     const inputRate = pickedRate(tier, rates, 'input');
     const outputRate = pickedRate(tier, rates, 'output');
+    const cacheReadRate = pickedRate(tier, rates, 'cache_read') ?? inputRate;
+    const cacheWriteRate = pickedRate(tier, rates, 'cache_write') ?? inputRate;
     // Explicit 0 is free. A missing rate on tokens that were consumed is unknown,
     // not $0 — a goal budget would otherwise treat paid output as a free model.
     if (consumed(usage.input) > 0 && inputRate === undefined) return null;
     if (consumed(usage.output) > 0 && outputRate === undefined) return null;
+    if (consumed(usage.cacheRead) > 0 && cacheReadRate === undefined) return null;
+    if (consumed(usage.cacheWrite) > 0 && cacheWriteRate === undefined) return null;
     return computeUsageCost(usage, getCostRates(metadata, context));
   };
 }

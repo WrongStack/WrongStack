@@ -211,10 +211,13 @@ export function collapseGraphClusters(
 
   if (containerNodes.length === 0) return graph;
 
-  const nextNodes: GraphNodeData[] = [
-    ...containerNodes,
-    ...graph.nodes.filter((n) => !memberToContainerId.has(n.id)),
-  ];
+  // Inferred clusters cannot be inferred again once a container is there: keep each node's own.
+  const clusterOf = new Map(clusters.flatMap((c) => c.memberIds.map((id) => [id, c.name])));
+  const openNodes = graph.nodes
+    .filter((n) => !memberToContainerId.has(n.id))
+    .map((n) =>
+      subsystemOf(n) === clusterOf.get(n.id) ? n : { ...n, subsystem: clusterOf.get(n.id) },
+    );
 
   const edgeMap = new Map<string, GraphEdgeData>();
   for (const edge of graph.edges) {
@@ -235,10 +238,7 @@ export function collapseGraphClusters(
     }
   }
 
-  return {
-    nodes: nextNodes,
-    edges: [...edgeMap.values()],
-  };
+  return { nodes: [...containerNodes, ...openNodes], edges: [...edgeMap.values()] };
 }
 
 function graphDegrees(graph: CodeMapGraphResponse, ids: Set<string>): Map<string, number> {

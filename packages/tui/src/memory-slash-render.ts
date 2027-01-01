@@ -121,8 +121,8 @@ export function computeStats(entries: MemoryEntry[], now: number = Date.now()): 
  * Returns empty string when value is 0.
  */
 export function sparkbar(value: number, total: number): string {
-  if (value === 0 || total === 0) return '';
-  const blocks = Math.max(1, Math.round((value / total) * 10));
+  if (!Number.isFinite(value) || !Number.isFinite(total) || value <= 0 || total <= 0) return '';
+  const blocks = Math.min(10, Math.max(1, Math.round((value / total) * 10)));
   return `█`.repeat(blocks);
 }
 

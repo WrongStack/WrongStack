@@ -379,7 +379,7 @@
       "relativeImports": 14
     },
     "packages/webui-protocol/src/loom.ts": {
-      "lines": 821,
+      "lines": 822,
       "relativeImports": 0
     },
     "packages/webui-server/src/server/agent-roster-handlers.ts": {

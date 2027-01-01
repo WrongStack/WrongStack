@@ -234,6 +234,10 @@ export function LiveControlBar({
           onChange={(event) => onAgentFilter(event.target.value)}
         >
           <option value="all">{t('activity:codeMap.allAgents')}</option>
+          {/* The filter stays applied after its agent leaves the recent list. */}
+          {agentFilter !== 'all' && !agents.some((agent) => agent.key === agentFilter) && (
+            <option value={agentFilter}>{agentFilter}</option>
+          )}
           {agents.map((agent) => (
             <option key={agent.key} value={agent.key}>
               {agent.agentName} · {agent.sessionId.slice(0, 10)}

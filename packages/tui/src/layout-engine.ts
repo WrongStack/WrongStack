@@ -91,8 +91,9 @@ const MIN_CONTENT_WIDTH = 16;
  * Pure — no allocations beyond the row accumulator.
  */
 export function wrappedRows(text: string, width: number, maxRows = MAX_ESTIMATE_ROWS): number {
+  const cap = Number.isFinite(maxRows) ? Math.max(1, Math.floor(maxRows)) : MAX_ESTIMATE_ROWS;
   if (!text) return 1;
-  const w = Math.max(MIN_CONTENT_WIDTH, width);
+  const w = Number.isFinite(width) ? Math.max(MIN_CONTENT_WIDTH, width) : MIN_CONTENT_WIDTH;
   let rows = 0;
   let lineStart = 0;
   for (let index = 0; index <= text.length; index++) {
@@ -102,7 +103,7 @@ export function wrappedRows(text: string, width: number, maxRows = MAX_ESTIMATE_
     const line = text.slice(lineStart, index);
     const cols = displayWidth(line);
     rows += line.length === 0 ? 1 : Math.max(1, Math.ceil(cols / w));
-    if (rows >= maxRows) return maxRows;
+    if (rows >= cap) return cap;
     lineStart = index + 1;
   }
   return Math.max(1, rows);

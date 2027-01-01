@@ -1,12 +1,16 @@
 import { type Edge, MarkerType } from '@xyflow/react';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import '@xyflow/react/dist/style.css';
 
 import { fitPadding } from '../flow-padding.js';
 import { scaledPx } from '../lib/fonts';
-import { activityMatchesNode, indexActivitiesByNode } from './CodeMapActivityHelpers';
+import {
+  activityMatchesNode,
+  indexActivitiesByNode,
+  packageForFile,
+} from './CodeMapActivityHelpers';
 import {
   FLOW_ACTIVITY_THROTTLE_MS,
   MAX_ANIMATED_EDGES,
@@ -45,6 +49,7 @@ export function useCodeMapFlow({
   activityFlowKey,
   highlightedPath,
   blastOverlayMode,
+  packageOf = packageForFile,
 }: {
   positionedNodes: ReturnType<typeof import('./codemap-model.js').layoutGraph>;
   deferredActiveOperations: import('./codemap-activity-store.js').FileActivity[];
@@ -69,12 +74,15 @@ export function useCodeMapFlow({
   activityFlowKey: string;
   highlightedPath?: ShortestPathResult | null | undefined;
   blastOverlayMode?: boolean | undefined;
+  packageOf?: ((filePath: string) => string) | undefined;
 }) {
+  /** The newest rebuild; the waiting timer runs this one, not the one it was set for. */
+  const latestRebuild = useRef<() => void>(() => undefined);
   useEffect(() => {
     const rebuildFlow = (): void => {
       const nodes = positionedNodes.map(({ node }) => node);
-      const activeByNode = indexActivitiesByNode(nodes, deferredActiveOperations);
-      const pulseByNode = indexActivitiesByNode(nodes, deferredPulseActivities);
+      const activeByNode = indexActivitiesByNode(nodes, deferredActiveOperations, packageOf);
+      const pulseByNode = indexActivitiesByNode(nodes, deferredPulseActivities, packageOf);
       const activeNodeIds = new Set(activeByNode.keys());
       const blastSeeds = new Set<string>();
       if (selectedId) blastSeeds.add(selectedId);
@@ -83,7 +91,7 @@ export function useCodeMapFlow({
           (a) => a.type === 'write' || a.type === 'edit' || a.type === 'delete',
         );
         for (const node of nodes) {
-          if (writeOps.some((a) => activityMatchesNode(a, node))) {
+          if (writeOps.some((a) => activityMatchesNode(a, node, packageOf))) {
             blastSeeds.add(node.id);
           }
         }
@@ -223,7 +231,7 @@ export function useCodeMapFlow({
         const nodeTrail = recentSlice
           .map((activity) => ({
             activity,
-            node: canvasGraph.nodes.find((node) => activityMatchesNode(activity, node)),
+            node: canvasGraph.nodes.find((node) => activityMatchesNode(activity, node, packageOf)),
           }))
           .filter((entry): entry is { activity: FileActivity; node: GraphNodeData } =>
             Boolean(entry.node),
@@ -236,7 +244,8 @@ export function useCodeMapFlow({
           const animateTrail = trailIsLive && animatedBudget > 0;
           if (animateTrail) animatedBudget -= 1;
           trailEdges.push({
-            id: `trail:${agentKey}:${previous.activity.timestamp}:${current.activity.timestamp}`,
+            // One multi-file patch gives every hop the same timestamps.
+            id: `trail:${agentKey}:${previous.activity.timestamp}:${current.activity.timestamp}:${index}`,
             source: previous.node.id,
             target: current.node.id,
             type: 'smoothstep',
@@ -262,22 +271,22 @@ export function useCodeMapFlow({
     };
 
     const pathKey = highlightedPath ? highlightedPath.nodes.map((n) => n.id).join('>') : '';
-    const structuralKey = `${fitSignature}|${pathKey}|${blastOverlayMode ? 'blast' : ''}`;
+    const structuralKey = `${fitSignature}|${pathKey}|${blastOverlayMode ? 'blast' : ''}|${selectedId ?? ''}`;
     const structuralChanged = lastFlowStructuralKey.current !== structuralKey;
     lastFlowStructuralKey.current = structuralKey;
 
-    if (flowRebuildTimer.current !== null) {
-      window.clearTimeout(flowRebuildTimer.current);
-      flowRebuildTimer.current = null;
-    }
+    latestRebuild.current = rebuildFlow;
 
     if (structuralChanged) {
+      if (flowRebuildTimer.current !== null) window.clearTimeout(flowRebuildTimer.current);
+      flowRebuildTimer.current = null;
       rebuildFlow();
-    } else {
-      // Telemetry-only: coalesce rapid tool/watcher pulses.
+    } else if (flowRebuildTimer.current === null) {
+      // Telemetry-only: coalesce rapid tool/watcher pulses. A waiting rebuild keeps its time, so
+      // a steady stream cannot postpone it forever.
       flowRebuildTimer.current = window.setTimeout(() => {
         flowRebuildTimer.current = null;
-        rebuildFlow();
+        latestRebuild.current();
       }, FLOW_ACTIVITY_THROTTLE_MS);
     }
 
@@ -292,10 +301,6 @@ export function useCodeMapFlow({
     }
 
     return () => {
-      if (flowRebuildTimer.current !== null) {
-        window.clearTimeout(flowRebuildTimer.current);
-        flowRebuildTimer.current = null;
-      }
       if (fitTimer !== undefined) window.clearTimeout(fitTimer);
     };
   }, [
@@ -315,7 +320,16 @@ export function useCodeMapFlow({
     incomingCounts,
     outgoingCounts,
     positionedNodes,
+    packageOf,
     setFlowEdges,
     setFlowNodes,
   ]);
+
+  useEffect(
+    () => () => {
+      if (flowRebuildTimer.current !== null) window.clearTimeout(flowRebuildTimer.current);
+      flowRebuildTimer.current = null;
+    },
+    [flowRebuildTimer],
+  );
 }

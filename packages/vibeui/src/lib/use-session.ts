@@ -320,10 +320,8 @@ export function useSession() {
           const lost = lostTransitionNotice(
             endTransition(clearingSession, transition, setSessionTransition),
           );
-          if (lost) {
-            notice(lost);
-            pendingSwitch.current.cancel();
-          }
+          if (lost) notice(lost);
+          pendingSwitch.current.cancel();
           return;
         }
         requestedModels.current.clear();
@@ -638,7 +636,9 @@ export function useSession() {
       const limit = Number(s.prefs.autoProceedMaxIterations) || 0;
       if (
         automatic &&
-        (s.prefs.autonomy !== 'auto' || s.prefs.yolo !== true || (limit > 0 && count >= limit))
+        (s.prefs.autonomy !== 'auto' ||
+          (s.prefs.yolo !== true && s.prefs.yoloPlus !== true) ||
+          (limit > 0 && count >= limit))
       )
         return false;
       const accepted = dispatch(content, []);
