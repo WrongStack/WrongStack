@@ -49,6 +49,16 @@ describe('ACP execute policy parity', () => {
         ['mcp.tool.call', 'resource', name, 'high'],
       ]);
     }
+    expect(
+      await effects('MCP Tool codebase_repo_map', {
+        ServerName: 'wrongstack-index',
+        ToolName: 'codebase_repo_map',
+        Arguments: input,
+      }),
+    ).toEqual([
+      [name, input],
+      ['mcp.tool.call', 'resource', name, 'high'],
+    ]);
   });
 
   it.each(['CommandLine', 'cmd', 'command'])('keeps %s verbatim', async (key) => {

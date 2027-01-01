@@ -16,6 +16,7 @@ import {
   type PermissionPolicy as AcpPermissionPolicy,
   type PermissionRequest as AcpPermissionRequest,
   acpMcpServers,
+  acpMcpToolInput,
   acpMcpToolName,
   resolveAcpExecute,
 } from '@wrongstack/acp';
@@ -113,7 +114,8 @@ function translate(
     case 'execute': {
       const target = resolveAcpExecute(call, knownServers);
       if ('refuse' in target) return refuse(target.refuse);
-      if ('mcp' in target) return { calls: [{ tool: target.mcp, input: raw }], mcp: true };
+      if ('mcp' in target)
+        return { calls: [{ tool: target.mcp, input: target.input ?? raw }], mcp: true };
       return { calls: [{ tool: 'bash', input: { command: target.command } }] };
     }
     case 'edit':
@@ -181,8 +183,10 @@ function translate(
     case 'switch_mode':
       return { safe: true };
     default: {
+      const mcpInput = acpMcpToolInput(call, knownServers);
+      if (mcpInput === 'refuse') return refuse('malformed or inconsistent MCP tool call');
       const mcp = acpMcpToolName(call, knownServers);
-      if (mcp) return { calls: [{ tool: mcp, input: raw }], mcp: true };
+      if (mcp) return { calls: [{ tool: mcp, input: mcpInput ?? raw }], mcp: true };
       // Some ACP clients (e.g. Kimi) send `title: "Bash"` / `"Shell"` / `"Terminal"`
       // with `kind: "other"` (or omitted `kind`) and `rawInput.command`.
       const titleLower = (str(call.title) ?? '').trim().toLowerCase();

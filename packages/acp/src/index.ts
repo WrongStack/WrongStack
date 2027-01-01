@@ -47,7 +47,12 @@ export type {
   AcpFormElicitationResult,
   AcpSessionTarget,
 } from './client/acp-session-types.js';
-export { acpMcpServers, acpMcpToolName, resolveAcpExecute } from './client/execute-target.js';
+export {
+  acpMcpServers,
+  acpMcpToolInput,
+  acpMcpToolName,
+  resolveAcpExecute,
+} from './client/execute-target.js';
 export type {
   FileServerOptions,
   FsErrorCode,

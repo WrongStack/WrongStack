@@ -75,10 +75,216 @@ const KNOWN_BRIDGE_TOOL_TO_SERVER: Readonly<Record<string, string>> = {
  *   `<server>.<tool>`, `<server>__<tool>`, `<tool> on <server>`) when `<server>`
  *   is a registered/known MCP server (fail-closed: unknown strings are rejected).
  */
+function plainRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function sameJsonValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    return left.every((item, index) => sameJsonValue(item, right[index]));
+  }
+  const leftObj = plainRecord(left);
+  const rightObj = plainRecord(right);
+  if (!leftObj || !rightObj) return false;
+  const leftKeys = Object.keys(leftObj);
+  const rightKeys = Object.keys(rightObj);
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every(
+    (key) => Object.hasOwn(rightObj, key) && sameJsonValue(leftObj[key], rightObj[key]),
+  );
+}
+
+function hasStructuredMcpKeys(record: Record<string, unknown>): boolean {
+  return (
+    Object.hasOwn(record, 'ServerName') ||
+    Object.hasOwn(record, 'ToolName') ||
+    Object.hasOwn(record, 'Arguments')
+  );
+}
+
+interface AntigravityMcpTarget {
+  name: string;
+  input: Record<string, unknown>;
+}
+
+function recordCarriesCommand(record: Record<string, unknown>): boolean {
+  if (
+    [record.command, record.cmd, record.CommandLine, record.script, record.argv].some(
+      (v) => v !== undefined,
+    )
+  ) {
+    return true;
+  }
+  if (
+    record.args !== undefined &&
+    (record.args === null || typeof record.args !== 'object' || Array.isArray(record.args))
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Does the request also carry a shell command, in any of the fields that agents use for one? */
+function carriesCommand(
+  call: AcpPermissionRequest['toolCall'],
+  raw: Record<string, unknown>,
+): boolean {
+  if (recordCarriesCommand(raw)) return true;
+  const topArgs = (call as { args?: unknown }).args;
+  if (topArgs !== undefined) {
+    const argsRecord = plainRecord(topArgs);
+    if (!argsRecord || recordCarriesCommand(argsRecord)) return true;
+  }
+  const content = (call as { content?: unknown }).content;
+  if (!Array.isArray(content)) return false;
+  return content.some((item: { text?: unknown; content?: { text?: unknown } } | null) =>
+    /^\s*Running:/i.test(str(item?.content?.text) ?? str(item?.text) ?? ''),
+  );
+}
+
+/**
+ * Antigravity reports an MCP call with `kind: execute`, the title
+ * `MCP Tool <tool>` and the server, tool and arguments in structured fields
+ * (`ServerName`, `ToolName`, `Arguments`) of `rawInput`/`args`. Fail closed:
+ * every supplied copy (including `_meta`) must agree, no shell command fields
+ * may accompany the envelope, the server must be known or registered, and any
+ * conflicting `title` or `name` is a refusal.
+ */
+function antigravityMcpTarget(
+  call: AcpPermissionRequest['toolCall'],
+  knownServers: ReadonlySet<string>,
+): AntigravityMcpTarget | 'refuse' | undefined {
+  const rawValue = call.rawInput;
+  const topArgs = (call as { args?: unknown }).args;
+  const rawRecord = plainRecord(rawValue);
+  const argsRecord = plainRecord(topArgs);
+  const callName = str((call as { name?: unknown }).name)?.trim();
+  const title = str(call.title)?.trim();
+  const meta = (
+    call as {
+      _meta?: {
+        claudeCode?: unknown;
+        mcp?: unknown;
+      };
+    }
+  )._meta;
+  const attempted = Boolean(
+    (rawRecord && hasStructuredMcpKeys(rawRecord)) ||
+      (argsRecord && hasStructuredMcpKeys(argsRecord)) ||
+      callName === 'call_mcp_tool' ||
+      (!meta?.mcp && !meta?.claudeCode && title?.startsWith('MCP Tool')),
+  );
+  if (!attempted) return undefined;
+  if (rawValue !== undefined && !rawRecord) return 'refuse';
+  if (topArgs !== undefined && !argsRecord) return 'refuse';
+  if (carriesCommand(call, rawRecord ?? {})) return 'refuse';
+
+  const sources = [rawRecord, argsRecord].filter(
+    (value): value is Record<string, unknown> => value !== undefined,
+  );
+  if (sources.length === 0) return 'refuse';
+
+  let server: string | undefined;
+  let tool: string | undefined;
+  let sawArguments: boolean | undefined;
+  let comparedArgs: Record<string, unknown> | undefined;
+  let input: Record<string, unknown> = {};
+  for (const source of sources) {
+    const sourceServer = str(source['ServerName']);
+    const sourceTool = str(source['ToolName']);
+    if (
+      !sourceServer ||
+      !sourceTool ||
+      !VALID_MCP_SEGMENT.test(sourceServer) ||
+      !VALID_MCP_SEGMENT.test(sourceTool) ||
+      !knownServers.has(sourceServer)
+    ) {
+      return 'refuse';
+    }
+    if (server !== undefined && (server !== sourceServer || tool !== sourceTool)) return 'refuse';
+    server = sourceServer;
+    tool = sourceTool;
+    const hasArgs = Object.hasOwn(source, 'Arguments');
+    if (sawArguments !== undefined && sawArguments !== hasArgs) return 'refuse';
+    sawArguments = hasArgs;
+    if (hasArgs) {
+      const args = plainRecord(source['Arguments']);
+      if (!args) return 'refuse';
+      if (comparedArgs !== undefined && !sameJsonValue(comparedArgs, args)) return 'refuse';
+      comparedArgs = args;
+      input = args;
+    }
+  }
+  if (server === undefined || tool === undefined) return 'refuse';
+
+  const canonical = `mcp__${server}__${tool}`;
+  if (meta?.mcp !== undefined) {
+    const mcpMeta = plainRecord(meta.mcp);
+    if (!mcpMeta) return 'refuse';
+    if (
+      (mcpMeta['serverName'] !== undefined && str(mcpMeta['serverName']) !== server) ||
+      (mcpMeta['server'] !== undefined && str(mcpMeta['server']) !== server) ||
+      (mcpMeta['toolName'] !== undefined && str(mcpMeta['toolName']) !== tool) ||
+      (mcpMeta['tool'] !== undefined && str(mcpMeta['tool']) !== tool)
+    ) {
+      return 'refuse';
+    }
+  }
+  if (meta?.claudeCode !== undefined) {
+    const claudeMeta = plainRecord(meta.claudeCode);
+    if (!claudeMeta) return 'refuse';
+    if (claudeMeta['toolName'] !== undefined && str(claudeMeta['toolName'])?.trim() !== canonical) {
+      return 'refuse';
+    }
+  }
+  if (
+    callName !== undefined &&
+    callName !== 'call_mcp_tool' &&
+    callName !== tool &&
+    callName !== canonical
+  ) {
+    return 'refuse';
+  }
+  if (title !== undefined) {
+    const validTitle =
+      title === 'call_mcp_tool' ||
+      title === tool ||
+      title === canonical ||
+      /^MCP Tool\s+(\S+)$/.exec(title)?.[1] === tool ||
+      title === `${server}/${tool}` ||
+      title === `${server}:${tool}` ||
+      title === `${server}.${tool}` ||
+      title === `${server}__${tool}` ||
+      title === `${tool} on ${server}`;
+    if (!validTitle) return 'refuse';
+  }
+  return { name: canonical, input };
+}
+
+/**
+ * The unwrapped `Arguments` of a structured MCP call (`{}` when the envelope
+ * omits `Arguments`), or `'refuse'` when the envelope is malformed or mixed.
+ */
+export function acpMcpToolInput(
+  call: AcpPermissionRequest['toolCall'],
+  knownServers: ReadonlySet<string> = DEFAULT_KNOWN_MCP_SERVERS,
+): Record<string, unknown> | 'refuse' | undefined {
+  const target = antigravityMcpTarget(call, knownServers);
+  if (target === undefined || target === 'refuse') return target;
+  return target.input;
+}
+
 export function acpMcpToolName(
   call: AcpPermissionRequest['toolCall'],
   knownServers: ReadonlySet<string> = DEFAULT_KNOWN_MCP_SERVERS,
 ): string | undefined {
+  const structured = antigravityMcpTarget(call, knownServers);
+  if (structured === 'refuse') return undefined;
+  if (structured !== undefined) return structured.name;
   const meta = (
     call as {
       _meta?: {
@@ -175,35 +381,24 @@ export function acpMcpServers(registered?: readonly string[]): ReadonlySet<strin
     : DEFAULT_KNOWN_MCP_SERVERS;
 }
 
-/** Does the request also carry a shell command, in any of the fields that agents use for one? */
-function carriesCommand(
-  call: AcpPermissionRequest['toolCall'],
-  raw: Record<string, unknown>,
-): boolean {
-  if ([raw.command, raw.cmd, raw.CommandLine, raw.script, raw.argv].some((v) => v !== undefined))
-    return true;
-  if (raw.args !== undefined && (typeof raw.args !== 'object' || Array.isArray(raw.args)))
-    return true;
-  const content = (call as { content?: unknown }).content;
-  if (!Array.isArray(content)) return false;
-  return content.some((item: { text?: unknown; content?: { text?: unknown } } | null) =>
-    /^\s*Running:/i.test(str(item?.content?.text) ?? str(item?.text) ?? ''),
-  );
-}
-
 /** Antigravity uses execute for both MCP calls and terminal commands. */
 export function resolveAcpExecute(
   call: AcpPermissionRequest['toolCall'],
   knownServers?: ReadonlySet<string>,
-): { mcp: string } | { command: string } | { refuse: string } {
+): { mcp: string; input?: Record<string, unknown> } | { command: string } | { refuse: string } {
   const raw = call.rawInput ?? {};
   if (typeof raw !== 'object' || Array.isArray(raw)) return { refuse: 'malformed tool call input' };
-  const mcp = acpMcpToolName(call, knownServers);
+  const servers = knownServers ?? DEFAULT_KNOWN_MCP_SERVERS;
+  const structured = antigravityMcpTarget(call, servers);
+  if (structured === 'refuse') return { refuse: 'malformed or inconsistent MCP tool call' };
+  const mcp = structured?.name ?? acpMcpToolName(call, servers);
   // A name format may drop what follows the tool. For execute that rest could be the command.
   if (mcp && /[\r\n;&|`$<>·]|\):/.test(call.title ?? ''))
     return { refuse: 'an MCP title with more than the name of the tool' };
-  if (mcp)
-    return carriesCommand(call, raw) ? { refuse: 'ambiguous MCP and shell request' } : { mcp };
+  if (mcp) {
+    if (carriesCommand(call, raw)) return { refuse: 'ambiguous MCP and shell request' };
+    return structured?.input === undefined ? { mcp } : { mcp, input: structured.input };
+  }
   const commands = [raw.command, raw.cmd, raw.CommandLine].filter((v) => v !== undefined);
   const command = str(commands[0]);
   if (commands.some((value) => value !== command)) return { refuse: 'inconsistent command fields' };

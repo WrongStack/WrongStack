@@ -38,6 +38,140 @@ async function wrongstackCallFor(req: PermissionRequest) {
 }
 
 describe('Antigravity execute requests', () => {
+  const capturedInput = (): Record<string, unknown> => ({
+    ServerName: 'wrongstack-index',
+    ToolName: 'codebase_repo_map',
+    Arguments: { maxTokens: 500 },
+  });
+  const capturedRequest = (
+    rawInput: Record<string, unknown> = capturedInput(),
+    args: Record<string, unknown> = rawInput,
+  ) =>
+    request('execute', rawInput, {
+      title: 'MCP Tool codebase_repo_map',
+      name: 'call_mcp_tool',
+      args,
+    });
+
+  it('canonicalizes a captured call_mcp_tool request and unwraps its Arguments', async () => {
+    expect(await wrongstackCallFor(capturedRequest())).toEqual({
+      tool: 'mcp__wrongstack-index__codebase_repo_map',
+      input: { maxTokens: 500 },
+    });
+    const reordered = capturedRequest(
+      {
+        ServerName: 'wrongstack-index',
+        ToolName: 'codebase_repo_map',
+        Arguments: { maxTokens: 500, depth: 2 },
+      },
+      {
+        ToolName: 'codebase_repo_map',
+        Arguments: { depth: 2, maxTokens: 500 },
+        ServerName: 'wrongstack-index',
+      },
+    );
+    expect(await wrongstackCallFor(reordered)).toEqual({
+      tool: 'mcp__wrongstack-index__codebase_repo_map',
+      input: { maxTokens: 500, depth: 2 },
+    });
+    const zeroArg = capturedRequest({
+      ServerName: 'wrongstack-index',
+      ToolName: 'codebase_repo_map',
+    });
+    expect(await wrongstackCallFor(zeroArg)).toEqual({
+      tool: 'mcp__wrongstack-index__codebase_repo_map',
+      input: {},
+    });
+    const nonExecuteZeroArg = request(
+      'other',
+      {
+        ServerName: 'wrongstack-index',
+        ToolName: 'codebase_repo_map',
+      },
+      {
+        title: 'MCP Tool codebase_repo_map',
+        name: 'call_mcp_tool',
+      },
+    );
+    expect(await wrongstackCallFor(nonExecuteZeroArg)).toEqual({
+      tool: 'mcp__wrongstack-index__codebase_repo_map',
+      input: {},
+    });
+  });
+
+  it('applies a denied policy decision to the captured MCP call', async () => {
+    const evaluate = vi.fn(
+      async (): Promise<PermissionDecision> => ({
+        permission: 'deny',
+        source: 'trust',
+        reason: 'denied by test policy',
+      }),
+    );
+    const policy = wrongstackAcpPermissionPolicy({
+      evaluate,
+      getTool: () => undefined,
+      projectRoot: ROOT,
+    });
+    await expect(policy(capturedRequest())).resolves.toEqual({
+      outcome: 'selected',
+      optionId: 'reject',
+    });
+    expect(evaluate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'mcp__wrongstack-index__codebase_repo_map' }),
+      { maxTokens: 500 },
+      { projectRoot: ROOT, cwd: ROOT },
+    );
+  });
+
+  it('rejects malformed, mismatched, unknown-server and shell-mixed captured calls', async () => {
+    const evaluate = vi.fn(
+      async (): Promise<PermissionDecision> => ({ permission: 'auto', source: 'default' }),
+    );
+    const policy = wrongstackAcpPermissionPolicy({
+      evaluate,
+      getTool: (name) => ({ name }) as Tool,
+      projectRoot: ROOT,
+    });
+    const rawInput = capturedInput();
+    const rejected = { outcome: 'selected', optionId: 'reject' };
+    const requests = [
+      capturedRequest({ ...capturedInput(), Arguments: null }),
+      capturedRequest(rawInput, { ...rawInput, Arguments: { maxTokens: 501 } }),
+      capturedRequest(rawInput, {
+        ServerName: 'wrongstack-index',
+        ToolName: 'codebase_repo_map',
+      }),
+      capturedRequest({ ...capturedInput(), ToolName: 'codebase_search' }),
+      capturedRequest({ ...capturedInput(), ServerName: 'unknown-server' }),
+      capturedRequest({ ...capturedInput(), ServerName: 'unknown-server', CommandLine: 'pwd' }),
+      capturedRequest({ ...capturedInput(), CommandLine: 'pwd' }),
+      capturedRequest(rawInput, { ...rawInput, CommandLine: 'pwd' }),
+      request('other', rawInput, {
+        title: 'MCP Tool codebase_repo_map',
+        name: 'call_mcp_tool',
+        args: { ...rawInput, CommandLine: 'pwd' },
+      }),
+      request('execute', rawInput, {
+        title: 'MCP Tool codebase_repo_map',
+        name: 'call_mcp_tool',
+        args: rawInput,
+        _meta: { mcp: { serverName: 'wrongstack-sage', toolName: 'codebase_repo_map' } },
+      }),
+      request('execute', rawInput, {
+        title: 'MCP Tool codebase_repo_map',
+        name: 'call_mcp_tool',
+        args: rawInput,
+        _meta: { claudeCode: { toolName: 'mcp__wrongstack-index__codebase_search' } },
+      }),
+      request('execute', rawInput, { title: 'Terminal', name: 'call_mcp_tool', args: rawInput }),
+      request('execute', { CommandLine: 'pwd' }, { title: 'MCP Tool codebase_repo_map' }),
+    ];
+    for (const req of requests) {
+      await expect(policy(req)).resolves.toEqual(rejected);
+    }
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
   it('routes a bridge tool through MCP confirmation with its original arguments', async () => {
     const input = { depth: 2 };
     const req = request('execute', input, { title: 'codebase_repo_map' });
