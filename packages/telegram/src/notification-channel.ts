@@ -98,7 +98,7 @@ export class TelegramNotificationChannel implements NotificationChannel {
     const deliveredAt = new Date().toISOString();
     try {
       // 1. Render the message for Telegram with level-based icon
-      const icon = LEVEL_ICON[msg.level] ?? LEVEL_ICON.info;
+      const icon = Object.hasOwn(LEVEL_ICON, msg.level) ? LEVEL_ICON[msg.level] : LEVEL_ICON.info;
       const parts: string[] = [];
       if (msg.title) parts.push(msg.title);
       parts.push(msg.body);

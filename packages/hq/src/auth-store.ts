@@ -546,15 +546,23 @@ export interface MintHqTokenOptions {
 export function mintHqToken(labelOrOptions?: string | MintHqTokenOptions): HqToken {
   const opts: MintHqTokenOptions =
     typeof labelOrOptions === 'string' ? { label: labelOrOptions } : (labelOrOptions ?? {});
-  const at = opts.now ?? Date.now();
+  const MAX_DATE_MS = 8_640_000_000_000_000;
+  const at =
+    typeof opts.now === 'number' && Number.isFinite(opts.now) && Math.abs(opts.now) <= MAX_DATE_MS
+      ? opts.now
+      : Date.now();
   const createdAtIso = new Date(at).toISOString();
+  const expiresAtMs =
+    opts.ttlMs !== undefined && Number.isFinite(opts.ttlMs) && opts.ttlMs > 0
+      ? at + opts.ttlMs
+      : undefined;
   return {
     id: randomUUID(),
     token: randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, ''),
     createdAt: createdAtIso,
     ...(opts.label ? { label: opts.label } : {}),
-    ...(opts.ttlMs !== undefined && Number.isFinite(opts.ttlMs) && opts.ttlMs > 0
-      ? { expiresAt: new Date(at + opts.ttlMs).toISOString() }
+    ...(expiresAtMs !== undefined && Math.abs(expiresAtMs) <= MAX_DATE_MS
+      ? { expiresAt: new Date(expiresAtMs).toISOString() }
       : {}),
   };
 }

@@ -218,10 +218,14 @@ export class HqPendingRequestWatch {
     if (this.closed || this.pending.has(key)) return;
     const mine = this.perClient.get(clientId) ?? 0;
     if (this.pending.size >= MAX_PENDING || mine >= MAX_PENDING_PER_CLIENT) return;
+    const rawDelay = this.opts.delayMs();
+    const delay = Number.isFinite(rawDelay)
+      ? Math.min(Math.max(0, Math.floor(rawDelay)), 2_147_483_647)
+      : 2_147_483_647;
     const timer = setTimeout(() => {
       this.release(key);
       if (this.opts.stillConnected(clientId)) this.opts.emit(note);
-    }, this.opts.delayMs());
+    }, delay);
     timer.unref?.();
     this.pending.set(key, { timer, clientId });
     this.perClient.set(clientId, mine + 1);

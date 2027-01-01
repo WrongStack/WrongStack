@@ -180,7 +180,12 @@ export class LSPRegistry {
   async upsertServer(name: string, cfg: ServerConfig): Promise<void> {
     if (this.servers.size === 0) this.rebuildServers();
     await this.dropServer(name);
-    this.cfg.servers[name] = cfg;
+    Object.defineProperty(this.cfg.servers, name, {
+      value: cfg,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
     if (cfg.enabled !== false) this.mountServer(name, cfg);
     this.notifyAvailability();
   }
@@ -204,7 +209,12 @@ export class LSPRegistry {
       throw new LSPError(LSPErrorCode.ServerNotFound, `No LSP server named "${name}"`);
     }
     const next = { ...cfg, enabled };
-    this.cfg.servers[name] = next;
+    Object.defineProperty(this.cfg.servers, name, {
+      value: next,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
     await this.dropServer(name);
     if (enabled) this.mountServer(name, next);
     this.notifyAvailability();

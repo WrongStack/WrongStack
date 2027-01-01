@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:26:24.671Z",
+  "generatedAt": "2027-01-01T18:33:26.892Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7591,
-    "sourceLines": 1477662,
+    "testFiles": 7595,
+    "sourceLines": 1477694,
     "workspaceEdges": 274,
     "moduleEdges": 21366,
     "nonCommandSlashImports": 0,
@@ -117,7 +117,7 @@
       "name": "@wrongstack/agent-catalog",
       "dir": "packages/agent-catalog",
       "sourceFiles": 47,
-      "testFiles": 27,
+      "testFiles": 28,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/persistence",
@@ -132,7 +132,7 @@
         {
           "path": "packages/agent-catalog/tsconfig.test.json",
           "error": null,
-          "testFiles": 27
+          "testFiles": 28
         }
       ]
     },
@@ -536,7 +536,7 @@
       "name": "@wrongstack/hq",
       "dir": "packages/hq",
       "sourceFiles": 93,
-      "testFiles": 103,
+      "testFiles": 104,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -552,7 +552,7 @@
         {
           "path": "packages/hq/tsconfig.test.json",
           "error": null,
-          "testFiles": 103
+          "testFiles": 104
         }
       ]
     },
@@ -718,7 +718,7 @@
       "name": "@wrongstack/plug-lsp",
       "dir": "packages/plug-lsp",
       "sourceFiles": 52,
-      "testFiles": 79,
+      "testFiles": 80,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -733,7 +733,7 @@
         {
           "path": "packages/plug-lsp/tsconfig.test.json",
           "error": null,
-          "testFiles": 79
+          "testFiles": 80
         }
       ]
     },
@@ -1069,7 +1069,7 @@
       "name": "@wrongstack/telegram",
       "dir": "packages/telegram",
       "sourceFiles": 28,
-      "testFiles": 61,
+      "testFiles": 62,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -1084,7 +1084,7 @@
         {
           "path": "packages/telegram/tsconfig.test.json",
           "error": null,
-          "testFiles": 61
+          "testFiles": 62
         }
       ]
     },
@@ -5027,6 +5027,12 @@
       },
       {
         "file": "packages/agent-catalog/tests/project-shared-learning.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/agent-catalog/tests/wave13-agent-catalog-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -21952,6 +21958,12 @@
         ]
       },
       {
+        "file": "packages/hq/tests/wave13-hq-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/hq/tests/wave4-hq-regressions.test.ts",
         "projects": [
           "root-node"
@@ -24905,6 +24917,12 @@
       },
       {
         "file": "packages/plug-lsp/tests/unit/workspace-materialized.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/plug-lsp/tests/wave13-plug-lsp-regressions.test.ts",
         "projects": [
           "root-node"
         ]
@@ -32657,6 +32675,12 @@
       },
       {
         "file": "packages/telegram/tests/unit/tools.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/telegram/tests/wave13-telegram-regressions.test.ts",
         "projects": [
           "root-node"
         ]

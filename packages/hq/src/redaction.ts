@@ -242,11 +242,14 @@ function redactPath(
 }
 
 function summarizeString(value: string, maxSummaryLength: number, scrub: boolean): string {
+  const limit = Number.isFinite(maxSummaryLength) ? Math.max(0, Math.floor(maxSummaryLength)) : 280;
   const scrubbed = scrub ? defaultScrubber.scrub(value) : value;
-  if (scrubbed.length <= maxSummaryLength) return scrubbed;
-  let end = maxSummaryLength;
-  const lastKept = scrubbed.charCodeAt(end - 1);
-  if (lastKept >= 0xd800 && lastKept <= 0xdbff) end -= 1;
+  if (scrubbed.length <= limit) return scrubbed;
+  let end = limit;
+  if (end > 0) {
+    const lastKept = scrubbed.charCodeAt(end - 1);
+    if (lastKept >= 0xd800 && lastKept <= 0xdbff) end -= 1;
+  }
   return `${scrubbed.slice(0, end)}…[truncated:${scrubbed.length - end}]`;
 }
 

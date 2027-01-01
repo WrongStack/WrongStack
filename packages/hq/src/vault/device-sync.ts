@@ -240,14 +240,12 @@ export class HqVaultSyncScheduler {
   private scheduleLeases(at: number | undefined): void {
     if (this.leaseTimer) clearTimeout(this.leaseTimer);
     this.leaseTimer = undefined;
-    if (at === undefined || this.stopped) return;
-    this.leaseTimer = setTimeout(
-      () => {
-        this.leaseTimer = undefined;
-        void this.renewLeases();
-      },
-      Math.max(0, at - Date.now()),
-    );
+    if (at === undefined || !Number.isFinite(at) || this.stopped) return;
+    const delayMs = Math.min(Math.max(0, Math.floor(at - Date.now())), 2_147_483_647);
+    this.leaseTimer = setTimeout(() => {
+      this.leaseTimer = undefined;
+      void this.renewLeases();
+    }, delayMs);
     this.leaseTimer.unref?.();
   }
 

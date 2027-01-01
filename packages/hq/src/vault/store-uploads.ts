@@ -194,7 +194,8 @@ export class HqVaultUploads {
     const now = this.host.now();
     const out: HqVaultUploadMeta[] = [];
     for (const upload of file.uploads ?? []) {
-      if (Date.parse(upload.expiresAt) <= now) continue;
+      const expiresAtMs = Date.parse(upload.expiresAt);
+      if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) continue;
       const payload = openUpload(upload, this.host.identity());
       const device = file.devices.find((d) => d.id === upload.deviceId);
       out.push({

@@ -263,7 +263,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function abortableSleep(ms: number, signal?: AbortSignal | undefined): Promise<void> {
-  if (!signal) return new Promise((resolve) => setTimeout(resolve, ms));
+  const delayMs = Number.isFinite(ms)
+    ? Math.min(Math.max(0, Math.floor(ms)), 2_147_483_647)
+    : 2_147_483_647;
+  if (!signal) return new Promise((resolve) => setTimeout(resolve, delayMs));
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(new DOMException('The operation was aborted', 'AbortError'));
@@ -274,7 +277,7 @@ export function abortableSleep(ms: number, signal?: AbortSignal | undefined): Pr
     const timer = setTimeout(() => {
       cleanup();
       resolve();
-    }, ms);
+    }, delayMs);
     const onAbort = () => {
       clearTimeout(timer);
       cleanup();

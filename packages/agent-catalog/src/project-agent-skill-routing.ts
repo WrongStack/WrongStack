@@ -90,7 +90,7 @@ const GENERIC_NAME_TOKENS = new Set([
 function skillTokens(skill: string): string[] {
   return [
     ...skill.split('-').filter((token) => !GENERIC_NAME_TOKENS.has(token)),
-    ...(SKILL_VOCABULARY[skill] ?? []),
+    ...(Object.hasOwn(SKILL_VOCABULARY, skill) ? (SKILL_VOCABULARY[skill] ?? []) : []),
   ].filter((token) => token.length >= 3);
 }
 

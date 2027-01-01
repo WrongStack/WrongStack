@@ -358,6 +358,9 @@ export class HqAlertEngine {
     if (!Number.isFinite(untilMs)) {
       throw new Error(`snooze deadline must be a finite epoch-ms; got ${String(untilMs)}`);
     }
+    if (!Number.isFinite(now)) {
+      throw new Error(`snooze clock must be a finite epoch-ms; got ${String(now)}`);
+    }
     const requested = Math.max(untilMs, now);
     const cap = now + this.maxSnoozeMs;
     const clamped = requested > cap;

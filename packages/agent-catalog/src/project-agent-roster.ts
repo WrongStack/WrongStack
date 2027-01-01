@@ -22,7 +22,9 @@ type BudgetFloorEntry = {
 function applySystemAgentBudgetFloors(config: SubagentConfig): void {
   for (const [field, floor] of Object.entries(SYSTEM_AGENT_BUDGET_FLOORS) as BudgetFloorEntry[]) {
     const value = config[field];
-    if (typeof value === 'number' && value < floor) config[field] = floor;
+    if (typeof value === 'number' && (!Number.isFinite(value) || value < floor)) {
+      config[field] = floor;
+    }
   }
 }
 
