@@ -49,11 +49,16 @@ export class LargeAnswerStore {
     opts: { maxEntries?: number | undefined; maxBytes?: number | undefined } = {},
   ) {
     this.sizeThreshold = sizeThreshold;
-    this.maxEntries = Math.max(
-      1,
-      Math.floor(opts.maxEntries ?? LargeAnswerStore.DEFAULT_MAX_ENTRIES),
-    );
-    this.maxBytes = Math.max(1, Math.floor(opts.maxBytes ?? LargeAnswerStore.DEFAULT_MAX_BYTES));
+    const rawMaxEntries =
+      typeof opts.maxEntries === 'number' && Number.isFinite(opts.maxEntries)
+        ? opts.maxEntries
+        : LargeAnswerStore.DEFAULT_MAX_ENTRIES;
+    const rawMaxBytes =
+      typeof opts.maxBytes === 'number' && Number.isFinite(opts.maxBytes)
+        ? opts.maxBytes
+        : LargeAnswerStore.DEFAULT_MAX_BYTES;
+    this.maxEntries = Math.max(1, Math.floor(rawMaxEntries));
+    this.maxBytes = Math.max(1, Math.floor(rawMaxBytes));
   }
 
   /**

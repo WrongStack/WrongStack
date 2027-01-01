@@ -60,7 +60,9 @@ export function takeLines(pending: string, chunk: string): { lines: string[]; pe
 }
 
 export function positiveLimit(value: number | undefined, fallback: number): number {
-  return value !== undefined && Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
+  if (value === undefined || !Number.isFinite(value)) return fallback;
+  const floored = Math.floor(value);
+  return floored > 0 ? floored : fallback;
 }
 
 /**

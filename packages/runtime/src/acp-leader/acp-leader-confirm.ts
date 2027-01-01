@@ -37,7 +37,11 @@ export async function confirmThroughEvents(req: EventConfirmRequest): Promise<bo
   // Only an observer (the HQ mirror) is listening: no one can answer.
   if (req.events.listenerCount('tool.confirm_needed') - confirmObserverCount() <= 0) return false;
   if (req.signal.aborted) return false;
-  const timeoutMs = req.timeoutMs ?? ACP_CONFIRM_TIMEOUT_MS;
+  const rawTimeout = req.timeoutMs;
+  const timeoutMs =
+    typeof rawTimeout === 'number' && Number.isFinite(rawTimeout) && rawTimeout > 0
+      ? Math.min(2_147_483_647, Math.floor(rawTimeout))
+      : ACP_CONFIRM_TIMEOUT_MS;
   const answer = await new Promise<Answer | 'abort'>((resolve) => {
     let settled = false;
     const settle = (choice: Answer | 'abort', source: 'user' | 'abort' | 'brain_timeout') => {

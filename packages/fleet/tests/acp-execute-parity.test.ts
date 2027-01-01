@@ -40,6 +40,32 @@ async function effects(title: string, rawInput: Record<string, unknown>, text?: 
 }
 
 describe('ACP execute policy parity', () => {
+  it.each(['Arguments', 'ServerName', 'ToolName'])(
+    'preserves ordinary %s parameters',
+    async (key) => {
+      const name = 'mcp__example__inspect';
+      const input = { [key]: 'value' };
+      expect(await effects(name, input)).toEqual([
+        [name, input],
+        ['mcp.tool.call', 'resource', name, 'high'],
+      ]);
+    },
+  );
+
+  it('checks the structured tool and never treats mixed requests as commands', async () => {
+    const name = 'mcp__wrongstack-index__codebase_repo_map';
+    const title = 'MCP Tool codebase_repo_map';
+    const input = { path: '/repo' };
+    const raw = { ServerName: 'wrongstack-index', ToolName: 'codebase_repo_map', Arguments: input };
+    expect(await effects(title, raw)).toEqual([
+      [name, input],
+      ['mcp.tool.call', 'resource', name, 'high'],
+    ]);
+    expect(await effects(title, raw, 'Running: pwd')).toEqual([]);
+    expect(await effects(title, { CommandLine: 'pwd' })).toEqual([]);
+    expect(await effects('Terminal', { ...raw, command: 'pwd' })).toEqual([]);
+  });
+
   it('resolves MCP identity before interpreting tool arguments as paths', async () => {
     const name = 'mcp__wrongstack-index__codebase_repo_map';
     const input = { path: '/repo' };

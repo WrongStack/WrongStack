@@ -741,6 +741,9 @@
     "packages/coordination/src/mutation-engine.ts": [
       "applyMutation"
     ],
+    "packages/coordination/src/provider-status-tracker.ts": [
+      "ProviderModelStatusTrackerImpl"
+    ],
     "packages/coordination/src/session-subagent-models.ts": [
       "__resetAllSessionSubagentModelPlans"
     ],

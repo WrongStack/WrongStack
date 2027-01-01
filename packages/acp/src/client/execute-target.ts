@@ -1,4 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
+import { isRecord } from './acp-session-content.js';
 import type { PermissionRequest as AcpPermissionRequest } from './permission.js';
+
+type Call = AcpPermissionRequest['toolCall'] & { name?: unknown; args?: unknown; _meta?: unknown };
+type McpTarget = { mcp: string; input?: Record<string, unknown> } | { refuse: string };
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 
@@ -75,10 +80,7 @@ const KNOWN_BRIDGE_TOOL_TO_SERVER: Readonly<Record<string, string>> = {
  *   `<server>.<tool>`, `<server>__<tool>`, `<tool> on <server>`) when `<server>`
  *   is a registered/known MCP server (fail-closed: unknown strings are rejected).
  */
-export function acpMcpToolName(
-  call: AcpPermissionRequest['toolCall'],
-  knownServers: ReadonlySet<string> = DEFAULT_KNOWN_MCP_SERVERS,
-): string | undefined {
+function legacyMcpName(call: Call, knownServers: ReadonlySet<string>): string | undefined {
   const meta = (
     call as {
       _meta?: {
@@ -175,15 +177,117 @@ export function acpMcpServers(registered?: readonly string[]): ReadonlySet<strin
     : DEFAULT_KNOWN_MCP_SERVERS;
 }
 
-/** Does the request also carry a shell command, in any of the fields that agents use for one? */
-function carriesCommand(
-  call: AcpPermissionRequest['toolCall'],
-  raw: Record<string, unknown>,
-): boolean {
-  if ([raw.command, raw.cmd, raw.CommandLine, raw.script, raw.argv].some((v) => v !== undefined))
-    return true;
-  if (raw.args !== undefined && (typeof raw.args !== 'object' || Array.isArray(raw.args)))
-    return true;
+function hasIdentity(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && Object.hasOwn(value, 'ServerName') && Object.hasOwn(value, 'ToolName');
+}
+
+function metadataMatches(meta: unknown, server: string, tool: string, canonical: string): boolean {
+  if (meta === undefined) return true;
+  if (!isRecord(meta)) return false;
+  const { mcp, claudeCode } = meta;
+  if (mcp !== undefined) {
+    if (!isRecord(mcp)) return false;
+    if ([mcp.serverName, mcp.server].some((v) => v !== undefined && v !== server)) return false;
+    if ([mcp.toolName, mcp.tool].some((v) => v !== undefined && v !== tool)) return false;
+  }
+  return (
+    claudeCode === undefined ||
+    (isRecord(claudeCode) &&
+      (claudeCode.toolName === undefined || str(claudeCode.toolName)?.trim() === canonical))
+  );
+}
+
+/** Only an unrecognized call may fall back to another operation. Never retry a refusal as shell. */
+export function resolveAcpMcp(
+  call: Call,
+  knownServers = DEFAULT_KNOWN_MCP_SERVERS,
+): McpTarget | undefined {
+  const { rawInput, args, _meta } = call;
+  const name = str(call.name)?.trim();
+  const title = str(call.title)?.trim();
+  const legacyMeta = isRecord(_meta) && (_meta.mcp || _meta.claudeCode);
+  // Single envelope keys can be ordinary parameters of an unrelated MCP tool.
+  if (
+    !hasIdentity(rawInput) &&
+    !hasIdentity(args) &&
+    name !== 'call_mcp_tool' &&
+    title !== 'call_mcp_tool' &&
+    (legacyMeta || !title?.startsWith('MCP Tool'))
+  ) {
+    const mcp = legacyMcpName(call, knownServers);
+    return mcp ? { mcp } : undefined;
+  }
+
+  const invalid = { refuse: 'malformed or inconsistent MCP tool call' };
+  const source = rawInput === undefined ? args : rawInput;
+  if (!hasIdentity(source)) return invalid;
+  const server = str(source.ServerName);
+  const tool = str(source.ToolName);
+  if (
+    !server ||
+    !tool ||
+    !VALID_MCP_SEGMENT.test(server) ||
+    !VALID_MCP_SEGMENT.test(tool) ||
+    !knownServers.has(server)
+  )
+    return invalid;
+  const input = Object.hasOwn(source, 'Arguments') ? source.Arguments : {};
+  if (!isRecord(input) || carriesCommand(call, rawInput ?? {})) return invalid;
+  if (rawInput !== undefined && args !== undefined) {
+    if (
+      !hasIdentity(args) ||
+      args.ServerName !== server ||
+      args.ToolName !== tool ||
+      Object.hasOwn(args, 'Arguments') !== Object.hasOwn(source, 'Arguments') ||
+      !isDeepStrictEqual(args.Arguments, source.Arguments)
+    )
+      return invalid;
+  }
+  const mcp = `mcp__${server}__${tool}`;
+  if (!metadataMatches(_meta, server, tool, mcp)) return invalid;
+  const aliases = ['call_mcp_tool', tool, mcp];
+  if (call.name !== undefined && (!name || !aliases.includes(name))) return invalid;
+  if (
+    call.title !== undefined &&
+    (!title ||
+      /[\r\n]/.test(call.title) ||
+      !(
+        aliases.includes(title) ||
+        /^MCP Tool\s+(\S+)$/.exec(title)?.[1] === tool ||
+        title === `${tool} on ${server}` ||
+        ['/', ':', '.', '__'].some((sep) => title === `${server}${sep}${tool}`)
+      ))
+  )
+    return invalid;
+  return { mcp, input };
+}
+
+export function acpMcpToolName(call: Call, knownServers?: ReadonlySet<string>): string | undefined {
+  const target = resolveAcpMcp(call, knownServers);
+  return target && 'mcp' in target ? target.mcp : undefined;
+}
+
+/** Undefined for legacy input, empty object for a structured zero-argument call. */
+export function acpMcpToolInput(
+  call: Call,
+  knownServers?: ReadonlySet<string>,
+): Record<string, unknown> | 'refuse' | undefined {
+  const target = resolveAcpMcp(call, knownServers);
+  return target && 'refuse' in target ? 'refuse' : target?.input;
+}
+
+function carriesCommand(call: Call, raw: Record<string, unknown>): boolean {
+  for (const record of [raw, call.args]) {
+    if (record === undefined) continue;
+    if (!isRecord(record)) return true;
+    if (
+      [record.command, record.cmd, record.CommandLine, record.script, record.argv].some(
+        (v) => v !== undefined,
+      )
+    )
+      return true;
+    if (record.args !== undefined && !isRecord(record.args)) return true;
+  }
   const content = (call as { content?: unknown }).content;
   if (!Array.isArray(content)) return false;
   return content.some((item: { text?: unknown; content?: { text?: unknown } } | null) =>
@@ -193,17 +297,19 @@ function carriesCommand(
 
 /** Antigravity uses execute for both MCP calls and terminal commands. */
 export function resolveAcpExecute(
-  call: AcpPermissionRequest['toolCall'],
+  call: Call,
   knownServers?: ReadonlySet<string>,
-): { mcp: string } | { command: string } | { refuse: string } {
+): McpTarget | { command: string } {
   const raw = call.rawInput ?? {};
-  if (typeof raw !== 'object' || Array.isArray(raw)) return { refuse: 'malformed tool call input' };
-  const mcp = acpMcpToolName(call, knownServers);
-  // A name format may drop what follows the tool. For execute that rest could be the command.
-  if (mcp && /[\r\n;&|`$<>·]|\):/.test(call.title ?? ''))
-    return { refuse: 'an MCP title with more than the name of the tool' };
-  if (mcp)
-    return carriesCommand(call, raw) ? { refuse: 'ambiguous MCP and shell request' } : { mcp };
+  if (!isRecord(raw)) return { refuse: 'malformed tool call input' };
+  const target = resolveAcpMcp(call, knownServers);
+  if (target) {
+    if ('refuse' in target || target.input !== undefined) return target;
+    // Legacy title formats may discard a suffix containing a shell command.
+    if (/[\r\n;&|`$<>·]|\):/.test(call.title ?? ''))
+      return { refuse: 'an MCP title with more than the name of the tool' };
+    return carriesCommand(call, raw) ? { refuse: 'ambiguous MCP and shell request' } : target;
+  }
   const commands = [raw.command, raw.cmd, raw.CommandLine].filter((v) => v !== undefined);
   const command = str(commands[0]);
   if (commands.some((value) => value !== command)) return { refuse: 'inconsistent command fields' };

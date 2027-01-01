@@ -122,7 +122,7 @@ export class ACPProtocolHandler {
     this.seedFor = opts.seedFor;
     this.disposeFor = opts.disposeFor;
     this.maxSessions =
-      Number.isFinite(opts.maxSessions) && (opts.maxSessions as number) > 0
+      Number.isFinite(opts.maxSessions) && Math.floor(opts.maxSessions as number) > 0
         ? Math.floor(opts.maxSessions as number)
         : DEFAULT_MAX_SESSIONS;
     this.store = opts.store;

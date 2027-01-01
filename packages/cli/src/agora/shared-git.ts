@@ -407,15 +407,17 @@ export async function prepareSharedCommit(
   const tip = await lsRemoteBranch(cwdAbs, remoteUrl, branch, input.signal);
   if (tip) {
     await fetchOriginBranch(cwdAbs, branch, input.signal);
-    const base = await run(cwdAbs, ['merge-base', 'HEAD', tip], { signal: input.signal });
-    const own = new Set(input.ownCommits ?? []);
-    const drift = await scanDrift(cwdAbs, base.stdout.trim(), tip, paths, own, input.signal);
-    if (drift.driftPaths.length) {
-      throw new SharedGitError(
-        'origin-advanced',
-        'Origin changed a leased path since the shared checkout base. Ask the leader before combining those changes.',
-        drift,
-      );
+    if (!input.source) {
+      const base = await run(cwdAbs, ['merge-base', 'HEAD', tip], { signal: input.signal });
+      const own = new Set(input.ownCommits ?? []);
+      const drift = await scanDrift(cwdAbs, base.stdout.trim(), tip, paths, own, input.signal);
+      if (drift.driftPaths.length) {
+        throw new SharedGitError(
+          'origin-advanced',
+          'Origin changed a leased path since the shared checkout base. Ask the leader before combining those changes.',
+          drift,
+        );
+      }
     }
   }
   if (
@@ -483,16 +485,17 @@ export async function prepareSharedCommit(
  */
 async function scanDrift(
   cwd: string,
-  baseSha: string,
+  baseSha: string | null,
   tip: string | null,
   paths: readonly string[],
   own: ReadonlySet<string>,
   signal?: AbortSignal,
 ): Promise<{ foreignCommits: string[]; driftPaths: string[] }> {
   if (tip === null) return { foreignCommits: [], driftPaths: [] };
+  const revRange = baseSha ? `${baseSha}..${tip}` : tip;
   const byPath = new Map<string, Set<string>>();
   for (const p of paths) {
-    const { stdout } = await run(cwd, ['log', '--format=%H', `${baseSha}..${tip}`, '--', p], {
+    const { stdout } = await run(cwd, ['log', '--format=%H', revRange, '--', p], {
       op: 'log',
       signal,
     });
@@ -649,7 +652,7 @@ export async function pushSharedCommit(input: PushSharedCommitInput): Promise<Pu
   }
   // Drift: the remote must still sit exactly on the candidate base.
   if (tip !== record.baseSha) {
-    const foreign = await scanDrift(cwd, record.baseSha ?? '', tip, record.paths, own, sig);
+    const foreign = await scanDrift(cwd, record.baseSha, tip, record.paths, own, sig);
     throw new SharedGitError(
       'origin-advanced',
       driftMessage(record.baseSha, tip, foreign, record.branch),

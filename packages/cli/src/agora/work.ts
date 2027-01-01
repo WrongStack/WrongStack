@@ -410,7 +410,13 @@ export class AgoraWork {
             () => false,
           );
           this.source = undefined;
-          this.candidates.clear();
+          if (outstanding.length === 0) {
+            this.candidates.clear();
+          } else {
+            for (const key of this.candidates.keys()) {
+              if (key !== sha) this.candidates.delete(key);
+            }
+          }
           const advanced = await advanceCleanMain(this.cwd, sha, signal).catch(() => false);
           return {
             branch: verified.branch,

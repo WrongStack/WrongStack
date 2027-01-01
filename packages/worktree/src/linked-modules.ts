@@ -183,14 +183,13 @@ class LinkTree implements LinkedModules {
     if (!real || !(await fsp.stat(real)).isDirectory()) return;
     const inside = path.relative(this.project, real);
     const isMember =
-      inside !== '' &&
       inside !== '..' &&
       !inside.startsWith(`..${path.sep}`) &&
       !path.isAbsolute(inside) &&
       !inside.split(path.sep).includes('node_modules');
     const at = path.join(target, name);
     if (!isMember) return this.link(real, at);
-    const own = path.join(this.checkout, inside);
+    const own = inside === '' ? this.checkout : path.join(this.checkout, inside);
     const usable = !this.skipped.has(inside.replaceAll('\\', '/')) && (await exists(own));
     if (usable) await this.link(own, at);
     else await this.block(name.replaceAll('\\', '/'), at);

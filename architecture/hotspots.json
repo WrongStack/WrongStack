@@ -87,7 +87,7 @@
       "relativeImports": 5
     },
     "packages/coordination/src/provider-status-tracker.ts": {
-      "lines": 701,
+      "lines": 710,
       "relativeImports": 4
     },
     "packages/coordination/src/sqlite-mailbox.ts": {

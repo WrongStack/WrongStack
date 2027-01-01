@@ -70,6 +70,7 @@ export function movePhaseTask(
     }
   }
 
+  let reopenedFrom = false;
   for (const depId of dependents) {
     const depNode = from.taskGraph.nodes.get(depId);
     if (!depNode) continue;
@@ -87,10 +88,14 @@ export function movePhaseTask(
       if (allUnblocked) {
         depNode.status = 'pending';
         depNode.updatedAt = Date.now();
+        reopenedFrom = true;
       }
     }
   }
   from.taskGraph.updatedAt = Date.now();
+  if (reopenedFrom) {
+    reopenPhaseForPendingWork(ctx, from);
+  }
 
   node.parentId = undefined;
   node.children = undefined;

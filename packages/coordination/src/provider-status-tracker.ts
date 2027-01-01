@@ -158,6 +158,9 @@ export class ProviderModelStatusTrackerImpl implements ProviderStatusTrackerPort
     meta?: ProviderFailureMeta,
   ): ProviderModelState {
     ({ providerId, model } = statusIdentity(providerId, model));
+    // Reap any expired blocked/degraded window before counting a fresh failure,
+    // matching recordSuccess() so an expired cooldown cannot wipe this failure.
+    this.isAvailable(providerId, model);
     const key = pairKey(providerId, model);
     const s = this.getOrCreate(key, providerId, model);
     const now = Date.now();
@@ -392,6 +395,9 @@ export class ProviderModelStatusTrackerImpl implements ProviderStatusTrackerPort
    */
   isRateLimited(providerId: string, model: string): boolean {
     ({ providerId, model } = statusIdentity(providerId, model));
+    // Reap any expired blocked/degraded window before counting a fresh failure,
+    // matching recordSuccess() so an expired cooldown cannot wipe this failure.
+    this.isAvailable(providerId, model);
     const key = pairKey(providerId, model);
     const s = this.map.get(key);
     if (!s) return false;
@@ -406,6 +412,9 @@ export class ProviderModelStatusTrackerImpl implements ProviderStatusTrackerPort
    */
   getStatus(providerId: string, model: string): ProviderModelStatus | undefined {
     ({ providerId, model } = statusIdentity(providerId, model));
+    // Reap any expired blocked/degraded window before counting a fresh failure,
+    // matching recordSuccess() so an expired cooldown cannot wipe this failure.
+    this.isAvailable(providerId, model);
     const key = pairKey(providerId, model);
     const s = this.map.get(key);
     if (!s) return undefined;

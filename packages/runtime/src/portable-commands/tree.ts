@@ -105,7 +105,9 @@ function formatBranchLine(
   if (isActive) badges.push('ACTIVE');
   if (branch.status === 'folded') {
     const intoName = branch.foldedIntoBranchId
-      ? (tree.branches[branch.foldedIntoBranchId]?.name ?? branch.foldedIntoBranchId)
+      ? ((Object.hasOwn(tree.branches, branch.foldedIntoBranchId)
+          ? tree.branches[branch.foldedIntoBranchId]?.name
+          : undefined) ?? branch.foldedIntoBranchId)
       : MAIN_BRANCH_ID;
     badges.push(`folded → ${intoName}`);
   } else if (branch.status === 'archived') {

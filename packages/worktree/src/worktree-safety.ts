@@ -1,11 +1,28 @@
-import { basename, resolve, sep } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { deleteUnreservedBranch } from './worktree-branch-ownership.js';
 import type { GitWorkspace } from './worktree-git.js';
 import { isManagedWorktreeHeld } from './worktree-hold.js';
 
+function canonicalPath(p: string): string {
+  let cur = resolve(p);
+  const tail: string[] = [];
+  while (true) {
+    try {
+      const real = realpathSync(cur);
+      return tail.length > 0 ? join(real, ...tail.reverse()) : real;
+    } catch {
+      const parent = dirname(cur);
+      if (parent === cur) return resolve(p);
+      tail.push(basename(cur));
+      cur = parent;
+    }
+  }
+}
+
 export function managedPathKey(p: string): string {
-  const abs = resolve(p);
-  return process.platform === 'win32' ? abs.toLowerCase() : abs;
+  const abs = canonicalPath(p);
+  return process.platform === 'win32' || process.platform === 'darwin' ? abs.toLowerCase() : abs;
 }
 
 const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;

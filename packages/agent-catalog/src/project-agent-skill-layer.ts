@@ -497,10 +497,12 @@ export function eagerRoleSkills(
   projectRoot?: string,
   limit: number = DEFAULT_EAGER_SKILL_LIMIT,
 ): string[] {
+  const bounded = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  if (bounded === 0) return [];
   const affinity = loadSkillAffinity(role, projectRoot);
   return rankRoleSkills(role, candidates, projectRoot, candidates.length)
     .filter((skill) => !affinity.entries[skill]?.blocked)
-    .slice(0, limit);
+    .slice(0, bounded);
 }
 
 /**

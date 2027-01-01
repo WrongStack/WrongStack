@@ -155,6 +155,7 @@ function fit(text: string, cap: number, source: string, field: string, cut: Set<
   if (text.length <= cap) return text;
   cut.add(field);
   const note = ` … (continues in ${source})`;
+  if (note.length >= cap) return `${text.slice(0, Math.max(0, cap - 1)).trimEnd()}…`;
   return `${text.slice(0, cap - note.length).trimEnd()}${note}`;
 }
 

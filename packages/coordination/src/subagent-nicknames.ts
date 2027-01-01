@@ -141,7 +141,7 @@ export interface NicknameAssignment {
 export function assignNickname(role: string, used: ReadonlySet<string>): NicknameAssignment {
   // 1. Build preference list: role-specific → default fallback
   const preferences = [
-    ...(DOMAIN_PREFERENCES[role] ?? []),
+    ...(Object.hasOwn(DOMAIN_PREFERENCES, role) ? (DOMAIN_PREFERENCES[role] ?? []) : []),
     ...(DOMAIN_PREFERENCES['default'] ?? []),
   ];
 
@@ -181,7 +181,7 @@ export function assignNickname(role: string, used: ReadonlySet<string>): Nicknam
  */
 export function nicknameKeyFromDisplay(display: string): string | undefined {
   const base = display.replace(/\s*\([^)]*\)\s*$/, '').trim();
-  const key = NAME_TO_KEY[base];
+  const key = Object.hasOwn(NAME_TO_KEY, base) ? NAME_TO_KEY[base] : undefined;
   if (key) return key;
   const synthesized = base.match(/^Scientist #(\d+)$/);
   return synthesized ? `scientist-${synthesized[1]}` : undefined;

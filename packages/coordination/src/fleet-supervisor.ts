@@ -218,7 +218,15 @@ export class FleetSupervisor {
     this.timer = null;
     if (this.nudgeTimer) clearTimeout(this.nudgeTimer);
     this.nudgeTimer = null;
-    for (const off of this.offHandles.splice(0)) off();
+    let firstError: unknown;
+    for (const off of this.offHandles.splice(0)) {
+      try {
+        off();
+      } catch (err) {
+        firstError ??= err;
+      }
+    }
+    if (firstError !== undefined) throw firstError;
   }
 
   /**

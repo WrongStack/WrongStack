@@ -250,7 +250,9 @@ export function findLocalInstallMarker(
   opts: Pick<AcpAuthDetectOptions, 'home'> = {},
 ): string | null {
   const canonical = canonicalAcpAgentId(agentId);
-  const markers = LOCAL_INSTALL_MARKERS[canonical];
+  const markers = Object.hasOwn(LOCAL_INSTALL_MARKERS, canonical)
+    ? LOCAL_INSTALL_MARKERS[canonical]
+    : undefined;
   if (!markers) return null;
   const home = opts.home ?? homedir();
   for (const rel of markers) {
@@ -274,7 +276,7 @@ export function detectAcpAgentAuth(
   opts: AcpAuthDetectOptions = {},
 ): AcpAuthCheckResult {
   const canonical = canonicalAcpAgentId(agentId);
-  const rule = AUTH_RULES[canonical];
+  const rule = Object.hasOwn(AUTH_RULES, canonical) ? AUTH_RULES[canonical] : undefined;
   if (!rule) return { status: 'unknown' };
 
   const home = opts.home ?? homedir();

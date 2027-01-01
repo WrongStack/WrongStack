@@ -183,7 +183,11 @@ export function extractChangelogHighlights(
   markdown: string,
   opts: PluginChangelogOptions = {},
 ): string {
-  const maxLines = Math.max(1, opts.maxLines ?? DEFAULT_MAX_LINES);
+  const rawMax = opts.maxLines;
+  const maxLines =
+    typeof rawMax === 'number' && Number.isFinite(rawMax)
+      ? Math.max(1, Math.floor(rawMax))
+      : DEFAULT_MAX_LINES;
   const normalizedFrom = normalizeVersion(opts.fromVersion);
   const sections = parseVersionSections(markdown);
 

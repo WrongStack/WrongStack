@@ -38,6 +38,49 @@ async function wrongstackCallFor(req: PermissionRequest) {
 }
 
 describe('Antigravity execute requests', () => {
+  const identity = { ServerName: 'wrongstack-index', ToolName: 'codebase_repo_map' };
+  const marker = { name: 'call_mcp_tool', title: 'MCP Tool codebase_repo_map' };
+  const tool = 'mcp__wrongstack-index__codebase_repo_map';
+
+  it.each(['execute', 'other'])(
+    'unwraps matching %s envelopes regardless of key order',
+    async (kind) => {
+      const input = { depth: 2, filters: ['src'] };
+      const args = { ...identity, Arguments: { filters: ['src'], depth: 2 } };
+      const req = request(kind, { ...identity, Arguments: input }, { ...marker, args });
+      expect(await wrongstackCallFor(req)).toEqual({ tool, input });
+      expect(await wrongstackCallFor(request(kind, identity, marker))).toEqual({ tool, input: {} });
+      expect(
+        await wrongstackCallFor(request(kind, {}, { ...marker, rawInput: undefined, args })),
+      ).toEqual({ tool, input });
+    },
+  );
+
+  it.each(['execute', 'other'])(
+    'refuses invalid %s envelopes before policy evaluation',
+    async (kind) => {
+      const raw = { ...identity, Arguments: { depth: 2 } };
+      for (const extra of [
+        { args: identity },
+        { args: { ...identity, Arguments: { depth: 3 } } },
+        { args: { ...raw, script: 'pwd' } },
+        { rawInput: { ...identity, Arguments: null } },
+        { rawInput: { ...identity, Arguments: [] } },
+        { rawInput: { ...raw, ServerName: 'unknown' } },
+        { rawInput: { Arguments: {} } },
+        { rawInput: { ...raw, command: 'pwd' }, title: 'Terminal' },
+        { title: 'MCP Tool codebase_search' },
+        { name: 'bash' },
+        { _meta: { mcp: { server: 'wrongstack-sage' } } },
+        { _meta: { claudeCode: { toolName: 'mcp__example__inspect' } } },
+      ]) {
+        expect(
+          await wrongstackCallFor(request(kind, raw, { ...marker, ...extra })),
+        ).toBeUndefined();
+      }
+    },
+  );
+
   it('routes a bridge tool through MCP confirmation with its original arguments', async () => {
     const input = { depth: 2 };
     const req = request('execute', input, { title: 'codebase_repo_map' });

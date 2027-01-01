@@ -75,7 +75,10 @@ export function getCompletedTaskCount(trackerFor: TrackerLookup, phase: PhaseNod
 
 export function isGraphComplete(graph: PhaseGraph): boolean {
   const allPhases = Array.from(graph.phases.values());
-  return allPhases.every((p) => p.status === 'completed' || p.status === 'skipped');
+  return (
+    allPhases.length > 0 &&
+    allPhases.every((p) => p.status === 'completed' || p.status === 'skipped')
+  );
 }
 
 export function getProgress(graph: PhaseGraph, trackerFor: TrackerLookup): PhaseProgress {

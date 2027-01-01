@@ -15,8 +15,9 @@
  *
  * @module worktree/worktree-hold
  */
+import { realpathSync } from 'node:fs';
 import * as fsp from 'node:fs/promises';
-import { basename, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { atomicWrite, isPidAlive, withFileLock } from '@wrongstack/core/utils';
 import type { GitRunner } from './worktree-git.js';
 
@@ -69,8 +70,24 @@ interface HoldMarker {
 const inProcessHolds = new Map<string, number>();
 const holdGenerations = new Map<string, number>();
 
+function canonicalPath(dir: string): string {
+  let cur = resolve(dir);
+  const tail: string[] = [];
+  while (true) {
+    try {
+      const real = realpathSync(cur);
+      return tail.length > 0 ? join(real, ...tail.reverse()) : real;
+    } catch {
+      const parent = dirname(cur);
+      if (parent === cur) return resolve(dir);
+      tail.push(basename(cur));
+      cur = parent;
+    }
+  }
+}
+
 function holdKey(dir: string): string {
-  const abs = resolve(dir);
+  const abs = canonicalPath(dir);
   return process.platform === 'win32' || process.platform === 'darwin' ? abs.toLowerCase() : abs;
 }
 

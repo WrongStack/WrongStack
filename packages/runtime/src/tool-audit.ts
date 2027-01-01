@@ -65,12 +65,16 @@ export function wireToolAuditLog(opts: WireToolAuditOptions): ToolAuditWiring {
   const getLog = (dir: string): Promise<ToolAuditLog> => {
     let log = logs.get(dir);
     if (!log) {
-      log = (async () => {
+      const created = (async () => {
         if (opts.createLog) return opts.createLog(dir);
         const { ToolAuditLog: Store } = await import('@wrongstack/core/storage');
         return new Store({ dir });
       })();
-      logs.set(dir, log);
+      log = created;
+      logs.set(dir, created);
+      created.catch(() => {
+        if (logs.get(dir) === created) logs.delete(dir);
+      });
     }
     return log;
   };

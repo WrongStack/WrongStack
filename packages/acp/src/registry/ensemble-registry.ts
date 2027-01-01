@@ -268,12 +268,17 @@ export class EnsembleRegistry {
    * with large agent catalogs. The output order still matches
    * `this.catalog` so callers can index by position.
    */
+  private cacheGen = 0;
+
   async list(): Promise<readonly DetectedAgent[]> {
     if (this.cache && Date.now() - this.cache.at < PROBE_CACHE_MS) {
       return this.cache.result;
     }
+    const gen = this.cacheGen;
     const result = await probeWithBound(this.catalog, (d) => this.detect(d), MAX_PARALLEL_PROBES);
-    this.cache = { at: Date.now(), result };
+    if (gen === this.cacheGen) {
+      this.cache = { at: Date.now(), result };
+    }
     return result;
   }
 
@@ -294,6 +299,7 @@ export class EnsembleRegistry {
 
   /** Invalidate the per-process cache. */
   invalidate(): void {
+    this.cacheGen += 1;
     this.cache = null;
   }
 
