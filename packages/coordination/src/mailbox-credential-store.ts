@@ -172,11 +172,18 @@ export function verifyMailboxCredential(
   if (credential === undefined) {
     return { valid: false, reason: 'credential not found' };
   }
+  if (!Number.isFinite(now)) {
+    return { valid: false, reason: 'invalid verification timestamp', credential };
+  }
 
+  const rotationValidUntilMs =
+    credential.rotationValidUntil !== undefined
+      ? new Date(credential.rotationValidUntil).getTime()
+      : Number.NaN;
   const rotationStillValid =
     credential.status === 'rotated_out' &&
-    credential.rotationValidUntil !== undefined &&
-    new Date(credential.rotationValidUntil).getTime() >= now;
+    Number.isFinite(rotationValidUntilMs) &&
+    rotationValidUntilMs >= now;
   if (credential.status !== 'active' && !rotationStillValid) {
     return { valid: false, reason: `credential is ${credential.status}`, credential };
   }
@@ -186,11 +193,15 @@ export function verifyMailboxCredential(
   // issued in — invisible against the file store, which was slow enough that
   // the clock had usually moved on by the time `verify` ran, and reproducible
   // against SQLite, which is not.
-  if (new Date(credential.expiresAt).getTime() <= now) {
+  const expiresAtMs = new Date(credential.expiresAt).getTime();
+  if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) {
     return { valid: false, reason: 'credential expired', credential };
   }
-  if (credential.notBefore !== undefined && new Date(credential.notBefore).getTime() > now) {
-    return { valid: false, reason: 'credential not yet valid', credential };
+  if (credential.notBefore !== undefined) {
+    const notBeforeMs = new Date(credential.notBefore).getTime();
+    if (!Number.isFinite(notBeforeMs) || notBeforeMs > now) {
+      return { valid: false, reason: 'credential not yet valid', credential };
+    }
   }
 
   const verifierKey = crypto.createHash('sha256').update(secret).digest();

@@ -77,7 +77,8 @@ type PlanContext = {
 export function emptySubagentModelPlan(
   slotCount = DEFAULT_SUBAGENT_SLOT_COUNT,
 ): SessionSubagentModelPlan {
-  const count = Math.max(1, Math.min(MAX_SUBAGENT_SLOTS, Math.floor(slotCount)));
+  const safeSlotCount = Number.isFinite(slotCount) ? slotCount : DEFAULT_SUBAGENT_SLOT_COUNT;
+  const count = Math.max(1, Math.min(MAX_SUBAGENT_SLOTS, Math.floor(safeSlotCount)));
   return {
     enabled: true,
     lock: true,
@@ -159,7 +160,14 @@ export function normalizeSubagentModelPlan(input: unknown): SessionSubagentModel
       const role = cleanString(key);
       if (!role) continue;
       const slot = normalizeSlot(value);
-      if (isSlotConfigured(slot)) roles[role] = slot;
+      if (isSlotConfigured(slot)) {
+        Object.defineProperty(roles, role, {
+          value: slot,
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
     }
   }
 

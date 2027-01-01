@@ -211,9 +211,12 @@ export function createFleetStatusBroadcaster(opts: FleetStatusBroadcasterOptions
       .catch(() => {});
   }
 
+  let started = false;
+
   return {
     start(): void {
-      if (disabled || stopped) return;
+      if (disabled || stopped || started) return;
+      started = true;
       disposers.push(
         opts.events.on('subagent.spawned', (e) => {
           if (announcedSpawn.has(e.subagentId)) return;

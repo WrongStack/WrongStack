@@ -54,10 +54,9 @@ export function budgetForRole(
   maxToolCalls: number;
   timeoutMs: number;
 } {
-  if (this.options.budgetOverrides?.[role]) {
-    return (
-      this.options.budgetOverrides[role] ?? { maxIterations: 0, maxToolCalls: 0, timeoutMs: 0 }
-    );
+  const overrides = this.options.budgetOverrides;
+  if (overrides && Object.hasOwn(overrides, role) && overrides[role]) {
+    return overrides[role];
   }
   const defaults: Record<
     string,
@@ -67,7 +66,13 @@ export function budgetForRole(
     'refactor-planner': { maxIterations: 1500, maxToolCalls: 4000, timeoutMs: 8 * 60 * 1000 },
     critic: { maxIterations: 1000, maxToolCalls: 3000, timeoutMs: 6 * 60 * 1000 },
   };
-  return defaults[role] ?? { maxIterations: 1500, maxToolCalls: 4000, timeoutMs: 8 * 60 * 1000 };
+  return (
+    (Object.hasOwn(defaults, role) ? defaults[role] : undefined) ?? {
+      maxIterations: 1500,
+      maxToolCalls: 4000,
+      timeoutMs: 8 * 60 * 1000,
+    }
+  );
 }
 
 export function buildBugHunterTask(this: CollabAgentTasksHost): string {

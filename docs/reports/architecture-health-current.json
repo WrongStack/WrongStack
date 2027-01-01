@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T18:17:23.034Z",
+  "generatedAt": "2027-01-01T18:20:51.374Z",
   "scope": {
     "workspaceRoots": [
       "packages",
@@ -13,8 +13,8 @@
   "summary": {
     "packages": 52,
     "sourceFiles": 7138,
-    "testFiles": 7582,
-    "sourceLines": 1477489,
+    "testFiles": 7585,
+    "sourceLines": 1477535,
     "workspaceEdges": 274,
     "moduleEdges": 21366,
     "nonCommandSlashImports": 0,
@@ -378,7 +378,7 @@
       "name": "@wrongstack/coordination",
       "dir": "packages/coordination",
       "sourceFiles": 198,
-      "testFiles": 269,
+      "testFiles": 270,
       "workspaceDependencies": [
         "@wrongstack/agent-catalog",
         "@wrongstack/contracts",
@@ -396,7 +396,7 @@
         {
           "path": "packages/coordination/tsconfig.test.json",
           "error": null,
-          "testFiles": 269
+          "testFiles": 270
         }
       ]
     },
@@ -456,7 +456,7 @@
       "name": "@wrongstack/fleet",
       "dir": "packages/fleet",
       "sourceFiles": 66,
-      "testFiles": 62,
+      "testFiles": 63,
       "workspaceDependencies": [
         "@wrongstack/acp",
         "@wrongstack/agent-catalog",
@@ -484,7 +484,7 @@
         {
           "path": "packages/fleet/tsconfig.test.json",
           "error": null,
-          "testFiles": 62
+          "testFiles": 63
         }
       ]
     },
@@ -492,7 +492,7 @@
       "name": "@wrongstack/goal",
       "dir": "packages/goal",
       "sourceFiles": 32,
-      "testFiles": 63,
+      "testFiles": 64,
       "workspaceDependencies": [
         "@wrongstack/contracts",
         "@wrongstack/core",
@@ -507,7 +507,7 @@
         {
           "path": "packages/goal/tsconfig.test.json",
           "error": null,
-          "testFiles": 63
+          "testFiles": 64
         }
       ]
     },
@@ -13840,6 +13840,12 @@
         ]
       },
       {
+        "file": "packages/coordination/tests/wave12-coordination-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/coordination/tests/wave3-coordination-regressions.test.ts",
         "projects": [
           "root-node"
@@ -19858,6 +19864,12 @@
         ]
       },
       {
+        "file": "packages/fleet/tests/wave12-fleet-regressions.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
         "file": "packages/fleet/tests/wrongforge-client-malformed-and-abort.test.ts",
         "projects": [
           "root-node"
@@ -20237,6 +20249,12 @@
       },
       {
         "file": "packages/goal/tests/verification-root-nested-mix.test.ts",
+        "projects": [
+          "root-node"
+        ]
+      },
+      {
+        "file": "packages/goal/tests/wave12-goal-regressions.test.ts",
         "projects": [
           "root-node"
         ]

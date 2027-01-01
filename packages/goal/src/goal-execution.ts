@@ -1,8 +1,8 @@
 import type { Usage } from '@wrongstack/contracts/types';
 import { goalBudgetExceeded, goalUsageTokens } from './goal-budget.js';
 import { transitionGoalRun } from './goal-run-state.js';
-import type { PhaseOrchestratorOptions } from './phase-orchestrator-types.js';
 import type { PhaseOrchestrator } from './phase-orchestrator.js';
+import type { PhaseOrchestratorOptions } from './phase-orchestrator-types.js';
 import type { PhaseGraph } from './types.js';
 
 type Model = { providerId: string; model: string };
@@ -91,7 +91,12 @@ export class GoalExecution {
   readonly report: GoalUsageReporter = (usage, model) => {
     this.usage.tokens = (this.usage.tokens ?? 0) + goalUsageTokens(usage);
     this.pricing = this.pricing.then(async () => {
-      const cost = await this.price?.(usage, model).catch(() => null);
+      let cost: number | null | undefined = null;
+      try {
+        cost = await this.price?.(usage, model);
+      } catch {
+        cost = null;
+      }
       if (cost == null || !Number.isFinite(cost) || cost < 0)
         this.usage.unpricedResponses = (this.usage.unpricedResponses ?? 0) + 1;
       else this.usage.costUsd = (this.usage.costUsd ?? 0) + cost;

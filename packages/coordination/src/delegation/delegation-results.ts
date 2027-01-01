@@ -131,8 +131,10 @@ function delegationTextLimit(): number {
  * here and share one bound.
  */
 function clipDelegationText(text: string, maxChars: number): string {
+  if (!Number.isFinite(maxChars) || maxChars <= 0) return '';
   const trimmed = text.trim();
   if (trimmed.length <= maxChars) return trimmed;
+  if (maxChars === 1) return '…';
   let end = maxChars - 1;
   const last = end > 0 ? trimmed.charCodeAt(end - 1) : 0;
   if (last >= 0xd800 && last <= 0xdbff) end--;

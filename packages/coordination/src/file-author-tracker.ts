@@ -191,7 +191,7 @@ export function recordToolFileAuthor(
   sessionId: string,
   record: typeof recordFileAction = recordFileAction,
 ): Promise<void> | undefined {
-  const action = AUTHORED_TOOLS[event.name];
+  const action = Object.hasOwn(AUTHORED_TOOLS, event.name) ? AUTHORED_TOOLS[event.name] : undefined;
   if (!event.ok || !action) return undefined;
   const paths = authoredFilePaths(event);
   if (paths.length === 0) return undefined;

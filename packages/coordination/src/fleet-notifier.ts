@@ -122,8 +122,11 @@ export class FleetNotifier {
   private async targets(): Promise<PingTarget[]> {
     const now = Date.now();
     if (this.cache && now - this.cache.at < DISCOVERY_TTL_MS) return this.cache.targets;
+    const epoch = this.projectEpoch;
     const targets = await this.discover();
-    this.cache = { at: now, targets };
+    if (epoch === this.projectEpoch) {
+      this.cache = { at: now, targets };
+    }
     return targets;
   }
 

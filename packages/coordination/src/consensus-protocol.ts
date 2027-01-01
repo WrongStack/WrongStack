@@ -263,7 +263,11 @@ export class ConsensusProtocol {
     const totalWeight = eligible.reduce((sum, id) => sum + (this.voters.get(id)?.weight ?? 1), 0);
 
     const castCount = votes.length;
-    const quorumRequired = Math.ceil(totalEligible * this.rules.quorumFraction);
+    const quorumFraction =
+      Number.isFinite(this.rules.quorumFraction) && this.rules.quorumFraction > 0
+        ? Math.min(1, this.rules.quorumFraction)
+        : 0.5;
+    const quorumRequired = Math.max(1, Math.ceil(totalEligible * quorumFraction));
     const quorumMet = totalEligible > 0 && castCount >= quorumRequired;
 
     // Check veto first
