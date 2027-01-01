@@ -22,7 +22,7 @@ async function initOriginAndShared(prefix: string) {
   const shared = path.join(base, 'shared');
   await fs.mkdir(shared);
   git(shared, ['init', '-b', 'main']);
-  git(shared, ['init', '--bare', origin]);
+  git(shared, ['init', '--bare', '-b', 'main', origin]);
   git(shared, ['config', 'user.email', 'a@test']);
   git(shared, ['config', 'user.name', 'A']);
   git(shared, ['config', 'commit.gpgsign', 'false']);
