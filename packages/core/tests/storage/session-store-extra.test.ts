@@ -248,9 +248,7 @@ describe('DefaultSessionStore — resume file validation', () => {
     await resumed.writer.close();
   });
 
-  it('rebuilds stale sidecar counters from the JSONL before resume', {
-    timeout: 5000,
-  }, async () => {
+  it('rebuilds stale sidecar counters from the JSONL before resume', async () => {
     const id = 'stale-summary';
     const writer = await store.create({ id, model: 'm', provider: 'p' });
     await writer.append({ type: 'user_input', ts: now(), content: 'persisted prompt' });
@@ -1839,7 +1837,7 @@ describe('DefaultSessionStore.rename', () => {
     expect(listed.find((s) => s.id === '2026-07-04/rn3')?.name).toBe('second');
   });
 
-  it('preserves a renamed session name after resume and close', { timeout: 5000 }, async () => {
+  it('preserves a renamed session name after resume and close', async () => {
     const id = '2026-07-04/rn4';
     const w = await store.create({ id, model: 'm', provider: 'p' });
     await w.close();
@@ -1915,9 +1913,7 @@ describe('DefaultSessionStore.rename', () => {
       before = JSON.parse(await fs.readFile(sidecarPath, 'utf8')) as { name?: string };
     });
 
-    it('rejects and rolls back the sidecar when the rename index update fails', {
-      timeout: 5000,
-    }, async () => {
+    it('rejects and rolls back the sidecar when the rename index update fails', async () => {
       (store as never as { appendToIndexStrict(): Promise<void> }).appendToIndexStrict = () =>
         Promise.reject(new Error('index unavailable'));
       await expect(store.rename(id, 'Must be indexed')).rejects.toThrow('index unavailable');

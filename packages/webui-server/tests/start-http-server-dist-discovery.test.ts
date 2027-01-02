@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import type { Server } from 'node:http';
 import * as path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,7 +73,10 @@ describe('startHttpServer → frontend dist discovery', () => {
     // run without `pnpm --filter @wrongstack/webui build` still gets a clean run.
     if (!existsSync(path.resolve('packages', 'webui', 'dist', 'index.html'))) return;
     expect(existsSync(path.join(distDir, 'index.html'))).toBe(true);
-    expect(path.normalize(distDir)).toBe(path.normalize(path.resolve('packages', 'webui', 'dist')));
+    // Canonical paths: Windows may report the drive letter in either case.
+    expect(realpathSync.native(distDir)).toBe(
+      realpathSync.native(path.resolve('packages', 'webui', 'dist')),
+    );
   });
 
   it('still honors an explicit distDir override', async () => {

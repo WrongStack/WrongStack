@@ -41,6 +41,8 @@ const SKIP_DIRS = new Set([
   // Shared bug-hunt / release scratch: not workspace source, owned by other
   // processes, and deliberately allowed to hold throwaway copies.
   '.temp_files',
+  // Checkouts of other branches, each with its own copy of the canonical module.
+  '.worktrees',
   'coverage',
   '.cache',
   'build',

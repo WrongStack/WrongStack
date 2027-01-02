@@ -157,7 +157,7 @@ it('publishes exactly what was shown, and later updates the same pull request', 
   expect(goal.created()).toHaveLength(1);
   goal.setState('CLOSED');
   expect((await goal.preview()).update).toBeUndefined();
-}, 120_000);
+}, 360_000);
 
 it('refuses what the person did not see, or what would publish other work', async () => {
   const goal = await finishedGoal();
@@ -188,7 +188,7 @@ it('refuses what the person did not see, or what would publish other work', asyn
     '"origin" is not one hosted repository (https://example.com/app).',
   );
   expect(goal.created()).toEqual([]);
-}, 120_000);
+}, 360_000);
 
 it('keeps names of a model from redrawing or flooding what a person agrees to', async () => {
   const phases = [
@@ -201,7 +201,7 @@ it('keeps names of a model from redrawing or flooding what a person agrees to', 
   expect(plan.body).toContain('- `Afake remote`\n');
   expect(plan.body).toContain('- and 11 more\n');
   expect(plan.body.split('\n').length).toBeLessThan(30);
-}, 120_000);
+}, 360_000);
 
 it('can be repeated when the pull request fails after the push', async () => {
   const goal = await finishedGoal();
@@ -215,7 +215,7 @@ it('can be repeated when the pull request fails after the push', async () => {
   expect((await goal.store.load(goal.graph.id))?.delivery).toBeUndefined();
   goal.answer({ code: 1, out: `a pull request for branch "x" already exists:\n${URL}\n` });
   expect(await goal.open(await goal.preview())).toEqual({ ok: true, url: URL, updated: false });
-}, 120_000);
+}, 360_000);
 
 it('gives the login only to a gh outside the project, and never shows it', async () => {
   const goal = await finishedGoal();
@@ -266,7 +266,7 @@ it('gives the login only to a gh outside the project, and never shows it', async
     'auth status --hostname github.com --active',
   );
   expect(await plantedLog()).toBe('');
-}, 120_000);
+}, 360_000);
 
 it.each([
   ['https://github.com/acme/app.git', 'github.com/acme/app'],

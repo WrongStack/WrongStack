@@ -9,7 +9,7 @@ import { TaskGraphStore } from '../src/task-graph-store.js';
 // Same persist-then-read-back fs chains as sdd-interview-driver.test.ts; the
 // 5s default testTimeout fires first under parallel-suite load (classified
 // 2026-10-05).
-vi.setConfig({ testTimeout: 15_000 });
+vi.setConfig({ testTimeout: 60_000 });
 
 function tmp(prefix: string): string {
   return path.join(os.tmpdir(), `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`);

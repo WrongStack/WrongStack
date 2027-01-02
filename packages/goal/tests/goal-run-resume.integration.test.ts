@@ -3,14 +3,13 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
+import { WorktreeManager } from '@wrongstack/worktree';
 import { expect, it, vi } from 'vitest';
+import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-server-harness.js';
 import { prepareGoalGraphForResume } from '../src/goal-run-lifecycle.js';
 import { PhaseGraphBuilder } from '../src/phase-graph-builder.js';
 import { PhaseOrchestrator } from '../src/phase-orchestrator.js';
 import { GoalRunLeaseBusyError, PhaseStore } from '../src/phase-store.js';
-import { WorktreeManager } from '@wrongstack/worktree';
-
-import { removeProjectFixtureDirectory } from '../../core/tests/helpers/project-server-harness.js';
 
 const git = promisify(execFile);
 
@@ -152,4 +151,4 @@ it('resumes stopped work in its original checkout and verifies the merged result
     await releaseSecond?.();
     await removeProjectFixtureDirectory(projectRoot, { maxRetries: 5, retryDelay: 50 });
   }
-}, 60_000);
+}, 180_000);

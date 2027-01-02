@@ -78,7 +78,7 @@ it('shows the judge the change, once when the merge adds nothing to it', async (
   expect(shown).toHaveLength(1);
   expect(shown[0]?.prompt).toContain('exporter.ts (new)');
   expect(fs.existsSync(path.join(repo, 'exporter.ts'))).toBe(true);
-}, 60_000);
+}, 180_000);
 
 it('shows the judge the merge again when the commit rewrote what was checked', async () => {
   // A formatter in a pre-commit hook, for example.
@@ -94,7 +94,7 @@ it('shows the judge the merge again when the commit rewrote what was checked', a
     'exporter = 1',
     'exporter = 2',
   ]);
-}, 60_000);
+}, 180_000);
 
 it('shows the merged candidate when the base moved while the task ran', async () => {
   const { shown, status } = await run({
@@ -112,13 +112,13 @@ it('shows the merged candidate when the base moved while the task ran', async ()
   expect(shown[1]?.prompt).toContain('exporter.ts (+1 -0)');
   expect(shown[1]?.prompt).not.toContain('other.ts');
   expect(shown.every((entry) => entry.cwd !== repo && entry.cwd !== '')).toBe(true);
-}, 60_000);
+}, 180_000);
 
 it('does not complete a code task that only claims to be done', async () => {
   const { shown, status } = await run({ worktrees: true });
   expect(shown[0]?.prompt).toContain('CHANGES: none');
   expect(status).toBe('failed');
-}, 60_000);
+}, 180_000);
 
 it('works on the shared folder and does not take the edits of the user for the task', async () => {
   fs.writeFileSync(path.join(repo, 'draft.ts'), 'export const exporter = "user draft";\n');
@@ -128,4 +128,4 @@ it('works on the shared folder and does not take the edits of the user for the t
   const done = await run({ worktrees: false, work: addExporter });
   expect(done.shown[0]?.prompt).toContain('This folder is shared');
   expect(done.status).toBe('completed');
-}, 60_000);
+}, 180_000);

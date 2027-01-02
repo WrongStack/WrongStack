@@ -113,7 +113,7 @@ describe('/tribunal on an engine without a terminal', () => {
     const { run, result } = engine({ director });
 
     const first = run('HEAD --no-save', 'r1');
-    await expect.poll(spawned, { timeout: 10_000 }).toBe(1);
+    await expect.poll(spawned, { timeout: 60_000 }).toBe(1);
     await run('HEAD --no-save', 'r2');
     expect(result('r2')?.['message']).toMatch(/already running/);
 

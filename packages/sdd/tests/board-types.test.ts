@@ -11,7 +11,7 @@ import { SddBoardStore } from '../src/sdd-board-store.js';
 // parallel-suite load (e.g. combined sdd+sage runs) the 5s default testTimeout
 // fires before the fs chain finishes — timeouts only, never assertion
 // mismatches (classified 2026-10-05).
-vi.setConfig({ testTimeout: 15_000 });
+vi.setConfig({ testTimeout: 60_000 });
 
 function node(id: string, over: Partial<TaskNode> = {}): TaskNode {
   return {

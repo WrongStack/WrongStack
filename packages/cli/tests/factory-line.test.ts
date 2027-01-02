@@ -287,4 +287,4 @@ it('carries a request through specification, tasks, merge and pull request', asy
   expect(created[0]).toContain('--base=main');
   // One question for the merge and one for the pull request; the blocked one asked nothing.
   expect(questions).toHaveLength(2);
-}, 240_000);
+}, 480_000);

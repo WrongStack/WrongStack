@@ -70,7 +70,7 @@ it('checks the squash subject and tip on the local destination, not a matching t
   expect(await wm.baseHead(h, 'phase landed')).toBe(tip);
   expect(await wm.baseHead(h)).toBe(tip);
   expect(await wm.baseHead(h, 'init')).toBeNull();
-}, 60_000);
+}, 180_000);
 
 it('keeps the branch of a paused linked rebase even after the original commit landed', async () => {
   const wm = new WorktreeManager({ projectRoot });
@@ -94,7 +94,7 @@ it('keeps the branch of a paused linked rebase even after the original commit la
   expect(git(projectRoot, 'rev-parse', '--verify', `refs/heads/${h.branch}`)).toBe(source);
   git(h.dir, 'rebase', '--abort');
   expect(git(h.dir, 'branch', '--show-current')).toBe(h.branch);
-}, 60_000);
+}, 180_000);
 
 it('protects the bisect starting branch but allows cleanup of an unrelated orphan', async () => {
   const wm = new WorktreeManager({ projectRoot });
@@ -107,7 +107,7 @@ it('protects the bisect starting branch but allows cleanup of an unrelated orpha
   expect(await wm.removeBranch(h.branch)).toEqual({ removed: false });
   git(h.dir, 'bisect', 'reset');
   expect(git(h.dir, 'branch', '--show-current')).toBe(h.branch);
-}, 60_000);
+}, 180_000);
 
 it('restores a branch claimed by external Git between validation and deletion', async () => {
   const branch = 'wstack/ap/claimed';
@@ -125,7 +125,7 @@ it('restores a branch claimed by external Git between validation and deletion', 
   });
   expect(await wm.removeBranch(branch)).toEqual({ removed: false });
   expect(git(checkout, 'rev-parse', '--verify', 'HEAD')).toBe(tip);
-}, 60_000);
+}, 180_000);
 
 it('records exact integration proof for independently applied changes', async () => {
   const wm = new WorktreeManager({ projectRoot });
@@ -142,7 +142,7 @@ it('records exact integration proof for independently applied changes', async ()
   await wm.release(h);
   expect(existsSync(h.dir)).toBe(false);
   expect(git(projectRoot, 'branch', '--list', h.branch)).toBe('');
-}, 60_000);
+}, 180_000);
 
 it('does not trust nothing-to-commit text when the patch is not on base', async () => {
   const wm = new WorktreeManager({
@@ -159,4 +159,4 @@ it('does not trust nothing-to-commit text when the patch is not on base', async 
   expect((await wm.merge(h)).ok).toBe(false);
   await wm.release(h);
   expect(await readFile(join(h.dir, 'file'), 'utf8')).toBe('new');
-}, 60_000);
+}, 180_000);

@@ -44,7 +44,7 @@ describe('worktree safety across manager instances', () => {
     expect(git(projectRoot, 'branch', '--show-current')).toBe('unrelated');
     expect(git(projectRoot, 'rev-parse', 'HEAD')).toBe(initial);
     expect(git(projectRoot, 'rev-parse', 'main')).toBe(initial);
-  }, 60_000);
+  }, 180_000);
 
   it('blocks manual merge on untracked source work even with status.showUntrackedFiles=no', async () => {
     const h = await workerCommit();
@@ -53,7 +53,7 @@ describe('worktree safety across manager instances', () => {
     expect((await manager().mergeBranch(h.branch)).reason).toMatch(/uncommitted/);
     expect((await manager().merge(h)).ok).toBe(false);
     expect(git(projectRoot, 'log', '-1', '--format=%s')).toBe('init');
-  }, 60_000);
+  }, 180_000);
 
   it('preserves independent commits, dirty checkouts and branch-only orphans on cleanup', async () => {
     const h = await workerCommit();
@@ -67,7 +67,7 @@ describe('worktree safety across manager instances', () => {
     await manager().release(h);
     expect(await readFile(join(dirty.dir, 'pending'), 'utf8')).toBe('only copy');
     expect(git(h.dir, 'rev-parse', 'HEAD')).toBe(git(projectRoot, 'rev-parse', orphan));
-  }, 60_000);
+  }, 180_000);
 
   it('recognizes work committed by a worker before commitAll', async () => {
     const h = await workerCommit();
@@ -79,7 +79,7 @@ describe('worktree safety across manager instances', () => {
     await wm.release(attached);
     expect(await readFile(join(projectRoot, 'work'), 'utf8')).toBe('independent');
     expect((await manager().listManaged()).branches).not.toContain(h.branch);
-  }, 60_000);
+  }, 180_000);
 
   it('refuses a detached source and keeps the checkout on cleanup', async () => {
     const h = await workerCommit();
@@ -88,7 +88,7 @@ describe('worktree safety across manager instances', () => {
     expect((await manager().mergeBranch(h.branch)).ok).toBe(false);
     expect((await manager().cleanupAllManaged()).removed).toBe(0);
     expect(await readFile(join(h.dir, 'pending'), 'utf8')).toBe('only copy');
-  }, 60_000);
+  }, 180_000);
 
   it('requires an explicit matching target for a legacy branch', async () => {
     const h = await workerCommit();
@@ -97,7 +97,7 @@ describe('worktree safety across manager instances', () => {
     expect((await manager().mergeBranch(h.branch, 'main')).ok).toBe(true);
     expect(await readFile(join(projectRoot, 'work'), 'utf8')).toBe('independent');
     expect((await manager().cleanupAllManaged()).removed).toBe(1);
-  }, 60_000);
+  }, 180_000);
 
   it('keeps ignored child worktrees when cleaning a parent workspace', async () => {
     await writeFile(join(projectRoot, '.gitignore'), '.wrongstack/\n');
@@ -108,7 +108,7 @@ describe('worktree safety across manager instances', () => {
     await writeFile(join(child.dir, 'pending'), 'only copy');
     await manager().cleanupAllManaged();
     expect(await readFile(join(child.dir, 'pending'), 'utf8')).toBe('only copy');
-  }, 60_000);
+  }, 180_000);
 
   it('keeps a branch advanced between the last check and Git deletion', async () => {
     const h = await workerCommit();
@@ -125,7 +125,7 @@ describe('worktree safety across manager instances', () => {
     });
     expect(await wm.removeBranch(orphan)).toEqual({ removed: false });
     expect(git(projectRoot, 'rev-parse', orphan)).toBe(git(h.dir, 'rev-parse', 'HEAD'));
-  }, 60_000);
+  }, 180_000);
 
   it('only cleans the exact squash-merged revision, not later commits', async () => {
     const h = await workerCommit();
@@ -133,5 +133,5 @@ describe('worktree safety across manager instances', () => {
     git(h.dir, 'commit', '-qm', 'later', '--allow-empty');
     expect((await manager().cleanupAllManaged()).removed).toBe(0);
     expect(git(h.dir, 'log', '-1', '--format=%s')).toBe('later');
-  }, 60_000);
+  }, 180_000);
 });

@@ -86,7 +86,7 @@ describe.each(Object.keys(attacks))('a command in the worktree that %s', (name) 
       error: expect.any(String),
     });
     await expectUntouched(heads);
-  }, 60_000);
+  }, 180_000);
 
   it('does not make the merge write anywhere else', async () => {
     expect((await wm.commitAll(h, 'task')).committed).toBe(true);
@@ -108,7 +108,7 @@ describe.each(Object.keys(attacks))('a command in the worktree that %s', (name) 
     await expectUntouched(heads);
     await wm.release(h, { keep: false });
     await expectUntouched(heads);
-  }, 60_000);
+  }, 180_000);
 });
 
 it('checks the merge again when the commit is not what was checked', async () => {
@@ -128,7 +128,7 @@ it('checks the merge again when the commit is not what was checked', async () =>
   expect((await wm.merge(h, { verifyInWorktree: true, verifiedTree, verify })).ok).toBe(true);
   expect(seen).toEqual([[false, 'formatted']]);
   expect(existsSync(join(root, 'work.txt'))).toBe(true);
-}, 60_000);
+}, 180_000);
 
 it('knows a merge that is exactly what was checked, and assumes nothing without a proof', async () => {
   const verifiedTree = await wm.snapshotTree(h);
@@ -141,4 +141,4 @@ it('knows a merge that is exactly what was checked, and assumes nothing without 
   await wm.merge(h, { verify });
   await wm.merge(h, { verifiedTree, verify });
   expect(seen).toEqual([false, true]);
-}, 60_000);
+}, 180_000);

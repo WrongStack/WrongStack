@@ -93,7 +93,7 @@ it('merges a repair that passes, as a commit of the Goal', async () => {
   expect(await fixture.git('log', '-1', '--format=%B', 'HEAD^')).toBe('Build: Final repair\n\n- T');
   expect(await fixture.git('status', '--porcelain')).toBe('');
   expect(await branches()).toBe('');
-}, 120_000);
+}, 360_000);
 
 // Tests that write files left the Goal checkout dirty, and every merge of the
 // repair or of the Goal was then refused.
@@ -117,7 +117,7 @@ it('keeps files that the check writes out of the Goal branch', async () => {
   expect(await fixture.git('show', 'HEAD:base.txt')).toBe('unchanged');
   expect(await fixture.git('show', 'HEAD:value.txt')).toBe('good');
   expect(await branches()).toBe('');
-}, 120_000);
+}, 360_000);
 
 it('resets nothing above its checkout when a test removes the .git file there', async () => {
   let checkout = '';
@@ -137,7 +137,7 @@ it('resets nothing above its checkout when a test removes the .git file there', 
   await fs.access(path.join(fixture.projectRoot, 'untracked.txt'));
   // Git no longer knows this folder, so the fixture could not remove it.
   await fs.rm(checkout, { recursive: true });
-}, 120_000);
+}, 360_000);
 
 it('stops at the limit, keeps the attempts on a branch and the Goal branch as it was', async () => {
   const repair = vi.fn(
@@ -153,7 +153,7 @@ it('stops at the limit, keeps the attempts on a branch and the Goal branch as it
   expect(await fs.readFile(path.join(fixture.projectRoot, 'value.txt'), 'utf8')).toMatch(/^bad/);
   const branch = /kept on branch (\S+)\./.exec(graph.finalVerification?.error ?? '')?.[1] ?? '';
   expect(await fixture.git('show', `${branch}:value.txt`)).toBe('worse 2');
-}, 120_000);
+}, 360_000);
 
 it('ends after one turn that changed nothing, and reports what the agent said', async () => {
   const repair = vi.fn(async () => 'This test failed before the goal.');
@@ -162,7 +162,7 @@ it('ends after one turn that changed nothing, and reports what the agent said', 
   expect(repair).toHaveBeenCalledOnce();
   expect(verify).toHaveBeenCalledOnce();
   expect(graph.finalVerification?.error).toContain('This test failed before the goal.');
-}, 120_000);
+}, 360_000);
 
 /** The same gate without git: the repair works in the combined tree itself. */
 async function runInPlace(

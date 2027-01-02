@@ -103,7 +103,8 @@ it('refuses the old password when the change lands during the check', async () =
   gate.verify = hq.change(await hashHqPassword('new-password'));
   expect(await hq.login('old-password')).toBe(401);
   expect(hq.sessions.size).toBe(0);
-  expect(hq.attempts.checkBlocked('127.0.0.1').blocked).toBe(true);
+  // The counter, not `blocked`: the first block lasts 2 s and can be over on a busy machine.
+  expect(hq.attempts.get('127.0.0.1')?.count).toBe(1);
 });
 
 it('does not write the old password back over a change made during the hash upgrade', async () => {

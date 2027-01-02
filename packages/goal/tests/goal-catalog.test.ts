@@ -47,7 +47,7 @@ describe('project Goal catalog', () => {
       expect(entries).toHaveLength(ids.length);
       expect(new Set(entries.map((entry) => entry.id))).toEqual(new Set(ids));
     }
-  }, 30_000);
+  }, 180_000);
 
   it('refreshes cached catalog entries after an external write and removal', async () => {
     const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'goal-cache-'));

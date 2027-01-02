@@ -105,8 +105,10 @@ export default defineConfig({
     // tree-kill, biome) — every full run flaked a different set while all
     // passed in isolation. The ceiling only matters for genuinely hung
     // tests, so keep it generous.
-    testTimeout: 60_000,
-    hookTimeout: 60_000,
+    // Windows starts a process several times slower than Linux: tests with real
+    // git took 20 to 60 s for the same work and failed at 60 s by chance.
+    testTimeout: process.platform === 'win32' ? 180_000 : 60_000,
+    hookTimeout: process.platform === 'win32' ? 180_000 : 60_000,
     // Do not rerun an entire 40k-test gate because a loopback listener hit a
     // temporary OS resource limit. Vitest retries only the failed test, and
     // only for connection/bind failures; assertion and type regressions still

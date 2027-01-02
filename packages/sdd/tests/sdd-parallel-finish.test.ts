@@ -105,7 +105,7 @@ describe('tasks that finish at the same time', () => {
     // other one is checked again together with what was merged before it.
     expect(checked.every((check) => check.own)).toBe(true);
     expect(checked.map((check) => check.others).sort()).toEqual([false, false, true]);
-  }, 60_000);
+  }, 180_000);
 
   it('are checked where their dependencies are installed', async () => {
     const { statuses } = await run(
@@ -122,7 +122,7 @@ describe('tasks that finish at the same time', () => {
       },
     );
     expect(statuses).toEqual({ alpha: 'completed', beta: 'completed' });
-  }, 60_000);
+  }, 180_000);
 
   it('still fail when the merged code is broken', async () => {
     const { statuses } = await run(['alpha', 'beta'], async ({ cwd }) => {
@@ -133,5 +133,5 @@ describe('tasks that finish at the same time', () => {
     });
     expect(Object.values(statuses).filter((status) => status === 'completed')).toHaveLength(1);
     expect(has(repo, 'alpha.txt') && has(repo, 'beta.txt')).toBe(false);
-  }, 60_000);
+  }, 180_000);
 });

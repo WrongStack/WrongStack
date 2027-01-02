@@ -77,7 +77,7 @@ it('collects the candidate of a killed merge, but never the one of a live merge'
   expect(await readFile(join(root, 'precious', 'file.txt'), 'utf8')).toBe('keep');
   // The unmerged work of the task itself stays.
   expect(git(root, 'branch', '--list', 'wstack/ap/*')).not.toBe('');
-}, 60_000);
+}, 180_000);
 
 it.each(['an edit', 'a new file', 'a commit'])(
   'keeps the candidate of a killed merge when it holds %s of a person',
