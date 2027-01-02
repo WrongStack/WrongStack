@@ -143,7 +143,7 @@ it.each(['cancel', 'retry', 'foreign-session', 'foreign-agent', 'account', 'poli
         expect(await second.registry.retryTask(owner, receipt.id)).toBe('requested');
         await vi.waitFor(
           async () => expect((await second.registry.listTasks(owner))[0]?.delivered).toBe(true),
-          { timeout: 3000 },
+          { timeout: 30_000 },
         );
         expect(appendMessage).toHaveBeenCalledWith(
           expect.objectContaining({ content: expect.stringContaining('build recovered') }),

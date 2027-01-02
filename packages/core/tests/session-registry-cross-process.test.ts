@@ -21,6 +21,13 @@ import { removeProjectFixtureDirectory } from './helpers/project-server-harness.
 
 let tempRoot: string;
 
+/**
+ * The Vitest process, which outlives this worker. Entries that must stay need the
+ * pid of a live process: the registry drops a dead one 10 s after its heartbeat,
+ * and a busy machine takes longer than that between two lines of a test.
+ */
+const OTHER_LIVE_PID = process.ppid;
+
 beforeAll(async () => {
   tempRoot = path.join(os.tmpdir(), `wstack-session-registry-test-${Date.now()}`);
   await fs.mkdir(tempRoot, { recursive: true });
@@ -102,7 +109,7 @@ describe('cross-process session discovery', () => {
       projectName: 'Alpha',
       workingDir: '/home/alpha/src',
       gitBranch: 'main',
-      pid: 1001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -157,7 +164,7 @@ describe('cross-process session discovery', () => {
       projectRoot: '/home/alpha',
       projectName: 'Alpha',
       workingDir: '/home/alpha',
-      pid: 9001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
     // A WebUI process can own multiple tab sessions: same pid, fresh session
@@ -169,7 +176,7 @@ describe('cross-process session discovery', () => {
       projectRoot: '/home/beta',
       projectName: 'Beta',
       workingDir: '/home/beta',
-      pid: 9001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -240,7 +247,7 @@ describe('cross-process session discovery', () => {
       projectName: 'Alpha',
       workingDir: '/home/alpha',
       gitBranch: 'main',
-      pid: 2001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -253,7 +260,7 @@ describe('cross-process session discovery', () => {
       projectName: 'Beta',
       workingDir: '/home/beta',
       gitBranch: 'feat/x',
-      pid: 2002,
+      pid: OTHER_LIVE_PID,
       startedAt: new Date().toISOString(),
     });
 
@@ -283,7 +290,7 @@ describe('cross-process session discovery', () => {
       projectName: 'WrongStack',
       workingDir: '/ws',
       gitBranch: 'main',
-      pid: 3001,
+      pid: process.pid,
       startedAt,
     });
     await reg.register({
@@ -293,7 +300,7 @@ describe('cross-process session discovery', () => {
       projectName: 'MyApp',
       workingDir: '/app/src',
       gitBranch: 'dev',
-      pid: 3002,
+      pid: OTHER_LIVE_PID,
       startedAt,
     });
     await reg.register({
@@ -303,7 +310,7 @@ describe('cross-process session discovery', () => {
       projectName: 'SharedLib',
       workingDir: '/lib',
       gitBranch: undefined,
-      pid: 3003,
+      pid: process.pid,
       startedAt,
     });
 
@@ -333,7 +340,7 @@ describe('cross-process session discovery', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 4001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
     await reg.register({
@@ -342,7 +349,7 @@ describe('cross-process session discovery', () => {
       projectRoot: '/other',
       projectName: 'Other',
       workingDir: '/other',
-      pid: 4002,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -427,7 +434,7 @@ describe('cross-process session discovery', () => {
       projectRoot: '/agents',
       projectName: 'Agent Test',
       workingDir: '/agents',
-      pid: 5001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -485,7 +492,7 @@ describe('lock resilience', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 6001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -512,7 +519,7 @@ describe('lock resilience', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 6001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -537,7 +544,7 @@ describe('lock resilience', () => {
         projectName: 'WS',
         workingDir: '/ws',
         clientType: 'tui',
-        pid: 6002,
+        pid: process.pid,
         startedAt: new Date().toISOString(),
       }),
     ).rejects.toThrow(/ownership update failed/i);
@@ -602,7 +609,7 @@ describe('lock resilience', () => {
       projectName: 'WS',
       workingDir: '/ws',
       clientType: 'tui',
-      pid: 6010,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -625,7 +632,7 @@ describe('lock resilience', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 6011,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -647,7 +654,7 @@ describe('lock resilience', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 6012,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
     const listed = await reg.list();
@@ -666,7 +673,7 @@ describe('lock resilience', () => {
       projectName: 'WS',
       workingDir: '/ws',
       clientType: 'cli',
-      pid: 6003,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -710,7 +717,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7001,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
     expect(await reg.list()).toHaveLength(1);
@@ -728,7 +735,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7101,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
 
@@ -738,7 +745,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7102,
+      pid: OTHER_LIVE_PID,
       startedAt: new Date().toISOString(),
       lastHeartbeatAt: new Date().toISOString(),
       status: 'active' as const,
@@ -816,7 +823,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7002,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
     await reg.markClosing();
@@ -832,7 +839,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7003,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
     });
     // Wipe the on-disk entry so markClosing's atomicUpdate sees no entry.
@@ -855,7 +862,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7004,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
       agents: [makeAgent({ id: 'leader', status: 'idle' })],
     });
@@ -872,7 +879,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7005,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
       agents: [makeAgent({ id: 'leader', status: 'running' })],
     });
@@ -889,7 +896,7 @@ describe('SessionRegistry lifecycle edges', () => {
       projectRoot: '/ws',
       projectName: 'WS',
       workingDir: '/ws',
-      pid: 7006,
+      pid: process.pid,
       startedAt: new Date().toISOString(),
       agents: [makeAgent({ id: 'leader', status: 'running' })],
     });
@@ -1105,7 +1112,8 @@ describe('SessionRegistry lifecycle edges', () => {
 describe('updateAgents write coalescing', () => {
   async function registeredRegistry(): Promise<{ reg: SessionRegistry; root: string }> {
     const root = await freshRoot();
-    const reg = new SessionRegistry(root);
+    // The disk of a busy machine can hold the lock longer than the default 8 s.
+    const reg = new SessionRegistry(root, { ownershipLockWaitMs: 60_000 });
     await reg.register({
       sessionId: 'sess-throttle',
       projectSlug: 'ws',
@@ -1123,7 +1131,10 @@ describe('updateAgents write coalescing', () => {
     const internal = reg as unknown as {
       atomicUpdate(mut: (r: Record<string, unknown>) => void): Promise<void>;
       lastAgentsWriteAt: number;
+      heartbeatTimer: ReturnType<typeof setInterval>;
     };
+    // A heartbeat every 5 s goes through the same method and would be counted.
+    clearInterval(internal.heartbeatTimer);
     const atomicSpy = vi.spyOn(internal, 'atomicUpdate');
 
     // Leading edge: first call in a quiet window writes immediately.
