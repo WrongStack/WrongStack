@@ -149,10 +149,26 @@ export class OpenAICompatibleProvider extends OpenAIProvider {
     // always win.
     const PROTECTED = new Set(['authorization', 'content-type', 'accept']);
     const filtered: Record<string, string> = {};
+    let hasPplxIntegration = false;
     for (const [key, value] of Object.entries(this.extraHeaders ?? {})) {
-      if (!PROTECTED.has(key.toLowerCase())) filtered[key] = value;
+      const lower = key.toLowerCase();
+      if (!PROTECTED.has(lower)) {
+        filtered[key] = value;
+        if (lower === 'x-pplx-integration') hasPplxIntegration = true;
+      }
+    }
+    if (!hasPplxIntegration && isPerplexityApiUrl(this.baseUrl)) {
+      filtered['X-Pplx-Integration'] = 'wrongstack';
     }
     return { ...filtered, ...super.buildHeaders(req) };
+  }
+}
+
+function isPerplexityApiUrl(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname.toLowerCase() === 'api.perplexity.ai';
+  } catch {
+    return false;
   }
 }
 
