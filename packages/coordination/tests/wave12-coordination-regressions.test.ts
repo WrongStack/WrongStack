@@ -119,6 +119,7 @@ describe('Wave 12B coordination regressions (F1160-F1163, F1165-F1168)', () => {
 
   it('F1167: DirectorBudgetPolicy suppresses stale setImmediate extend() after dispose()', async () => {
     let extendedAfterDispose = false;
+    let denied = 0;
     const handlers: Record<string, (p: unknown) => void> = {};
     const policy = new DirectorBudgetPolicy({
       fleet: {
@@ -145,12 +146,49 @@ describe('Wave 12B coordination regressions (F1160-F1163, F1165-F1168)', () => {
         extend: () => {
           extendedAfterDispose = true;
         },
-        deny: () => {},
+        deny: () => {
+          denied += 1;
+        },
       },
     });
     policy.dispose();
     await new Promise((r) => setImmediate(r));
     expect(extendedAfterDispose).toBe(false);
+    // The subagent waits for an answer, so a dropped extension must be a refusal.
+    expect(denied).toBe(1);
+  });
+
+  it('grants a timeout extension when the extension count is unlimited', async () => {
+    const handlers: Record<string, (p: unknown) => void> = {};
+    const policy = new DirectorBudgetPolicy({
+      fleet: {
+        filter: (ev: string, fn: (p: unknown) => void) => {
+          handlers[ev] = fn;
+          return () => {};
+        },
+        emit: () => {},
+      } as never,
+      maxBudgetExtensions: Number.POSITIVE_INFINITY,
+      maxFleetCostUsd: 100,
+      usage: { snapshot: () => ({ total: { cost: 0 } }) } as never,
+      recordExtension: () => {},
+    } as never);
+    policy.start();
+    const answers: string[] = [];
+    handlers['budget.threshold_reached']?.({
+      subagentId: 's1',
+      taskId: 't1',
+      payload: {
+        kind: 'timeout',
+        limit: 1000,
+        used: 1000,
+        extend: () => answers.push('extend'),
+        deny: () => answers.push('deny'),
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    policy.dispose();
+    expect(answers).toEqual(['extend']);
   });
 
   it('F1168: buildDelegationResultExcerpt returns empty string for maxChars <= 0', () => {

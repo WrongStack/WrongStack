@@ -172,9 +172,9 @@ export class DirectorBudgetPolicy {
     // always looked alive and kept doubling its deadline up to the 24h ceiling.
     // That is the hour-scale runaway. Bound the number of grants the same way
     // every other budget kind is bounded, so a loop dies in minutes, not hours.
-    const maxExt = Number.isFinite(this.deps.maxBudgetExtensions)
-      ? this.deps.maxBudgetExtensions
-      : 0;
+    // Infinity means no cap, as for every other budget kind; NaN grants nothing.
+    const configured = this.deps.maxBudgetExtensions;
+    const maxExt = Number.isNaN(configured) ? 0 : configured;
     const prior = this.extendCounts.get(heartbeatKey) ?? 0;
     if (prior >= maxExt) {
       payload.deny();
@@ -190,7 +190,10 @@ export class DirectorBudgetPolicy {
     this.lastTimeoutProgress.set(heartbeatKey, progress);
     const field = payload.kind === 'timeout' ? 'timeoutMs' : 'idleTimeoutMs';
     setImmediate(() => {
-      if (!this.started) return;
+      if (!this.started) {
+        payload.deny();
+        return;
+      }
       const newLimit = Math.min(Math.ceil(payload.limit * 2), 24 * 60 * 60_000);
       this.recordExtension(subagentId, taskId, payload.kind, newLimit);
       payload.extend({ [field]: newLimit });
@@ -206,7 +209,10 @@ export class DirectorBudgetPolicy {
   ): void {
     this.extendCounts.set(guardKey, prior + 1);
     setImmediate(() => {
-      if (!this.started) return;
+      if (!this.started) {
+        payload.deny();
+        return;
+      }
       const extra: Record<string, unknown> = {};
       const base = Math.max(payload.limit, payload.used);
       const grow = (ceiling: number) => Math.min(Math.ceil(base * 1.5), ceiling);
