@@ -1,6 +1,6 @@
 # Architecture Health Report
 
-**Generated:** 2027-01-02T00:45:18.990Z
+**Generated:** 2027-01-02T01:08:52.731Z
 **Scope:** packages, apps; excluded: website
 
 ## Summary
@@ -9,8 +9,8 @@
 |---|---:|
 | Workspace packages | 52 |
 | Production source files | 7138 |
-| Production source lines | 1478016 |
-| Test files | 7622 |
+| Production source lines | 1478025 |
+| Test files | 7623 |
 | Workspace dependency edges | 274 |
 | Relative module edges | 21368 |
 | Non-command slash imports | 0 |
@@ -63,7 +63,7 @@ PASS — no blocking architecture-health errors.
 | @wrongstack/runtime | 152 | 133 | @wrongstack/acp, @wrongstack/agent-catalog, @wrongstack/builtin-plugins, @wrongstack/chronicle, @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/fleet, @wrongstack/governance, @wrongstack/hq, @wrongstack/kanban, @wrongstack/mcp, @wrongstack/plug-lsp, @wrongstack/plugins, @wrongstack/primitives, @wrongstack/sage, @wrongstack/security-scanner, @wrongstack/telegram, @wrongstack/tools, @wrongstack/vector-memory, @wrongstack/webui-protocol, @wrongstack/wrongtrace |
 | @wrongstack/sage | 184 | 225 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/hq, @wrongstack/persistence, @wrongstack/primitives, @wrongstack/tools, @wrongstack/wrongmemory-client |
 | @wrongstack/sage-mcp | 7 | 10 | @wrongstack/contracts, @wrongstack/core, @wrongstack/mcp, @wrongstack/sage |
-| @wrongstack/sdd | 53 | 89 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/requirement-intake, @wrongstack/worktree |
+| @wrongstack/sdd | 53 | 90 | @wrongstack/contracts, @wrongstack/coordination, @wrongstack/core, @wrongstack/kanban, @wrongstack/primitives, @wrongstack/requirement-intake, @wrongstack/worktree |
 | @wrongstack/security-scanner | 22 | 53 | @wrongstack/contracts, @wrongstack/core |
 | @wrongstack/techstack | 73 | 129 | @wrongstack/contracts, @wrongstack/core, @wrongstack/persistence, @wrongstack/tools |
 | @wrongstack/telegram | 28 | 62 | @wrongstack/contracts, @wrongstack/core, @wrongstack/primitives |

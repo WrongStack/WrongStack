@@ -197,7 +197,7 @@ describe('SddBoardWebSocketHandler — lifecycle', () => {
     expect(last('sdd.board.lifecycle_result')).toMatchObject({ ok: true });
     // A run whose process is alive keeps its status and its protection.
     await store.saveSnapshot(
-      snapshot({ status: 'paused', updatedAt: 2, owner: { pid: process.pid, host } }),
+      snapshot({ status: 'paused', updatedAt: Date.now(), owner: { pid: process.pid, host } }),
     );
     await handler.handleMessage({ type: 'sdd.board.list' });
     expect(last('sdd.board.list')).toMatchObject({ boards: [{ status: 'paused' }] });
@@ -450,7 +450,12 @@ describe('SddBoardWebSocketHandler — answering a task in review', () => {
     });
     await tracker.flushPersistence();
     await new SddBoardStore({ baseDir: boardsDir }).saveSnapshot(
-      snapshot({ graphId: graph.id, status, owner: { pid: ownerPid, host: os.hostname() } }),
+      snapshot({
+        graphId: graph.id,
+        status,
+        updatedAt: Date.now(),
+        owner: { pid: ownerPid, host: os.hostname() },
+      }),
     );
     const published: SddBoardSnapshot[] = [];
     const handler = new SddBoardWebSocketHandler(boardsDir, undefined, {

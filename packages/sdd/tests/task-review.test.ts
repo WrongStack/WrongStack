@@ -106,7 +106,7 @@ describe('a decision after the run ended', { timeout: 20_000 }, () => {
     const run = await endedRun();
     const host = os.hostname();
     const board = (owner?: { pid: number; host: string }) =>
-      run.boards.saveSnapshot({ ...run.snapshot, status: 'running', owner });
+      run.boards.saveSnapshot({ ...run.snapshot, status: 'running', updatedAt: Date.now(), owner });
     const gone = spawnSync(process.execPath, ['--version']).pid;
     for (const owner of [undefined, { pid: process.pid, host }, { pid: gone, host: 'elsewhere' }]) {
       await board(owner);

@@ -69,7 +69,7 @@ function sddRun(runId: string, extra: Partial<SddBoardSnapshot> = {}): Promise<u
     status: 'running',
     owner: currentRunOwner(),
     startedAt: 1,
-    updatedAt: 2,
+    updatedAt: Date.now(),
     tasks: statuses.map((status, i) => ({ id: `t${i}`, status })),
     ...extra,
   });

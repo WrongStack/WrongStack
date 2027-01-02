@@ -83,13 +83,16 @@ const start = (
     subagentFactory,
     ...over,
   });
+/** A board of this boot: an older one cannot belong to a live process. */
+const BOARD_TIME = Date.now();
+
 const running = (over: Partial<SddBoardSnapshot>): SddBoardSnapshot =>
   ({
     runId: 'run',
     graphId: 'graph',
     title: 'G',
     status: 'running',
-    updatedAt: 1_000_000,
+    updatedAt: BOARD_TIME,
     startedAt: 0,
     tasks: [],
     columns: [],
@@ -147,15 +150,15 @@ describe('a run that is alive', () => {
       sddRunLiveReason({ projectRoot: dir, boardsDir: path.join(dir, 'boards'), now: () => now });
     const owner = currentRunOwner();
     await boards().saveSnapshot(running({ owner }));
-    expect(await live(1_000_000 + 3_600_000)).toMatch(/live/);
+    expect(await live(BOARD_TIME + 3_600_000)).toMatch(/live/);
     await boards().saveSnapshot(
-      running({ runId: 'new', status: 'completed', updatedAt: 2_000_000 }),
+      running({ runId: 'new', status: 'completed', updatedAt: BOARD_TIME + 1_000_000 }),
     );
-    expect(await live(2_000_000)).toMatch(/live/);
+    expect(await live(BOARD_TIME + 1_000_000)).toMatch(/live/);
     await boards().saveSnapshot(running({ owner, status: 'paused' }));
-    expect(await live(2_000_000 + 7_200_000)).toMatch(/paused/);
+    expect(await live(BOARD_TIME + 8_200_000)).toMatch(/paused/);
     await boards().saveSnapshot(running({ owner: { ...owner, pid: 2_000_000_000 } }));
-    expect(await live(1_000_001)).toBeUndefined();
+    expect(await live(BOARD_TIME + 1)).toBeUndefined();
   });
 
   it('gets a review that was answered on the board of an older run of the same graph', async () => {
